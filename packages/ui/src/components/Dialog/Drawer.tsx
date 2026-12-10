@@ -45,7 +45,7 @@ const sideClasses: Record<DrawerSide, string> = {
 
 const DrawerHeader = ({ title, onClose }: { title: ReactNode; onClose?: () => void }) => (
   <div className="border-border flex items-center justify-between border-b p-[16px] px-5">
-    <RadixDialog.Title className="text-[14px] font-medium">{title}</RadixDialog.Title>
+    <RadixDialog.Title className="font-heading text-[14px] font-medium">{title}</RadixDialog.Title>
     <RadixDialog.Close
       onClick={onClose}
       aria-label="Close"
@@ -58,7 +58,7 @@ const DrawerHeader = ({ title, onClose }: { title: ReactNode; onClose?: () => vo
 
 const SheetHeader = ({ title }: { title: ReactNode }) => (
   <div className="px-5 pb-3">
-    <RadixDialog.Title className="text-m-body-lg font-semibold tracking-tight">
+    <RadixDialog.Title className="font-heading text-m-body-lg font-semibold tracking-tight">
       {title}
     </RadixDialog.Title>
   </div>

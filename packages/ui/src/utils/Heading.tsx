@@ -1,5 +1,7 @@
 import { forwardRef, type ComponentPropsWithoutRef, type ElementType, type Ref } from 'react';
 
+import { cn } from './cn';
+
 /**
  * Six valid HTML heading levels. Components in the design system expose this
  * type through a `titleAs?: HeadingLevel` prop so consumers can compose the
@@ -24,11 +26,11 @@ export interface HeadingProps extends ComponentPropsWithoutRef<'h2'> {
  * </Heading>
  */
 export const Heading = forwardRef(function Heading(
-  { as: Tag = 'h2', ...rest }: HeadingProps,
+  { as: Tag = 'h2', className, ...rest }: HeadingProps,
   ref: Ref<HTMLHeadingElement>,
 ) {
   const Component = Tag as ElementType;
-  return <Component ref={ref} {...rest} />;
+  return <Component ref={ref} className={cn('font-heading', className)} {...rest} />;
 });
 
 Heading.displayName = 'Heading';

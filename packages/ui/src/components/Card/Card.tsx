@@ -122,7 +122,7 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
     >
       {(title || actions) && (
         <div className={cn('flex items-start gap-3', (description || children) && 'mb-[10px]')}>
-          {title && <div className="flex-1 text-[14px] font-medium">{title}</div>}
+          {title && <div className="font-heading flex-1 text-[14px] font-medium">{title}</div>}
           {actions && <div className="flex gap-1">{actions}</div>}
         </div>
       )}
@@ -183,7 +183,7 @@ export const CardLink = forwardRef<HTMLAnchorElement, CardLinkProps>(function Ca
     >
       {title && (
         <div className={cn('flex items-start', (description || children) && 'mb-[10px]')}>
-          <div className="flex-1 text-[14px] font-medium">{title}</div>
+          <div className="font-heading flex-1 text-[14px] font-medium">{title}</div>
         </div>
       )}
       {description && (

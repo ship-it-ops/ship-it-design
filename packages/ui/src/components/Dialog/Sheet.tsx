@@ -38,7 +38,9 @@ export const Sheet = forwardRef<HTMLDivElement, SheetProps>(function Sheet(
           style={{ width }}
         >
           {title ? (
-            <RadixDialog.Title className="mb-1 text-[15px] font-medium">{title}</RadixDialog.Title>
+            <RadixDialog.Title className="font-heading mb-1 text-[15px] font-medium">
+              {title}
+            </RadixDialog.Title>
           ) : (
             <RadixDialog.Title className="sr-only">Sheet</RadixDialog.Title>
           )}

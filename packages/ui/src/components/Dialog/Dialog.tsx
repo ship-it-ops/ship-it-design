@@ -93,7 +93,10 @@ export function Dialog({ title, description, footer, width, children, ...rootPro
       >
         {title && (
           <RadixDialog.Title
-            className={cn('text-[16px] font-medium', description ? 'mb-[6px]' : 'mb-4')}
+            className={cn(
+              'font-heading text-[16px] font-medium',
+              description ? 'mb-[6px]' : 'mb-4',
+            )}
           >
             {title}
           </RadixDialog.Title>

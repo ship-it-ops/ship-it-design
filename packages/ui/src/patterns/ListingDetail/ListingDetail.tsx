@@ -422,7 +422,10 @@ export const ListingDetail = forwardRef<HTMLDivElement, ListingDetailProps>(func
                 <div className="flex items-start justify-between gap-3">
                   <RadixDialog.Title asChild>
                     <h2
-                      className={cn('text-text text-[22px] leading-tight font-semibold', cls.title)}
+                      className={cn(
+                        'font-heading text-text text-[22px] leading-tight font-semibold',
+                        cls.title,
+                      )}
                     >
                       {title}
                     </h2>

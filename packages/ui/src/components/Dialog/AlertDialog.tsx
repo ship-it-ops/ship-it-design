@@ -46,7 +46,10 @@ export const AlertDialog = forwardRef<HTMLDivElement, AlertDialogProps>(function
           )}
         >
           <RadixAlert.Title
-            className={cn('text-[16px] font-medium', description ? 'mb-[6px]' : 'mb-4')}
+            className={cn(
+              'font-heading text-[16px] font-medium',
+              description ? 'mb-[6px]' : 'mb-4',
+            )}
           >
             {title}
           </RadixAlert.Title>
