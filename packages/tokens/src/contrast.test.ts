@@ -120,6 +120,41 @@ describe('parseColor', () => {
   ])('returns null for %s', (value) => {
     expect(parseColor(value)).toBeNull();
   });
+
+  it('reads bare-number hsl saturation and lightness as percentages, as CSS does', () => {
+    expectSameColor('hsl(220 60 20)', 'hsl(220 60% 20%)');
+    // A browser renders #111 on hsl(220 60% 20%) at about 1.32:1, not white's 18.9:1.
+    expect(contrastRatio(rgb('#111111'), rgb('hsl(220 60 20)'))).toBeCloseTo(1.3, 1);
+  });
+
+  it('reads bare-number hwb whiteness and blackness as percentages, as CSS does', () => {
+    expectSameColor('hwb(220 10 70)', 'hwb(220 10% 70%)');
+    expect(contrastRatio(rgb('#111111'), rgb('hwb(220 10 70)'))).toBeLessThan(2);
+  });
+
+  it.each(['hsl(220, 60, 20)', 'hsla(220, 60, 20, 0.5)', 'hwb(220, 10, 70)'])(
+    'returns null for the bare-number comma form %s, which browsers reject',
+    (value) => {
+      expect(parseColor(value)).toBeNull();
+    },
+  );
+
+  it('normalises two color-mix weights that sum below 100% and scales alpha by the sum', () => {
+    expect(parseColor('color-mix(in oklab, red 12%, transparent 50%)')!.alpha).toBeCloseTo(0.12, 5);
+    expect(parseColor('color-mix(in oklab, transparent 50%, red 12%)')!.alpha).toBeCloseTo(0.12, 5);
+  });
+
+  it('keeps the single-weight color-mix the build emits at that weight', () => {
+    expect(parseColor('color-mix(in oklab, red 12%, transparent)')!.alpha).toBeCloseTo(0.12, 5);
+  });
+
+  it('normalises two color-mix weights that sum above 100% without scaling alpha', () => {
+    expect(parseColor('color-mix(in oklab, red 60%, transparent 60%)')!.alpha).toBeCloseTo(0.5, 5);
+  });
+
+  it('returns null for a color-mix whose weights sum to zero', () => {
+    expect(parseColor('color-mix(in oklab, red 0%, transparent 0%)')).toBeNull();
+  });
 });
 
 describe('composite', () => {

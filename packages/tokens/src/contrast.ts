@@ -67,6 +67,18 @@ function alphaValue(token: string): number | null {
   return value === null ? null : clamp01(value);
 }
 
+/**
+ * An HSL or HWB saturation, lightness, whiteness or blackness as a fraction.
+ * The space form reads a bare number as a percentage (`60` → 0.6), as CSS
+ * Color 4 does; the legacy comma form accepts only percentages.
+ */
+function hslComponent(token: string, legacy: boolean): number | null {
+  const fraction = percent(token);
+  if (fraction !== null || legacy) return fraction;
+  const value = num(token);
+  return value === null ? null : value / 100;
+}
+
 /** A hue in degrees: a bare number or one ending in `deg`. */
 function hueValue(token: string): number | null {
   return num(token.endsWith('deg') ? token.slice(0, -3) : token);
@@ -157,8 +169,9 @@ function parseHsl(body: string): ParsedColor | null {
   const parts = channels(body);
   if (!parts) return null;
   const hue = hueValue(parts.values[0]!);
-  const saturation = numOrPercent(parts.values[1]!, 1);
-  const lightness = numOrPercent(parts.values[2]!, 1);
+  const legacy = body.includes(',');
+  const saturation = hslComponent(parts.values[1]!, legacy);
+  const lightness = hslComponent(parts.values[2]!, legacy);
   if (hue === null || saturation === null || lightness === null) return null;
   return fromSrgb(hueToSrgb(hue, clamp01(saturation), clamp01(lightness)), parts.alpha);
 }
@@ -167,8 +180,8 @@ function parseHwb(body: string): ParsedColor | null {
   const parts = channels(body);
   if (!parts || body.includes(',')) return null;
   const hue = hueValue(parts.values[0]!);
-  let white = numOrPercent(parts.values[1]!, 1);
-  let black = numOrPercent(parts.values[2]!, 1);
+  let white = hslComponent(parts.values[1]!, false);
+  let black = hslComponent(parts.values[2]!, false);
   if (hue === null || white === null || black === null) return null;
   white = clamp01(white);
   black = clamp01(black);
@@ -214,7 +227,10 @@ function mixArg(arg: string): { color: string; weight: number | null } {
 /**
  * `color-mix(in <space>, <colour> P%, transparent)`: mixing with transparent
  * (premultiplied, as the spec does) keeps the colour and scales its alpha.
- * A mix of two opaque colours is not supported.
+ * Weights follow CSS Color 5: a missing one is 100% minus the other (50% each
+ * when both are missing), they are normalised to sum to 100%, and a sum below
+ * 100% also multiplies the result's alpha by that sum. A mix of two opaque
+ * colours is not supported.
  */
 function parseColorMix(body: string): ParsedColor | null {
   const args = topLevelArgs(body);
@@ -231,10 +247,14 @@ function parseColorMix(body: string): ParsedColor | null {
   if (!color || !clear || color.color === 'transparent') return null;
   const parsed = parseColor(color.color);
   if (!parsed) return null;
-  const weight = color.weight ?? (clear.weight !== null ? 1 - clear.weight : 0.5);
-  const total = color.weight !== null && clear.weight !== null ? color.weight + clear.weight : 1;
-  if (total <= 0) return null;
-  return { rgb: parsed.rgb, alpha: clamp01(parsed.alpha * (weight / total)) };
+  const p1 = color.weight ?? (clear.weight !== null ? 1 - clear.weight : 0.5);
+  const p2 = clear.weight ?? 1 - p1;
+  if (p1 < 0 || p1 > 1 || p2 < 0 || p2 > 1) return null;
+  const sum = p1 + p2;
+  if (sum <= 0) return null;
+  const share = p1 / sum;
+  const alphaScale = Math.min(1, sum);
+  return { rgb: parsed.rgb, alpha: clamp01(parsed.alpha * share * alphaScale) };
 }
 
 /**
