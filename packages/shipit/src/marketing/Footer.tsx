@@ -1,6 +1,6 @@
 'use client';
 
-import { cn } from '@ship-it-ui/ui';
+import { Anchor, cn } from '@ship-it-ui/ui';
 import { forwardRef, type HTMLAttributes, type ReactNode } from 'react';
 
 /**
@@ -84,7 +84,7 @@ export const Footer = forwardRef<HTMLElement, FooterProps>(function Footer(
               <ul className="m-0 flex list-none flex-col gap-[6px] p-0">
                 {col.links.map((link, j) => (
                   <li key={j}>
-                    <a
+                    <Anchor
                       href={link.href}
                       target={link.target}
                       rel={
@@ -93,7 +93,7 @@ export const Footer = forwardRef<HTMLElement, FooterProps>(function Footer(
                       className="text-text-muted hover:text-text no-underline"
                     >
                       {link.label}
-                    </a>
+                    </Anchor>
                   </li>
                 ))}
               </ul>

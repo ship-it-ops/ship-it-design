@@ -1,6 +1,6 @@
 'use client';
 
-import { DateTime, cn } from '@ship-it-ui/ui';
+import { Anchor, DateTime, cn } from '@ship-it-ui/ui';
 import { forwardRef, type HTMLAttributes, type ReactNode } from 'react';
 
 /**
@@ -113,7 +113,7 @@ export const NotifRow = forwardRef<HTMLDivElement, NotifRowProps>(function Notif
 
   if (href) {
     return (
-      <a
+      <Anchor
         // Same cast pattern as the `<button>` branch below: `forwardRef` types
         // this component for `HTMLDivElement` (the default-render case), but
         // when we swap to `<a>` the ref slot expects `HTMLAnchorElement`. The
@@ -132,7 +132,7 @@ export const NotifRow = forwardRef<HTMLDivElement, NotifRowProps>(function Notif
         {...(props as React.HTMLAttributes<HTMLAnchorElement>)}
       >
         {content}
-      </a>
+      </Anchor>
     );
   }
 

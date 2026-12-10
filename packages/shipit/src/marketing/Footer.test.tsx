@@ -1,8 +1,21 @@
+import { LinkProvider, type LinkComponentProps } from '@ship-it-ui/ui';
 import { render, screen } from '@testing-library/react';
+import { forwardRef } from 'react';
 import { describe, expect, it } from 'vitest';
 import { axe } from 'vitest-axe';
 
 import { Footer } from './Footer';
+
+const Stub = forwardRef<HTMLAnchorElement, LinkComponentProps>(function Stub(
+  { children, ...props },
+  ref,
+) {
+  return (
+    <a data-router="" {...props} ref={ref}>
+      {children}
+    </a>
+  );
+});
 
 const columns = [
   {
@@ -82,6 +95,36 @@ describe('Footer', () => {
     const internal = screen.getByRole('link', { name: 'About' });
     expect(internal).not.toHaveAttribute('target');
     expect(internal).not.toHaveAttribute('rel');
+  });
+
+  it('renders internal links through the LinkProvider component', () => {
+    render(
+      <LinkProvider component={Stub}>
+        <Footer columns={columns} copyright="©" />
+      </LinkProvider>,
+    );
+    const internal = screen.getByRole('link', { name: 'Graph' });
+    expect(internal).toHaveAttribute('data-router');
+    expect(internal).toHaveAttribute('href', '/graph');
+  });
+
+  it('renders target="_blank" links as a plain anchor under a LinkProvider', () => {
+    render(
+      <LinkProvider component={Stub}>
+        <Footer
+          columns={[
+            {
+              heading: 'Social',
+              links: [{ label: 'Changelog', href: '/changelog', target: '_blank' }],
+            },
+          ]}
+          copyright="©"
+        />
+      </LinkProvider>,
+    );
+    const external = screen.getByRole('link', { name: 'Changelog' });
+    expect(external).not.toHaveAttribute('data-router');
+    expect(external).toHaveAttribute('rel', 'noopener noreferrer');
   });
 
   it('uses ml-auto distribution for the default/split align', () => {
