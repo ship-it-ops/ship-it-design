@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -73,17 +74,59 @@ function leftoverAccent(source: string): Finding[] {
 }
 
 /**
- * A primary fill with a brightening hover. Brightening is invisible on a
- * near-black primary fill, so a primary action's hover mixes toward its text
- * colour instead.
+ * The class group holding the class at `index`: the enclosing `cn(` ... `)`
+ * call when there is one, since its strings all land on one element even when
+ * they sit on separate lines; otherwise the enclosing string literal (a `cva`
+ * variant or a `className="..."`), since the variants of one `cva` call do not
+ * apply together. Returns the group's start and end offsets.
+ */
+function classGroup(source: string, index: number): [number, number] {
+  let depth = 0;
+  for (let at = index - 1; at >= 0; at--) {
+    const char = source[at];
+    if (char === ')') depth++;
+    else if (char === '(') {
+      if (depth > 0) {
+        depth--;
+        continue;
+      }
+      const callee = /\b(cn|cva)\s*$/.exec(source.slice(0, at))?.[1];
+      if (callee === 'cva') break;
+      if (callee !== 'cn') continue;
+      let close = at + 1;
+      for (let open = 1; close < source.length && open > 0; close++) {
+        if (source[close] === '(') open++;
+        else if (source[close] === ')') open--;
+      }
+      return [source.lastIndexOf('cn', at), close];
+    }
+  }
+  const before = source.slice(0, index);
+  const start = Math.max(...['"', "'", '`'].map((quote) => before.lastIndexOf(quote)));
+  const end = start < 0 ? -1 : source.indexOf(source[start]!, index);
+  return [Math.max(start, 0), end < 0 ? source.length : end + 1];
+}
+
+/**
+ * A class group that sets a primary fill and a brightening hover. Brightening
+ * is invisible on a near-black primary fill, so a primary action's hover mixes
+ * toward its text colour instead. Reports each group once, at the line of its
+ * first primary fill.
  */
 function primaryBrightnessHover(source: string): Finding[] {
   const found: Finding[] = [];
-  source.split('\n').forEach((text, index) => {
-    if (/bg-primary(?![-\w])/.test(text) && text.includes('hover:brightness-')) {
-      found.push({ line: index + 1, text: text.trim() });
-    }
-  });
+  const seen = new Set<number>();
+  for (const match of source.matchAll(/bg-primary(?![-\w])/g)) {
+    const [start, end] = classGroup(source, match.index);
+    if (seen.has(start)) continue;
+    seen.add(start);
+    const group = source.slice(start, end);
+    if (!group.includes('hover:brightness-')) continue;
+    found.push({
+      line: source.slice(0, match.index).split('\n').length,
+      text: group.replace(/\s+/g, ' ').trim(),
+    });
+  }
   return found;
 }
 
@@ -209,5 +252,70 @@ describe('primary hover', () => {
 
   it('the scanner ignores a brightening hover on another fill', () => {
     expect(primaryBrightnessHover("'bg-err text-err-fg hover:brightness-110'")).toEqual([]);
+  });
+
+  it('the scanner reports the two classes on separate lines of one `cn()` call', () => {
+    const sample = [
+      'className={cn(',
+      "  'bg-primary text-on-primary grid place-items-center',",
+      "  'transition-[filter,transform] duration-(--duration-micro)',",
+      "  'hover:brightness-110 active:scale-95',",
+      ')}',
+    ].join('\n');
+    expect(primaryBrightnessHover(sample)).toEqual([
+      {
+        line: 2,
+        text: "cn( 'bg-primary text-on-primary grid place-items-center', 'transition-[filter,transform] duration-(--duration-micro)', 'hover:brightness-110 active:scale-95', )",
+      },
+    ]);
+  });
+
+  it('the scanner ignores a brightening hover in an unrelated class group', () => {
+    const sample = [
+      '<button className="bg-primary text-on-primary rounded-md">Save</button>',
+      'const fill = cn(',
+      "  'bg-primary text-on-primary',",
+      "  'hover:bg-[color-mix(in_oklab,var(--color-primary),var(--color-on-primary)_10%)]',",
+      ');',
+      'const danger = cn(',
+      "  'bg-err text-err-fg',",
+      "  'hover:brightness-110',",
+      ');',
+      "const variants = cva('inline-flex', {",
+      '  variants: {',
+      '    variant: {',
+      "      primary: 'bg-primary text-on-primary',",
+      "      destructive: 'bg-err text-err-fg hover:brightness-110',",
+      '    },',
+      '  },',
+      '});',
+    ].join('\n');
+    expect(primaryBrightnessHover(sample)).toEqual([]);
+  });
+
+  it('the scanner reports the TabBar action as it was before the primary hover fix', () => {
+    let source: string;
+    try {
+      source = execFileSync(
+        'git',
+        ['show', '04f5d67^:packages/ui/src/patterns/TabBar/TabBar.tsx'],
+        { cwd: srcDir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] },
+      );
+    } catch {
+      // The commit is not in this checkout (a shallow clone): the old `cn()` call.
+      source = [
+        'className={cn(',
+        "  'bg-primary text-on-primary rounded-m-card grid place-items-center shadow-lg',",
+        "  '-mt-[10px] h-[52px] w-[52px]',",
+        "  'transition-[filter,transform] duration-(--duration-micro)',",
+        "  'hover:brightness-110 active:scale-95',",
+        "  'focus-visible:ring-focus-ring outline-none focus-visible:ring-[3px]',",
+        "  'disabled:cursor-not-allowed disabled:opacity-40',",
+        ')}',
+      ].join('\n');
+    }
+    const findings = primaryBrightnessHover(source);
+    expect(findings).toHaveLength(1);
+    expect(findings[0]!.text).toContain('hover:brightness-110');
   });
 });

@@ -122,7 +122,10 @@ describe('the consumer stylesheet', () => {
 
   it("picks up the package stylesheet's @source on the built @ship-it-ui/ui output", () => {
     const scansUiDist = sources.some(
-      (source) => !source.negated && resolve(source.base, source.pattern).startsWith(uiDist + sep),
+      (source) =>
+        !source.negated &&
+        resolve(source.base, source.pattern).startsWith(uiDist + sep) &&
+        source.pattern.endsWith('.js'),
     );
     expect(scansUiDist).toBe(true);
   });
