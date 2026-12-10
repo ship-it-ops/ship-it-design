@@ -50,7 +50,7 @@ const assertKey = (group: string, key: string): void => {
 const assertSafe = (path: string, value: string | number): void => {
   if (!isSafeCssValue(String(value))) {
     throw new Error(
-      `Unsafe CSS value for ${path}: "${value}". Values may not contain ";", "{", "}" or "/*".`,
+      `Unsafe CSS value for ${path}: "${value}". Values may not contain ";", "{", "}", "/*" or a line break; brackets and quotes must balance; and a value may not end with a backslash.`,
     );
   }
 };

@@ -49,8 +49,10 @@ export const isValidCssColor = (value: string): boolean => {
 /**
  * True when round and square brackets nest and close, quotes close, and the
  * value does not end with an escaping backslash. Brackets inside a quoted
- * string do not count. An unbalanced value can swallow the rest of the file,
- * and a CSS optimiser then silently drops every later declaration.
+ * string do not count, and, as in CSS, a backslash escapes the character after
+ * it both inside and outside quotes, so `calc(\)` leaves the bracket open. An
+ * unbalanced value can swallow the rest of the file, and a CSS optimiser then
+ * silently drops every later declaration.
  */
 const isBalanced = (value: string): boolean => {
   if (value.endsWith('\\')) return false;
@@ -58,9 +60,10 @@ const isBalanced = (value: string): boolean => {
   let quote: string | undefined;
   for (let i = 0; i < value.length; i++) {
     const ch = value.charAt(i);
-    if (quote !== undefined) {
-      if (ch === '\\') i++;
-      else if (ch === quote) quote = undefined;
+    if (ch === '\\') {
+      i++;
+    } else if (quote !== undefined) {
+      if (ch === quote) quote = undefined;
     } else if (ch === '"' || ch === "'") {
       quote = ch;
     } else if (ch === '(') {
@@ -76,11 +79,13 @@ const isBalanced = (value: string): boolean => {
 
 /**
  * True when a value cannot break out of its declaration: it holds no `;`,
- * `{`, `}` or comment opener, its brackets and quotes balance, and it does not
- * end with a backslash. Every value the override emitter writes must pass.
+ * `{`, `}`, comment opener or line break (a raw line feed, carriage return or
+ * form feed ends a CSS string, putting the quotes out of step), its brackets
+ * and quotes balance, and it does not end with a backslash. Every value the
+ * override emitter writes must pass.
  */
 export const isSafeCssValue = (value: string): boolean =>
-  !/[;{}]|\/\*/.test(value) && isBalanced(value);
+  !/[;{}\n\r\f]|\/\*/.test(value) && isBalanced(value);
 
 /**
  * Best-effort CSS length validator for radius overrides: `0`, a number with

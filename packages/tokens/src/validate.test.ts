@@ -52,6 +52,9 @@ describe('isSafeCssValue', () => {
     '0 2px 8px rgba(27, 21, 48, 0.1)',
     'var(--color-accent-text)',
     '"a (b", serif',
+    // An escaped quote inside a string does not close it.
+    '"a \\" b", serif',
+    "'a \\' b', serif",
   ])('accepts %s', (value) => {
     expect(isSafeCssValue(value)).toBe(true);
   });
@@ -70,7 +73,16 @@ describe('isSafeCssValue', () => {
     'a[b',
     'a]b[',
     '4px\\',
-  ])('rejects %s', (value) => {
+    // Outside quotes a backslash escapes the next character, so the bracket
+    // after it does not close the function.
+    'calc(\\)',
+    'rgb(\\)',
+    '0 1px 2px rgb(\\)',
+    // A raw line break ends a CSS string, putting the quotes out of step.
+    '"Inter\n(", serif',
+    'a\rb',
+    'a\fb',
+  ])('rejects %j', (value) => {
     expect(isSafeCssValue(value)).toBe(false);
   });
 });

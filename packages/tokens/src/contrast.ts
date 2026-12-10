@@ -41,7 +41,8 @@ const NAMED: Record<string, string> = {
   magenta: '#ff00ff',
 };
 
-const NUMBER = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/;
+/** A CSS number: digits after a dot are required, so `60.` is not one. */
+const NUMBER = /^[+-]?(?:\d+(?:\.\d+)?|\.\d+)(?:e[+-]?\d+)?$/;
 
 /** A plain number, or null. */
 function num(token: string): number | null {
@@ -151,6 +152,11 @@ function parseOklch(body: string): ParsedColor | null {
 function parseRgb(body: string): ParsedColor | null {
   const parts = channels(body);
   if (!parts) return null;
+  // The legacy comma form takes three numbers or three percentages, never a mix.
+  if (body.includes(',')) {
+    const percents = parts.values.filter((token) => token.endsWith('%')).length;
+    if (percents !== 0 && percents !== parts.values.length) return null;
+  }
   const values = parts.values.map((token) => numOrPercent(token, 255));
   if (values.some((value) => value === null)) return null;
   return fromSrgb(values.map((value) => value! / 255) as Rgb, parts.alpha);

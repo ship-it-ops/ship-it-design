@@ -59,7 +59,7 @@ describe('parseColor', () => {
     ['hsl(120, 100%, 25%)', 'rgb(0 127.5 0)'],
     ['hsla(240, 100%, 50%, 0.5)', 'rgba(0, 0, 255, 0.5)'],
     ['hsla(240 100% 50% / 50%)', 'rgba(0, 0, 255, 0.5)'],
-    ['hsl(120deg 100% 25%)', 'rgb(0, 50%, 0)'],
+    ['hsl(120deg 100% 25%)', 'rgb(0 50% 0)'],
     ['hwb(240 0% 0%)', 'blue'],
     ['hwb(0 100% 100%)', 'rgb(50% 50% 50%)'],
     ['hwb(0 0% 0% / 0.25)', 'rgba(255, 0, 0, 0.25)'],
@@ -116,6 +116,12 @@ describe('parseColor', () => {
     'rgb(255 0)',
     'rgb(255, 0 0)',
     'oklch(0.5 0.1)',
+    // CSS rejects a number ending in a dot.
+    'hsl(220 60. 20)',
+    'rgb(255. 0 0)',
+    // The legacy comma rgb() form may not mix numbers and percentages.
+    'rgb(255, 50%, 0)',
+    'rgba(255, 0, 50%, 0.5)',
     '',
   ])('returns null for %s', (value) => {
     expect(parseColor(value)).toBeNull();

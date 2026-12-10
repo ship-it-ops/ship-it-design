@@ -165,8 +165,33 @@ describe('emitSparseOverrideCss', () => {
       /typography\.fontSize\.body/,
     ],
     ['a colour containing ;', { color: { light: { panel: 'rgb(0;0;0)' } } }, /color\.panel/],
+    ['a radius with an escaped bracket', { radius: { sm: 'calc(\\)' } }, /radius\.sm/],
+    ['a colour with an escaped bracket', { color: { dark: { panel: 'rgb(\\)' } } }, /color\.panel/],
+    [
+      'a shadow with an escaped bracket',
+      { shadow: { dark: { sm: '0 1px 2px rgb(\\)' } } },
+      /shadow\.dark\.sm/,
+    ],
+    [
+      'a font family with a line break in a quoted name',
+      { typography: { fontFamily: { heading: '"Inter\n(", serif' } } },
+      /typography\.fontFamily\.heading/,
+    ],
   ])('throws, naming the key, on %s', (_label, cfg, keyPattern) => {
     expect(() => emitSparseOverrideCss(cfg)).toThrow(keyPattern);
+  });
+
+  it('rejects an unclosed quote with a message that names quotes', () => {
+    const cfg = { typography: { fontFamily: { heading: '"Inter, serif' } } };
+    expect(() => emitSparseOverrideCss(cfg)).toThrow(/typography\.fontFamily\.heading/);
+    expect(() => emitSparseOverrideCss(cfg)).toThrow(/quotes must balance/);
+  });
+
+  it('says in the unsafe-value message that brackets balance and line breaks are not allowed', () => {
+    const emit = () => emitSparseOverrideCss({ radius: { sm: 'calc(\\)' } });
+    expect(emit).toThrow(/brackets and quotes must balance/);
+    expect(emit).toThrow(/line break/);
+    expect(emit).toThrow(/end with a backslash/);
   });
 
   describe('accent derivation', () => {
