@@ -50,7 +50,7 @@ export const CopilotMessage = forwardRef<HTMLDivElement, CopilotMessageProps>(
           {...props}
         >
           {isAssistant && (
-            <div className="text-m-eyebrow text-accent inline-flex items-center gap-[6px] font-mono tracking-wide uppercase">
+            <div className="text-m-eyebrow text-accent-text inline-flex items-center gap-[6px] font-mono tracking-wide uppercase">
               <span aria-hidden>✦</span>
               {streaming ? 'thinking' : 'ShipIt'}
             </div>
@@ -83,7 +83,7 @@ export const CopilotMessage = forwardRef<HTMLDivElement, CopilotMessageProps>(
         {isAssistant ? (
           <span
             aria-hidden
-            className="bg-accent-dim text-accent grid h-6 w-6 shrink-0 place-items-center rounded-full text-[11px] font-semibold"
+            className="bg-accent-dim text-accent-text grid h-6 w-6 shrink-0 place-items-center rounded-full text-[11px] font-semibold"
           >
             ✦
           </span>

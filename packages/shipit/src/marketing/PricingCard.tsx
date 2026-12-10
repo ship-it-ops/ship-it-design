@@ -171,7 +171,7 @@ export const PricingCard = forwardRef<HTMLDivElement, PricingCardProps>(function
             {tier}
           </Heading>
           {featured && (
-            <span className="bg-accent-dim text-accent rounded-full px-[6px] py-[1px] font-mono text-[10px]">
+            <span className="bg-accent-dim text-accent-text rounded-full px-[6px] py-[1px] font-mono text-[10px]">
               recommended
             </span>
           )}
@@ -191,7 +191,7 @@ export const PricingCard = forwardRef<HTMLDivElement, PricingCardProps>(function
       <ul className="m-0 flex list-none flex-col gap-2 p-0">
         {features.map((f, i) => (
           <li key={i} className="flex items-start gap-2 text-[13px]">
-            <span aria-hidden className="text-accent">
+            <span aria-hidden className="text-accent-text">
               ✓
             </span>
             <span>{f}</span>

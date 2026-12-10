@@ -41,7 +41,7 @@ describe('entity type registry', () => {
     registerEntityType('repository', {
       iconName: 'brand',
       label: 'Repository',
-      toneClass: 'text-accent',
+      toneClass: 'text-accent-text',
       toneBg: 'bg-accent-dim',
       colorVar: 'var(--color-accent)',
       badgeVariant: 'accent',

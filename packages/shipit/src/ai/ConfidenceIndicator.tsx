@@ -27,7 +27,7 @@ const tierBarClass: Record<ConfidenceTier, string> = {
 
 const tierTextClass: Record<ConfidenceTier, string> = {
   high: 'text-ok',
-  medium: 'text-accent',
+  medium: 'text-accent-text',
   low: 'text-warn',
   unverified: 'text-err',
 };

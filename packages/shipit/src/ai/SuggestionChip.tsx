@@ -28,7 +28,7 @@ export const SuggestionChip = forwardRef<HTMLButtonElement, SuggestionChipProps>
         )}
         {...props}
       >
-        <span aria-hidden className="text-accent">
+        <span aria-hidden className="text-accent-text">
           {glyph}
         </span>
         {children}

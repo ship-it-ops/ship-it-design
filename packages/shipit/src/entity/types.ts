@@ -57,7 +57,7 @@ const BUILTIN_META: Record<KnownEntityType, EntityTypeMeta> = {
   service: {
     iconName: 'service',
     label: 'Service',
-    toneClass: 'text-accent',
+    toneClass: 'text-accent-text',
     toneBg: 'bg-accent-dim',
     colorVar: 'var(--color-accent)',
     badgeVariant: 'accent',

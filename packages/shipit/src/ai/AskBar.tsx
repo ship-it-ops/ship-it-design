@@ -100,13 +100,16 @@ export const AskBar = forwardRef<HTMLFormElement, AskBarProps>(function AskBar(
       className={cn(
         'border-border-strong bg-panel w-full border',
         isTouch ? 'rounded-m-card p-3' : 'rounded-xl p-[14px] shadow',
-        'focus-within:border-accent focus-within:ring-accent-dim focus-within:ring-[3px]',
+        'focus-within:border-focus-ring focus-within:ring-accent-dim focus-within:ring-[3px]',
         className,
       )}
       {...props}
     >
       <div className={cn('flex items-start gap-[10px]', isTouch ? 'mb-2' : 'mb-[10px]')}>
-        <span aria-hidden className={cn('text-accent', isTouch ? 'text-[18px]' : 'text-[16px]')}>
+        <span
+          aria-hidden
+          className={cn('text-accent-text', isTouch ? 'text-[18px]' : 'text-[16px]')}
+        >
           ✦
         </span>
         <textarea

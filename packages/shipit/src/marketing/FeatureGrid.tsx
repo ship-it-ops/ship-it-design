@@ -43,7 +43,7 @@ export const FeatureGrid = forwardRef<HTMLDivElement, FeatureGridProps>(function
     >
       {features.map((f, i) => (
         <div key={i} className="rounded-base border-border bg-panel border p-5">
-          <div aria-hidden className="text-accent mb-3 text-[22px]">
+          <div aria-hidden className="text-accent-text mb-3 text-[22px]">
             {f.glyph}
           </div>
           <Heading as={featureTitleAs} className="mb-[6px] text-[14px] font-medium">

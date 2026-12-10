@@ -89,7 +89,7 @@ export const ReasoningStep = forwardRef<HTMLDivElement, ReasoningStepProps>(func
 ) {
   return (
     <div ref={ref} className={cn('mb-[2px] last:mb-0', className)} {...props}>
-      <span className="text-accent mr-[6px] font-mono">{step}.</span>
+      <span className="text-accent-text mr-[6px] font-mono">{step}.</span>
       {children}
     </div>
   );

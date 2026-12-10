@@ -119,7 +119,7 @@ export const Testimonial = forwardRef<HTMLElement, TestimonialProps>(function Te
       {...props}
     >
       {structuredData && <JsonLd data={structuredData} />}
-      <div aria-hidden className="text-accent mb-4 text-[40px] leading-none">
+      <div aria-hidden className="text-accent-text mb-4 text-[40px] leading-none">
         &ldquo;
       </div>
       <blockquote className="m-0 text-[22px] leading-[1.45] font-medium tracking-[-0.3px]">
