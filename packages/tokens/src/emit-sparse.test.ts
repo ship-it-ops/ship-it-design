@@ -15,9 +15,27 @@ describe('emitSparseOverrideCss', () => {
     expect(css).toContain('--accent-h: 280;');
   });
 
-  it('emits dark color overrides under :root', () => {
+  it('emits dark color overrides under a selector a light root does not match', () => {
     const css = emitSparseOverrideCss({ color: { dark: { panel: '#0d0f14' } } });
-    expect(css).toMatch(/:root\s*\{[\s\S]*--color-panel:\s*#0d0f14;[\s\S]*\}/);
+    expect(css).toContain(
+      ":root:not([data-theme='light']),\n[data-theme='dark'] {\n  --color-panel: #0d0f14;\n}",
+    );
+    expect(css).not.toMatch(/(^|\n):root \{/);
+  });
+
+  it('keeps theme-invariant overrides on :root and out of the dark block', () => {
+    const css = emitSparseOverrideCss({
+      accentH: 280,
+      color: { dark: { panel: '#0d0f14' } },
+      typography: { fontSize: { body: '14px' } },
+    });
+    expect(css).toContain(':root {\n  --accent-h: 280;\n  --font-size-body: 14px;\n}');
+  });
+
+  it('omits a block that has no lines', () => {
+    const css = emitSparseOverrideCss({ color: { light: { panel: '#ffffff' } } });
+    expect(css).not.toContain(':root');
+    expect(css).toContain("[data-theme='light'] {\n  --color-panel: #ffffff;\n}");
   });
 
   it('emits light color overrides under [data-theme="light"]', () => {
@@ -52,18 +70,21 @@ describe('emitSparseOverrideCss', () => {
   });
 
   it('preserves source-order of keys for deterministic diffs', () => {
-    // accentH first, then color, then typography — must match the source token modules.
+    // The :root block (accentH, then typography), then dark colours, then light
+    // colours — whatever the key order in the config.
     const css = emitSparseOverrideCss({
+      color: { light: { panel: '#ffffff' }, dark: { panel: '#0d0f14' } },
       typography: { fontSize: { body: '14px' } },
-      color: { dark: { panel: '#0d0f14' } },
       accentH: 280,
     });
     const accentIdx = css.indexOf('--accent-h');
-    const colorIdx = css.indexOf('--color-panel');
     const fontIdx = css.indexOf('--font-size-body');
+    const darkIdx = css.indexOf('--color-panel: #0d0f14');
+    const lightIdx = css.indexOf('--color-panel: #ffffff');
     expect(accentIdx).toBeGreaterThan(-1);
-    expect(accentIdx).toBeLessThan(colorIdx);
-    expect(colorIdx).toBeLessThan(fontIdx);
+    expect(accentIdx).toBeLessThan(fontIdx);
+    expect(fontIdx).toBeLessThan(darkIdx);
+    expect(darkIdx).toBeLessThan(lightIdx);
   });
 
   it('throws when a color value is not a valid CSS color', () => {

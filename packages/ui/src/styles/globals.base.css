@@ -242,6 +242,19 @@
     color-scheme: light;
   }
 
+  /* Theme scopes: `data-theme` on any element re-themes its subtree. The
+   * element inherits `color` resolved against its parent's theme, so a scope
+   * restates the text colour (and the UA chrome) from its own tokens. No
+   * background is set: a scope paints its own surface. */
+  [data-theme='dark'] {
+    color: var(--color-text);
+    color-scheme: dark;
+  }
+  [data-theme='light'] {
+    color: var(--color-text);
+    color-scheme: light;
+  }
+
   body {
     margin: 0;
   }

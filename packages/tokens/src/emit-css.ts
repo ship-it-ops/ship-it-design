@@ -5,11 +5,17 @@
  * intentionally free of file-system side-effects so it can be imported by
  * the build script, tests, and the consumer-facing CLI alike.
  *
- * Emission shape (matches the handoff's `colors_and_type.css`):
+ * Emission shape:
  *
  *   :root {
  *     --accent-h: 200;          // master hue knob
- *     // dark theme + theme-invariant tokens (radius, spacing, motion, type, …)
+ *     // theme-invariant tokens (type, spacing, radius, motion, z-index, …)
+ *   }
+ *
+ *   :root,
+ *   [data-theme='dark'] {
+ *     // dark theme (color + shadow + inset highlight) — the default, and
+ *     // restated on any element that opts a subtree back into dark
  *   }
  *
  *   [data-theme='light'] {
@@ -83,12 +89,6 @@ export const buildTokenCss = (): string => {
     '  /* Master accent hue — override at runtime to reskin */',
     `  --accent-h: ${accentH};`,
     '',
-    '  /* Color (semantic, dark theme — default) */',
-    block('color', colorSemanticDark),
-    '',
-    '  /* Shadow (dark recipe) */',
-    shadowBlock(shadowDark),
-    '',
     '  /* Typography — families */',
     block('font-family', fontFamily),
     '',
@@ -116,9 +116,6 @@ export const buildTokenCss = (): string => {
     '  /* Motion — easings */',
     block('easing', easing),
     '',
-    '  /* Elevation accents (inset highlights for elevated dark surfaces) */',
-    `  --elevation-inset-highlight: ${elevation.insetHighlightDark};`,
-    '',
     '  /* Breakpoints (informational; Tailwind reads its own config) */',
     block('breakpoint', breakpoint),
     '',
@@ -138,6 +135,17 @@ export const buildTokenCss = (): string => {
     block('radius-m', radiusMobile),
   ].join('\n');
 
+  const dark = [
+    '  /* Color (semantic, dark theme — default) */',
+    block('color', colorSemanticDark),
+    '',
+    '  /* Shadow (dark recipe) */',
+    shadowBlock(shadowDark),
+    '',
+    '  /* Elevation accents (inset highlights for elevated dark surfaces) */',
+    `  --elevation-inset-highlight: ${elevation.insetHighlightDark};`,
+  ].join('\n');
+
   const lightOverrides = [
     '  /* Color (semantic, light theme — overrides only) */',
     block('color', colorSemanticLight),
@@ -153,6 +161,11 @@ export const buildTokenCss = (): string => {
 
 :root {
 ${root}
+}
+
+:root,
+[data-theme='dark'] {
+${dark}
 }
 
 [data-theme='light'] {
