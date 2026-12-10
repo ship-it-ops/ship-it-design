@@ -1,6 +1,6 @@
 ---
 type: plan
-status: active
+status: completed
 approval: approved
 created: 2026-12-10
 updated: 2026-12-10
@@ -39,8 +39,8 @@ Every change a person could see without setting any config. Nothing else may cha
 | Id  | Change                                                                                                                                                                                                                                                                         | Caused by | Maintainer                 |
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------- | -------------------------- |
 | V-1 | Accent-coloured text is one step stronger (about 6.3 to 8.4:1 in light, 11.9 to 15.2:1 in dark)                                                                                                                                                                                | T9, T10   | accepted at the checkpoint |
-| V-2 | The primary button's hover shifts toward its text colour instead of brightening                                                                                                                                                                                                | T8        | accepted at the checkpoint |
-| V-3 | The light-theme success button's text is black instead of white (4.42 to 4.75:1)                                                                                                                                                                                               | T4, T8    | accepted at the checkpoint |
+| V-2 | The primary button's hover, and the TabBar centre action's, shifts toward its text colour instead of brightening                                                                                                                                                               | T8        | accepted at the checkpoint |
+| V-3 | The light-theme success button's text is black instead of white (4.42 to 4.75:1), and the success SplitButton's divider follows it (black at 20% instead of white at 20%)                                                                                                      | T4, T8    | accepted at the checkpoint |
 | V-4 | Small and large Button and IconButton corners are 1px rounder (5 to 6px, 7 to 8px)                                                                                                                                                                                             | T14       | accepted at the checkpoint |
 | V-5 | Dim text is slightly lighter in the dark theme (`#7c7c86` to `#80808a`)                                                                                                                                                                                                        | T4        | accepted at the checkpoint |
 | V-6 | Touch-density variants render what their source declares: the medium primary button keeps its text colour and has 10px corners instead of 8px; inputs have 12px corners instead of 8px; the Copilot user bubble's text is 15px. T2's changeset lists every component affected. | T2        | accepted at plan approval  |
@@ -554,6 +554,38 @@ Not covered by the review: the visual result of any change (no reviewer renders 
 Approved by the maintainer on 2026-12-10, who accepted V-6 to V-9, confirmed the link provider over per-component slots, and chose to build now. Task agents run on Opus because the session model's usage limit refused subagents. Each task is committed locally on `next-release`; nothing is pushed without a further go-ahead. Next: `/ship-execute docs/agent/plans/branded-consumer-theming-and-links.md`.
 
 2026-12-10, plan correction during the build, decided by the maintainer after 17 tasks were done: (1) T18 also adds the docs-site's generated files to the root `.prettierignore`, because `pnpm format:check` fails after any docs build (found at the baseline; it predates the plan), and T18 now depends on T20; (2) new task T20 declares `@ship-it-ui/tokens` as a devDependency of `@ship-it-ui/ui`, because turbo does not build tokens before `ui`'s tests (every task agent hit it in a fresh checkout); (3) new task T21 keeps the AskBar touch field's line height, which T2's class-merger change dropped.
+
+2026-12-10, built: 21 of 21 tasks done on branch `ship/branded-consumer-theming-and-links` (from `next-release@3452d05`; commits `239e5a5` to `5710120`, then this record). Nothing was pushed.
+
+Still to be shown, and by whom:
+
+- **CI (SC-3):** on the pull request that carries this work to `main`, opened with the maintainer's go-ahead: both Node legs of the `verify` job green, with `branded-fixture#test` and `branded-fixture#typecheck` in its logs. CI does not run on a push to this branch.
+- **The look (SC-2):** the executing session opened the built docs site in a browser and checked the theming page (a `data-theme="dark"` region inside a light page resolves the dark tokens), the Button page in both themes (V-3 and V-4 present, no button still filled from the accent) and the routing page. Not looked at: the touch-density pages, pagination, the segmented control and the graph editor's Add button. The maintainer.
+- **A real install (recommended):** a snapshot build installed in an app outside this repository, before the version pull request is merged. The maintainer.
+
+Tasks and their commits (each `Verify` was run by the executor on the branch before the task counted): T1 `b8d314f` · T2 `a549343` · T3 `795efd9` · T4 `eaf79fb` · T5 `7523b49` · T6 `ea7da1d` · T7 `7d0343c` · T8 `c557bee` · T9 `98a2cd2` · T10 `23f1b99` · T11 `a869ab2` · T12 `2f02947` · T13 `7299d58` · T14 `61a7c09` · T15 `7c1c55e` · T16 `8e9cc8a` · T17 `0ac221a` · T18 `074d060` · T19 `2a2f267` · T20 `363ae54` · T21 `b69155e`.
+
+Checks on `5710120`: `pnpm test:force` 18 of 18 tasks, 1,341 tests (baseline 17 of 17, 965 tests); `pnpm typecheck:force` 19 of 19 (baseline 18 of 18); `pnpm lint` 18 of 18; `pnpm build` 10 of 10; `pnpm format:check` passes; `pnpm changeset status` lists patch bumps only. Every task's own check was run again at the end.
+
+Review of the whole change: three independent reviewers (code quality, tests, security and configuration, each with its review skill loaded) found nothing that blocks a merge, no name of a private consumer, and no problem in the lockfile, changesets or CI wiring. Their findings were fixed in `7a2d69a` (tests prove the hue reaches the contrast check and that a 3:1 pair can fail), `3b2068b` (the test app starts from a clean generated directory), `a4c7ada` (bare-number `hsl` and `hwb` and two-weight `color-mix` read as CSS does; before, the check could pass a failing pair), `64db7b2` (malformed config keys and unbalanced values are rejected) and `04f5d67` (the TabBar centre action's hover; the link adapter must be defined once at module scope). One reviewer then reviewed those five fixes and found two more gaps, fixed in `3b0d630` (escapes and line breaks in config values; two malformed colour forms) and `5710120` (the hover scan works on class groups). Those last two commits were verified by the executor against the reviewer's failing cases and were not independently reviewed again.
+
+Deviations from the cards:
+
+- T5: the task agent finished and verified but would not commit, citing a no-autonomous-commits rule; the executor committed its nine files unchanged, under the maintainer's approval to commit each task locally.
+- T7 and T11: the agents' commits carried signature lines against the standing instruction; they were brought onto the branch with the same content and clean messages.
+- T6: the `accentSoftText` copy and the missing-`accentText` warning apply only when `accent` itself is overridden.
+- T9: `StatusDot` keeps `text-accent` for its decorative pulse ring and is the scan's one allow-list entry, as the card allowed.
+- T15: two targeted lint suppressions in `LinkProvider.tsx`, each with its reason.
+- T19 and later: an uncached docs build rewrites the tracked `apps/docs-site/next-env.d.ts`; it was restored each time.
+
+Left open, none blocking:
+
+- The Service graph node's glyph takes its colour from the accent through an inline style (`colorVar`), which the class scan does not see. Either move the glyph to `accentText` or record it as a graph mark.
+- `isInternalHref` is exported from the package entry; FR-13 names only `LinkProvider`, `useLinkComponent` and `Anchor`.
+- The source scans miss forms that do not exist in the code today (`rounded-3xl`, `text-[var(--color-accent)]`, `createElement('a')`), and their allow-lists cover whole files.
+- The CLI's printed warning and unverified lines have no unit test, and with a config that emits no CSS `main` still prints the old "no ship-it.config found" line before the summary.
+- `apps/branded-fixture` has no lint script, so CI does not lint it.
+- Outside this plan: an uncached docs build makes `pnpm format:check` fail on `apps/docs-site/next-env.d.ts` until that file is restored; `pnpm audit` reports three moderate advisories in `css-what` 6.2.2. Both predate this work.
 
 ## Related
 

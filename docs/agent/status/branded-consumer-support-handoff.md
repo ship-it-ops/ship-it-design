@@ -3,7 +3,7 @@ type: status
 status: active
 created: 2026-12-09
 updated: 2026-12-10
-summary: Hand-off. A branded consumer is to be rebuilt on these packages. The first plan (theming, contrast check, test app, router links) was approved on 2026-12-10 and is being built; six follow-on plans are not written yet
+summary: Hand-off. A branded consumer is to be rebuilt on these packages. The first plan (theming, contrast check, test app, router links) was built on 2026-12-10 on a local branch and awaits merging; six follow-on plans are not written yet
 branch: next-release
 done_when: manual
 paths: [packages/tokens/src/*, packages/ui/src/styles/*]
@@ -35,8 +35,10 @@ When written, on branch `next-release` (pushed):
   [[tailwind-theme-key-without-namespace-is-silent]].
 - Updated 2026-12-10: the first plan,
   [[branded-consumer-theming-and-links]], was written, reviewed and approved by
-  the maintainer, who chose to build it straight away. Check its Status section
-  and `git log` for how far the build got.
+  the maintainer, who chose to build it straight away. It was built on 2026-12-10 on the local
+  branch `ship/branded-consumer-theming-and-links` (21 tasks, reviewed); its
+  Status section says what is still to be shown. Check `git branch` and
+  `git log` for whether that branch has since been merged or pushed.
 - The maintainer has not yet looked at the stronger focus ring.
 
 ## Next

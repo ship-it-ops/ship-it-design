@@ -5,7 +5,7 @@
 
 ## Unfinished work
 
-- [branded-consumer-support-handoff](status/branded-consumer-support-handoff.md) — Hand-off. A branded consumer is to be rebuilt on these packages. The first plan (theming, contrast check, test app, router links) was approved on 2026-12-10 and is being built; six follow-on plans are not written yet
+- [branded-consumer-support-handoff](status/branded-consumer-support-handoff.md) — Hand-off. A branded consumer is to be rebuilt on these packages. The first plan (theming, contrast check, test app, router links) was built on 2026-12-10 on a local branch and awaits merging; six follow-on plans are not…
 
 ## Instructions
 
@@ -13,7 +13,7 @@
 
 ## Plans
 
-- [branded-consumer-theming-and-links](plans/branded-consumer-theming-and-links.md) — Let a branded app adopt the design system through config alone: Tailwind stable, a `primary` action role split from `accent`, `info`, a heading font, radius and shadow keys, nested theme scopes, a contrast check in the… _(approved)_
+- [branded-consumer-theming-and-links](plans/branded-consumer-theming-and-links.md) — Let a branded app adopt the design system through config alone: Tailwind stable, a `primary` action role split from `accent`, `info`, a heading font, radius and shadow keys, nested theme scopes, a contrast check in the… _(approved, completed)_
 - [ds-upstream-gaps-roadmap](plans/ds-upstream-gaps-roadmap.md) — Ship-It DS — upstream-gaps roadmap (JP Euro feedback)
 
 ## Decisions
@@ -65,6 +65,7 @@
 - [blanket-override-crosses-major-breaks-consumers](scars/blanket-override-crosses-major-breaks-consumers.md) — adding a pnpm override whose range spans a major boundary? check every consumer's expected major first
 - [cbi-noncommercial-license](scars/cbi-noncommercial-license.md) — if reaching for the `cbi` (Custom Brand Icons) Iconify set, STOP — it is CC BY-NC-SA NonCommercial
 - [ci-strict-resolution-masks](scars/ci-strict-resolution-masks.md) — if a new component imports from @ship-it-ui/<pkg> that isn't already declared as a peer or dep of THIS package, stop — CI's strict resolution will fail even though pnpm's workspace symlink hides it locally
+- [class-merger-must-know-token-named-utilities](scars/class-merger-must-know-token-named-utilities.md) — Adding a `--text-*`, `--radius-*` or `--spacing-*` theme key? Add its name to the `extendTailwindMerge` config in `packages/ui/src/utils/cn.ts`, or `cn()` drops a colour beside it or keeps two conflicting classes. `cn.t…
 - [docs-site-stale-ui-dist](scars/docs-site-stale-ui-dist.md) — if a behavioural change to packages/ui/src/\* doesn't appear in apps/docs-site after the user 'restarts the dev server', packages/ui/dist/ is stale — `pnpm --filter @ship-it-ui/ui build && rm -rf apps/docs-site/.next` an…
 - [drawer-sheet-axe-gap](scars/drawer-sheet-axe-gap.md) — if a new overlay test renders without firing a userEvent on the trigger, stop and add the open-then-axe assertion
 - [graphnode-cssvar-hex-alpha](scars/graphnode-cssvar-hex-alpha.md) — if you see ${color}${alpha} or var(--color-…)${suffix} as part of a CSS string, stop — CSS vars are not hex strings
@@ -82,6 +83,7 @@
 - [tailwind-v4-beta-caret](scars/tailwind-v4-beta-caret.md) — if you see ^x.x.x-beta or ^x.x.x-rc on a prerelease tag, stop — pin exact until GA
 - [theme-tokens-in-globals-not-tokens-css](scars/theme-tokens-in-globals-not-tokens-css.md) — before flagging 'token X does not exist', grep BOTH packages/tokens/styles/tokens.css AND packages/ui/src/styles/globals.css — most-common false-positive in this repo
 - [token-doc-drift-bg-brand](scars/token-doc-drift-bg-brand.md) — if a README or example uses bg-brand / text-brand / background — stop, those aren't real Tailwind classes in this system
+- [turbo-build-order-ignores-peer-dependencies](scars/turbo-build-order-ignores-peer-dependencies.md) — A package whose tests or typecheck need another workspace package built must list it in devDependencies too: turbo `^build` follows dependencies and devDependencies, not peers. `ui` tests failed in every fresh checkout…
 - [turbopack-mdx-plugin-serialization](scars/turbopack-mdx-plugin-serialization.md) — if you see `loader @next/mdx/mdx-js-loader.js does not have serializable options`, the rehype/remark plugins are being passed as imported function refs — swap them to string module names
 - [usecontrollable-undefined-crash](scars/usecontrollable-undefined-crash.md) — if you see selected!.has(id) or value!.method() guarded by `!` in code consuming useControllableState, stop — find the EMPTY_SET (or empty default) and use it instead
 - [vitest4-v8-ignore-next-n-dropped](scars/vitest4-v8-ignore-next-n-dropped.md) — Coverage threshold drops after a vitest major bump while tests pass? Old `v8 ignore next N` hints no longer exclude anything; use `/* v8 ignore start */ … /* v8 ignore stop */`
