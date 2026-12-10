@@ -158,8 +158,8 @@ importers:
         specifier: ^2.2.2
         version: 2.4.0(typescript@5.9.3)
       tailwindcss:
-        specifier: 4.0.0-beta.3
-        version: 4.0.0-beta.3
+        specifier: ^4.3.3
+        version: 4.3.3
       ts-morph:
         specifier: ^28.0.0
         version: 28.0.0
@@ -777,8 +777,8 @@ importers:
         specifier: ^19.2.8
         version: 19.3.1(react@19.3.1)
       tailwindcss:
-        specifier: 4.0.0-beta.3
-        version: 4.0.0-beta.3
+        specifier: ^4.3.3
+        version: 4.3.3
       tsup:
         specifier: ^8.3.0
         version: 8.5.1(jiti@2.7.0)(postcss@8.5.34)(tsx@4.21.0)(typescript@5.9.3)(yaml@2.8.4)
@@ -5443,9 +5443,6 @@ packages:
 
   tailwind-merge@2.6.1:
     resolution: {integrity: sha512-Oo6tHdpZsGpkKG88HJ8RR1rg/RdnEkQEfMoEk2x1XRI3F1AxeU+ijRXpiVUF4UbLfcxxRGw6TbUINKYdWVsQTQ==}
-
-  tailwindcss@4.0.0-beta.3:
-    resolution: {integrity: sha512-Cem7SF6OYcijYA1ZOGmuZHxk704iOxsRboFCXIpSJSR0XFft/NNz93Yoo0kHZIGNlqZmnQItI7JUSdR++Y9hZQ==}
 
   tailwindcss@4.3.3:
     resolution: {integrity: sha512-gOhV3P7ufE62QDGg1zVaTgCR+EtPv92k2nIhVcVKcLmxT1sUBsQGhnZj175j+MqRt4zLF7ic+sCYjfhxMxj7YQ==}
@@ -11155,8 +11152,6 @@ snapshots:
   symbol-tree@3.2.4: {}
 
   tailwind-merge@2.6.1: {}
-
-  tailwindcss@4.0.0-beta.3: {}
 
   tailwindcss@4.3.3: {}
 

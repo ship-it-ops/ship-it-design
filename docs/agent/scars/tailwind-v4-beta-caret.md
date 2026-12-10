@@ -2,7 +2,7 @@
 type: scar
 status: active
 created: 2026-05-21
-updated: 2026-05-21
+updated: 2026-12-10
 author: claude-opus-4-7
 incident-date: 2026-05-02
 tripwire: 'if you see ^x.x.x-beta or ^x.x.x-rc on a prerelease tag, stop — pin exact until GA'
@@ -10,6 +10,8 @@ tags: [dependencies, tailwind, semver, prerelease]
 ---
 
 # Caret on a Tailwind v4 beta auto-bumped to a breaking `@theme inline` change
+
+2026-12-10: the pin moved to `^4.3.3` on stable.
 
 ## What Happened
 
