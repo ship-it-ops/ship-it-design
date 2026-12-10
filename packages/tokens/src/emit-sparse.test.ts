@@ -248,4 +248,53 @@ describe('emitSparseOverrideCss', () => {
       expect(warnings[0]).toContain('"radii"');
     });
   });
+
+  describe('config keys', () => {
+    const breakout = 'x: red} body{display:none} :root{--y';
+
+    it('throws on a colour key that is not a plain identifier, naming the key', () => {
+      const overrides = { [breakout]: 'red' } as Record<string, string>;
+      expect(() => emitSparseOverrideCss({ color: { dark: overrides } } as ShipItConfig)).toThrow(
+        /color\.dark.*x: red\}/,
+      );
+      expect(() => emitSparseOverrideCss({ color: { light: overrides } } as ShipItConfig)).toThrow(
+        /color\.light.*x: red\}/,
+      );
+    });
+
+    it('throws on a radius key that is not a plain identifier, naming the key', () => {
+      const radius = { [breakout]: '4px' } as ShipItConfig['radius'];
+      expect(() => emitSparseOverrideCss({ radius })).toThrow(/radius.*x: red\}/);
+    });
+
+    it('throws on a typography key that is not a plain identifier, naming the key', () => {
+      const fontFamily = { [breakout]: 'serif' } as Record<string, string>;
+      expect(() => emitSparseOverrideCss({ typography: { fontFamily } } as ShipItConfig)).toThrow(
+        /typography\.fontFamily.*x: red\}/,
+      );
+    });
+
+    it('throws on a shadow key other than sm, base or lg', () => {
+      const xl = { xl: '0 1px 2px #000' } as Record<string, string>;
+      expect(() => emitSparseOverrideCss({ shadow: { dark: xl } } as ShipItConfig)).toThrow(
+        /shadow\.dark.*xl/,
+      );
+      expect(() => emitSparseOverrideCss({ shadow: { light: xl } } as ShipItConfig)).toThrow(
+        /shadow\.light.*xl/,
+      );
+    });
+
+    it('throws on a shadow key that names an inherited property', () => {
+      const dark = JSON.parse('{"constructor": "0 1px 2px #000"}') as Record<string, string>;
+      expect(() => emitSparseOverrideCss({ shadow: { dark } } as ShipItConfig)).toThrow(
+        /shadow\.dark.*constructor/,
+      );
+    });
+
+    it('still emits a well-formed colour key the tokens do not define', () => {
+      const dark = { tierGold: '#d4af37' } as Record<string, string>;
+      const css = emitSparseOverrideCss({ color: { dark } } as ShipItConfig);
+      expect(css).toContain('--color-tier-gold: #d4af37;');
+    });
+  });
 });

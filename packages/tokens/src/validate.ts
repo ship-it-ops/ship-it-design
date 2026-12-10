@@ -47,10 +47,40 @@ export const isValidCssColor = (value: string): boolean => {
 };
 
 /**
- * True when a value cannot break out of its declaration: it holds no `;`,
- * `{`, `}` or comment opener. Every value the override emitter writes must pass.
+ * True when round and square brackets nest and close, quotes close, and the
+ * value does not end with an escaping backslash. Brackets inside a quoted
+ * string do not count. An unbalanced value can swallow the rest of the file,
+ * and a CSS optimiser then silently drops every later declaration.
  */
-export const isSafeCssValue = (value: string): boolean => !/[;{}]|\/\*/.test(value);
+const isBalanced = (value: string): boolean => {
+  if (value.endsWith('\\')) return false;
+  const open: string[] = [];
+  let quote: string | undefined;
+  for (let i = 0; i < value.length; i++) {
+    const ch = value.charAt(i);
+    if (quote !== undefined) {
+      if (ch === '\\') i++;
+      else if (ch === quote) quote = undefined;
+    } else if (ch === '"' || ch === "'") {
+      quote = ch;
+    } else if (ch === '(') {
+      open.push(')');
+    } else if (ch === '[') {
+      open.push(']');
+    } else if (ch === ')' || ch === ']') {
+      if (open.pop() !== ch) return false;
+    }
+  }
+  return quote === undefined && open.length === 0;
+};
+
+/**
+ * True when a value cannot break out of its declaration: it holds no `;`,
+ * `{`, `}` or comment opener, its brackets and quotes balance, and it does not
+ * end with a backslash. Every value the override emitter writes must pass.
+ */
+export const isSafeCssValue = (value: string): boolean =>
+  !/[;{}]|\/\*/.test(value) && isBalanced(value);
 
 /**
  * Best-effort CSS length validator for radius overrides: `0`, a number with

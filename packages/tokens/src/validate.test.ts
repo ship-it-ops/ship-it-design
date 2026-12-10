@@ -47,16 +47,32 @@ describe('isSafeCssValue', () => {
     '"Söhne", system-ui, sans-serif',
     '0 1px 2px rgba(0,0,0,0.3)',
     'calc(1px + 2px)',
+    'calc(1px + min(2px, 1rem))',
+    '"Space Grotesk Variable", system-ui, sans-serif',
+    '0 2px 8px rgba(27, 21, 48, 0.1)',
+    'var(--color-accent-text)',
+    '"a (b", serif',
   ])('accepts %s', (value) => {
     expect(isSafeCssValue(value)).toBe(true);
   });
 
-  it.each(['red; background: url(x)', 'Inter }', '{', 'calc(1px);}', '4px /* note */'])(
-    'rejects %s',
-    (value) => {
-      expect(isSafeCssValue(value)).toBe(false);
-    },
-  );
+  it.each([
+    'red; background: url(x)',
+    'Inter }',
+    '{',
+    'calc(1px);}',
+    '4px /* note */',
+    'calc(min(1px)',
+    'min(1px))',
+    ')(',
+    '"Unclosed, serif',
+    "'Unclosed, serif",
+    'a[b',
+    'a]b[',
+    '4px\\',
+  ])('rejects %s', (value) => {
+    expect(isSafeCssValue(value)).toBe(false);
+  });
 });
 
 describe('isValidCssLength', () => {

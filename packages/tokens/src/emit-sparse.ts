@@ -36,6 +36,17 @@ const DERIVED_TINT_ALPHA: Record<Theme, Record<DerivedTint, number>> = {
 
 const formatLine = (cssName: string, value: string | number): string => `  ${cssName}: ${value};`;
 
+/** A config key becomes part of a custom property name, so it must be a plain identifier. */
+const PLAIN_KEY = /^[a-zA-Z][a-zA-Z0-9-]*$/;
+
+const assertKey = (group: string, key: string): void => {
+  if (!PLAIN_KEY.test(key)) {
+    throw new Error(
+      `Invalid config key in ${group}: "${key}". Keys must start with a letter and hold only letters, digits and "-".`,
+    );
+  }
+};
+
 const assertSafe = (path: string, value: string | number): void => {
   if (!isSafeCssValue(String(value))) {
     throw new Error(
@@ -129,6 +140,7 @@ const emitColors = (
   if (!overrides) return;
   // Validate what the author wrote; derived values are built from validated ones.
   for (const [key, value] of Object.entries(overrides)) {
+    assertKey(`color.${theme}`, key);
     validateColor(key, value);
   }
   if (overriddenAccent(overrides) !== undefined && overrides.accentText === undefined) {
@@ -147,9 +159,12 @@ const emitShadows = (
   section: Section,
 ): void => {
   if (!overrides) return;
-  for (const [key, value] of Object.entries(overrides) as [ShadowToken, string][]) {
+  for (const [key, value] of Object.entries(overrides)) {
+    if (!Object.hasOwn(SHADOW_VARS, key)) {
+      throw new Error(`Invalid config key in shadow.${theme}: "${key}". Use sm, base or lg.`);
+    }
     validateShadow(`shadow.${theme}.${key}`, value);
-    section.lines.push(formatLine(SHADOW_VARS[key], normaliseShadow(value)));
+    section.lines.push(formatLine(SHADOW_VARS[key as ShadowToken], normaliseShadow(value)));
   }
 };
 
@@ -167,8 +182,9 @@ const emitShadows = (
  * theme. `:root:not([data-theme='light'])` applies only to a root that is not
  * light, and `[data-theme='dark']` lets any element opt its subtree into dark.
  *
- * Throws, naming the key, on any value that is invalid or could break out of
- * its declaration.
+ * Throws, naming the key, on any key that is not a plain identifier (or, for
+ * shadows, not `sm`, `base` or `lg`), and on any value that is invalid or could
+ * break out of its declaration.
  */
 export const buildSparseOverride = (
   config: ShipItConfig,
@@ -206,6 +222,7 @@ export const buildSparseOverride = (
     const values = config.typography?.[group];
     if (!values) continue;
     for (const [key, value] of Object.entries(values) as [string, string | number][]) {
+      assertKey(`typography.${group}`, key);
       assertSafe(`typography.${group}.${key}`, value);
       rootSection.lines.push(formatLine(`${prefix}${kebab(key)}`, value));
     }
@@ -214,6 +231,7 @@ export const buildSparseOverride = (
   // 4. radius overrides (theme-invariant)
   if (config.radius) {
     for (const [key, value] of Object.entries(config.radius)) {
+      assertKey('radius', key);
       validateRadius(key, value);
       rootSection.lines.push(formatLine(`--radius-${kebab(key)}`, value));
     }

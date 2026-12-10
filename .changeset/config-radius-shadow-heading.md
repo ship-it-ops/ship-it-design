@@ -23,4 +23,6 @@ derived from your accent unless you set them, and `accentSoftText` follows
 overridden without `accentText`, and for an unknown top-level config key.
 
 Every value the build writes is now checked: a value containing `;`, `{`, `}`
-or `/*` fails the build with an error naming the key.
+or `/*` fails the build with an error naming the key. A config key must now be
+a plain identifier (a letter, then letters, digits or `-`), and a value with
+unbalanced brackets or quotes is now an error.
