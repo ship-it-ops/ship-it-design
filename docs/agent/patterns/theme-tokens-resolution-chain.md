@@ -35,9 +35,12 @@ no extra Tailwind config required in the consumer.
 - Color: `packages/tokens/src/color.ts` → `tokens.css` `--color-bg` →
   `globals.css` `@theme inline { --color-bg: var(--color-bg); }` →
   `bg-bg` Tailwind utility.
-- Z-index (fixed in the May audit cycle):
+- Z-index (corrected 2026-12-09): the chain differs from colour.
   `packages/tokens/src/z-index.ts` → `tokens.css` `--z-modal: 1300;` →
-  `globals.css` `--z-modal: var(--z-modal);` → `z-modal` utility.
+  `globals.base.css` `@utility z-modal { z-index: var(--z-modal); }` →
+  `z-modal` utility. The May audit cycle put `--z-modal: var(--z-modal);` in
+  `@theme inline`, which generated nothing: Tailwind v4 has no z-index theme
+  namespace. See [[tailwind-theme-key-without-namespace-is-silent]].
 
 ## Gotchas
 
