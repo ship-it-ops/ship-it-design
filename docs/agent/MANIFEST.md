@@ -3,12 +3,17 @@
 <!-- Generated from the notes' frontmatter by ship-agent-context (`agent_context.py index`).
      Do not edit by hand; if this file conflicts in a merge, regenerate it. -->
 
+## Unfinished work
+
+- [branded-consumer-support-handoff](status/branded-consumer-support-handoff.md) — Hand-off. A branded consumer is to be rebuilt on these packages. The first plan (theming, contrast check, test app, router links) was approved on 2026-12-10 and is being built; six follow-on plans are not written yet
+
 ## Instructions
 
 - [no-signature-in-commits](instructions/no-signature-in-commits.md) — Never include an agent signature in commit messages
 
 ## Plans
 
+- [branded-consumer-theming-and-links](plans/branded-consumer-theming-and-links.md) — Let a branded app adopt the design system through config alone: Tailwind stable, a `primary` action role split from `accent`, `info`, a heading font, radius and shadow keys, nested theme scopes, a contrast check in the… _(approved)_
 - [ds-upstream-gaps-roadmap](plans/ds-upstream-gaps-roadmap.md) — Ship-It DS — upstream-gaps roadmap (JP Euro feedback)
 
 ## Decisions
@@ -18,9 +23,12 @@
 - [dark-first-oklch-theming](decisions/dark-first-oklch-theming.md) — Dark-first OKLCH theming with a single `--accent-h` knob
 - [heading-level-configurability](decisions/heading-level-configurability.md) — `titleAs` is the convention for configurable heading levels
 - [internal-dep-cascade-on-publish](decisions/internal-dep-cascade-on-publish.md) — Keep internal-dep patch cascade on publish (revisit at 1.0)
+- [link-provider-over-aschild](decisions/link-provider-over-aschild.md) — Every link a component renders uses `Anchor`, which renders the app link component from `LinkProvider` for internal hrefs. Never write a raw `<a>` in ui or shipit; do not add `asChild` to nav components
 - [monorepo-package-split](decisions/monorepo-package-split.md) — Why the design system is split across many `@ship-it-ui/*` packages
+- [nested-theme-scopes-over-inverse-tokens](decisions/nested-theme-scopes-over-inverse-tokens.md) — `data-theme` works on any element; dark tokens emit under `:root, [data-theme=dark]`, consumer dark overrides under `:root:not([data-theme=light]), [data-theme=dark]`. Do not add inverse-surface tokens
 - [next-16-react-19-baseline](decisions/next-16-react-19-baseline.md) — Next.js 16 + React 19.2 is the design system's new baseline
 - [no-storybook-migration](decisions/no-storybook-migration.md) — Storybook removed; docs-site MDX/TSX examples are the canonical demo surface
+- [primary-role-split-from-accent](decisions/primary-role-split-from-accent.md) — Filled actions and control on-states read `primary`/`on-primary`; `accent` is never a CSS color (text uses `accent-text`, focus uses `focus-ring`); `info` is its own role
 - [separate-renderer-packages](decisions/separate-renderer-packages.md) — Graph viewer / editor / map ship as separate optional packages, sharing only `graph-tokens`
 - [ssr-rsc-support-strategy](decisions/ssr-rsc-support-strategy.md) — `"use client"` directives preserved through tsup; light-theme FOUC handled by `@ship-it-ui/next`
 - [v0-changeset-patch-policy](decisions/v0-changeset-patch-policy.md) — All published packages stay at `patch` bumps while in v0.0.x
