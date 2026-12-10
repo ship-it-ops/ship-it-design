@@ -35,6 +35,13 @@ describe('AskBar', () => {
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
+  it('keeps the field line height at touch density', () => {
+    render(<AskBar density="touch" />);
+    const field = screen.getByRole('textbox');
+    expect(field).toHaveClass('leading-[1.5]');
+    expect(field).toHaveClass('text-m-body');
+  });
+
   it('has no a11y violations', async () => {
     const { container } = render(<AskBar placeholder="Ask anything…" />);
     expect(await axe(container)).toHaveNoViolations();

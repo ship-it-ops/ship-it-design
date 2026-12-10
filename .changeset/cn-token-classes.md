@@ -25,8 +25,7 @@ In `@ship-it-ui/shipit`, which uses `cn()`:
 - **CopilotMessage** (chat layout): the user bubble's text is 15px instead of
   inheriting the surrounding font size.
 - **AskBar** (touch): the field's text uses the text colour instead of inheriting
-  it. Its `leading-[1.5]` is now dropped in favour of the font size, as it
-  already was on desktop, so the field's line height follows the page.
+  it, and the field keeps its 1.5 line height.
 
 A class you pass in `className` still overrides the component's own, and now
 does so for token-named sizes, radii and spacing too.

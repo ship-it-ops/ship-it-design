@@ -123,7 +123,7 @@ export const AskBar = forwardRef<HTMLFormElement, AskBarProps>(function AskBar(
           className={cn(
             'text-text flex-1 resize-none border-0 bg-transparent leading-[1.5] outline-none',
             'placeholder:text-text-dim',
-            isTouch ? 'text-m-body' : 'text-[14px]',
+            isTouch ? 'text-m-body leading-[1.5]' : 'text-[14px]',
           )}
         />
         {streaming && (
