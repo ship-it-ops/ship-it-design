@@ -29,7 +29,7 @@ const alertStyles = cva('flex items-start gap-3 rounded-base border bg-panel p-3
 });
 
 const iconColorClass: Record<AlertTone, string> = {
-  accent: 'text-accent',
+  accent: 'text-accent-text',
   info: 'text-info',
   ok: 'text-ok',
   warn: 'text-warn',

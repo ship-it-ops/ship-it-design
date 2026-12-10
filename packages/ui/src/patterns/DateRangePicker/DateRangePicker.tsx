@@ -97,7 +97,7 @@ export const DateRangePicker = forwardRef<HTMLButtonElement, DateRangePickerProp
             <IconGlyph
               name="calendar"
               size={14}
-              className={cn(value?.from ? 'text-accent' : 'text-text-dim', 'shrink-0')}
+              className={cn(value?.from ? 'text-accent-text' : 'text-text-dim', 'shrink-0')}
             />
             <span className={cn('flex-1 truncate', !value?.from && 'text-text-dim')}>
               {display}

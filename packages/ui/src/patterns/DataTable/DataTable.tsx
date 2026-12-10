@@ -208,7 +208,7 @@ export function DataTable<T>(props: DataTableProps<T> & { ref?: Ref<HTMLTableEle
                   'border-border border-b px-3 py-2 font-mono text-[10px] font-medium tracking-[1.4px] uppercase select-none',
                   alignClass[align],
                   sortable && 'cursor-pointer',
-                  isSorted ? 'text-accent' : 'text-text-dim',
+                  isSorted ? 'text-accent-text' : 'text-text-dim',
                 )}
               >
                 {sortable ? (

@@ -369,7 +369,7 @@ function TreeItemRow({
         className={cn(
           'flex cursor-pointer items-center gap-[6px] rounded-xs py-[5px] pr-2 outline-none',
           'focus-visible:ring-focus-ring focus-visible:ring-[3px]',
-          isSelected ? 'bg-accent-dim text-accent' : 'text-text hover:bg-panel-2',
+          isSelected ? 'bg-accent-dim text-accent-text' : 'text-text hover:bg-panel-2',
         )}
       >
         <span aria-hidden className="text-text-dim grid w-3 place-items-center text-[10px]">

@@ -353,9 +353,9 @@ export function ComparisonTable(props: ComparisonTableProps & { ref?: Ref<HTMLTa
                     'border-b align-bottom',
                     colAlignClass[headerAlign],
                     isProminent
-                      ? 'border-accent bg-accent-dim/60 text-accent shadow-accent-dim rounded-t-md border-x-2 border-t-2 px-3 py-4 shadow-[0_-8px_24px_-12px]'
+                      ? 'border-accent bg-accent-dim/60 text-accent-text shadow-accent-dim rounded-t-md border-x-2 border-t-2 px-3 py-4 shadow-[0_-8px_24px_-12px]'
                       : option.featured
-                        ? 'border-accent bg-accent-dim/30 text-accent px-3 py-3'
+                        ? 'border-accent bg-accent-dim/30 text-accent-text px-3 py-3'
                         : 'border-border text-text px-3 py-3',
                   )}
                 >
@@ -364,7 +364,7 @@ export function ComparisonTable(props: ComparisonTableProps & { ref?: Ref<HTMLTa
                       <span
                         className={cn(
                           'text-text-dim font-mono text-[10px] font-medium tracking-[1.4px] uppercase',
-                          option.featured && 'text-accent/70',
+                          option.featured && 'text-accent-text/70',
                         )}
                       >
                         {option.tagline}
@@ -385,7 +385,7 @@ export function ComparisonTable(props: ComparisonTableProps & { ref?: Ref<HTMLTa
                       {showAutoBadge ? (
                         <span
                           className={cn(
-                            'bg-accent-dim text-accent rounded-full font-mono',
+                            'bg-accent-dim text-accent-text rounded-full font-mono',
                             isProminent
                               ? 'px-[8px] py-[2px] text-[11px] font-medium tracking-[0.6px] uppercase'
                               : 'px-[6px] py-[1px] text-[10px]',
@@ -401,7 +401,7 @@ export function ComparisonTable(props: ComparisonTableProps & { ref?: Ref<HTMLTa
                       <span
                         className={cn(
                           'text-[12px] font-normal',
-                          option.featured ? 'text-accent/80' : 'text-text-dim',
+                          option.featured ? 'text-accent-text/80' : 'text-text-dim',
                         )}
                       >
                         {option.description}

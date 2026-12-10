@@ -211,7 +211,7 @@ function CommandGroups({ groups, cursor, setCursor, onSelect, optionId }: Comman
                   onMouseEnter={() => setCursor(myIndex)}
                   className={cn(
                     'flex w-full cursor-pointer items-center gap-[10px] rounded-md border-0 bg-transparent px-[10px] py-2 text-left outline-none',
-                    isActive ? 'bg-accent-dim text-accent' : 'text-text hover:bg-panel-2',
+                    isActive ? 'bg-accent-dim text-accent-text' : 'text-text hover:bg-panel-2',
                   )}
                 >
                   {item.glyph != null && (
@@ -219,7 +219,7 @@ function CommandGroups({ groups, cursor, setCursor, onSelect, optionId }: Comman
                       aria-hidden
                       className={cn(
                         'font-mono text-[12px]',
-                        isActive ? 'text-accent' : 'text-text-muted',
+                        isActive ? 'text-accent-text' : 'text-text-muted',
                       )}
                     >
                       {item.glyph}

@@ -21,7 +21,7 @@ const badgeStyles = cva('inline-flex items-center font-sans leading-none whitesp
   variants: {
     variant: {
       neutral: 'bg-panel-2 text-text-muted border border-border',
-      accent: 'bg-accent-dim text-accent border border-transparent',
+      accent: 'bg-accent-dim text-accent-text border border-transparent',
       ok: 'bg-[color-mix(in_oklab,var(--color-ok),transparent_85%)] text-ok border border-transparent',
       warn: 'bg-[color-mix(in_oklab,var(--color-warn),transparent_85%)] text-warn border border-transparent',
       err: 'bg-[color-mix(in_oklab,var(--color-err),transparent_85%)] text-err border border-transparent',

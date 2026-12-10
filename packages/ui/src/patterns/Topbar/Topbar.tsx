@@ -113,7 +113,7 @@ export const Topbar = forwardRef<HTMLElement, TopbarProps>(function Topbar(
       {(title || (isTouch && eyebrow)) && (
         <div className={cn('min-w-0', isTouch && 'flex-1')}>
           {isTouch && eyebrow && (
-            <div className="text-m-eyebrow text-accent font-mono tracking-wide uppercase">
+            <div className="text-m-eyebrow text-accent-text font-mono tracking-wide uppercase">
               {eyebrow}
             </div>
           )}

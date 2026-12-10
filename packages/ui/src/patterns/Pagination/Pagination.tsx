@@ -85,7 +85,7 @@ export const Pagination = forwardRef<HTMLElement, PaginationProps>(function Pagi
                   'cursor-pointer transition-colors duration-(--duration-micro)',
                   'focus-visible:ring-focus-ring focus-visible:ring-[3px]',
                   isActive
-                    ? 'bg-accent-dim text-accent border-accent border'
+                    ? 'bg-accent-dim text-accent-text border-accent border'
                     : 'text-text-muted hover:bg-panel-2 hover:text-text border border-transparent',
                 )}
               >

@@ -76,7 +76,7 @@ export const MenuCheckboxItem = forwardRef<HTMLDivElement, RadixMenu.DropdownMen
         className={cn(itemBase, 'text-text relative pl-[26px]', className)}
         {...props}
       >
-        <RadixMenu.ItemIndicator className="text-accent absolute top-1/2 left-2 -translate-y-1/2 text-[10px]">
+        <RadixMenu.ItemIndicator className="text-accent-text absolute top-1/2 left-2 -translate-y-1/2 text-[10px]">
           ✓
         </RadixMenu.ItemIndicator>
         {children}

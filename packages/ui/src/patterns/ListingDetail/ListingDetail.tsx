@@ -71,7 +71,7 @@ function renderAction(action: ListingDetailAction, variant: 'primary' | 'ghost')
 }
 
 const flagToneClass: Record<NonNullable<ListingCardFlag['tone']>, string> = {
-  accent: 'bg-accent-dim text-accent',
+  accent: 'bg-accent-dim text-accent-text',
   purple: 'bg-[color-mix(in_oklab,var(--color-purple),transparent_75%)] text-purple',
   pink: 'bg-[color-mix(in_oklab,var(--color-pink),transparent_75%)] text-pink',
   ok: 'bg-[color-mix(in_oklab,var(--color-ok),transparent_75%)] text-ok',

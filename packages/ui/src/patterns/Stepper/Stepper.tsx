@@ -30,7 +30,7 @@ const dotBase =
 
 const dotStateClass: Record<StepState, string> = {
   done: 'bg-accent text-on-accent border-accent',
-  current: 'bg-accent-dim text-accent border-accent',
+  current: 'bg-accent-dim text-accent-text border-accent',
   upcoming: 'bg-panel text-text-dim border-border',
 };
 

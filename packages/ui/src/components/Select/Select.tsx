@@ -78,7 +78,7 @@ export const SelectItem = forwardRef<HTMLDivElement, RadixSelect.SelectItemProps
         ref={ref}
         className={cn(
           'relative flex cursor-pointer items-center rounded-sm px-2 py-[6px] text-[13px] outline-none',
-          'data-[highlighted]:bg-accent-dim data-[highlighted]:text-accent',
+          'data-[highlighted]:bg-accent-dim data-[highlighted]:text-accent-text',
           'data-[state=checked]:font-medium',
           'data-[disabled]:cursor-not-allowed data-[disabled]:opacity-40',
           className,

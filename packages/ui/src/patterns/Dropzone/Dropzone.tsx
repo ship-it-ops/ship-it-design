@@ -103,7 +103,7 @@ export const Dropzone = forwardRef<HTMLLabelElement, DropzoneProps>(function Dro
       />
       <div
         aria-hidden
-        className={cn('mb-2 text-[28px]', isDragging ? 'text-accent' : 'text-text-dim')}
+        className={cn('mb-2 text-[28px]', isDragging ? 'text-accent-text' : 'text-text-dim')}
       >
         {icon}
       </div>

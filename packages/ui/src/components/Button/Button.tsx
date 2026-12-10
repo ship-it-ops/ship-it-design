@@ -39,7 +39,7 @@ const buttonStyles = cva(
         destructive:
           'bg-err text-err-fg border border-err hover:brightness-110 active:brightness-95',
         success: 'bg-ok text-ok-fg border border-ok hover:brightness-110 active:brightness-95',
-        link: 'bg-transparent text-accent border border-transparent underline underline-offset-[3px] hover:brightness-110',
+        link: 'bg-transparent text-accent-text border border-transparent underline underline-offset-[3px] hover:brightness-110',
       },
       size: {
         sm: 'h-[26px] px-[10px] text-[11px] gap-[5px] rounded-[5px]',

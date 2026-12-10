@@ -255,7 +255,7 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
                   }}
                   className={cn(
                     'text-text cursor-pointer rounded-sm px-[10px] py-2 text-[12px]',
-                    isActive && 'bg-accent-dim text-accent',
+                    isActive && 'bg-accent-dim text-accent-text',
                     option.disabled && 'pointer-events-none opacity-40',
                   )}
                 >

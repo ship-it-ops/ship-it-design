@@ -287,7 +287,7 @@ function HorizontalLink({ item, active, onActivate }: HorizontalLinkProps) {
     'flex items-center gap-[6px] rounded-xs px-3 py-[6px] text-[13px] outline-none',
     'transition-colors duration-(--duration-micro)',
     'focus-visible:ring-focus-ring focus-visible:ring-[3px]',
-    active ? 'bg-accent-dim text-accent' : 'text-text hover:bg-panel-2',
+    active ? 'bg-accent-dim text-accent-text' : 'text-text hover:bg-panel-2',
     item.disabled && 'pointer-events-none opacity-50',
   );
   const handleClick = (e: MouseEvent<HTMLElement>) => {
@@ -358,7 +358,7 @@ function HorizontalDropdown({ item, active, activeId, onActivate }: HorizontalDr
           'group flex items-center gap-1 rounded-xs px-3 py-[6px] text-[13px] outline-none',
           'transition-colors duration-(--duration-micro)',
           'focus-visible:ring-focus-ring focus-visible:ring-[3px]',
-          active ? 'bg-accent-dim text-accent' : 'text-text hover:bg-panel-2',
+          active ? 'bg-accent-dim text-accent-text' : 'text-text hover:bg-panel-2',
           'data-[state=open]:bg-panel-2',
         )}
         disabled={item.disabled}
@@ -393,7 +393,7 @@ function DropdownLink({ item, active, onActivate }: HorizontalLinkProps) {
   const baseClass = cn(
     'flex w-full items-center gap-2 rounded-xs px-2 py-[6px] text-left text-[13px] outline-none',
     'focus-visible:ring-focus-ring focus-visible:ring-[3px]',
-    active ? 'bg-accent-dim text-accent' : 'text-text hover:bg-panel-2',
+    active ? 'bg-accent-dim text-accent-text' : 'text-text hover:bg-panel-2',
     item.disabled && 'pointer-events-none opacity-50',
   );
   const handleClick = (e: MouseEvent<HTMLElement>) => {

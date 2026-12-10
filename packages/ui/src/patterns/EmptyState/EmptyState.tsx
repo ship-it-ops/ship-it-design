@@ -20,7 +20,7 @@ const plateStyles = cva('grid h-12 w-12 place-items-center rounded-base text-[22
   variants: {
     tone: {
       neutral: 'bg-panel-2 text-text-muted',
-      accent: 'bg-accent-dim text-accent',
+      accent: 'bg-accent-dim text-accent-text',
       ok: 'bg-[color-mix(in_oklab,var(--color-ok),transparent_85%)] text-ok',
       warn: 'bg-[color-mix(in_oklab,var(--color-warn),transparent_85%)] text-warn',
       err: 'bg-[color-mix(in_oklab,var(--color-err),transparent_85%)] text-err',

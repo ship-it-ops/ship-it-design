@@ -52,7 +52,7 @@ describe('Badge color prop', () => {
     render(<Badge color="#7c3aed">VIPnoVar</Badge>);
     const el = screen.getByText('VIPnoVar');
     expect(el.className).not.toMatch(
-      /text-ok|text-warn|text-err|text-purple|text-pink|text-accent/,
+      /text-ok|text-warn|text-err|text-purple|text-pink|text-accent-text/,
     );
   });
 
