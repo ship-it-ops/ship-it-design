@@ -32,7 +32,7 @@ const displayStyles = cva(
     'inline-block cursor-text rounded-[3px] px-[2px] -mx-[2px]',
     'outline-none transition-[background,box-shadow] duration-(--duration-micro)',
     'hover:bg-panel-2',
-    'focus-visible:ring-[2px] focus-visible:ring-accent-dim',
+    'focus-visible:ring-[2px] focus-visible:ring-focus-ring',
   ],
   {
     variants: {

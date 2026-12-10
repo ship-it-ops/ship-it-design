@@ -175,7 +175,7 @@ export const CardLink = forwardRef<HTMLAnchorElement, CardLinkProps>(function Ca
       href={href}
       className={cn(
         cardStyles({ variant, interactive: true, density }),
-        'focus-visible:ring-accent-dim no-underline outline-none focus-visible:ring-[3px]',
+        'focus-visible:ring-focus-ring no-underline outline-none focus-visible:ring-[3px]',
         density === 'touch' ? 'p-4' : 'p-[18px]',
         className,
       )}

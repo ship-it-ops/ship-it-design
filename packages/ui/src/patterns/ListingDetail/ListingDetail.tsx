@@ -306,7 +306,7 @@ export const ListingDetail = forwardRef<HTMLDivElement, ListingDetailProps>(func
       <RadixDialog.Portal>
         <RadixDialog.Overlay
           className={cn(
-            'z-overlay fixed inset-0 bg-black/55 backdrop-blur-[4px]',
+            'z-modal fixed inset-0 bg-black/55 backdrop-blur-[4px]',
             'data-[state=open]:animate-[ship-fade-in_150ms_ease]',
             cls.overlay,
           )}
@@ -377,7 +377,7 @@ export const ListingDetail = forwardRef<HTMLDivElement, ListingDetailProps>(func
                   onClick={() => setLightboxOpen(true)}
                   aria-label="Open photo viewer"
                   className={cn(
-                    'bg-panel/85 hover:bg-panel border-border text-text-muted hover:text-text focus-visible:ring-accent-dim absolute z-10 inline-grid h-8 w-8 cursor-pointer place-items-center rounded-full border shadow-sm backdrop-blur outline-none focus-visible:ring-[3px]',
+                    'bg-panel/85 hover:bg-panel border-border text-text-muted hover:text-text focus-visible:ring-focus-ring absolute z-10 inline-grid h-8 w-8 cursor-pointer place-items-center rounded-full border shadow-sm backdrop-blur outline-none focus-visible:ring-[3px]',
                     isSpec ? 'right-3 bottom-3' : 'top-3 left-3',
                   )}
                 >
@@ -593,7 +593,7 @@ export const ListingDetail = forwardRef<HTMLDivElement, ListingDetailProps>(func
               type="button"
               aria-label="Close listing details"
               className={cn(
-                'bg-panel-2 hover:bg-panel-2/80 text-text-muted hover:text-text border-border focus-visible:ring-accent-dim absolute top-3 right-3 inline-grid h-9 w-9 cursor-pointer place-items-center rounded-full border outline-none focus-visible:ring-[3px]',
+                'bg-panel-2 hover:bg-panel-2/80 text-text-muted hover:text-text border-border focus-visible:ring-focus-ring absolute top-3 right-3 inline-grid h-9 w-9 cursor-pointer place-items-center rounded-full border outline-none focus-visible:ring-[3px]',
                 cls.close,
               )}
             >

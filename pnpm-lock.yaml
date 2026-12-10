@@ -740,6 +740,9 @@ importers:
       '@ship-it-ui/tsconfig':
         specifier: workspace:*
         version: link:../tsconfig
+      '@tailwindcss/node':
+        specifier: ^4.3.3
+        version: 4.3.3
       '@testing-library/jest-dom':
         specifier: ^6.6.3
         version: 6.9.1

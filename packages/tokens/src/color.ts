@@ -61,6 +61,14 @@ export const colorSemanticDark = {
   // badges). Dark theme accent is bright → near-black reads best.
   onAccent: '#0a0a0b',
 
+  // Focus indicator colour (`ring-focus-ring`, and the base `:focus-visible`
+  // outline). It is often a control's only focus indicator, so it must reach
+  // 3:1 against `bg`, `panel` and `panel-2` (WCAG 1.4.11): never an alpha tint
+  // such as `accentDim`. Aliases the accent so a re-skinned accent carries the
+  // ring with it; override it on its own when the accent is not a safe ring
+  // colour. `focus-ring.test.ts` measures it at every accent hue.
+  focusRing: 'var(--color-accent)',
+
   ok: colorPrimitive.ok,
   warn: colorPrimitive.warn,
   err: colorPrimitive.err,
@@ -120,6 +128,9 @@ export const colorSemanticLight = {
 
   // Light theme accent is dark → white reads best.
   onAccent: '#ffffff',
+
+  // Same alias as dark: the light accent is dark enough to ring a light surface.
+  focusRing: 'var(--color-accent)',
 
   // Companion palette tuned for light bg `#fbfbfa`. The dark-theme ramps were too
   // light to read as text in light mode (`text-err` ≈3.0:1, `text-warn` ≈1.5:1).

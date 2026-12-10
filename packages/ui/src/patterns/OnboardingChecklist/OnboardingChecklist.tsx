@@ -119,7 +119,7 @@ export const OnboardingChecklist = forwardRef<HTMLElement, OnboardingChecklistPr
             const labelRegionClass = cn(
               'flex flex-1 items-start gap-3 rounded-md px-2 py-2 text-left transition-colors duration-(--duration-micro)',
               interactive &&
-                'cursor-pointer outline-none hover:bg-panel-2 focus-visible:ring-[3px] focus-visible:ring-accent-dim',
+                'cursor-pointer outline-none hover:bg-panel-2 focus-visible:ring-[3px] focus-visible:ring-focus-ring',
             );
             // The label region is the clickable target; the `action` slot
             // renders as a sibling so any nested button stays a peer of the

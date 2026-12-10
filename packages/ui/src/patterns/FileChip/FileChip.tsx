@@ -82,7 +82,7 @@ export const FileChip = forwardRef<HTMLDivElement, FileChipProps>(function FileC
           onClick={onRemove}
           className={cn(
             'text-text-dim cursor-pointer border-0 bg-transparent p-0 text-[14px] leading-none',
-            'hover:text-text focus-visible:ring-accent-dim rounded-xs outline-none focus-visible:ring-[3px]',
+            'hover:text-text focus-visible:ring-focus-ring rounded-xs outline-none focus-visible:ring-[3px]',
           )}
         >
           ×

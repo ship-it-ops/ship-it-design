@@ -24,7 +24,7 @@ export const DialogOverlay = forwardRef<HTMLDivElement, RadixDialog.DialogOverla
       <RadixDialog.Overlay
         ref={ref}
         className={cn(
-          'z-overlay fixed inset-0 bg-black/55 backdrop-blur-[4px]',
+          'z-modal fixed inset-0 bg-black/55 backdrop-blur-[4px]',
           'data-[state=open]:animate-[ship-fade-in_150ms_ease]',
           className,
         )}

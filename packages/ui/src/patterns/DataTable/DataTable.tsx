@@ -215,7 +215,7 @@ export function DataTable<T>(props: DataTableProps<T> & { ref?: Ref<HTMLTableEle
                   <button
                     type="button"
                     onClick={() => toggleSort(col.key)}
-                    className="focus-visible:ring-accent-dim inline-flex cursor-pointer items-center gap-1 font-mono text-[10px] font-medium tracking-[1.4px] uppercase outline-none focus-visible:ring-[3px]"
+                    className="focus-visible:ring-focus-ring inline-flex cursor-pointer items-center gap-1 font-mono text-[10px] font-medium tracking-[1.4px] uppercase outline-none focus-visible:ring-[3px]"
                   >
                     {col.header}
                     {indicator}

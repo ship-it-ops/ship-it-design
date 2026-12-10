@@ -390,7 +390,7 @@ export const Calendar = forwardRef<HTMLDivElement, CalendarProps>(function Calen
                     onKeyDown={(e) => onCellKeyDown(e, day)}
                     className={cn(
                       'w-full cursor-pointer rounded-xs border-0 bg-transparent py-[6px] text-center text-[12px] outline-none',
-                      'focus-visible:ring-accent-dim focus-visible:ring-[3px]',
+                      'focus-visible:ring-focus-ring focus-visible:ring-[3px]',
                       'disabled:cursor-not-allowed disabled:opacity-30',
                       !isSelected && !isInRange && !disabled && 'text-text hover:bg-panel-2',
                       isInRange && !isSelected && 'bg-accent-dim text-text',

@@ -33,7 +33,7 @@ export function CodeBlock({ children, className, ...props }: HTMLAttributes<HTML
         <button
           type="button"
           onClick={onCopy}
-          className="text-text-muted hover:text-text focus-visible:ring-accent-dim font-mono outline-none focus-visible:ring-[3px]"
+          className="text-text-muted hover:text-text focus-visible:ring-focus-ring font-mono outline-none focus-visible:ring-[3px]"
         >
           {copied ? 'copied' : 'copy'}
         </button>

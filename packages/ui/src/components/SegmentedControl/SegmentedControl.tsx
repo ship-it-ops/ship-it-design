@@ -68,7 +68,7 @@ export const SegmentedControl = forwardRef<HTMLDivElement, SegmentedControlProps
               'relative inline-flex flex-1 cursor-pointer items-center justify-center rounded-[5px] font-medium whitespace-nowrap',
               'text-text-dim data-[state=checked]:text-text',
               'data-[state=checked]:bg-panel data-[state=checked]:shadow-sm',
-              'focus-visible:ring-accent-dim outline-none focus-visible:ring-[3px]',
+              'focus-visible:ring-focus-ring outline-none focus-visible:ring-[3px]',
               'transition-colors duration-(--duration-micro)',
               'disabled:cursor-not-allowed disabled:opacity-40',
               itemSizeClasses[size],

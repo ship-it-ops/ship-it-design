@@ -60,7 +60,7 @@ export const Switch = forwardRef<HTMLButtonElement, SwitchProps>(function Switch
         className={cn(
           'relative inline-flex shrink-0 cursor-pointer rounded-full border transition-colors duration-(--duration-micro)',
           'bg-panel-2 border-border data-[state=checked]:bg-accent data-[state=checked]:border-accent',
-          'focus-visible:ring-accent-dim outline-none focus-visible:ring-[3px]',
+          'focus-visible:ring-focus-ring outline-none focus-visible:ring-[3px]',
           'disabled:cursor-not-allowed',
           trackClasses[density][size],
         )}

@@ -43,7 +43,7 @@ export const MenubarTrigger = forwardRef<HTMLButtonElement, RadixMenubar.Menubar
           'text-text cursor-pointer rounded-xs border-0 bg-transparent px-[10px] py-1 text-[12px] outline-none',
           'transition-colors duration-(--duration-micro)',
           'data-[state=open]:bg-panel-2 hover:bg-panel-2',
-          'focus-visible:ring-accent-dim focus-visible:ring-[3px]',
+          'focus-visible:ring-focus-ring focus-visible:ring-[3px]',
           className,
         )}
         {...props}

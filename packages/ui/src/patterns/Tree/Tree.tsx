@@ -368,7 +368,7 @@ function TreeItemRow({
         style={{ paddingLeft: 4 + (level - 1) * 16 }}
         className={cn(
           'flex cursor-pointer items-center gap-[6px] rounded-xs py-[5px] pr-2 outline-none',
-          'focus-visible:ring-accent-dim focus-visible:ring-[3px]',
+          'focus-visible:ring-focus-ring focus-visible:ring-[3px]',
           isSelected ? 'bg-accent-dim text-accent' : 'text-text hover:bg-panel-2',
         )}
       >

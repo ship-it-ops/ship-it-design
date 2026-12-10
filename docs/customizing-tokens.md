@@ -59,7 +59,7 @@ The Ship-It DS ships with sensible defaults for color and typography. Consumer a
 ## What can be overridden
 
 **Color** — every semantic role in `colorSemanticDark` and `colorSemanticLight`:
-`bg`, `panel`, `panel-2`, `border`, `borderStrong`, `text`, `textMuted`, `textDim`, `accent`, `accentText`, `accentDim`, `accentGlow`, `ok`, `warn`, `err`, `purple`, `pink`, plus on-color foregrounds (`okFg`, `warnFg`, `errFg`, `okText`, `warnText`, `errText`), CTA gradient stops, marketplace semantics (`rating`, `verified`, `sale`), and `accentH`.
+`bg`, `panel`, `panel-2`, `border`, `borderStrong`, `text`, `textMuted`, `textDim`, `accent`, `accentText`, `accentDim`, `accentGlow`, `focusRing`, `ok`, `warn`, `err`, `purple`, `pink`, plus on-color foregrounds (`okFg`, `warnFg`, `errFg`, `okText`, `warnText`, `errText`), CTA gradient stops, marketplace semantics (`rating`, `verified`, `sale`), and `accentH`.
 
 **Typography** — `fontFamily.sans` / `.mono`, `fontSize.*`, `fontWeight.*`, `lineHeight.*`, `tracking.*`.
 

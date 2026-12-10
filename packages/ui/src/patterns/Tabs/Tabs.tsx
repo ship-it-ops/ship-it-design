@@ -30,7 +30,7 @@ const tabsListStyles = cva('', {
 });
 
 const tabsTriggerStyles = cva(
-  'cursor-pointer outline-none transition-colors duration-(--duration-micro) focus-visible:ring-[3px] focus-visible:ring-accent-dim',
+  'cursor-pointer outline-none transition-colors duration-(--duration-micro) focus-visible:ring-[3px] focus-visible:ring-focus-ring',
   {
     variants: {
       variant: {
@@ -111,7 +111,7 @@ export const TabsContent = forwardRef<HTMLDivElement, RadixTabs.TabsContentProps
       <RadixTabs.Content
         ref={ref}
         className={cn(
-          'focus-visible:ring-accent-dim outline-none focus-visible:ring-[3px]',
+          'focus-visible:ring-focus-ring outline-none focus-visible:ring-[3px]',
           className,
         )}
         {...props}

@@ -99,7 +99,7 @@ export const EntityList = forwardRef<HTMLElement, EntityListProps>(function Enti
           aria-label={fallbackLabel}
           className={cn(
             'border-border flex cursor-pointer list-none items-center gap-2 border-b px-3 py-2',
-            'focus-visible:ring-accent-dim outline-none focus-visible:ring-[3px]',
+            'focus-visible:ring-focus-ring outline-none focus-visible:ring-[3px]',
             // Hide the default disclosure marker on WebKit.
             '[&::-webkit-details-marker]:hidden',
           )}

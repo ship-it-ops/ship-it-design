@@ -104,7 +104,7 @@ export const TabBar = forwardRef<HTMLElement, TabBarProps>(function TabBar(
                   '-mt-[10px] h-[52px] w-[52px]',
                   'transition-[filter,transform] duration-(--duration-micro)',
                   'hover:brightness-110 active:scale-95',
-                  'focus-visible:ring-accent-dim outline-none focus-visible:ring-[3px]',
+                  'focus-visible:ring-focus-ring outline-none focus-visible:ring-[3px]',
                   'disabled:cursor-not-allowed disabled:opacity-40',
                 )}
               >
@@ -129,7 +129,7 @@ export const TabBar = forwardRef<HTMLElement, TabBarProps>(function TabBar(
             className={cn(
               'flex flex-col items-center justify-center gap-[3px] border-0 bg-transparent',
               'h-full cursor-pointer outline-none',
-              'focus-visible:ring-accent-dim focus-visible:ring-[3px]',
+              'focus-visible:ring-focus-ring focus-visible:ring-[3px]',
               'disabled:cursor-not-allowed disabled:opacity-40',
               isActive ? 'text-accent-text' : 'text-text-muted hover:text-text',
             )}

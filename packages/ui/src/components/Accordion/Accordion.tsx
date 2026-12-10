@@ -58,7 +58,7 @@ export const AccordionTrigger = forwardRef<HTMLButtonElement, AccordionTriggerPr
           ref={ref}
           className={cn(
             'group text-text hover:text-accent-text flex flex-1 cursor-pointer items-center gap-3 py-3 text-left text-[14px] font-medium',
-            'focus-visible:ring-accent-dim outline-none focus-visible:ring-[3px]',
+            'focus-visible:ring-focus-ring outline-none focus-visible:ring-[3px]',
             'transition-colors duration-(--duration-micro)',
             className,
           )}

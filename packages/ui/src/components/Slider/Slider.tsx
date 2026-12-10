@@ -130,7 +130,7 @@ export const Slider = forwardRef<HTMLSpanElement, SliderProps>(function Slider(
               key={i}
               className={cn(
                 'bg-text border-accent block h-[14px] w-[14px] rounded-full border-2 shadow',
-                'focus-visible:ring-accent-dim outline-none focus-visible:ring-[3px]',
+                'focus-visible:ring-focus-ring outline-none focus-visible:ring-[3px]',
                 'cursor-grab active:cursor-grabbing',
               )}
               aria-label={thumbAriaLabel}

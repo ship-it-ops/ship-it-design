@@ -85,7 +85,7 @@ export const NavItem = forwardRef<HTMLAnchorElement | HTMLButtonElement, NavItem
     const baseClass = cn(
       'flex cursor-pointer items-center gap-[10px] rounded-xs px-2 py-[6px] text-[13px] outline-none',
       'transition-colors duration-(--duration-micro)',
-      'focus-visible:ring-[3px] focus-visible:ring-accent-dim',
+      'focus-visible:ring-[3px] focus-visible:ring-focus-ring',
       active ? 'bg-accent-dim text-accent' : 'text-text hover:bg-panel-2',
       disabled && 'opacity-50 pointer-events-none',
       className,
@@ -194,7 +194,7 @@ export const NavSection = forwardRef<HTMLDivElement, NavSectionProps>(function N
           className={cn(
             eyebrowClass,
             'cursor-pointer rounded-xs outline-none',
-            'focus-visible:ring-accent-dim focus-visible:ring-[3px]',
+            'focus-visible:ring-focus-ring focus-visible:ring-[3px]',
             'hover:text-text-muted',
           )}
         >

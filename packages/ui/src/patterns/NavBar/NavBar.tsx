@@ -148,7 +148,7 @@ export const NavBar = forwardRef<HTMLElement, NavBarProps>(function NavBar(
         type="button"
         onClick={() => setDrawerOpen(true)}
         aria-label="Open navigation"
-        className="text-text-muted hover:text-text focus-visible:ring-accent-dim rounded-xs px-2 py-1 text-[18px] outline-none focus-visible:ring-[3px]"
+        className="text-text-muted hover:text-text focus-visible:ring-focus-ring rounded-xs px-2 py-1 text-[18px] outline-none focus-visible:ring-[3px]"
       >
         ☰
       </button>
@@ -286,7 +286,7 @@ function HorizontalLink({ item, active, onActivate }: HorizontalLinkProps) {
   const baseClass = cn(
     'flex items-center gap-[6px] rounded-xs px-3 py-[6px] text-[13px] outline-none',
     'transition-colors duration-(--duration-micro)',
-    'focus-visible:ring-accent-dim focus-visible:ring-[3px]',
+    'focus-visible:ring-focus-ring focus-visible:ring-[3px]',
     active ? 'bg-accent-dim text-accent' : 'text-text hover:bg-panel-2',
     item.disabled && 'pointer-events-none opacity-50',
   );
@@ -357,7 +357,7 @@ function HorizontalDropdown({ item, active, activeId, onActivate }: HorizontalDr
         className={cn(
           'group flex items-center gap-1 rounded-xs px-3 py-[6px] text-[13px] outline-none',
           'transition-colors duration-(--duration-micro)',
-          'focus-visible:ring-accent-dim focus-visible:ring-[3px]',
+          'focus-visible:ring-focus-ring focus-visible:ring-[3px]',
           active ? 'bg-accent-dim text-accent' : 'text-text hover:bg-panel-2',
           'data-[state=open]:bg-panel-2',
         )}
@@ -392,7 +392,7 @@ function HorizontalDropdown({ item, active, activeId, onActivate }: HorizontalDr
 function DropdownLink({ item, active, onActivate }: HorizontalLinkProps) {
   const baseClass = cn(
     'flex w-full items-center gap-2 rounded-xs px-2 py-[6px] text-left text-[13px] outline-none',
-    'focus-visible:ring-accent-dim focus-visible:ring-[3px]',
+    'focus-visible:ring-focus-ring focus-visible:ring-[3px]',
     active ? 'bg-accent-dim text-accent' : 'text-text hover:bg-panel-2',
     item.disabled && 'pointer-events-none opacity-50',
   );
@@ -501,7 +501,7 @@ function VerticalItem({ item, activeId, onActivate }: VerticalItemProps) {
         className={cn(
           'flex w-full items-center gap-[10px] rounded-xs px-2 py-[6px] text-left text-[13px] outline-none',
           'transition-colors duration-(--duration-micro)',
-          'focus-visible:ring-accent-dim focus-visible:ring-[3px]',
+          'focus-visible:ring-focus-ring focus-visible:ring-[3px]',
           treeActive ? 'text-text' : 'text-text-muted',
           'hover:bg-panel-2',
           item.disabled && 'pointer-events-none opacity-50',

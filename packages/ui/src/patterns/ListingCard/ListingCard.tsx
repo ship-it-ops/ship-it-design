@@ -562,7 +562,7 @@ export const ListingCard = forwardRef<HTMLDivElement, ListingCardProps>(function
           type="button"
           onClick={onClick}
           aria-label={typeof title === 'string' ? `View ${title}` : 'View listing'}
-          className="focus-visible:ring-accent-dim absolute inset-0 z-0 cursor-pointer bg-transparent outline-none focus-visible:ring-[3px]"
+          className="focus-visible:ring-focus-ring absolute inset-0 z-0 cursor-pointer bg-transparent outline-none focus-visible:ring-[3px]"
         />
       )}
 

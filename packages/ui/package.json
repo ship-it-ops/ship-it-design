@@ -98,6 +98,7 @@
     "@ship-it-ui/eslint-config": "workspace:*",
     "@ship-it-ui/icons": "workspace:*",
     "@ship-it-ui/tsconfig": "workspace:*",
+    "@tailwindcss/node": "^4.3.3",
     "@testing-library/jest-dom": "^6.6.3",
     "@testing-library/react": "^16.0.1",
     "@testing-library/user-event": "^14.6.4",

@@ -31,7 +31,7 @@ export default function HomePage() {
             <Link
               key={section.id}
               href={`/${first.slug}`}
-              className="border-border bg-panel hover:bg-panel-2 rounded-base focus-visible:ring-accent-dim block border p-5 transition-colors duration-(--duration-micro) outline-none focus-visible:ring-[3px]"
+              className="border-border bg-panel hover:bg-panel-2 rounded-base focus-visible:ring-focus-ring block border p-5 transition-colors duration-(--duration-micro) outline-none focus-visible:ring-[3px]"
             >
               <div className="text-text-dim text-[10px] tracking-wider uppercase">Section</div>
               <div className="text-text mt-2 text-[18px] font-medium">{section.label}</div>

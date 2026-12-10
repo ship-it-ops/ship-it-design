@@ -86,7 +86,7 @@ export const EmptyState = forwardRef<HTMLDivElement, EmptyStateProps>(function E
               className={cn(
                 'border-border bg-panel-2 text-text-muted cursor-pointer rounded-md border px-[10px] py-[6px] text-[11px]',
                 'hover:border-border-strong hover:text-text outline-none',
-                'focus-visible:ring-accent-dim focus-visible:ring-[3px]',
+                'focus-visible:ring-focus-ring focus-visible:ring-[3px]',
               )}
             >
               {c.label}

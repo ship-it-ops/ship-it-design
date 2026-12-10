@@ -33,7 +33,7 @@ export function ThemeToggle() {
         }
       }}
       aria-label={`Activate ${theme === 'dark' ? 'light' : 'dark'} theme`}
-      className="text-text-muted hover:text-text focus-visible:ring-accent-dim rounded-xs px-2 py-1 text-[14px] outline-none focus-visible:ring-[3px]"
+      className="text-text-muted hover:text-text focus-visible:ring-focus-ring rounded-xs px-2 py-1 text-[14px] outline-none focus-visible:ring-[3px]"
     >
       {/* The icon mirrors the *current* theme; render a stable placeholder
           on the server to avoid a hydration mismatch. */}

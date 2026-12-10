@@ -79,7 +79,7 @@ export const Dropzone = forwardRef<HTMLLabelElement, DropzoneProps>(function Dro
       className={cn(
         'rounded-base flex max-w-[420px] cursor-pointer flex-col items-center border-[1.5px] border-dashed p-8 text-center',
         'transition-[background,border] duration-(--duration-micro)',
-        'focus-within:ring-accent-dim focus-within:ring-[3px]',
+        'focus-within:ring-focus-ring focus-within:ring-[3px]',
         isDragging
           ? 'border-accent bg-accent-dim'
           : 'border-border-strong bg-panel hover:bg-panel-2',

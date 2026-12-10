@@ -175,7 +175,7 @@ function FilterFacetGroup({ facet, selected, counts, onToggle }: FilterFacetGrou
           className={cn(
             headingClass,
             'cursor-pointer rounded-xs px-1 py-[2px] outline-none',
-            'focus-visible:ring-accent-dim focus-visible:ring-[3px]',
+            'focus-visible:ring-focus-ring focus-visible:ring-[3px]',
             'hover:text-text',
           )}
         >

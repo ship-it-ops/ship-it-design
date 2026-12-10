@@ -46,7 +46,7 @@ export const Checkbox = forwardRef<HTMLButtonElement, CheckboxProps>(function Ch
           'data-[state=checked]:bg-accent data-[state=checked]:border-accent',
           'data-[state=indeterminate]:bg-accent data-[state=indeterminate]:border-accent',
           'transition-[background,border-color] duration-(--duration-micro)',
-          'focus-visible:ring-accent-dim outline-none focus-visible:ring-[3px]',
+          'focus-visible:ring-focus-ring outline-none focus-visible:ring-[3px]',
         )}
         {...props}
       >

@@ -37,7 +37,7 @@ const tileStyles = cva(
   cn(
     'relative inline-flex shrink-0 cursor-pointer items-center justify-center rounded-md',
     'border-border border',
-    'outline-none focus-visible:ring-accent-dim focus-visible:ring-[3px]',
+    'outline-none focus-visible:ring-focus-ring focus-visible:ring-[3px]',
     'transition-[box-shadow,transform] duration-(--duration-micro)',
     // Selection ring follows the tile's own border-radius (selection-ring pattern).
     'data-[checked]:ring-accent data-[checked]:ring-2 data-[checked]:ring-offset-1 data-[checked]:ring-offset-panel',

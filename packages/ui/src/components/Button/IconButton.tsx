@@ -8,7 +8,7 @@ import { cn } from '../../utils/cn';
 const iconButtonStyles = cva(
   [
     'inline-grid place-items-center transition-[background,filter,color] duration-(--duration-micro)',
-    'outline-none focus-visible:ring-[3px] focus-visible:ring-accent-dim',
+    'outline-none focus-visible:ring-[3px] focus-visible:ring-focus-ring',
     'disabled:cursor-not-allowed disabled:opacity-40',
   ],
   {

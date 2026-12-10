@@ -11,7 +11,10 @@ applicable.
   via `vitest-axe`. CI fails on regressions.
 - **Focus management.** Radix handles focus traps + roving focus on overlays
   and menus; primitive components include `focus-visible:ring-[3px]
-ring-accent-dim` rings.
+ring-focus-ring` rings. The `focus-ring` colour is measured at 3:1 or better
+  against `bg`, `panel` and `panel-2` in both themes. `ring-accent-dim` is a
+  decorative halo only: use it beside a border that turns accent on focus,
+  never as the only indicator.
 - **Reduced motion.** `tokens.css` zeroes durations under
   `prefers-reduced-motion: reduce` — components don't need to handle that
   themselves.

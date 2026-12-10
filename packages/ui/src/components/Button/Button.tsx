@@ -24,7 +24,7 @@ const buttonStyles = cva(
     'inline-flex items-center justify-center whitespace-nowrap',
     'font-medium transition-[background,filter,box-shadow,color] duration-(--duration-micro)',
     'outline-none',
-    'focus-visible:ring-[3px] focus-visible:ring-accent-dim',
+    'focus-visible:ring-[3px] focus-visible:ring-focus-ring',
     'disabled:cursor-not-allowed disabled:opacity-40',
   ],
   {

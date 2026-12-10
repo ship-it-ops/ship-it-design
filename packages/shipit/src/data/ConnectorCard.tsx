@@ -187,7 +187,7 @@ export const ConnectorCard = forwardRef<HTMLDivElement, ConnectorCardProps>(func
   const labelRegionClass = cn(
     'flex flex-1 items-start gap-3 rounded-md p-1 text-left transition-colors duration-(--duration-micro)',
     interactive &&
-      'hover:bg-panel-2 focus-visible:ring-accent-dim cursor-pointer outline-none focus-visible:ring-[3px]',
+      'hover:bg-panel-2 focus-visible:ring-focus-ring cursor-pointer outline-none focus-visible:ring-[3px]',
   );
 
   const labelRegion = interactive ? (

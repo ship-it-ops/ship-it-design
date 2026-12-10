@@ -93,7 +93,7 @@ export const Topbar = forwardRef<HTMLElement, TopbarProps>(function Topbar(
             // touch token (44pt) instead of `h-9 w-9` (36px) so it meets the
             // HIG minimum the rest of the touch surface enforces.
             'hover:bg-panel-2 h-touch w-touch',
-            'focus-visible:ring-accent-dim outline-none focus-visible:ring-[3px]',
+            'focus-visible:ring-focus-ring outline-none focus-visible:ring-[3px]',
           )}
         >
           <svg

@@ -52,6 +52,11 @@
    * light (light-theme accent is dark, so near-black would fail contrast). */
   --color-on-accent: var(--color-on-accent);
 
+  /* Focus indicator colour: `ring-focus-ring`, `outline-focus-ring`. Use it for
+   * any ring or outline that is a control's only focus indicator; `accent-dim`
+   * is a halo and is far below the 3:1 an indicator needs. */
+  --color-focus-ring: var(--color-focus-ring);
+
   /* Foregrounds for components on solid `bg-ok`/`bg-warn`/`bg-err` surfaces
    * (success/destructive Buttons, status badges). Theme-aware. */
   --color-ok-fg: var(--color-ok-fg);
@@ -136,19 +141,6 @@
   --shadow: var(--shadow);
   --shadow-lg: var(--shadow-lg);
 
-  /* Z-index — named layers from the token scale.
-   * Use `z-modal`, `z-tooltip`, etc. instead of arbitrary `z-[51]` literals so
-   * stacking conflicts can be reasoned about globally. */
-  --z-base: var(--z-base);
-  --z-raised: var(--z-raised);
-  --z-dropdown: var(--z-dropdown);
-  --z-sticky: var(--z-sticky);
-  --z-overlay: var(--z-overlay);
-  --z-modal: var(--z-modal);
-  --z-popover: var(--z-popover);
-  --z-toast: var(--z-toast);
-  --z-tooltip: var(--z-tooltip);
-
   /* Mobile — touch & layout dimensions bridge into Tailwind's spacing scale
    * so `h-row`, `h-tabbar`, `min-h-touch`, `p-gutter` etc. resolve cleanly.
    * NB: the screen-edge padding key is `gutter`, NOT `screen` — a `screen`
@@ -179,6 +171,48 @@
   --radius-m-sheet: var(--radius-m-sheet);
 }
 
+/*
+ * Z-index — named layers from the token scale (`--z-modal`, `--z-toast`, …).
+ * Use `z-modal`, `z-tooltip`, etc. instead of arbitrary `z-[51]` literals so
+ * stacking conflicts can be reasoned about globally.
+ *
+ * These are `@utility` rules, not `@theme` keys: Tailwind v4 has no z-index
+ * theme namespace, so a `--z-*` key in `@theme` generates no class and `z-modal`
+ * compiles to nothing, silently. `globals.test.ts` compiles this file to prove
+ * every layer class exists.
+ *
+ * A modal's scrim and its panel share `z-modal`: within one layer the later
+ * element in the document wins, which is what lets a second modal (a confirm
+ * over a drawer, a lightbox over a detail dialog) cover the first one whole.
+ */
+@utility z-base {
+  z-index: var(--z-base);
+}
+@utility z-raised {
+  z-index: var(--z-raised);
+}
+@utility z-dropdown {
+  z-index: var(--z-dropdown);
+}
+@utility z-sticky {
+  z-index: var(--z-sticky);
+}
+@utility z-overlay {
+  z-index: var(--z-overlay);
+}
+@utility z-modal {
+  z-index: var(--z-modal);
+}
+@utility z-popover {
+  z-index: var(--z-popover);
+}
+@utility z-toast {
+  z-index: var(--z-toast);
+}
+@utility z-tooltip {
+  z-index: var(--z-tooltip);
+}
+
 @layer base {
   html {
     font-family: var(--font-family-sans);
@@ -205,7 +239,7 @@
   }
 
   *:focus-visible {
-    outline: 2px solid var(--color-accent);
+    outline: 2px solid var(--color-focus-ring);
     outline-offset: 2px;
   }
 }

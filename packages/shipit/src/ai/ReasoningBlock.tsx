@@ -56,7 +56,7 @@ export const ReasoningBlock = forwardRef<HTMLDivElement, ReasoningBlockProps>(
           type="button"
           aria-expanded={open}
           onClick={() => setOpen(!open)}
-          className="focus-visible:ring-accent-dim flex w-full cursor-pointer items-center gap-[10px] border-0 bg-transparent px-[14px] py-[10px] text-left outline-none focus-visible:ring-[3px]"
+          className="focus-visible:ring-focus-ring flex w-full cursor-pointer items-center gap-[10px] border-0 bg-transparent px-[14px] py-[10px] text-left outline-none focus-visible:ring-[3px]"
         >
           <span aria-hidden className="text-text-dim font-mono text-[11px]">
             {open ? '▾' : '▸'}

@@ -56,7 +56,7 @@ export const Radio = forwardRef<HTMLButtonElement, RadioProps>(function Radio(
           'bg-panel border-border-strong border',
           'data-[state=checked]:border-accent',
           'transition-[border-color] duration-(--duration-micro)',
-          'focus-visible:ring-accent-dim outline-none focus-visible:ring-[3px]',
+          'focus-visible:ring-focus-ring outline-none focus-visible:ring-[3px]',
         )}
         {...props}
       >

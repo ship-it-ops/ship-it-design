@@ -127,7 +127,7 @@ export const NotifRow = forwardRef<HTMLDivElement, NotifRowProps>(function Notif
         onClick={onClick as unknown as React.MouseEventHandler<HTMLAnchorElement>}
         className={cn(
           baseClass,
-          'text-text focus-visible:ring-accent-dim no-underline outline-none focus-visible:ring-[3px]',
+          'text-text focus-visible:ring-focus-ring no-underline outline-none focus-visible:ring-[3px]',
         )}
         {...(props as React.HTMLAttributes<HTMLAnchorElement>)}
       >
@@ -152,7 +152,7 @@ export const NotifRow = forwardRef<HTMLDivElement, NotifRowProps>(function Notif
         onClick={onClick as unknown as React.MouseEventHandler<HTMLButtonElement>}
         className={cn(
           baseClass,
-          'focus-visible:ring-accent-dim text-left outline-none focus-visible:ring-[3px]',
+          'focus-visible:ring-focus-ring text-left outline-none focus-visible:ring-[3px]',
         )}
         {...(props as React.HTMLAttributes<HTMLButtonElement>)}
       >

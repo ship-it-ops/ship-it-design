@@ -32,7 +32,7 @@ export function AppTopbar({ onOpenSearch }: Props) {
           <button
             type="button"
             onClick={onOpenSearch}
-            className="border-border bg-panel-2 hover:bg-panel-2/80 text-text-muted focus-visible:ring-accent-dim flex h-8 w-64 items-center gap-2 rounded-xs border px-2 text-[12px] outline-none focus-visible:ring-[3px]"
+            className="border-border bg-panel-2 hover:bg-panel-2/80 text-text-muted focus-visible:ring-focus-ring flex h-8 w-64 items-center gap-2 rounded-xs border px-2 text-[12px] outline-none focus-visible:ring-[3px]"
             aria-label="Search docs"
           >
             <span aria-hidden>⌕</span>

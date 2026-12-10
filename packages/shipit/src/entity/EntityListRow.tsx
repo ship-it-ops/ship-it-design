@@ -54,7 +54,7 @@ const labelClass = (interactive: boolean, className?: string) =>
   cn(
     'flex w-full items-center gap-3 border-0 bg-transparent px-2 py-2 text-left',
     interactive &&
-      'cursor-pointer outline-none transition-colors duration-(--duration-micro) hover:bg-panel-2 focus-visible:ring-[3px] focus-visible:ring-accent-dim',
+      'cursor-pointer outline-none transition-colors duration-(--duration-micro) hover:bg-panel-2 focus-visible:ring-[3px] focus-visible:ring-focus-ring',
     className,
   );
 
