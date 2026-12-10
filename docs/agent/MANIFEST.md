@@ -1,104 +1,78 @@
-# Agent Context
+# Agent context
 
-Last updated: 2026-07-18 | Total notes: 53
-
-<!--
-  This file is the index for `docs/agent/`. Agents read it at session start.
-  Format: - [slug] | type | status | importance | YYYY-MM-DD | 8-word summary
-
-  Read protocol:
-    1. Read this file.
-    2. Read every file in `status/` (always — small, ephemeral, critical).
-    3. Read every note marked `importance: core`.
-    4. Read 1-3 notes most relevant to the current task.
-    5. Scan `open-questions/` for blockers in the task area.
-
-  Write protocol:
-    - Write on milestones (decision made, plan finalized, root cause found,
-      scar earned), not at end of session.
-    - Apply the 5-minute rule: if a future agent could re-derive it in <5
-      minutes from code or git log, don't write it.
-    - Update existing notes instead of creating near-duplicates.
--->
-
-## Status (in-flight)
-
-<!-- always-read at session start. Move to archive/ on completion. -->
-
-- [dependabot-batch-next-release](status/dependabot-batch-next-release.md) | status | active | standard | 2026-07-18 | Dependabot batches + rocket icons on next-release; merges via a3b8f83
+<!-- Generated from the notes' frontmatter by ship-agent-context (`agent_context.py index`).
+     Do not edit by hand; if this file conflicts in a merge, regenerate it. -->
 
 ## Instructions
 
-<!-- standing user instructions — always-read at session start -->
-
-- [no-signature-in-commits](instructions/no-signature-in-commits.md) | instruction | active | core | 2026-06-14 | Never add Co-Authored-By/Claude signature trailer to commit messages
-
-## Decisions
-
-- [agent-context-initialized](decisions/agent-context-initialized.md) | decision | active | core | 2026-05-21 | Adopted docs/agent/ for agent handoff state
-- [dark-first-oklch-theming](decisions/dark-first-oklch-theming.md) | decision | active | core | 2026-05-21 | Dark-default + single --accent-h OKLCH knob
-- [monorepo-package-split](decisions/monorepo-package-split.md) | decision | active | core | 2026-05-21 | Nine publishable packages; consumer-install-driven boundaries
-- [no-storybook-migration](decisions/no-storybook-migration.md) | decision | active | core | 2026-05-21 | Removed Storybook; docs-site MDX/TSX examples canonical
-- [v0-changeset-patch-policy](decisions/v0-changeset-patch-policy.md) | decision | active | core | 2026-05-21 | All packages stay patch bumps while v0.0.x
-- [ssr-rsc-support-strategy](decisions/ssr-rsc-support-strategy.md) | decision | active | core | 2026-05-21 | "use client" preserved through tsup; next-helpers package
-- [separate-renderer-packages](decisions/separate-renderer-packages.md) | decision | active | standard | 2026-05-21 | Cytoscape, react-flow, MapLibre as optional packages
-- [next-16-react-19-baseline](decisions/next-16-react-19-baseline.md) | decision | active | core | 2026-05-27 | Next 16 + React 19.2 baseline; React Compiler opt-in
-- [internal-dep-cascade-on-publish](decisions/internal-dep-cascade-on-publish.md) | decision | active | standard | 2026-06-02 | Keep ui-dependent cascade on publish until 1.0
-- [comparison-table-jsonld-strategy](decisions/comparison-table-jsonld-strategy.md) | decision | active | standard | 2026-06-04 | JSON-LD (not microdata) for design-system structured data
-- [heading-level-configurability](decisions/heading-level-configurability.md) | decision | active | standard | 2026-06-04 | titleAs is the convention for configurable heading levels
+- [no-signature-in-commits](instructions/no-signature-in-commits.md) — Never include an agent signature in commit messages
 
 ## Plans
 
-- [ds-upstream-gaps-roadmap](plans/ds-upstream-gaps-roadmap.md) | plan | active | core | 2026-06-16 | Audited wave roadmap fixing 18 JP-Euro-reported DS gaps
+- [ds-upstream-gaps-roadmap](plans/ds-upstream-gaps-roadmap.md) — Ship-It DS — upstream-gaps roadmap (JP Euro feedback)
 
-## Investigations
+## Decisions
 
-- [audit-2026-05-02-snapshot](investigations/audit-2026-05-02-snapshot.md) | investigation | completed | standard | 2026-05-21 | Six-persona audit themes A-G and current status
+- [agent-context-initialized](decisions/agent-context-initialized.md) — Initialized docs/agent/ for cross-session agent handoff
+- [comparison-table-jsonld-strategy](decisions/comparison-table-jsonld-strategy.md) — JSON-LD (not microdata) for design-system structured data
+- [dark-first-oklch-theming](decisions/dark-first-oklch-theming.md) — Dark-first OKLCH theming with a single `--accent-h` knob
+- [heading-level-configurability](decisions/heading-level-configurability.md) — `titleAs` is the convention for configurable heading levels
+- [internal-dep-cascade-on-publish](decisions/internal-dep-cascade-on-publish.md) — Keep internal-dep patch cascade on publish (revisit at 1.0)
+- [monorepo-package-split](decisions/monorepo-package-split.md) — Why the design system is split across many `@ship-it-ui/*` packages
+- [next-16-react-19-baseline](decisions/next-16-react-19-baseline.md) — Next.js 16 + React 19.2 is the design system's new baseline
+- [no-storybook-migration](decisions/no-storybook-migration.md) — Storybook removed; docs-site MDX/TSX examples are the canonical demo surface
+- [separate-renderer-packages](decisions/separate-renderer-packages.md) — Graph viewer / editor / map ship as separate optional packages, sharing only `graph-tokens`
+- [ssr-rsc-support-strategy](decisions/ssr-rsc-support-strategy.md) — `"use client"` directives preserved through tsup; light-theme FOUC handled by `@ship-it-ui/next`
+- [v0-changeset-patch-policy](decisions/v0-changeset-patch-policy.md) — All published packages stay at `patch` bumps while in v0.0.x
 
 ## Patterns
 
-- [component-authoring-shape](patterns/component-authoring-shape.md) | pattern | active | standard | 2026-05-21 | Three-file folder, forwardRef, cva, docs surface
-- [htmlattributes-omit-pattern](patterns/htmlattributes-omit-pattern.md) | pattern | active | standard | 2026-05-21 | Omit title/onSelect/values etc when extending HTMLAttributes
-- [drift-test-for-codegen](patterns/drift-test-for-codegen.md) | pattern | active | standard | 2026-05-21 | Every committed codegen output needs a drift test
-- [specialized-typed-exports](patterns/specialized-typed-exports.md) | pattern | active | standard | 2026-05-21 | Typed specialized exports plus a convenience wrapper
-- [group-data-state-radix](patterns/group-data-state-radix.md) | pattern | active | standard | 2026-05-21 | Radix data-state needs `group` on parent
-- [test-setup-portal-axe](patterns/test-setup-portal-axe.md) | pattern | active | standard | 2026-05-21 | Axe scans document.body to catch Radix portals
-- [theme-tokens-resolution-chain](patterns/theme-tokens-resolution-chain.md) | pattern | active | standard | 2026-05-21 | TS → tokens.css → @theme inline → Tailwind utilities
-- [derive-during-render-stale-clear](patterns/derive-during-render-stale-clear.md) | pattern | active | standard | 2026-06-01 | Clear stale id state during render, not in an effect
-- [goto-in-progress-suppression](patterns/goto-in-progress-suppression.md) | pattern | active | standard | 2026-06-02 | Suppress onScroll setActive during in-flight goTo smooth scroll
-- [selection-ring-on-rendered-child](patterns/selection-ring-on-rendered-child.md) | pattern | active | standard | 2026-06-02 | Apply selection ring to child so it follows consumer shape
-- [structured-data-injection-pattern](patterns/structured-data-injection-pattern.md) | pattern | active | standard | 2026-06-04 | <JsonLd> + schema?/noStructuredData? recipe for components
-- [datetime-wrapper-pattern](patterns/datetime-wrapper-pattern.md) | pattern | active | standard | 2026-06-04 | <time dateTime> opt-in via dateTime? prop alongside visible label
+- [component-authoring-shape](patterns/component-authoring-shape.md) — Component authoring shape
+- [datetime-wrapper-pattern](patterns/datetime-wrapper-pattern.md) — `<time dateTime>` opt-in via `dateTime?: string | Date`
+- [derive-during-render-stale-clear](patterns/derive-during-render-stale-clear.md) — Clear stale state during render, not in an effect
+- [drift-test-for-codegen](patterns/drift-test-for-codegen.md) — Drift test for every committed codegen output
+- [goto-in-progress-suppression](patterns/goto-in-progress-suppression.md) — Suppress position-driven `setActive` during a programmatic smooth scroll
+- [group-data-state-radix](patterns/group-data-state-radix.md) — Radix `data-state` requires `group` on the parent
+- [htmlattributes-omit-pattern](patterns/htmlattributes-omit-pattern.md) — `Omit` conflicting HTML attributes before extending
+- [selection-ring-on-rendered-child](patterns/selection-ring-on-rendered-child.md) — Apply selection rings to the consumer-rendered child, not the wrapper
+- [specialized-typed-exports](patterns/specialized-typed-exports.md) — Specialized typed exports + a convenience wrapper that doesn't forwardRef
+- [structured-data-injection-pattern](patterns/structured-data-injection-pattern.md) — Structured-data injection pattern
+- [test-setup-portal-axe](patterns/test-setup-portal-axe.md) — Axe must scan `document.body` for Radix-portaled content
+- [theme-tokens-resolution-chain](patterns/theme-tokens-resolution-chain.md) — Token resolution chain: TS → tokens.css → @theme inline → Tailwind utilities
 
-## Open Questions
+## Investigations
 
-- [variant-tone-callback-vocabulary-consolidation](open-questions/variant-tone-callback-vocabulary-consolidation.md) | open-question | active | standard | 2026-05-21 | Pick one vocabulary across variant/tone/callback APIs before 1.0
-- [1-0-stability-promise](open-questions/1-0-stability-promise.md) | open-question | active | standard | 2026-05-21 | When and how to cut 1.0 with stability commitment
-- [eslint-plugin-storybook-dead-weight](open-questions/eslint-plugin-storybook-dead-weight.md) | open-question | active | standard | 2026-06-20 | Remove dead eslint-plugin-storybook (Storybook gone); drops @vitest overrides
-- [ds-css-publishing-approach](open-questions/ds-css-publishing-approach.md) | open-question | answered | standard | 2026-06-16 | #2 CSS: chose Option C (documented @source, consumer-safe)
-- [ds-display-font-choice](open-questions/ds-display-font-choice.md) | open-question | answered | standard | 2026-06-16 | #1 chose Space Grotesk / Archivo / Fraunces display set
-- [ds-vehicle-logo-licensing](open-questions/ds-vehicle-logo-licensing.md) | open-question | answered | standard | 2026-06-16 | #16 closed won't-fix; keep text fallback (cbi is NonCommercial)
+- [audit-2026-05-02-snapshot](investigations/audit-2026-05-02-snapshot.md) — Six-persona audit (2026-05-02) — original findings and what's been addressed since _(completed)_
+
+## Open questions
+
+- [1-0-stability-promise](open-questions/1-0-stability-promise.md) — When does the system cut 1.0, and what's the stability/deprecation promise?
+- [ds-css-publishing-approach](open-questions/ds-css-publishing-approach.md) — #2 — Which CSS-publishing approach for npm consumers: documented `@source` (C) or precompiled CSS entry (A)? _(answered)_
+- [ds-display-font-choice](open-questions/ds-display-font-choice.md) — #1 — Which sanctioned display/heading font family to add? _(answered)_
+- [ds-vehicle-logo-licensing](open-questions/ds-vehicle-logo-licensing.md) — #16 — Source & self-host 7 trademark make SVGs, or accept text fallback? _(answered)_
+- [variant-tone-callback-vocabulary-consolidation](open-questions/variant-tone-callback-vocabulary-consolidation.md) — Should `variant`/`tone`/`info`/`danger`/`muted`/`onSelect`/`onChange` be migrated to one consolidated vocabulary before 1.0?
 
 ## Scars
 
-- [drawer-sheet-axe-gap](scars/drawer-sheet-axe-gap.md) | scar | active | standard | 2026-05-21 | Overlays without axe shipped without accessible names
-- [graphnode-cssvar-hex-alpha](scars/graphnode-cssvar-hex-alpha.md) | scar | active | standard | 2026-05-21 | var(--color)40 is invalid CSS; use color-mix
-- [usecontrollable-undefined-crash](scars/usecontrollable-undefined-crash.md) | scar | active | standard | 2026-05-21 | Non-null assertion on useControllableState result crashes
-- [tailwind-v4-beta-caret](scars/tailwind-v4-beta-caret.md) | scar | active | standard | 2026-05-21 | Caret on prerelease tag silently auto-bumps
-- [token-doc-drift-bg-brand](scars/token-doc-drift-bg-brand.md) | scar | active | standard | 2026-05-21 | READMEs referenced bg-brand etc that don't exist
-- [theme-tokens-in-globals-not-tokens-css](scars/theme-tokens-in-globals-not-tokens-css.md) | scar | active | standard | 2026-05-21 | Grep both files before flagging missing token
-- [hydration-theme-mismatch](scars/hydration-theme-mismatch.md) | scar | active | standard | 2026-05-21 | useTheme DOM read in useState initializer caused FOUC
-- [ssr-controlled-vs-default-attrs](scars/ssr-controlled-vs-default-attrs.md) | scar | active | standard | 2026-05-21 | <details open=> is controlled, not a default
-- [ci-strict-resolution-masks](scars/ci-strict-resolution-masks.md) | scar | active | standard | 2026-05-21 | pnpm symlinks hide undeclared workspace deps locally
-- [reduced-motion-token-bypass](scars/reduced-motion-token-bypass.md) | scar | active | standard | 2026-05-21 | Literal animate-[…_220ms_…] bypassed token zeroing
-- [icons-readme-codegen-drift](scars/icons-readme-codegen-drift.md) | scar | active | standard | 2026-05-21 | icons README claimed wrong codegen output path
-- [turbopack-mdx-plugin-serialization](scars/turbopack-mdx-plugin-serialization.md) | scar | active | standard | 2026-05-27 | Turbopack needs MDX plugin _names_, not function refs
-- [react-hooks-v7-set-state-in-effect-false-positives](scars/react-hooks-v7-set-state-in-effect-false-positives.md) | scar | active | standard | 2026-06-01 | v7 set-state-in-effect fires on SSR mounted-flag and post-nav DOM scans
-- [scroll-behavior-smooth-overrides-scrollleft-setter](scars/scroll-behavior-smooth-overrides-scrollleft-setter.md) | scar | active | standard | 2026-06-02 | scrollLeft = X animates under scroll-behavior: smooth; use instant
-- [math-round-midpoint-fires-onscroll-edge-mid-animation](scars/math-round-midpoint-fires-onscroll-edge-mid-animation.md) | scar | active | standard | 2026-06-02 | Math.round flips at midpoint and fires edge work mid-flight
-- [docs-site-stale-ui-dist](scars/docs-site-stale-ui-dist.md) | scar | active | standard | 2026-06-02 | docs-site bundles @ship-it-ui/ui from dist, not src
-- [rebase-instant-scroll-fires-edge-snap](scars/rebase-instant-scroll-fires-edge-snap.md) | scar | active | standard | 2026-06-02 | scrollIntoView(instant) fires a scroll event you can't distinguish from natural landings
-- [scrollintoview-block-nearest-drags-window](scars/scrollintoview-block-nearest-drags-window.md) | scar | active | standard | 2026-06-14 | scrollIntoView({inline:start}) also scrolls vertical axis; drags window on cold load
-- [cbi-noncommercial-license](scars/cbi-noncommercial-license.md) | scar | active | standard | 2026-06-16 | cbi (Custom Brand Icons) Iconify set is CC BY-NC-SA NonCommercial; don't use in DS
-- [hoisted-linker-stale-nested-node-modules](scars/hoisted-linker-stale-nested-node-modules.md) | scar | active | standard | 2026-06-20 | Reused pnpm install leaves stale nested node_modules under hoisted linker; clean-reinstall after major bumps
-- [blanket-override-crosses-major-breaks-consumers](scars/blanket-override-crosses-major-breaks-consumers.md) | scar | active | standard | 2026-07-18 | Override range spanning majors forced js-yaml 4 on v3 consumer; broke changesets
+- [blanket-override-crosses-major-breaks-consumers](scars/blanket-override-crosses-major-breaks-consumers.md) — adding a pnpm override whose range spans a major boundary? check every consumer's expected major first
+- [cbi-noncommercial-license](scars/cbi-noncommercial-license.md) — if reaching for the `cbi` (Custom Brand Icons) Iconify set, STOP — it is CC BY-NC-SA NonCommercial
+- [ci-strict-resolution-masks](scars/ci-strict-resolution-masks.md) — if a new component imports from @ship-it-ui/<pkg> that isn't already declared as a peer or dep of THIS package, stop — CI's strict resolution will fail even though pnpm's workspace symlink hides it locally
+- [docs-site-stale-ui-dist](scars/docs-site-stale-ui-dist.md) — if a behavioural change to packages/ui/src/\* doesn't appear in apps/docs-site after the user 'restarts the dev server', packages/ui/dist/ is stale — `pnpm --filter @ship-it-ui/ui build && rm -rf apps/docs-site/.next` an…
+- [drawer-sheet-axe-gap](scars/drawer-sheet-axe-gap.md) — if a new overlay test renders without firing a userEvent on the trigger, stop and add the open-then-axe assertion
+- [graphnode-cssvar-hex-alpha](scars/graphnode-cssvar-hex-alpha.md) — if you see ${color}${alpha} or var(--color-…)${suffix} as part of a CSS string, stop — CSS vars are not hex strings
+- [hoisted-linker-stale-nested-node-modules](scars/hoisted-linker-stale-nested-node-modules.md) — After a MAJOR dep bump, if a test/build dies with 'module X does not provide an export named Y' yet `pnpm ls` shows only the new version, suspect a stale NESTED node_modules copy left by a reused install under node-link…
+- [hydration-theme-mismatch](scars/hydration-theme-mismatch.md) — if a hook initializes useState by reading document/window/localStorage, stop — that's hydration-unsafe even if guarded by typeof checks
+- [icons-readme-codegen-drift](scars/icons-readme-codegen-drift.md) — if a README describes a codegen output path that doesn't have a drift test, the README has drifted from the script — verify against the script, not your memory
+- [math-round-midpoint-fires-onscroll-edge-mid-animation](scars/math-round-midpoint-fires-onscroll-edge-mid-animation.md) — if onScroll computes a slide index via Math.round(scrollLeft / width) and runs special edge-index work, the edge work fires HALFWAY through a programmatic smooth scroll (at scrollLeft = (target ± 0.5) \* width) — gate th…
+- [react-hooks-v7-set-state-in-effect-false-positives](scars/react-hooks-v7-set-state-in-effect-false-positives.md) — when a new component needs an SSR mounted-flag or a post-mount DOM read, expect react-hooks/set-state-in-effect to fire; reach for a targeted eslint-disable with a Why-comment rather than restructuring into useSyncExter…
+- [rebase-instant-scroll-fires-edge-snap](scars/rebase-instant-scroll-fires-edge-snap.md) — If you call scrollIntoView({behavior:'instant'}) to deliberately park scrollLeft at a position your scroll-listener treats as significant, arm an explicit consume-ref BEFORE the call — the resulting scroll event will fi…
+- [reduced-motion-token-bypass](scars/reduced-motion-token-bypass.md) — if you see animate-[ship-*_220ms_…] with a literal millisecond value, stop — the token override won't reach it
+- [scroll-behavior-smooth-overrides-scrollleft-setter](scars/scroll-behavior-smooth-overrides-scrollleft-setter.md) — if you set node.scrollLeft = X to do an 'instant' scroll on an element with CSS scroll-behavior: smooth (or the scroll-smooth Tailwind class), the assignment is actually animated — use scrollIntoView({behavior:'instant'…
+- [scrollintoview-block-nearest-drags-window](scars/scrollintoview-block-nearest-drags-window.md) — if you call element.scrollIntoView({ inline: 'start' }) to reposition a horizontal scroll-snap viewport, know it ALSO scrolls the vertical axis — block defaults to 'start' and even block: 'nearest' scrolls the document…
+- [ssr-controlled-vs-default-attrs](scars/ssr-controlled-vs-default-attrs.md) — if you see <details open={defaultOpen}> or <dialog open={defaultOpen}> or <input checked={defaultChecked}> in a component — stop, those are controlled attributes
+- [tailwind-v4-beta-caret](scars/tailwind-v4-beta-caret.md) — if you see ^x.x.x-beta or ^x.x.x-rc on a prerelease tag, stop — pin exact until GA
+- [theme-tokens-in-globals-not-tokens-css](scars/theme-tokens-in-globals-not-tokens-css.md) — before flagging 'token X does not exist', grep BOTH packages/tokens/styles/tokens.css AND packages/ui/src/styles/globals.css — most-common false-positive in this repo
+- [token-doc-drift-bg-brand](scars/token-doc-drift-bg-brand.md) — if a README or example uses bg-brand / text-brand / background — stop, those aren't real Tailwind classes in this system
+- [turbopack-mdx-plugin-serialization](scars/turbopack-mdx-plugin-serialization.md) — if you see `loader @next/mdx/mdx-js-loader.js does not have serializable options`, the rehype/remark plugins are being passed as imported function refs — swap them to string module names
+- [usecontrollable-undefined-crash](scars/usecontrollable-undefined-crash.md) — if you see selected!.has(id) or value!.method() guarded by `!` in code consuming useControllableState, stop — find the EMPTY_SET (or empty default) and use it instead
+- [vitest4-v8-ignore-next-n-dropped](scars/vitest4-v8-ignore-next-n-dropped.md) — Coverage threshold drops after a vitest major bump while tests pass? Old `v8 ignore next N` hints no longer exclude anything; use `/* v8 ignore start */ … /* v8 ignore stop */`

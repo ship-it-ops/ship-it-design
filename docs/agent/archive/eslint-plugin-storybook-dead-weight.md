@@ -1,6 +1,6 @@
 ---
 type: open-question
-status: active
+status: answered
 created: 2026-06-20
 updated: 2026-06-20
 author: claude-opus-4-8
@@ -10,6 +10,8 @@ tags: [eslint, storybook, dependencies, cleanup]
 ---
 
 # Should eslint-plugin-storybook be removed from @ship-it-ui/eslint-config?
+
+> Answered: Maintainer chose removal (2026-12-09, Dec dependabot batch on next-release): eslint-plugin-storybook, the storybook.js layer, the .npmrc storybook hoist patterns and the @vitest/{utils,expect} overrides were all dropped; this unblocked vitest 5.1.2 and cleared the storybook/ws advisories. node-link…
 
 ## Context
 
