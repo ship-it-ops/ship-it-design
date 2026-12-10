@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { compile } from '@tailwindcss/node';
@@ -48,6 +48,13 @@ function rulesWithSelector(css: string, selector: string): string[] {
 const DARK_SCOPE = ":root:not([data-theme='light'])";
 const LIGHT_SCOPE = "[data-theme='light'] {";
 
+// The generated directories are git-ignored and stay on disk between runs.
+// Delete them first so every check on a written file is about this run's output.
+beforeAll(() => {
+  rmSync(join(appDir, '.ship-it'), { recursive: true, force: true });
+  rmSync(join(badConfigDir, '.ship-it'), { recursive: true, force: true });
+});
+
 describe('build-tokens --check on the brand', () => {
   let stdout = '';
 
@@ -92,13 +99,14 @@ describe('build-tokens --check on a bad config', () => {
 });
 
 describe('the consumer stylesheet', () => {
+  const uiDist = dirname(require.resolve('@ship-it-ui/ui'));
   let css = '';
+  let sources: { base: string; pattern: string; negated: boolean }[] = [];
 
   beforeAll(async () => {
     // The override file app.css imports must exist before it is compiled.
     buildTokens(appDir);
 
-    const uiDist = dirname(require.resolve('@ship-it-ui/ui'));
     const candidates = new Set<string>();
     for (const file of readdirSync(uiDist).filter((name) => name.endsWith('.js'))) {
       for (const token of readFileSync(join(uiDist, file), 'utf8').split(/[\s'"`]+/)) {
@@ -109,6 +117,14 @@ describe('the consumer stylesheet', () => {
     const entry = readFileSync(join(appDir, 'app.css'), 'utf8');
     const compiler = await compile(entry, { base: appDir, onDependency: () => {} });
     css = compiler.build([...candidates]);
+    sources = compiler.sources;
+  });
+
+  it("picks up the package stylesheet's @source on the built @ship-it-ui/ui output", () => {
+    const scansUiDist = sources.some(
+      (source) => !source.negated && resolve(source.base, source.pattern).startsWith(uiDist + sep),
+    );
+    expect(scansUiDist).toBe(true);
   });
 
   it.each([
