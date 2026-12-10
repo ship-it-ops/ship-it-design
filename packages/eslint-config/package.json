@@ -8,13 +8,11 @@
   "main": "./index.js",
   "exports": {
     ".": "./index.js",
-    "./react": "./react.js",
-    "./storybook": "./storybook.js"
+    "./react": "./react.js"
   },
   "files": [
     "index.js",
-    "react.js",
-    "storybook.js"
+    "react.js"
   ],
   "peerDependencies": {
     "eslint": "^9.13.0"
@@ -25,8 +23,7 @@
     "eslint-plugin-jsx-a11y": "^6.10.2",
     "eslint-plugin-react": "^7.37.2",
     "eslint-plugin-react-hooks": "^7.1.1",
-    "eslint-plugin-storybook": "^10.3.6",
     "globals": "^15.11.0",
-    "typescript-eslint": "^8.59.4"
+    "typescript-eslint": "^8.75.0"
   }
 }

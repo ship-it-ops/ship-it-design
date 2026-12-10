@@ -13,7 +13,6 @@ export default defineConfig({
       provider: 'v8',
       reporter: ['text', 'json', 'html'],
       reportsDirectory: './coverage',
-      all: true,
       include: ['src/**/*.{ts,tsx}'],
       exclude: ['src/**/index.ts', 'src/**/*.stories.tsx', 'src/**/*.test.tsx', 'src/test/**'],
       thresholds: {
