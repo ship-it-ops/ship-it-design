@@ -11,7 +11,7 @@ import { cn } from '../../utils/cn';
  * positioning so it stays at the top of the viewport on scroll.
  */
 
-export type BannerTone = 'accent' | 'ok' | 'warn' | 'err';
+export type BannerTone = 'accent' | 'info' | 'ok' | 'warn' | 'err';
 
 const bannerStyles = cva(
   'flex items-center gap-3 border-b border-border px-[14px] py-2 text-[12px]',
@@ -19,6 +19,7 @@ const bannerStyles = cva(
     variants: {
       tone: {
         accent: 'bg-[color-mix(in_oklab,var(--color-accent),transparent_82%)] text-accent-text',
+        info: 'bg-[color-mix(in_oklab,var(--color-info),transparent_82%)] text-info-text',
         ok: 'bg-[color-mix(in_oklab,var(--color-ok),transparent_82%)] text-ok-text',
         warn: 'bg-[color-mix(in_oklab,var(--color-warn),transparent_82%)] text-warn-text',
         err: 'bg-[color-mix(in_oklab,var(--color-err),transparent_82%)] text-err-text',
@@ -34,6 +35,7 @@ const bannerStyles = cva(
 
 const defaultGlyph: Record<BannerTone, string> = {
   accent: '✦',
+  info: 'ℹ',
   ok: '✓',
   warn: '!',
   err: '×',

@@ -41,4 +41,20 @@ describe('Alert', () => {
     );
     expect(await axe(container)).toHaveNoViolations();
   });
+
+  it('draws the info tone with the info role on its rule and glyph', () => {
+    render(<Alert tone="info" title="New version available" />);
+    const alert = screen.getByRole('status');
+    expect(alert).toHaveClass('border-l-info');
+    const glyph = alert.querySelector('[aria-hidden]');
+    expect(glyph).toHaveClass('text-info');
+    expect(glyph).toHaveTextContent('ℹ');
+  });
+
+  it('has no a11y violations (info tone)', async () => {
+    const { container } = render(
+      <Alert tone="info" title="New version available" description="Reload to update." />,
+    );
+    expect(await axe(container)).toHaveNoViolations();
+  });
 });

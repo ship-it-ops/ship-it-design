@@ -25,6 +25,7 @@ const badgeStyles = cva('inline-flex items-center font-sans leading-none whitesp
       ok: 'bg-[color-mix(in_oklab,var(--color-ok),transparent_85%)] text-ok border border-transparent',
       warn: 'bg-[color-mix(in_oklab,var(--color-warn),transparent_85%)] text-warn border border-transparent',
       err: 'bg-[color-mix(in_oklab,var(--color-err),transparent_85%)] text-err border border-transparent',
+      info: 'bg-[color-mix(in_oklab,var(--color-info),transparent_85%)] text-info-text border border-transparent',
       purple:
         'bg-[color-mix(in_oklab,var(--color-purple),transparent_85%)] text-purple border border-transparent',
       pink: 'bg-[color-mix(in_oklab,var(--color-pink),transparent_85%)] text-pink border border-transparent',
@@ -64,6 +65,7 @@ const dotColorClass = {
   ok: 'bg-ok',
   warn: 'bg-warn',
   err: 'bg-err',
+  info: 'bg-info',
   purple: 'bg-purple',
   pink: 'bg-pink',
   outline: 'bg-text-muted',

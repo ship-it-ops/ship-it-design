@@ -55,4 +55,14 @@ describe('Banner', () => {
     const { container } = render(<Banner tone="accent">News</Banner>);
     expect(await axe(container)).toHaveNoViolations();
   });
+
+  it('uses the info-text token for the info tone', () => {
+    render(<Banner tone="info">Maintenance on Sunday.</Banner>);
+    expect(screen.getByRole('status')).toHaveClass('text-info-text');
+  });
+
+  it('has no a11y violations (info tone)', async () => {
+    const { container } = render(<Banner tone="info">Maintenance on Sunday.</Banner>);
+    expect(await axe(container)).toHaveNoViolations();
+  });
 });

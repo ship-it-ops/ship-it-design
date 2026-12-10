@@ -6,19 +6,20 @@ import { forwardRef, type HTMLAttributes, type ReactNode } from 'react';
 import { cn } from '../../utils/cn';
 
 /**
- * Alert — inline messaging block. Four tones (accent / ok / warn / err) with a
+ * Alert — inline messaging block. Five tones (accent / info / ok / warn / err) with a
  * matching glyph, a left accent rule, and an optional dismiss action.
  *
  * For interrupting alerts (errors that need acknowledgment) use AlertDialog.
  * For transient feedback use Toast.
  */
 
-export type AlertTone = 'accent' | 'ok' | 'warn' | 'err';
+export type AlertTone = 'accent' | 'info' | 'ok' | 'warn' | 'err';
 
 const alertStyles = cva('flex items-start gap-3 rounded-base border bg-panel p-3 text-[13px]', {
   variants: {
     tone: {
       accent: 'border-border border-l-2 border-l-accent',
+      info: 'border-border border-l-2 border-l-info',
       ok: 'border-border border-l-2 border-l-ok',
       warn: 'border-border border-l-2 border-l-warn',
       err: 'border-border border-l-2 border-l-err',
@@ -29,6 +30,7 @@ const alertStyles = cva('flex items-start gap-3 rounded-base border bg-panel p-3
 
 const iconColorClass: Record<AlertTone, string> = {
   accent: 'text-accent',
+  info: 'text-info',
   ok: 'text-ok',
   warn: 'text-warn',
   err: 'text-err',
@@ -36,6 +38,7 @@ const iconColorClass: Record<AlertTone, string> = {
 
 const defaultGlyph: Record<AlertTone, string> = {
   accent: 'ℹ',
+  info: 'ℹ',
   ok: '✓',
   warn: '!',
   err: '×',

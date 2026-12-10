@@ -48,7 +48,7 @@ const variantIcon: Record<ToastVariant, string> = {
 
 const variantTextColor: Record<ToastVariant, string> = {
   default: 'text-text-dim',
-  info: 'text-accent',
+  info: 'text-info',
   ok: 'text-ok',
   warn: 'text-warn',
   err: 'text-err',
@@ -56,7 +56,7 @@ const variantTextColor: Record<ToastVariant, string> = {
 
 const variantBorderLeft: Record<ToastVariant, string> = {
   default: 'border-l-border',
-  info: 'border-l-accent',
+  info: 'border-l-info',
   ok: 'border-l-ok',
   warn: 'border-l-warn',
   err: 'border-l-err',

@@ -23,6 +23,20 @@ describe('Badge', () => {
     );
     expect(await axe(container)).toHaveNoViolations();
   });
+
+  it('reads the info text role for the info variant label', () => {
+    render(<Badge variant="info">beta</Badge>);
+    expect(screen.getByText('beta')).toHaveClass('text-info-text');
+  });
+
+  it('has no a11y violations (info variant)', async () => {
+    const { container } = render(
+      <Badge variant="info" dot>
+        beta
+      </Badge>,
+    );
+    expect(await axe(container)).toHaveNoViolations();
+  });
 });
 
 describe('Badge color prop', () => {
