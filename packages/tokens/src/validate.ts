@@ -1,6 +1,9 @@
 const HEX = /^#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
 const FUNCTIONAL =
   /^(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color|color-mix)\([^()]*(?:\([^()]*\)[^()]*)*\)$/;
+const VAR = /^var\(--[A-Za-z0-9-]+\)$/;
+const LENGTH = /^(?:\d+|\d*\.\d+)(?:px|rem|em|%)$/;
+const CALC = /^calc\([^;{}]*\)$/;
 const KEYWORDS = new Set([
   'transparent',
   'currentColor',
@@ -37,5 +40,55 @@ export const isValidCssColor = (value: string): boolean => {
   if (HEX.test(v)) return true;
   if (FUNCTIONAL.test(v)) return true;
   if (KEYWORDS.has(v)) return true;
+  // A role set to another role, e.g. `var(--color-accent-text)`. No fallback
+  // argument: the referenced variable is expected to exist.
+  if (VAR.test(v)) return true;
   return false;
+};
+
+/**
+ * True when a value cannot break out of its declaration: it holds no `;`,
+ * `{`, `}` or comment opener. Every value the override emitter writes must pass.
+ */
+export const isSafeCssValue = (value: string): boolean => !/[;{}]|\/\*/.test(value);
+
+/**
+ * Best-effort CSS length validator for radius overrides: `0`, a number with
+ * `px`, `rem`, `em` or `%`, `calc(...)`, or `var(--name)`.
+ */
+export const isValidCssLength = (value: string): boolean => {
+  const v = value.trim();
+  if (v === '0') return true;
+  return LENGTH.test(v) || CALC.test(v) || VAR.test(v);
+};
+
+/** Splits on commas that are not inside parentheses. */
+const splitTopLevel = (value: string): string[] => {
+  const parts: string[] = [];
+  let depth = 0;
+  let start = 0;
+  for (let i = 0; i < value.length; i++) {
+    const ch = value[i];
+    if (ch === '(') depth++;
+    else if (ch === ')') depth--;
+    else if (ch === ',' && depth === 0) {
+      parts.push(value.slice(start, i));
+      start = i + 1;
+    }
+  }
+  parts.push(value.slice(start));
+  return parts.map((p) => p.trim());
+};
+
+/**
+ * Best-effort `box-shadow` validator: non-empty, and when it is a
+ * comma-separated list, no entry is `none` (`none` is only valid on its own).
+ */
+export const isValidCssShadow = (value: string): boolean => {
+  const v = value.trim();
+  if (!v) return false;
+  const entries = splitTopLevel(v);
+  if (entries.some((e) => e === '')) return false;
+  if (entries.length > 1 && entries.some((e) => e.toLowerCase() === 'none')) return false;
+  return true;
 };

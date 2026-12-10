@@ -27,6 +27,29 @@ describe('defineConfig', () => {
     expect(cfg.color?.dark?.panel).toBe('#0d0f14');
   });
 
+  it('accepts radius, per-theme shadow and a heading font family', () => {
+    const cfg = defineConfig({
+      radius: { md: '6px', full: '9999px' },
+      shadow: { dark: { sm: 'none', base: '0 2px 8px rgba(0,0,0,0.5)' }, light: { lg: 'none' } },
+      typography: { fontFamily: { heading: '"Fraunces Variable", serif' } },
+    });
+    expect(cfg.radius?.md).toBe('6px');
+    expect(cfg.shadow?.dark?.base).toBe('0 2px 8px rgba(0,0,0,0.5)');
+    expect(cfg.shadow?.light?.lg).toBe('none');
+    expect(cfg.typography?.fontFamily?.heading).toBe('"Fraunces Variable", serif');
+  });
+
+  it('types radius and shadow keys against their token enums', () => {
+    expectTypeOf<NonNullable<ShipItConfig['radius']>>().toEqualTypeOf<
+      Partial<Record<'xs' | 'sm' | 'md' | 'base' | 'lg' | 'xl' | 'full', string>>
+    >();
+    expectTypeOf<NonNullable<NonNullable<ShipItConfig['shadow']>['dark']>>().toEqualTypeOf<
+      Partial<Record<'sm' | 'base' | 'lg', string>>
+    >();
+    // @ts-expect-error — `huge` is not a radius token.
+    defineConfig({ radius: { huge: '40px' } });
+  });
+
   it('types color keys against the semantic token enum', () => {
     expectTypeOf<NonNullable<NonNullable<ShipItConfig['color']>['dark']>>().toMatchTypeOf<
       Partial<Record<'bg' | 'panel' | 'accent', string>>

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { ShipItConfig } from './config';
-import { emitSparseOverrideCss } from './emit-sparse';
+import { buildSparseOverride, emitSparseOverrideCss, withDerivedAccent } from './emit-sparse';
 
 describe('emitSparseOverrideCss', () => {
   it('emits an empty result when the config has no overrides', () => {
@@ -90,5 +90,162 @@ describe('emitSparseOverrideCss', () => {
   it('throws when a color value is not a valid CSS color', () => {
     const cfg: ShipItConfig = { color: { dark: { panel: 'not-a-color' } } };
     expect(() => emitSparseOverrideCss(cfg)).toThrow(/Invalid CSS color/);
+  });
+
+  it('accepts a role set to another role', () => {
+    const css = emitSparseOverrideCss({
+      color: { dark: { focusRing: 'var(--color-accent-text)' } },
+    });
+    expect(css).toContain('--color-focus-ring: var(--color-accent-text);');
+  });
+
+  it('emits radius overrides on :root', () => {
+    const css = emitSparseOverrideCss({ radius: { md: '6px', base: '0.75rem', full: '0' } });
+    expect(css).toContain(
+      ':root {\n  --radius-md: 6px;\n  --radius-base: 0.75rem;\n  --radius-full: 0;\n}',
+    );
+  });
+
+  it('emits a heading font family on :root', () => {
+    const css = emitSparseOverrideCss({
+      typography: { fontFamily: { heading: '"Fraunces Variable", serif' } },
+    });
+    expect(css).toContain(':root {\n  --font-family-heading: "Fraunces Variable", serif;\n}');
+  });
+
+  it('emits each theme shadow in its own block, mapping the names', () => {
+    const css = emitSparseOverrideCss({
+      shadow: {
+        dark: { sm: '0 1px 2px #000', base: '0 4px 8px #000', lg: '0 8px 16px #000' },
+        light: { base: '0 1px 3px rgba(0,0,0,0.1), 0 2px 6px rgba(0,0,0,0.05)' },
+      },
+    });
+    expect(css).toContain(
+      "[data-theme='dark'] {\n  --shadow-sm: 0 1px 2px #000;\n  --shadow: 0 4px 8px #000;\n  --shadow-lg: 0 8px 16px #000;\n}",
+    );
+    expect(css).toContain(
+      "[data-theme='light'] {\n  --shadow: 0 1px 3px rgba(0,0,0,0.1), 0 2px 6px rgba(0,0,0,0.05);\n}",
+    );
+    expect(css).not.toContain('--shadow-base');
+    expect(css).not.toContain(':root {');
+  });
+
+  it('writes a shadow of none as a transparent zero shadow in both themes', () => {
+    const css = emitSparseOverrideCss({
+      shadow: { dark: { sm: 'none' }, light: { lg: ' None ' } },
+    });
+    expect(css).toContain(
+      ":root:not([data-theme='light']),\n[data-theme='dark'] {\n  --shadow-sm: 0 0 #0000;\n}",
+    );
+    expect(css).toContain("[data-theme='light'] {\n  --shadow-lg: 0 0 #0000;\n}");
+    expect(css).not.toMatch(/:\s*none/i);
+  });
+
+  it.each<[string, ShipItConfig, RegExp]>([
+    ['a unitless radius', { radius: { md: '12' } }, /radius\.md/],
+    ['a radius that closes the rule', { radius: { md: 'calc(1px);}' } }, /radius\.md/],
+    [
+      'a shadow containing ;',
+      { shadow: { dark: { sm: '0 1px 2px #000; color: red' } } },
+      /shadow\.dark\.sm/,
+    ],
+    [
+      'a shadow list containing none',
+      { shadow: { light: { lg: 'none, 0 1px #000' } } },
+      /shadow\.light\.lg/,
+    ],
+    [
+      'a heading font containing }',
+      { typography: { fontFamily: { heading: 'Inter } body { color: red' } } },
+      /typography\.fontFamily\.heading/,
+    ],
+    [
+      'a font size containing /*',
+      { typography: { fontSize: { body: '14px /* x */' } } },
+      /typography\.fontSize\.body/,
+    ],
+    ['a colour containing ;', { color: { light: { panel: 'rgb(0;0;0)' } } }, /color\.panel/],
+  ])('throws, naming the key, on %s', (_label, cfg, keyPattern) => {
+    expect(() => emitSparseOverrideCss(cfg)).toThrow(keyPattern);
+  });
+
+  describe('accent derivation', () => {
+    it('derives the dark tints from an overridden accent', () => {
+      const css = emitSparseOverrideCss({
+        color: { dark: { accent: '#7c3aed', accentText: '#c4b5fd' } },
+      });
+      expect(css).toContain('--color-accent-dim: color-mix(in oklab, #7c3aed 12%, transparent);');
+      expect(css).toContain('--color-accent-glow: color-mix(in oklab, #7c3aed 40%, transparent);');
+      expect(css).toContain('--color-accent-soft: color-mix(in oklab, #7c3aed 16%, transparent);');
+      expect(css).toContain('--color-accent-soft-text: #c4b5fd;');
+    });
+
+    it('derives the light tints at the light alphas', () => {
+      const css = emitSparseOverrideCss({
+        color: { light: { accent: '#5b21b6', accentText: '#4c1d95' } },
+      });
+      const light = css.slice(css.indexOf("[data-theme='light']"));
+      expect(light).toContain('--color-accent-dim: color-mix(in oklab, #5b21b6 10%, transparent);');
+      expect(light).toContain(
+        '--color-accent-glow: color-mix(in oklab, #5b21b6 25%, transparent);',
+      );
+      expect(light).toContain(
+        '--color-accent-soft: color-mix(in oklab, #5b21b6 14%, transparent);',
+      );
+      expect(light).toContain('--color-accent-soft-text: #4c1d95;');
+    });
+
+    it('keeps the tints the config sets', () => {
+      const derived = withDerivedAccent('dark', {
+        accent: '#7c3aed',
+        accentDim: '#111111',
+        accentSoftText: '#eeeeee',
+        accentText: '#c4b5fd',
+      });
+      expect(derived.accentDim).toBe('#111111');
+      expect(derived.accentSoftText).toBe('#eeeeee');
+      expect(derived.accentGlow).toBe('color-mix(in oklab, #7c3aed 40%, transparent)');
+    });
+
+    it('derives nothing when the accent still follows --accent-h', () => {
+      const overrides = { accent: 'oklch(0.7 0.15 var(--accent-h))' };
+      expect(withDerivedAccent('light', overrides)).toEqual(overrides);
+      const { css, warnings } = buildSparseOverride({ color: { dark: overrides } });
+      expect(css).not.toContain('--color-accent-dim');
+      expect(warnings).toEqual([]);
+    });
+
+    it('does not derive accentSoftText when accentText is not set', () => {
+      expect(withDerivedAccent('dark', { accent: '#7c3aed' }).accentSoftText).toBeUndefined();
+    });
+  });
+
+  describe('warnings', () => {
+    it('warns, per theme, when the accent is overridden without accentText', () => {
+      const { warnings } = buildSparseOverride({
+        color: { dark: { accent: '#7c3aed' }, light: { accent: '#5b21b6' } },
+      });
+      expect(warnings).toEqual([
+        'color.dark.accent is overridden but accentText is not: accent-coloured text keeps the default hue. Set accentText to a text-safe shade of your accent.',
+        'color.light.accent is overridden but accentText is not: accent-coloured text keeps the default hue. Set accentText to a text-safe shade of your accent.',
+      ]);
+    });
+
+    it('does not warn when accentText is set', () => {
+      const { warnings } = buildSparseOverride({
+        color: { dark: { accent: '#7c3aed', accentText: '#c4b5fd' } },
+      });
+      expect(warnings).toEqual([]);
+    });
+
+    it('warns for an unknown top-level key, naming it', () => {
+      const { css, warnings } = buildSparseOverride({
+        accentH: 280,
+        radii: { md: '6px' },
+      } as unknown as ShipItConfig);
+      expect(css).toContain('--accent-h: 280;');
+      expect(warnings).toHaveLength(1);
+      expect(warnings[0]).toContain('"radii"');
+    });
   });
 });

@@ -14,7 +14,7 @@ import { pathToFileURL } from 'node:url';
 import { createJiti } from 'jiti';
 
 import type { ShipItConfig } from './config.js';
-import { emitSparseOverrideCss } from './emit-sparse.js';
+import { buildSparseOverride } from './emit-sparse.js';
 
 const CONFIG_BASENAMES = ['ship-it.config.ts', 'ship-it.config.mjs', 'ship-it.config.js'];
 
@@ -43,26 +43,39 @@ const loadConfig = async (configPath: string): Promise<ShipItConfig> => {
 };
 
 export type RunOptions = { cwd?: string };
-export type RunResult = { code: 0 | 1; wrote: string | null; error?: string };
+export type RunResult = {
+  code: 0 | 1;
+  wrote: string | null;
+  error?: string;
+  /** Problems in the config that did not stop the build. */
+  warnings: string[];
+};
 
 export const runBuildTokens = async ({
   cwd = process.cwd(),
 }: RunOptions = {}): Promise<RunResult> => {
   try {
     const configPath = findConfig(cwd);
-    if (!configPath) return { code: 0, wrote: null };
+    if (!configPath) return { code: 0, wrote: null, warnings: [] };
 
     const config = await loadConfig(configPath);
-    const css = emitSparseOverrideCss(config, { sourceConfig: configPath.replace(cwd + '/', '') });
-    if (css === '') return { code: 0, wrote: null };
+    const { css, warnings } = buildSparseOverride(config, {
+      sourceConfig: configPath.replace(cwd + '/', ''),
+    });
+    if (css === '') return { code: 0, wrote: null, warnings };
 
     const outRel = config.output ?? '.ship-it/tokens.css';
     const outAbs = isAbsolute(outRel) ? outRel : resolve(cwd, outRel);
     mkdirSync(dirname(outAbs), { recursive: true });
     writeFileSync(outAbs, css, 'utf8');
-    return { code: 0, wrote: outAbs };
+    return { code: 0, wrote: outAbs, warnings };
   } catch (err) {
-    return { code: 1, wrote: null, error: err instanceof Error ? err.message : String(err) };
+    return {
+      code: 1,
+      wrote: null,
+      error: err instanceof Error ? err.message : String(err),
+      warnings: [],
+    };
   }
 };
 
@@ -78,6 +91,7 @@ const main = async (): Promise<void> => {
 
   const runOnce = async (): Promise<void> => {
     const result = await runBuildTokens({ cwd });
+    for (const warning of result.warnings) console.warn(`! ${warning}`);
     if (result.error) console.error(`✗ ${result.error}`);
     else if (result.wrote) console.log(`✓ wrote ${result.wrote}`);
     else console.log('· no ship-it.config found — nothing to do');

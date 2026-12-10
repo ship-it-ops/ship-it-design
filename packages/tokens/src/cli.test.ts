@@ -63,4 +63,68 @@ describe('shipit build-tokens', () => {
     expect(result.code).toBe(1);
     expect(result.error).toMatch(/Invalid CSS color/);
   });
+
+  it('returns no warnings for a clean config', async () => {
+    writeFileSync(
+      join(dir, 'ship-it.config.ts'),
+      `import { defineConfig } from '${resolve(__dirname, 'config.ts')}';
+       export default defineConfig({ accentH: 280 });`,
+    );
+    const result = await runBuildTokens({ cwd: dir });
+    expect(result.warnings).toEqual([]);
+  });
+
+  it('writes radius, shadow and heading overrides and returns the warnings', async () => {
+    writeFileSync(
+      join(dir, 'ship-it.config.ts'),
+      `import { defineConfig } from '${resolve(__dirname, 'config.ts')}';
+       export default {
+         ...defineConfig({
+           color: { dark: { accent: '#7c3aed', focusRing: 'var(--color-accent-text)' } },
+           radius: { md: '6px' },
+           shadow: { light: { sm: 'none' } },
+           typography: { fontFamily: { heading: 'Georgia, serif' } },
+         }),
+         brand: 'x',
+       };`,
+    );
+    const result = await runBuildTokens({ cwd: dir });
+    expect(result.code).toBe(0);
+    const css = readFileSync(result.wrote!, 'utf8');
+    expect(css).toContain('--radius-md: 6px;');
+    expect(css).toContain('--shadow-sm: 0 0 #0000;');
+    expect(css).toContain('--font-family-heading: Georgia, serif;');
+    expect(css).toContain('--color-focus-ring: var(--color-accent-text);');
+    expect(css).toContain('--color-accent-dim: color-mix(in oklab, #7c3aed 12%, transparent);');
+    expect(result.warnings).toHaveLength(2);
+    expect(result.warnings).toContainEqual(
+      expect.stringMatching(/^color\.dark\.accent is overridden but accentText is not/),
+    );
+    expect(result.warnings).toContainEqual(expect.stringContaining('"brand"'));
+  });
+
+  it.each([
+    ['a unitless radius', `{ radius: { md: '12' } }`, /radius\.md/],
+    ['a radius that closes the rule', `{ radius: { md: 'calc(1px);}' } }`, /radius\.md/],
+    [
+      'a shadow containing ;',
+      `{ shadow: { dark: { sm: '0 1px #000; x: y' } } }`,
+      /shadow\.dark\.sm/,
+    ],
+    [
+      'a heading font containing }',
+      `{ typography: { fontFamily: { heading: 'Inter }' } } }`,
+      /typography\.fontFamily\.heading/,
+    ],
+  ])('exits 1 on %s', async (_label, body, keyPattern) => {
+    writeFileSync(
+      join(dir, 'ship-it.config.ts'),
+      `import { defineConfig } from '${resolve(__dirname, 'config.ts')}';
+       export default defineConfig(${body});`,
+    );
+    const result = await runBuildTokens({ cwd: dir });
+    expect(result.code).toBe(1);
+    expect(result.wrote).toBe(null);
+    expect(result.error).toMatch(keyPattern);
+  });
 });
