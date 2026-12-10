@@ -52,7 +52,7 @@ export const GraphNode = forwardRef<HTMLDivElement, GraphNodeProps>(function Gra
       {...props}
     >
       <div
-        className="bg-panel grid place-items-center rounded-[14px] border-[1.5px] transition-all duration-(--duration-micro)"
+        className="bg-panel grid place-items-center rounded-lg border-[1.5px] transition-all duration-(--duration-micro)"
         style={{
           width: size,
           height: size,

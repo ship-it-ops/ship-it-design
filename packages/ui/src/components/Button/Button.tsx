@@ -42,9 +42,9 @@ const buttonStyles = cva(
         link: 'bg-transparent text-accent-text border border-transparent underline underline-offset-[3px] hover:brightness-110',
       },
       size: {
-        sm: 'h-[26px] px-[10px] text-[11px] gap-[5px] rounded-[5px]',
+        sm: 'h-[26px] px-[10px] text-[11px] gap-[5px] rounded-sm',
         md: 'h-[32px] px-3 text-[12px] gap-[6px] rounded-md',
-        lg: 'h-[38px] px-4 text-[13px] gap-[7px] rounded-[7px]',
+        lg: 'h-[38px] px-4 text-[13px] gap-[7px] rounded-md',
       },
       density: {
         comfortable: '',

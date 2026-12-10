@@ -65,7 +65,7 @@ export const SegmentedControl = forwardRef<HTMLDivElement, SegmentedControlProps
             value={opt.value}
             disabled={opt.disabled}
             className={cn(
-              'relative inline-flex flex-1 cursor-pointer items-center justify-center rounded-[5px] font-medium whitespace-nowrap',
+              'relative inline-flex flex-1 cursor-pointer items-center justify-center rounded-sm font-medium whitespace-nowrap',
               'text-text-dim data-[state=checked]:text-text',
               'data-[state=checked]:bg-panel data-[state=checked]:shadow-sm',
               'focus-visible:ring-focus-ring outline-none focus-visible:ring-[3px]',

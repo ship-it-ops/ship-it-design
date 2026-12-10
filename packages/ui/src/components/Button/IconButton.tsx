@@ -30,9 +30,9 @@ const iconButtonStyles = cva(
         success: 'bg-ok text-ok-fg border border-ok hover:brightness-110 active:brightness-95',
       },
       size: {
-        sm: 'h-[26px] w-[26px] text-[12px] rounded-[5px]',
+        sm: 'h-[26px] w-[26px] text-[12px] rounded-sm',
         md: 'h-[32px] w-[32px] text-[13px] rounded-md',
-        lg: 'h-[38px] w-[38px] text-[15px] rounded-[7px]',
+        lg: 'h-[38px] w-[38px] text-[15px] rounded-md',
       },
       density: {
         comfortable: '',

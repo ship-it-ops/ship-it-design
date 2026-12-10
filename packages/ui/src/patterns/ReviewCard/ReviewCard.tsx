@@ -171,14 +171,14 @@ export const ReviewCard = forwardRef<HTMLDivElement, ReviewCardProps>(function R
       </header>
       <p className="text-text text-[13px] leading-relaxed">{body}</p>
       {photos && photos.length > 0 && (
-        <div className="flex gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className="flex [scrollbar-width:none] gap-2 overflow-x-auto [&::-webkit-scrollbar]:hidden">
           {photos.map((src, i) => (
             <img
               key={i}
               src={src}
               alt=""
               loading="lazy"
-              className="border-border h-20 w-20 shrink-0 rounded border object-cover"
+              className="border-border h-20 w-20 shrink-0 rounded-xs border object-cover"
             />
           ))}
         </div>

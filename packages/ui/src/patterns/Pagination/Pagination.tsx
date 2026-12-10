@@ -81,7 +81,7 @@ export const Pagination = forwardRef<HTMLElement, PaginationProps>(function Pagi
                 aria-current={isActive ? 'page' : undefined}
                 onClick={() => onPageChange(item)}
                 className={cn(
-                  'h-[26px] min-w-[26px] rounded-[5px] px-2 font-mono text-[12px] outline-none',
+                  'h-[26px] min-w-[26px] rounded-sm px-2 font-mono text-[12px] outline-none',
                   'cursor-pointer transition-colors duration-(--duration-micro)',
                   'focus-visible:ring-focus-ring focus-visible:ring-[3px]',
                   isActive
