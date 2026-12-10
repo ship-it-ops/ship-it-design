@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { checkConfig, type PairResult } from './check';
+import { colorSemanticLight } from './color';
 
 const failing = (results: PairResult[]) => results.filter((result) => result.status === 'fail');
 const unverified = (results: PairResult[]) =>
@@ -105,5 +106,41 @@ describe('checkConfig', () => {
 
   it('uses the config hue when no hue option is given', () => {
     expect(checkConfig({ accentH: 40 })).toEqual(checkConfig({}, { hue: 40 }));
+  });
+
+  it('measures at the hue it is given, preferring the hue option over the config', () => {
+    const ratio = (results: PairResult[]) =>
+      results.find((result) => result.theme === 'dark' && result.pair === 'accentText on bg')!
+        .ratio!;
+    expect(ratio(checkConfig({}, { hue: 0 }))).not.toBeCloseTo(
+      ratio(checkConfig({}, { hue: 180 })),
+      3,
+    );
+    expect(ratio(checkConfig({ accentH: 40 }))).not.toBeCloseTo(ratio(checkConfig({})), 3);
+    expect(ratio(checkConfig({ accentH: 40 }, { hue: 180 }))).toBe(
+      ratio(checkConfig({}, { hue: 180 })),
+    );
+    expect(ratio(checkConfig({ accentH: 40 }, { hue: 180 }))).not.toBeCloseTo(
+      ratio(checkConfig({ accentH: 40 })),
+      3,
+    );
+  });
+
+  it('fails a focus ring that matches the surface it sits on', () => {
+    const results = checkConfig({ color: { light: { focusRing: colorSemanticLight.bg } } });
+    const pair = results.find(
+      (result) => result.theme === 'light' && result.pair === 'focusRing vs bg',
+    );
+    expect(pair).toMatchObject({ status: 'fail', kind: 'non-text', min: 3 });
+  });
+
+  it('passes a non-text pair at 3:1, below the 4.5:1 text minimum', () => {
+    const results = checkConfig({ color: { light: { focusRing: '#8a8a8a' } } });
+    const pair = results.find(
+      (result) => result.theme === 'light' && result.pair === 'focusRing vs bg',
+    )!;
+    expect(pair.ratio).toBeGreaterThan(3);
+    expect(pair.ratio).toBeLessThan(4.5);
+    expect(pair).toMatchObject({ status: 'pass', kind: 'non-text', min: 3 });
   });
 });
