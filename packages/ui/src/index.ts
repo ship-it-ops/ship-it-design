@@ -46,6 +46,9 @@ export * from './components/StatusDot';
 export * from './components/Tag';
 export * from './components/VisuallyHidden';
 
+// Components — navigation
+export * from './components/LinkProvider';
+
 // Components — overlays
 export * from './components/ContextMenu';
 export * from './components/Dialog';
