@@ -8,3 +8,5 @@ coverage/
 pnpm-lock.yaml
 packages/icons/src/components/
 packages/tokens/styles/tokens.css
+apps/docs-site/.generated/
+apps/docs-site/public/search-index.json

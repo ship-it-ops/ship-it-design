@@ -1,0 +1,136 @@
+import { execFileSync } from 'node:child_process';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { compile } from '@tailwindcss/node';
+import { beforeAll, describe, expect, it } from 'vitest';
+
+/**
+ * Runs the design system the way a branded consumer does: the token CLI on
+ * this app's config, then the consumer stylesheet compiled against the built
+ * `@ship-it-ui/ui` output. Turbo builds `@ship-it-ui/tokens` and
+ * `@ship-it-ui/ui` before this suite runs.
+ */
+const appDir = dirname(fileURLToPath(import.meta.url));
+const badConfigDir = join(appDir, 'bad-config');
+const overridePath = join(appDir, '.ship-it', 'tokens.css');
+
+const require = createRequire(import.meta.url);
+// The built CLI file itself, not the `shipit` bin link (its target is build output).
+const cli = join(dirname(require.resolve('@ship-it-ui/tokens')), 'cli.js');
+
+const buildTokens = (dir: string): string =>
+  execFileSync(process.execPath, [cli, 'build-tokens', '--check', '--cwd', dir], {
+    encoding: 'utf8',
+  });
+
+/** The body of the first rule whose selector list starts with `selectorStart`, or `''`. */
+function ruleBody(css: string, selectorStart: string): string {
+  const start = css.indexOf(selectorStart);
+  if (start === -1) return '';
+  const open = css.indexOf('{', start);
+  const close = css.indexOf('}', open);
+  return open === -1 || close === -1 ? '' : css.slice(open + 1, close);
+}
+
+/** Bodies of every rule whose selector list includes `selector`. */
+function rulesWithSelector(css: string, selector: string): string[] {
+  const bodies: string[] = [];
+  for (const match of css.matchAll(/([^{}]*)\{([^{}]*)\}/g)) {
+    const selectors = (match[1] ?? '').split(',').map((part) => part.trim());
+    if (selectors.includes(selector)) bodies.push(match[2] ?? '');
+  }
+  return bodies;
+}
+
+const DARK_SCOPE = ":root:not([data-theme='light'])";
+const LIGHT_SCOPE = "[data-theme='light'] {";
+
+describe('build-tokens --check on the brand', () => {
+  let stdout = '';
+
+  beforeAll(() => {
+    stdout = buildTokens(appDir);
+  });
+
+  it('passes every pair with none unverified and writes the override file', () => {
+    expect(stdout).toContain('0 failing, 0 unverified');
+    expect(existsSync(overridePath)).toBe(true);
+  });
+
+  it('writes the brand into the theme blocks and :root', () => {
+    const css = readFileSync(overridePath, 'utf8');
+    const light = ruleBody(css, LIGHT_SCOPE);
+    const dark = ruleBody(css, DARK_SCOPE);
+    const root = ruleBody(css, ':root {');
+
+    expect(light).toContain('--color-primary: #1B1530');
+    expect(dark).toContain('--color-primary: #ECE8F5');
+    expect(root).toContain('--radius-md: 6px');
+    expect(root).toContain('--font-family-heading');
+    for (const block of [light, dark]) {
+      expect(block).toContain('--shadow-sm: 0 0 #0000');
+      expect(block).toMatch(/--color-accent-dim: color-mix\(/);
+    }
+  });
+});
+
+describe('build-tokens --check on a bad config', () => {
+  it('exits 1 and names the failing pair', () => {
+    let error: (Error & { status?: number; stdout?: string }) | undefined;
+    try {
+      buildTokens(badConfigDir);
+    } catch (caught) {
+      error = caught as Error & { status?: number; stdout?: string };
+    }
+    expect(error).toBeDefined();
+    expect(error?.status).toBe(1);
+    expect(error?.stdout).toContain('onPrimary on primary');
+  });
+});
+
+describe('the consumer stylesheet', () => {
+  let css = '';
+
+  beforeAll(async () => {
+    // The override file app.css imports must exist before it is compiled.
+    buildTokens(appDir);
+
+    const uiDist = dirname(require.resolve('@ship-it-ui/ui'));
+    const candidates = new Set<string>();
+    for (const file of readdirSync(uiDist).filter((name) => name.endsWith('.js'))) {
+      for (const token of readFileSync(join(uiDist, file), 'utf8').split(/[\s'"`]+/)) {
+        if (token) candidates.add(token);
+      }
+    }
+
+    const entry = readFileSync(join(appDir, 'app.css'), 'utf8');
+    const compiler = await compile(entry, { base: appDir, onDependency: () => {} });
+    css = compiler.build([...candidates]);
+  });
+
+  it.each([
+    '.bg-primary',
+    '.text-on-primary',
+    '.text-info-text',
+    '.font-heading',
+    '.rounded-sm',
+    '.shadow-lg',
+  ])('has a rule for %s', (className) => {
+    expect(css).toMatch(new RegExp(`${className.replace('.', '\\.')}\\s*\\{`));
+  });
+
+  it('puts the brand primary after the default', () => {
+    const defaultAt = css.indexOf('--color-primary: var(--color-accent)');
+    const brandAt = css.lastIndexOf('--color-primary: #1B1530');
+    expect(defaultAt).toBeGreaterThan(-1);
+    expect(brandAt).toBeGreaterThan(defaultAt);
+  });
+
+  it("gives [data-theme='dark'] the brand's dark primary", () => {
+    const bodies = rulesWithSelector(css, "[data-theme='dark']");
+    expect(bodies.some((body) => body.includes('--color-primary: #ECE8F5'))).toBe(true);
+  });
+});

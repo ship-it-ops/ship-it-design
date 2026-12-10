@@ -21,6 +21,9 @@ packages/icons/src/components/*.tsx
 # Generated token CSS (regenerated from TS sources)
 packages/tokens/styles/tokens.css
 
+# Override file the branded fixture's test generates
+apps/branded-fixture/**/.ship-it/
+
 # Editor / OS
 .DS_Store
 .idea/
