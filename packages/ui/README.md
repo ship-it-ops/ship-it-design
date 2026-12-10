@@ -72,6 +72,17 @@ file:
 > monorepo** import `@ship-it-ui/ui/styles/globals.workspace.css` instead (it
 > scans the live workspace `src`).
 
+## Theming and routing
+
+- **Theming**: brand colours, fonts, radii and shadows through
+  `ship-it.config.ts` and `shipit build-tokens`, the `--check` contrast gate,
+  and `data-theme` scopes on any element. See
+  [Theming](https://ship-it-ops.github.io/ship-it-design/get-started/theming/)
+  and [`docs/customizing-tokens.md`](../../docs/customizing-tokens.md).
+- **Routing**: wrap the app in `LinkProvider` with your router's link so the
+  links components render navigate without a page reload. See
+  [Routing](https://ship-it-ops.github.io/ship-it-design/get-started/routing/).
+
 ## Component anatomy
 
 Every component follows the same shape — open `Button/` to see the canonical example:

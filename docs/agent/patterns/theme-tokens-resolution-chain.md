@@ -2,12 +2,14 @@
 type: pattern
 status: active
 created: 2026-05-21
-updated: 2026-05-21
+updated: 2026-12-10
 author: claude-opus-4-7
 tags: [tokens, tailwind, css-variables, theme]
 ---
 
 # Token resolution chain: TS → tokens.css → @theme inline → Tailwind utilities
+
+Updated 2026-12-10: `tokens.css` now has three blocks, and `[data-theme]` scopes any element, not only `<html>`; a consumer's generated override file mirrors the selectors.
 
 ## When to Use
 
@@ -19,7 +21,10 @@ you're tempted to flag a token as "doesn't exist" during review.
 ```
 1. packages/tokens/src/*.ts           ← TypeScript token defs (source of truth)
                 ↓ pnpm --filter @ship-it-ui/tokens build (build-css.ts)
-2. packages/tokens/styles/tokens.css  ← :root + [data-theme="light"] CSS vars
+2. packages/tokens/styles/tokens.css  ← three blocks:
+                                         :root { theme-invariant }
+                                         :root, [data-theme='dark'] { dark colours + shadows }
+                                         [data-theme='light'] { light overrides }
                 ↓ @import in globals.css
 3. packages/ui/src/styles/globals.css ← @theme inline { --color-bg: var(--color-bg); … }
                 ↓ Tailwind v4 sees @theme
@@ -29,6 +34,16 @@ you're tempted to flag a token as "doesn't exist" during review.
 A consuming app does **one** `import '@ship-it-ui/ui/styles/globals.css'`
 at its entrypoint. That single import brings in tokens + Tailwind utilities;
 no extra Tailwind config required in the consumer.
+
+Because the theme blocks match `[data-theme='dark']` and `[data-theme='light']`
+on any element, the attribute re-themes a subtree (a theme scope);
+`globals.base.css` restates `color` and `color-scheme` on each scope, but not
+the background. A branded consumer's override file from
+`shipit build-tokens` (`packages/tokens/src/emit-sparse.ts`) sits after
+`globals.css` and uses matching selectors: `:root` for theme-invariant
+values, `:root:not([data-theme='light']), [data-theme='dark']` for dark, and
+`[data-theme='light']` for light, so a dark override never reaches the light
+theme and does reach a dark scope.
 
 ## Examples
 

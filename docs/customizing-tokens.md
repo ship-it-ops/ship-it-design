@@ -18,11 +18,14 @@ The Ship-It DS ships with sensible defaults for color and typography. Consumer a
    export default defineConfig({
      accentH: 280, // rotate the master accent hue (OKLCH H component)
      color: {
-       dark: { panel: '#0d0f14' },
-       light: { accent: 'oklch(0.42 0.14 280)' },
+       dark: { panel: '#0d0f14', primary: '#7c3aed', onPrimary: '#ffffff' },
+       light: { accent: 'oklch(0.42 0.14 280)', primary: '#6d28d9', onPrimary: '#ffffff' },
      },
      typography: {
-       fontFamily: { sans: '"Söhne", system-ui, sans-serif' },
+       fontFamily: {
+         sans: '"Söhne", system-ui, sans-serif',
+         heading: '"Söhne Breit", "Söhne", system-ui, sans-serif',
+       },
      },
    });
    ```
@@ -59,11 +62,91 @@ The Ship-It DS ships with sensible defaults for color and typography. Consumer a
 ## What can be overridden
 
 **Color** — every semantic role in `colorSemanticDark` and `colorSemanticLight`:
-`bg`, `panel`, `panel-2`, `border`, `borderStrong`, `text`, `textMuted`, `textDim`, `accent`, `accentText`, `accentDim`, `accentGlow`, `focusRing`, `ok`, `warn`, `err`, `purple`, `pink`, plus on-color foregrounds (`okFg`, `warnFg`, `errFg`, `okText`, `warnText`, `errText`), CTA gradient stops, marketplace semantics (`rating`, `verified`, `sale`), and `accentH`.
+`bg`, `panel`, `panel-2`, `border`, `borderStrong`, `text`, `textMuted`, `textDim`, `accent`, `accentText`, `accentDim`, `accentGlow`, `accentSoft`, `accentSoftText`, `onAccent`, `focusRing`, `primary`, `onPrimary`, `ok`, `warn`, `err`, `info`, `purple`, `pink`, plus on-color foregrounds (`okFg`, `warnFg`, `errFg`, `infoFg`, `okText`, `warnText`, `errText`, `infoText`), CTA gradient stops, marketplace semantics (`rating`, `verified`, `sale`), and `accentH`. Colours are set per theme, under `color.dark` and `color.light`; a dark value never applies to the light theme.
 
-**Typography** — `fontFamily.sans` / `.mono`, `fontSize.*`, `fontWeight.*`, `lineHeight.*`, `tracking.*`.
+**Typography** — `fontFamily.sans` / `.mono` / `.heading`, `fontSize.*`, `fontWeight.*`, `lineHeight.*`, `tracking.*`. `heading` is the family titles use (`font-heading`); it falls back to the sans stack when not set.
 
-The TS schema enforces the closed key set — typos are compile errors. To add a brand-new semantic role (e.g., `tier-gold`), fork the tokens package rather than working around the config.
+**Radius** — `radius.xs`, `.sm`, `.md`, `.base`, `.lg`, `.xl`, `.full`, written as `--radius-<key>` on `:root` for both themes. A value is `0`, a length in `px`, `rem`, `em` or `%`, `calc(...)` or `var(--name)`.
+
+**Shadow** — `shadow.dark` and `shadow.light`, each with `sm`, `base` and `lg`, written as `--shadow-sm`, `--shadow` and `--shadow-lg` for that theme.
+
+The TS schema enforces the closed key set — typos are compile errors. An unknown top-level key is ignored with a warning. To add a brand-new semantic role (e.g., `tier-gold`), fork the tokens package rather than working around the config.
+
+## Roles
+
+Each colour role has one job. Components read the role, not the colour, so a brand can move one without moving the others:
+
+- **`primary`** is the fill of filled actions (a primary `Button` or `IconButton`, `SplitButton`, `FAB`) and of a control's on state (a checked `Checkbox`, `Switch` or `Radio`, the `Slider` range, the selected `Calendar` day). **`onPrimary`** is text and icons on that fill.
+- **`accent`** is for marks: dots, underlines, progress bars, carets, borders and strokes. It is never text.
+- **`accentText`** is accent-coloured text: links, active navigation rows, eyebrows, check marks. Set it to a shade of your accent that reads as text on `bg`, `panel` and `panel-2`.
+- **`focusRing`** is the focus indicator: the `:focus-visible` outline, `ring-focus-ring` and the focus border of text-entry controls. It must reach 3:1 against every surface.
+- **`info`**, **`infoFg`** and **`infoText`** are an informational status colour beside `ok`, `warn` and `err`: the fill, text on the fill, and info-coloured text on a surface.
+
+By default `primary`, `focusRing` and `info` alias the accent, `onPrimary` and `infoFg` alias `onAccent`, and `infoText` aliases `accentText`, so nothing changes until you set one.
+
+A role may be set to another role with `var(--color-<name>)`, using the role's kebab-case CSS name:
+
+```ts
+color: {
+  light: { focusRing: 'var(--color-accent-text)', info: 'var(--color-primary)' },
+},
+```
+
+**Tints follow an overridden accent.** When you set `accent` to a colour that does not use `var(--accent-h)`, the build derives `accentDim`, `accentGlow` and `accentSoft` from it, as translucent mixes at the default tokens' strength for that theme, unless you set them yourself; `accentSoftText` follows `accentText` when only `accentText` is set. A key you set is never replaced.
+
+**Warnings.** `shipit build-tokens` prints a line starting with `!` for a problem that does not stop the build:
+
+- `color.<theme>.accent is overridden but accentText is not` — accent-coloured text keeps the default hue, which may not match or read on your surfaces. Set `accentText` to a text-safe shade of your accent.
+- `Unknown config key "<key>" is ignored.` — a top-level key the config does not know, often a typo.
+
+An invalid value is an error, not a warning: the build stops and names the key. A value containing `;`, `{`, `}` or `/*` is always rejected.
+
+**A shadow of `none` is written as `0 0 #0000`.** Components compose `--shadow` into one `box-shadow` list with rings and inset shadows. `none` inside that list makes the whole declaration invalid, which removes the focus ring with it. A transparent zero shadow draws nothing and keeps the list valid.
+
+## Checking contrast
+
+```bash
+npx shipit build-tokens --check
+```
+
+`--check` builds both themes from the defaults and your config, then measures:
+
+- every text role (`text`, `textMuted`, `textDim`, `accentText`, `okText`, `warnText`, `errText`, `infoText`) on `bg`, `panel` and `panel-2`;
+- `accentText` on `accentDim` and `accentSoftText` on `accentSoft`, each laid over every surface;
+- text on each solid fill: `onPrimary` on `primary`, `onAccent` on `accent`, `okFg` on `ok`, `warnFg` on `warn`, `errFg` on `err`, `infoFg` on `info`;
+- `primary`, `focusRing`, `ok`, `warn`, `err` and `info` against `bg`, `panel` and `panel-2`.
+
+Text must reach **4.5:1** (WCAG 1.4.3); fills and the focus ring must reach **3:1** (WCAG 1.4.11). `accent` against a surface is not measured, because `accent` is for marks rather than text or controls; if a mark in your app must stand out on its own, check it yourself.
+
+The check reads hex, the fourteen basic colour keywords the config accepts (such as `black`, `white`, `red`), `rgb()`/`rgba()`, `hsl()`/`hsla()`, `hwb()`, `oklch()`, `transparent`, `color-mix(in oklab | oklch | srgb, <colour> P%, transparent)`, and `var(--color-<name>)` aliases to another role. It cannot read other forms, such as `lab()`, `lch()` or `color()`. A pair it cannot read is printed with `?` and fails the check, unless you pass `--allow-unverified`.
+
+It prints each failing pair (`✗`) and each unreadable pair (`?`), then a summary line:
+
+```
+contrast: 108 pairs, 0 failing, 0 unverified
+```
+
+and exits 1 when any pair fails or cannot be read. The check runs even when there is no config file, and after each rebuild under `--watch`.
+
+`--check` and the `primary`, `onPrimary`, `info`, `infoFg`, `infoText`, `radius`, `shadow` and `typography.fontFamily.heading` keys need the release of `@ship-it-ui/tokens` that follows 0.0.10. An older CLI rejects `--check` as an unknown argument, and an older config type rejects the new keys. **A run that does not print a `contrast:` summary line checked nothing.**
+
+## Theme scopes
+
+`data-theme="dark"` or `data-theme="light"` on any element themes its subtree, not only on `<html>`:
+
+```tsx
+<section data-theme="dark" className="bg-bg">
+  {/* dark tokens here, whatever the page theme */}
+</section>
+```
+
+- The scope sets the text colour and `color-scheme`, but not the background. Give the scoped element a surface (`bg-bg`, `bg-panel`) if it should look like its theme.
+- Content rendered in a portal, such as menus, tooltips, popovers, dialogs and toasts, is attached to `<body>`, outside the scope, and takes the root theme. Pass `data-theme` to that content (on its content or portal element) when it should match the scope.
+- The `@ship-it-ui/cytoscape` and `@ship-it-ui/graph-editor` canvases read the theme from the document element, so they also take the root theme inside a scope.
+
+## Upgrading
+
+After upgrading `@ship-it-ui/tokens`, run `shipit build-tokens` and commit the regenerated override file. Theme scopes and the light-theme fix depend on its new selectors: the file now writes dark values under `:root:not([data-theme='light'])` and `[data-theme='dark']`, and light values under `[data-theme='light']`. An override file generated by an older CLI writes dark values under bare `:root`, which leaks them into the light theme and does not reach a dark scope.
 
 ## Output location
 
@@ -104,7 +187,7 @@ The prop is intentionally a distinct name (rather than overloading `variant`) so
 
 The same caveat applies to `--accent-h`: rotating the hue keeps the accent ramp internally consistent, but the accent-derived light/dark contrasts can drift at extreme hues.
 
-**Overriding `fontFamily.sans` does not load the font.** The DS self-hosts Geist via `@fontsource-variable`. When you swap to a different font, you're responsible for loading it (`next/font`, `@fontsource`, CDN, custom `@font-face`). The CLI prints a best-effort warning when no matching `@font-face` is detected, but it cannot enforce.
+**Overriding `fontFamily.sans` or `fontFamily.heading` does not load the font.** The DS self-hosts Geist via `@fontsource-variable`. When you swap to a different font, you're responsible for loading it (`next/font`, `@fontsource`, CDN, custom `@font-face`). The CLI does not check for a matching `@font-face`: a font that is not loaded silently falls back to the next family in the stack.
 
 ## Reference
 

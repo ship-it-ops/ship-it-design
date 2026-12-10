@@ -39,13 +39,18 @@ import { defineConfig } from '@ship-it-ui/tokens/config';
 export default defineConfig({
   accentH: 280,
   color: {
-    dark: { panel: '#0d0f14', ok: 'oklch(0.8 0.18 145)' },
-    light: { accent: 'oklch(0.42 0.14 280)' },
+    dark: { panel: '#0d0f14', ok: 'oklch(0.8 0.18 145)', primary: '#7c3aed', onPrimary: '#ffffff' },
+    light: { accent: 'oklch(0.42 0.14 280)', primary: '#6d28d9', onPrimary: '#ffffff' },
   },
   typography: {
-    fontFamily: { sans: '"Söhne", system-ui, sans-serif' },
+    fontFamily: {
+      sans: '"Söhne", system-ui, sans-serif',
+      heading: '"Söhne Breit", "Söhne", system-ui, sans-serif',
+    },
     fontSize: { body: '14px', h1: '36px' },
   },
+  radius: { md: '6px' },
+  shadow: { light: { sm: 'none' } },
 });
 ```
 
@@ -68,9 +73,69 @@ wins. Commit both `ship-it.config.ts` and the generated `.ship-it/tokens.css`
 — the generated file is small (~10–30 lines) and means a fresh `git clone`
 works without needing to run the CLI first.
 
+The config sets colour roles per theme, the `sans`, `mono` and `heading` font
+families and the rest of the type scale, `radius`, and `shadow.dark` /
+`shadow.light`. A shadow of `none` is written as `0 0 #0000`, because `none`
+inside the composed `box-shadow` list would invalidate it and drop focus rings
+with it.
+
 The full closed key set, foot-guns (on-color foregrounds, font loading), and
 output-path options are documented in
 [`docs/customizing-tokens.md`](https://github.com/ship-it-ops/ship-it-design/blob/main/docs/customizing-tokens.md).
+
+## Roles
+
+- `primary` is the fill of filled actions and of a control's on state (a
+  checked switch, checkbox or radio); `onPrimary` is text on it.
+- `accent` is for marks (dots, underlines, progress, borders) and is never
+  text. Accent-coloured text is `accentText`.
+- `focusRing` is the focus indicator.
+- `info`, `infoFg` and `infoText` are an informational status colour beside
+  `ok`, `warn` and `err`.
+
+By default `primary`, `focusRing` and `info` alias the accent. A role may be
+set to another with `var(--color-name)`, for example
+`focusRing: 'var(--color-accent-text)'`. When `accent` is set to a colour that
+does not use `--accent-h`, its tints (`accentDim`, `accentGlow`, `accentSoft`)
+follow it unless you set them; the CLI warns (`!`) when `accent` is set without
+`accentText`, and for an unknown config key.
+
+## Checking contrast
+
+```bash
+npx shipit build-tokens --check
+```
+
+`--check` measures both themes as your config resolves them: text roles on
+`bg`, `panel` and `panel-2` and on the accent plates, text on each solid fill,
+and `primary`, `focusRing` and the status fills against each surface. Text needs
+4.5:1, fills and the focus ring 3:1. `accent` against a surface is not
+measured. It reads hex, basic colour keywords, `rgb()`, `hsl()`, `hwb()`,
+`oklch()`, `color-mix(…, transparent)` and `var(--color-name)` aliases; a pair
+it cannot read (such as `lab()`) fails unless you pass `--allow-unverified`.
+It exits 1 on any failure.
+
+`--check` and the `primary`, `info`, `radius`, `shadow` and heading-font keys
+need the release of `@ship-it-ui/tokens` that follows 0.0.10. A run that does
+not print a `contrast:` summary line checked nothing.
+
+## Theme scopes
+
+`data-theme="dark"` or `data-theme="light"` on any element themes its subtree.
+The scope sets the text colour, not the background, so give it a surface such
+as `bg-bg`:
+
+<LivePreview example="theme-scope/default" />
+
+Content rendered in a portal, such as menus and tooltips, takes the root theme:
+pass `data-theme` to that content. The cytoscape and graph-editor canvases read
+the document element and also take the root theme.
+
+## Upgrading
+
+After upgrading `@ship-it-ui/tokens`, run `shipit build-tokens` and commit the
+regenerated override file. Theme scopes and the light-theme fix depend on its
+new selectors.
 
 ## Per-component one-off colors
 

@@ -45,6 +45,7 @@ export const navigation: NavSection[] = [
           { title: 'Introduction', slug: 'get-started/introduction' },
           { title: 'Installation', slug: 'get-started/installation' },
           { title: 'Theming', slug: 'get-started/theming' },
+          { title: 'Routing', slug: 'get-started/routing' },
           { title: 'Next.js', slug: 'get-started/next' },
         ],
       },

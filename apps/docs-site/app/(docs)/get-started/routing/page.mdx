@@ -1,0 +1,127 @@
+# Routing
+
+Components that render links (`NavItem` in Sidebar, `NavBar` items and
+dropdown items, `Crumb`, `CardLink`, `ListingCard`, `ListingDetail`, and in
+`@ship-it-ui/shipit` the `Footer` columns and `NotifRow`) render them through
+`Anchor`. On its own, `Anchor` is a plain `<a>`, so a click reloads the page.
+
+`LinkProvider` hands `Anchor` your router's link component. Wrap the app once
+and every internal link those components render navigates through your
+client-side router, without a page reload:
+
+```tsx
+import { LinkProvider } from '@ship-it-ui/ui';
+
+<LinkProvider component={AppLink}>
+  <App />
+</LinkProvider>;
+```
+
+`useLinkComponent()` returns the provided component (or `null`), and `Anchor`
+is exported for your own link-rendering components.
+
+## The adapter contract
+
+`component` receives anchor props with a string `href`
+(`LinkComponentProps`). The adapter must:
+
+- **forward the ref** to the `<a>` it renders, and
+- **spread every prop it does not use** (`className`, `aria-current`,
+  `onClick`, `target`, the rest) onto that `<a>`.
+
+A component that drops `className` loses the design system's styling; one that
+drops `aria-current` loses the active-page state.
+
+## A router whose link takes `to`
+
+Rename `href` to `to` and pass the rest through:
+
+```tsx
+import { forwardRef } from 'react';
+import { Link } from 'your-router';
+import type { LinkComponentProps } from '@ship-it-ui/ui';
+
+export const AppLink = forwardRef<HTMLAnchorElement, LinkComponentProps>(
+  ({ href, ...rest }, ref) => <Link ref={ref} to={href} {...rest} />,
+);
+AppLink.displayName = 'AppLink';
+```
+
+## A framework whose link takes `href`
+
+When the framework's link already takes `href`, the adapter is the link itself
+with a forwarded ref. In a framework with server components, such as the
+Next.js App Router, put the adapter and the provider in their own
+`'use client'` file. A component defined in a server module cannot be passed
+as a prop to a client provider.
+
+```tsx
+// app/link-provider.tsx
+'use client';
+
+import { forwardRef, type ReactNode } from 'react';
+import Link from 'next/link';
+import { LinkProvider, type LinkComponentProps } from '@ship-it-ui/ui';
+
+const AppLink = forwardRef<HTMLAnchorElement, LinkComponentProps>((props, ref) => (
+  <Link ref={ref} {...props} />
+));
+AppLink.displayName = 'AppLink';
+
+export function AppLinkProvider({ children }: { children: ReactNode }) {
+  return <LinkProvider component={AppLink}>{children}</LinkProvider>;
+}
+```
+
+The server layout imports that file:
+
+```tsx
+// app/layout.tsx
+import { AppLinkProvider } from './link-provider';
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="en">
+      <body>
+        <AppLinkProvider>{children}</AppLinkProvider>
+      </body>
+    </html>
+  );
+}
+```
+
+## Links that stay plain anchors
+
+`Anchor` renders your component only for an internal link opened in the same
+tab. It renders a plain `<a>` for:
+
+- external URLs and any value with a scheme (`https:`, `mailto:`, `tel:` …);
+- protocol-relative links (`//host`) and values a browser reads as external,
+  such as `/\host`;
+- hash-only links (`#section`) and an empty `href`;
+- a `target` other than `_self`, such as `target="_blank"`;
+- a `download` link;
+- any link when there is no `LinkProvider`.
+
+`isInternalHref(href)` is exported for the same check.
+
+## Beside `Button asChild`
+
+The provider covers every link a component renders. Navigation components
+pass only `href` to your adapter, so it cannot set per-link router options.
+
+`Button asChild` renders one specific router link with button styling, and is
+where per-link options such as `replace` or `prefetch` go:
+
+```tsx
+<Button asChild>
+  <Link href="/settings" prefetch={false} replace>
+    Settings
+  </Link>
+</Button>
+```
+
+Use both: the provider for the navigation the design system renders, and
+`Button asChild` for an action that is a link and needs its own options.
+
+<EditOnGithub source="apps/docs-site/app/(docs)/get-started/routing/page.mdx" />

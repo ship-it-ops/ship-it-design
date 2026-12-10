@@ -4,6 +4,23 @@ UI is set in **Geist**; data, codes, and monospaced labels in **Geist Mono**.
 Both are self-hosted via `@fontsource-variable` and imported from
 `@ship-it-ui/ui/styles/globals.css` — consumers don't depend on Google Fonts.
 
+## Families
+
+| Token          | Utility              | Stack                                     |
+| -------------- | -------------------- | ----------------------------------------- |
+| `sans`         | `font-sans`          | Geist — UI text                           |
+| `mono`         | `font-mono`          | Geist Mono — data, codes, labels          |
+| `heading`      | `font-heading`       | Titles; falls back to `sans` when not set |
+| `displayTech`  | `font-display-tech`  | Space Grotesk                             |
+| `displayBold`  | `font-display-bold`  | Archivo                                   |
+| `displaySerif` | `font-display-serif` | Fraunces, with a Georgia fallback         |
+
+Dialog, Drawer, Sheet, Card and the other component titles use `font-heading`.
+A brand points it at its own face with `typography.fontFamily.heading` in
+`ship-it.config.ts`; loading that font is the app's job. The three display
+families are self-hosted with the others and ship with
+`@ship-it-ui/ui/styles/globals.css`.
+
 ## Type ramp
 
 Sizes are named, not numeric, so utilities stay semantic.
