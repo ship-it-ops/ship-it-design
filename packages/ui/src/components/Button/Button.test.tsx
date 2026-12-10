@@ -152,6 +152,24 @@ describe('Button', () => {
     expect(button.className).toContain('h-touch');
   });
 
+  it('fills the default button with the primary role', () => {
+    render(<Button>Primary</Button>);
+    const button = screen.getByRole('button', { name: 'Primary' });
+    expect(button).toHaveClass('bg-primary', 'text-on-primary');
+  });
+
+  it('keeps the primary text colour and the touch radius at touch density', () => {
+    render(<Button density="touch">Tap</Button>);
+    const button = screen.getByRole('button', { name: 'Tap' });
+    expect(button).toHaveClass('text-on-primary', 'rounded-base');
+    expect(button).not.toHaveClass('rounded-md');
+  });
+
+  it('puts the error foreground on a destructive button', () => {
+    render(<Button variant="destructive">Delete</Button>);
+    expect(screen.getByRole('button', { name: 'Delete' })).toHaveClass('text-err-fg');
+  });
+
   it('has no accessibility violations for button and asChild link variants', async () => {
     const { container } = render(
       <>

@@ -54,13 +54,13 @@ export const Radio = forwardRef<HTMLButtonElement, RadioProps>(function Radio(
         className={cn(
           'grid h-4 w-4 place-items-center rounded-full',
           'bg-panel border-border-strong border',
-          'data-[state=checked]:border-accent',
+          'data-[state=checked]:border-primary',
           'transition-[border-color] duration-(--duration-micro)',
           'focus-visible:ring-focus-ring outline-none focus-visible:ring-[3px]',
         )}
         {...props}
       >
-        <RadixRadio.Indicator className="bg-accent block h-[7px] w-[7px] rounded-full" />
+        <RadixRadio.Indicator className="bg-primary block h-[7px] w-[7px] rounded-full" />
       </RadixRadio.Item>
       {label && (
         <label htmlFor={id} className="cursor-pointer text-[13px]">

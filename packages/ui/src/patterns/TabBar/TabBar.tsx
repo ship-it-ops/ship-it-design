@@ -100,7 +100,7 @@ export const TabBar = forwardRef<HTMLElement, TabBarProps>(function TabBar(
                 onClick={(e) => handleSelect(item.id, e)}
                 // Negative margin lifts the elevated pill above the bar's top edge.
                 className={cn(
-                  'bg-accent text-on-accent grid place-items-center rounded-2xl shadow-lg',
+                  'bg-primary text-on-primary grid place-items-center rounded-2xl shadow-lg',
                   '-mt-[10px] h-[52px] w-[52px]',
                   'transition-[filter,transform] duration-(--duration-micro)',
                   'hover:brightness-110 active:scale-95',
@@ -140,7 +140,7 @@ export const TabBar = forwardRef<HTMLElement, TabBarProps>(function TabBar(
                 <span
                   className={cn(
                     'absolute -top-1 -right-2 rounded-full font-mono leading-none',
-                    'bg-err text-on-accent min-w-[16px] px-[5px] py-[2px] text-center text-[9px]',
+                    'bg-err text-err-fg min-w-[16px] px-[5px] py-[2px] text-center text-[9px]',
                   )}
                 >
                   {item.badge}

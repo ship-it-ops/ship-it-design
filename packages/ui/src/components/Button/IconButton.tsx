@@ -17,7 +17,8 @@ const iconButtonStyles = cva(
       // affordance is awkward for an icon-only target, so we omit it
       // intentionally. Use `<Button variant="link" icon={…} />` if you need it.
       variant: {
-        primary: 'bg-accent text-on-accent border border-accent hover:brightness-110',
+        primary:
+          'bg-primary text-on-primary border border-primary hover:bg-[color-mix(in_oklab,var(--color-primary),var(--color-on-primary)_10%)]',
         secondary:
           'bg-panel-2 text-text-muted border border-border hover:bg-[color-mix(in_oklab,var(--color-panel-2),white_4%)]',
         ghost:
@@ -25,8 +26,8 @@ const iconButtonStyles = cva(
         outline:
           'bg-transparent text-text-muted border border-border-strong hover:bg-panel-2 hover:text-text',
         destructive:
-          'bg-err text-on-accent border border-err hover:brightness-110 active:brightness-95',
-        success: 'bg-ok text-on-accent border border-ok hover:brightness-110 active:brightness-95',
+          'bg-err text-err-fg border border-err hover:brightness-110 active:brightness-95',
+        success: 'bg-ok text-ok-fg border border-ok hover:brightness-110 active:brightness-95',
       },
       size: {
         sm: 'h-[26px] w-[26px] text-[12px] rounded-[5px]',

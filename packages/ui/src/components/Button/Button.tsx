@@ -31,14 +31,14 @@ const buttonStyles = cva(
     variants: {
       variant: {
         primary:
-          'bg-accent text-on-accent border border-accent hover:brightness-110 active:brightness-95',
+          'bg-primary text-on-primary border border-primary hover:bg-[color-mix(in_oklab,var(--color-primary),var(--color-on-primary)_10%)] active:brightness-95',
         secondary:
           'bg-panel-2 text-text border border-border hover:bg-[color-mix(in_oklab,var(--color-panel-2),white_4%)]',
         ghost: 'bg-transparent text-text border border-transparent hover:bg-panel-2',
         outline: 'bg-transparent text-text border border-border-strong hover:bg-panel-2',
         destructive:
-          'bg-err text-on-accent border border-err hover:brightness-110 active:brightness-95',
-        success: 'bg-ok text-on-accent border border-ok hover:brightness-110 active:brightness-95',
+          'bg-err text-err-fg border border-err hover:brightness-110 active:brightness-95',
+        success: 'bg-ok text-ok-fg border border-ok hover:brightness-110 active:brightness-95',
         link: 'bg-transparent text-accent border border-transparent underline underline-offset-[3px] hover:brightness-110',
       },
       size: {

@@ -394,7 +394,7 @@ export const Calendar = forwardRef<HTMLDivElement, CalendarProps>(function Calen
                       'disabled:cursor-not-allowed disabled:opacity-30',
                       !isSelected && !isInRange && !disabled && 'text-text hover:bg-panel-2',
                       isInRange && !isSelected && 'bg-accent-dim text-text',
-                      isSelected && 'bg-accent text-on-accent font-semibold',
+                      isSelected && 'bg-primary text-on-primary font-semibold',
                       !isSelected && isToday && 'border-border-strong border',
                     )}
                   >

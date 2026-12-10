@@ -43,15 +43,15 @@ export const Checkbox = forwardRef<HTMLButtonElement, CheckboxProps>(function Ch
           'grid place-items-center',
           isTouch ? 'h-[22px] w-[22px] rounded-sm border-[1.5px]' : 'h-4 w-4 rounded-xs border',
           'bg-panel border-border-strong',
-          'data-[state=checked]:bg-accent data-[state=checked]:border-accent',
-          'data-[state=indeterminate]:bg-accent data-[state=indeterminate]:border-accent',
+          'data-[state=checked]:bg-primary data-[state=checked]:border-primary',
+          'data-[state=indeterminate]:bg-primary data-[state=indeterminate]:border-primary',
           'transition-[background,border-color] duration-(--duration-micro)',
           'focus-visible:ring-focus-ring outline-none focus-visible:ring-[3px]',
         )}
         {...props}
       >
         <RadixCheckbox.Indicator
-          className={cn('text-on-accent leading-none', isTouch ? 'text-[14px]' : 'text-[11px]')}
+          className={cn('text-on-primary leading-none', isTouch ? 'text-[14px]' : 'text-[11px]')}
         >
           {props.checked === 'indeterminate' ? '−' : '✓'}
         </RadixCheckbox.Indicator>

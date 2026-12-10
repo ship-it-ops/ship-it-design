@@ -178,7 +178,7 @@ export function DataTable<T>(props: DataTableProps<T> & { ref?: Ref<HTMLTableEle
                 aria-label="Select all rows"
                 checked={allSelected}
                 onChange={toggleAll}
-                className="cursor-pointer accent-[var(--color-accent)]"
+                className="cursor-pointer accent-[var(--color-primary)]"
               />
             </th>
           )}
@@ -258,7 +258,7 @@ export function DataTable<T>(props: DataTableProps<T> & { ref?: Ref<HTMLTableEle
                     aria-label={`Select row ${id}`}
                     checked={isSelected}
                     onChange={() => toggleRow(id)}
-                    className="cursor-pointer accent-[var(--color-accent)]"
+                    className="cursor-pointer accent-[var(--color-primary)]"
                   />
                 </td>
               )}

@@ -59,7 +59,7 @@ export const Switch = forwardRef<HTMLButtonElement, SwitchProps>(function Switch
         id={id}
         className={cn(
           'relative inline-flex shrink-0 cursor-pointer rounded-full border transition-colors duration-(--duration-micro)',
-          'bg-panel-2 border-border data-[state=checked]:bg-accent data-[state=checked]:border-accent',
+          'bg-panel-2 border-border data-[state=checked]:bg-primary data-[state=checked]:border-primary',
           'focus-visible:ring-focus-ring outline-none focus-visible:ring-[3px]',
           'disabled:cursor-not-allowed',
           trackClasses[density][size],
@@ -69,7 +69,7 @@ export const Switch = forwardRef<HTMLButtonElement, SwitchProps>(function Switch
         <RadixSwitch.Thumb
           className={cn(
             'bg-text absolute top-1/2 left-[1px] -translate-y-1/2 rounded-full shadow-sm',
-            'data-[state=checked]:bg-on-accent transition-transform duration-(--duration-micro)',
+            'data-[state=checked]:bg-on-primary transition-transform duration-(--duration-micro)',
             thumbClasses[density][size],
           )}
         />

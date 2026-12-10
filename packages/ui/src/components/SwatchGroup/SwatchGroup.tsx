@@ -40,7 +40,7 @@ const tileStyles = cva(
     'outline-none focus-visible:ring-focus-ring focus-visible:ring-[3px]',
     'transition-[box-shadow,transform] duration-(--duration-micro)',
     // Selection ring follows the tile's own border-radius (selection-ring pattern).
-    'data-[checked]:ring-accent data-[checked]:ring-2 data-[checked]:ring-offset-1 data-[checked]:ring-offset-panel',
+    'data-[checked]:ring-primary data-[checked]:ring-2 data-[checked]:ring-offset-1 data-[checked]:ring-offset-panel',
     'disabled:cursor-not-allowed disabled:opacity-40',
   ),
   {

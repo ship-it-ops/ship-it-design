@@ -387,7 +387,7 @@ export const Carousel = forwardRef<HTMLDivElement, CarouselProps<unknown>>(funct
       <div className="relative overflow-hidden rounded-md">
         <div
           ref={viewportRef}
-          className="flex w-full snap-x snap-mandatory overflow-x-auto scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="flex w-full snap-x snap-mandatory [scrollbar-width:none] overflow-x-auto scroll-smooth [&::-webkit-scrollbar]:hidden"
           aria-live="polite"
         >
           {isLooping && (
@@ -491,7 +491,7 @@ export const Carousel = forwardRef<HTMLDivElement, CarouselProps<unknown>>(funct
         visible gap to the viewport stays at 8px.
       */}
       {renderThumbnail && (
-        <div className="-mx-0.5 mt-1.5 flex gap-2 overflow-x-auto p-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className="-mx-0.5 mt-1.5 flex [scrollbar-width:none] gap-2 overflow-x-auto p-0.5 [&::-webkit-scrollbar]:hidden">
           {items.map((item, i) => (
             // The active ring is applied to the rendered thumbnail (the
             // button's first child) rather than the button itself, so it
@@ -510,7 +510,7 @@ export const Carousel = forwardRef<HTMLDivElement, CarouselProps<unknown>>(funct
               data-active={i === activeIdx ? 'true' : undefined}
               className={cn(
                 'shrink-0 cursor-pointer transition-opacity',
-                '[&[data-active]>*]:ring-accent [&[data-active]>*]:ring-2',
+                '[&[data-active]>*]:ring-primary [&[data-active]>*]:ring-2',
                 i === activeIdx ? 'opacity-100' : 'opacity-60 hover:opacity-100',
               )}
             >

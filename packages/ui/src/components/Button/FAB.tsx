@@ -25,7 +25,7 @@ export const FAB = forwardRef<HTMLButtonElement, FABProps>(function FAB(
       type={type ?? 'button'}
       className={cn(
         'grid h-12 w-12 place-items-center rounded-full',
-        'bg-accent text-on-accent text-lg font-semibold',
+        'bg-primary text-on-primary text-lg font-semibold',
         'shadow-[0_10px_30px_var(--color-accent-glow),0_2px_6px_rgba(0,0,0,0.4)]',
         'transition-[transform,box-shadow] duration-200',
         'hover:-translate-y-px hover:shadow-[0_14px_36px_var(--color-accent-glow),0_4px_10px_rgba(0,0,0,0.45)]',

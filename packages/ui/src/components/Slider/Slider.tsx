@@ -119,7 +119,7 @@ export const Slider = forwardRef<HTMLSpanElement, SliderProps>(function Slider(
         {...props}
       >
         <RadixSlider.Track className="bg-panel-2 relative h-1 grow rounded-full">
-          <RadixSlider.Range className="bg-accent absolute h-full rounded-full" />
+          <RadixSlider.Range className="bg-primary absolute h-full rounded-full" />
         </RadixSlider.Track>
         {Array.from({ length: thumbCount }, (_, i) => {
           const perThumb = thumbLabels?.[i];
@@ -129,7 +129,7 @@ export const Slider = forwardRef<HTMLSpanElement, SliderProps>(function Slider(
             <RadixSlider.Thumb
               key={i}
               className={cn(
-                'bg-text border-accent block h-[14px] w-[14px] rounded-full border-2 shadow',
+                'bg-text border-primary block h-[14px] w-[14px] rounded-full border-2 shadow',
                 'focus-visible:ring-focus-ring outline-none focus-visible:ring-[3px]',
                 'cursor-grab active:cursor-grabbing',
               )}
