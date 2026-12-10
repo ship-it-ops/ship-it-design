@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { runBuildTokens } from './cli';
+import { parseArgs, runBuildTokens } from './cli';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -126,5 +126,92 @@ describe('shipit build-tokens', () => {
     expect(result.code).toBe(1);
     expect(result.wrote).toBe(null);
     expect(result.error).toMatch(keyPattern);
+  });
+
+  describe('--check', () => {
+    const writeConfig = (body: string) =>
+      writeFileSync(
+        join(dir, 'ship-it.config.ts'),
+        `import { defineConfig } from '${resolve(__dirname, 'config.ts')}';
+         export default defineConfig(${body});`,
+      );
+
+    it('returns code 1 naming the failing pair for a config that fails', async () => {
+      writeConfig(`{ color: { light: { primary: '#222222', onPrimary: '#222222' } } }`);
+      const result = await runBuildTokens({ cwd: dir, check: true });
+      expect(result.code).toBe(1);
+      expect(result.wrote).toBe(join(dir, '.ship-it', 'tokens.css'));
+      expect(result.check!.filter((pair) => pair.status === 'fail')).toEqual([
+        expect.objectContaining({ theme: 'light', pair: 'onPrimary on primary' }),
+      ]);
+    });
+
+    it('returns code 1 for an unreadable colour, and 0 with allowUnverified', async () => {
+      writeConfig(`{ color: { dark: { text: 'lab(90% 0 0)' } } }`);
+      const strict = await runBuildTokens({ cwd: dir, check: true });
+      expect(strict.code).toBe(1);
+      expect(strict.check!.some((pair) => pair.status === 'unverified')).toBe(true);
+      const lenient = await runBuildTokens({ cwd: dir, check: true, allowUnverified: true });
+      expect(lenient.code).toBe(0);
+    });
+
+    it('returns code 0 for a good config', async () => {
+      writeConfig(`{ accentH: 280, color: { dark: { panel: '#0d0f14' } } }`);
+      const result = await runBuildTokens({ cwd: dir, check: true });
+      expect(result.code).toBe(0);
+      expect(result.check).toHaveLength(108);
+    });
+
+    it('checks the defaults when there is no config', async () => {
+      const result = await runBuildTokens({ cwd: dir, check: true });
+      expect(result.code).toBe(0);
+      expect(result.check).toHaveLength(108);
+    });
+
+    it('checks a config that emits no CSS', async () => {
+      writeConfig(`{ output: 'custom/path.css' }`);
+      const result = await runBuildTokens({ cwd: dir, check: true });
+      expect(result.code).toBe(0);
+      expect(result.wrote).toBe(null);
+      expect(result.check).toHaveLength(108);
+    });
+
+    it('does not check without the option', async () => {
+      writeConfig(`{ color: { light: { primary: '#222222', onPrimary: '#222222' } } }`);
+      const result = await runBuildTokens({ cwd: dir });
+      expect(result.code).toBe(0);
+      expect(result.check).toBeUndefined();
+    });
+  });
+});
+
+describe('parseArgs', () => {
+  it('defaults every flag off and the directory to the working directory', () => {
+    expect(parseArgs(['build-tokens'])).toEqual({
+      check: false,
+      allowUnverified: false,
+      watch: false,
+      cwd: process.cwd(),
+    });
+  });
+
+  it('accepts each flag', () => {
+    expect(
+      parseArgs(['build-tokens', '--check', '--allow-unverified', '--watch', '--cwd', 'some/dir']),
+    ).toEqual({
+      check: true,
+      allowUnverified: true,
+      watch: true,
+      cwd: resolve('some/dir'),
+    });
+  });
+
+  it.each([
+    ['a misspelt flag', ['build-tokens', '--chek']],
+    ['a missing command', []],
+    ['another command', ['build-icons']],
+    ['--cwd without a directory', ['build-tokens', '--cwd']],
+  ])('returns an error for %s', (_label, argv) => {
+    expect(parseArgs(argv)).toEqual({ error: expect.any(String) });
   });
 });

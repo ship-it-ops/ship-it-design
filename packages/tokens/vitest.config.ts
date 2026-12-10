@@ -6,7 +6,7 @@ export default defineConfig({
       provider: 'v8',
       reporter: ['text', 'json', 'html'],
       reportsDirectory: './coverage',
-      include: ['scripts/build-css.ts', 'src/emit-css.ts', 'src/contrast.ts'],
+      include: ['scripts/build-css.ts', 'src/emit-css.ts', 'src/contrast.ts', 'src/check.ts'],
       thresholds: {
         branches: 80,
         functions: 80,
