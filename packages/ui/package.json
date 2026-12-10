@@ -97,6 +97,7 @@
   "devDependencies": {
     "@ship-it-ui/eslint-config": "workspace:*",
     "@ship-it-ui/icons": "workspace:*",
+    "@ship-it-ui/tokens": "workspace:*",
     "@ship-it-ui/tsconfig": "workspace:*",
     "@tailwindcss/node": "^4.3.3",
     "@testing-library/jest-dom": "^6.6.3",

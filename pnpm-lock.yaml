@@ -718,9 +718,6 @@ importers:
       '@radix-ui/react-tooltip':
         specifier: ^1.2.16
         version: 1.4.4(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@ship-it-ui/tokens':
-        specifier: workspace:*
-        version: link:../tokens
       class-variance-authority:
         specifier: ^0.7.0
         version: 0.7.1
@@ -737,6 +734,9 @@ importers:
       '@ship-it-ui/icons':
         specifier: workspace:*
         version: link:../icons
+      '@ship-it-ui/tokens':
+        specifier: workspace:*
+        version: link:../tokens
       '@ship-it-ui/tsconfig':
         specifier: workspace:*
         version: link:../tsconfig
