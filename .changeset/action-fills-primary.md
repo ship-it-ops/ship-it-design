@@ -14,9 +14,9 @@ and carets stay on the accent.
 
 Two changes you will see:
 
-- **Primary hover**: a primary `Button` or `IconButton` now shifts 10% toward
-  its text colour on hover instead of brightening, so the hover stays visible
-  on a near-black fill.
+- **Primary hover**: a primary `Button` or `IconButton` and the `TabBar` centre
+  action now shift 10% toward their text colour on hover instead of
+  brightening, so the hover stays visible on a near-black fill.
 - **Success button, light theme**: its text is black instead of white;
   destructive and success fills now use their own `err-fg` and `ok-fg` text
   colours.

@@ -40,6 +40,11 @@ const LinkComponentContext = createContext<LinkComponent | null>(null);
  *
  * Then wrap the app: `<LinkProvider component={RouterLink}>…</LinkProvider>`.
  *
+ * Define the adapter once, at module scope, never inline in a render. Every
+ * {@link Anchor} renders it as a component type, so a new function on each
+ * render is a new type to React: every link is unmounted and remounted
+ * whenever the provider's parent re-renders, and a focused link loses focus.
+ *
  * In a framework with server components, the adapter and the provider wrapper
  * belong in their own `'use client'` file, because a component cannot be
  * passed as a prop from a server component.
@@ -104,8 +109,11 @@ export const Anchor = forwardRef<HTMLAnchorElement, AnchorHTMLAttributes<HTMLAnc
       (target === undefined || target === '_self') &&
       download === undefined
     ) {
-      // `Link` comes from context and is the same component on every render,
-      // so React keeps its state; the rule cannot see that.
+      // `Link` comes from context and is the same component on every render
+      // as long as the app defines its adapter once at module scope, as the
+      // `LinkProvider` docs require, so React keeps its state; the rule cannot
+      // see that. An adapter defined inline in a render would be a new type
+      // each time and remount every link.
       // eslint-disable-next-line react-hooks/static-components
       return <Link ref={ref} {...props} href={href} />;
     }

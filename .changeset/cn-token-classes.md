@@ -12,9 +12,8 @@ spacing as conflicting with Tailwind's own, so the compiled CSS order decided
 which one applied. Now the later class wins, as it does for Tailwind's own
 utilities. With `density="touch"`:
 
-- **Button, medium size**: keeps its text colour (`primary`, `destructive` and
-  `success` use the on-accent colour again, `link` the accent colour) and has
-  10px corners instead of 8px.
+- **Button, medium size**: keeps its own text colour, which it lost before, and
+  has 10px corners instead of 8px.
 - **Input, every size**: 12px corners instead of 8px.
 - **Chip**: its label is 12px (the mobile mono size) instead of inheriting the
   surrounding font size.

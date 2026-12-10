@@ -32,6 +32,11 @@ is exported for your own link-rendering components.
 A component that drops `className` loses the design system's styling; one that
 drops `aria-current` loses the active-page state.
 
+Define the adapter once, at module scope, and never inline in a render: React
+treats a new function as a new component type, so every link would be unmounted
+and remounted whenever the provider's parent re-renders, and a focused link
+would lose focus.
+
 ## A router whose link takes `to`
 
 Rename `href` to `to` and pass the rest through:

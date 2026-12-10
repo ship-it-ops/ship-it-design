@@ -103,7 +103,7 @@ export const TabBar = forwardRef<HTMLElement, TabBarProps>(function TabBar(
                   'bg-primary text-on-primary rounded-m-card grid place-items-center shadow-lg',
                   '-mt-[10px] h-[52px] w-[52px]',
                   'transition-[filter,transform] duration-(--duration-micro)',
-                  'hover:brightness-110 active:scale-95',
+                  'hover:bg-[color-mix(in_oklab,var(--color-primary),var(--color-on-primary)_10%)] active:scale-95',
                   'focus-visible:ring-focus-ring outline-none focus-visible:ring-[3px]',
                   'disabled:cursor-not-allowed disabled:opacity-40',
                 )}

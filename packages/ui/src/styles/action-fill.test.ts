@@ -72,6 +72,21 @@ function leftoverAccent(source: string): Finding[] {
   return found;
 }
 
+/**
+ * A primary fill with a brightening hover. Brightening is invisible on a
+ * near-black primary fill, so a primary action's hover mixes toward its text
+ * colour instead.
+ */
+function primaryBrightnessHover(source: string): Finding[] {
+  const found: Finding[] = [];
+  source.split('\n').forEach((text, index) => {
+    if (/bg-primary(?![-\w])/.test(text) && text.includes('hover:brightness-')) {
+      found.push({ line: index + 1, text: text.trim() });
+    }
+  });
+  return found;
+}
+
 describe('on-accent', () => {
   /** The count badges on an active row and the done step stay on the accent. */
   const allowed = [
@@ -173,5 +188,26 @@ describe('primary role utilities', () => {
     expect(css).toContain(
       'background-color: color-mix(in oklab,var(--color-primary),var(--color-on-primary) 10%)',
     );
+  });
+});
+
+describe('primary hover', () => {
+  it('no primary fill brightens on hover', () => {
+    const offenders = sourceFiles(srcDir).flatMap((file) =>
+      primaryBrightnessHover(readFileSync(file, 'utf8')).map(
+        (finding) => `${relative(srcDir, file)}:${finding.line} ${finding.text}`,
+      ),
+    );
+    expect(offenders).toEqual([]);
+  });
+
+  it('the scanner reports a primary fill that brightens on hover', () => {
+    expect(primaryBrightnessHover("'bg-primary text-on-primary hover:brightness-110'")).toEqual([
+      { line: 1, text: "'bg-primary text-on-primary hover:brightness-110'" },
+    ]);
+  });
+
+  it('the scanner ignores a brightening hover on another fill', () => {
+    expect(primaryBrightnessHover("'bg-err text-err-fg hover:brightness-110'")).toEqual([]);
   });
 });
