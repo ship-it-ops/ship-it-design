@@ -1,9 +1,23 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { forwardRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 
+import { LinkProvider, type LinkComponentProps } from '../../components/LinkProvider';
+
 import { NavBar, type NavBarItem } from './NavBar';
+
+const Stub = forwardRef<HTMLAnchorElement, LinkComponentProps>(function Stub(
+  { children, ...props },
+  ref,
+) {
+  return (
+    <a data-router="" {...props} ref={ref}>
+      {children}
+    </a>
+  );
+});
 
 const items: NavBarItem[] = [
   { id: 'home', label: 'Home', icon: '⌂', href: '#home' },
@@ -174,5 +188,79 @@ describe('NavBar', () => {
     const profile = await screen.findByRole('link', { name: 'Profile' });
     expect(profile).toHaveAttribute('href', '#profile');
     expect(profile).toHaveAttribute('aria-current', 'page');
+  });
+});
+
+describe('NavBar under a LinkProvider', () => {
+  const routedItems: NavBarItem[] = [
+    { id: 'home', label: 'Home', href: '/home' },
+    { id: 'docs', label: 'Docs', href: 'https://example.com/docs' },
+    {
+      id: 'settings',
+      label: 'Settings',
+      children: [{ id: 'profile', label: 'Profile', href: '/settings/profile' }],
+    },
+  ];
+
+  it('renders an internal top-level href through the provider component', () => {
+    render(
+      <LinkProvider component={Stub}>
+        <NavBar items={routedItems} responsive={false} value="home" />
+      </LinkProvider>,
+    );
+    const link = screen.getByRole('link', { name: 'Home' });
+    expect(link).toHaveAttribute('data-router');
+    expect(link).toHaveAttribute('href', '/home');
+    expect(link).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('renders an internal dropdown href through the provider component', async () => {
+    render(
+      <LinkProvider component={Stub}>
+        <NavBar items={routedItems} responsive={false} value="profile" />
+      </LinkProvider>,
+    );
+    await userEvent.click(screen.getByRole('button', { name: /Settings/ }));
+    const link = await screen.findByRole('link', { name: 'Profile' });
+    expect(link).toHaveAttribute('data-router');
+    expect(link).toHaveAttribute('href', '/settings/profile');
+    expect(link).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('renders an external href as a plain anchor', () => {
+    render(
+      <LinkProvider component={Stub}>
+        <NavBar items={routedItems} responsive={false} />
+      </LinkProvider>,
+    );
+    const link = screen.getByRole('link', { name: 'Docs' });
+    expect(link).not.toHaveAttribute('data-router');
+    expect(link).toHaveAttribute('href', 'https://example.com/docs');
+  });
+
+  it('marks a disabled href item with aria-disabled and prevents its click', async () => {
+    const onValueChange = vi.fn();
+    render(
+      <LinkProvider component={Stub}>
+        <NavBar
+          items={[{ id: 'billing', label: 'Billing', href: '/billing', disabled: true }]}
+          responsive={false}
+          onValueChange={onValueChange}
+        />
+      </LinkProvider>,
+    );
+    const link = screen.getByRole('link', { name: 'Billing' });
+    expect(link).toHaveAttribute('aria-disabled', 'true');
+    const clicks: MouseEvent[] = [];
+    const record = (event: MouseEvent) => clicks.push(event);
+    document.addEventListener('click', record);
+    try {
+      await userEvent.click(link);
+    } finally {
+      document.removeEventListener('click', record);
+    }
+    expect(clicks).toHaveLength(1);
+    expect(clicks[0]!.defaultPrevented).toBe(true);
+    expect(onValueChange).not.toHaveBeenCalled();
   });
 });

@@ -7,6 +7,7 @@ import { forwardRef, useState, type ReactNode } from 'react';
 import { Avatar } from '../../components/Avatar';
 import { Badge } from '../../components/Badge';
 import { Button } from '../../components/Button';
+import { Anchor } from '../../components/LinkProvider';
 import { Rating } from '../../components/Rating';
 import { cn } from '../../utils/cn';
 import { JsonLd } from '../../utils/JsonLd';
@@ -57,9 +58,9 @@ function renderAction(action: ListingDetailAction, variant: 'primary' | 'ghost')
   if (action.href) {
     return (
       <Button asChild variant={variant} disabled={action.disabled}>
-        <a href={action.href} onClick={action.onClick}>
+        <Anchor href={action.href} onClick={action.onClick}>
           {action.label}
-        </a>
+        </Anchor>
       </Button>
     );
   }
@@ -574,9 +575,9 @@ export const ListingDetail = forwardRef<HTMLDivElement, ListingDetailProps>(func
               {cta &&
                 (cta.href ? (
                   <Button asChild variant="primary" disabled={cta.disabled} className={cls.cta}>
-                    <a href={cta.href} onClick={cta.onClick}>
+                    <Anchor href={cta.href} onClick={cta.onClick}>
                       {cta.label}
-                    </a>
+                    </Anchor>
                   </Button>
                 ) : (
                   <Button

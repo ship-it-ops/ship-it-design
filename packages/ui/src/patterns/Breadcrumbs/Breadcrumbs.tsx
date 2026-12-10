@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from 'react';
 
+import { Anchor } from '../../components/LinkProvider';
 import { cn } from '../../utils/cn';
 import { JsonLd } from '../../utils/JsonLd';
 import { nodeToString } from '../../utils/structuredData';
@@ -120,14 +121,14 @@ export const Crumb = forwardRef<HTMLAnchorElement, CrumbProps>(function Crumb(
     return <span className={cn('text-text-dim', className)}>{children}</span>;
   }
   return (
-    <a
+    <Anchor
       ref={ref}
       href={href}
       className={cn('hover:text-text transition-colors duration-(--duration-micro)', className)}
       {...props}
     >
       {children}
-    </a>
+    </Anchor>
   );
 });
 

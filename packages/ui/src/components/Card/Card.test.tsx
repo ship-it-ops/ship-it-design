@@ -1,10 +1,24 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { forwardRef } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 
+import { LinkProvider, type LinkComponentProps } from '../LinkProvider';
+
 import { Card, CardLink } from './Card';
 import { StatCard } from './StatCard';
+
+const Stub = forwardRef<HTMLAnchorElement, LinkComponentProps>(function Stub(
+  { children, ...props },
+  ref,
+) {
+  return (
+    <a data-router="" {...props} ref={ref}>
+      {children}
+    </a>
+  );
+});
 
 describe('Card', () => {
   it('renders title, description, and children', () => {
@@ -132,5 +146,29 @@ describe('StatCard', () => {
   it('renders the icon slot when provided', () => {
     render(<StatCard label="x" value="0" icon={<span>📊</span>} />);
     expect(screen.getByText('📊')).toBeInTheDocument();
+  });
+});
+
+describe('CardLink under a LinkProvider', () => {
+  it('renders an internal href through the provider component', () => {
+    render(
+      <LinkProvider component={Stub}>
+        <CardLink href="/services/payments" title="Payments" />
+      </LinkProvider>,
+    );
+    const link = screen.getByRole('link', { name: /Payments/ });
+    expect(link).toHaveAttribute('data-router');
+    expect(link).toHaveAttribute('href', '/services/payments');
+  });
+
+  it('renders an external href as a plain anchor', () => {
+    render(
+      <LinkProvider component={Stub}>
+        <CardLink href="https://example.com/status" title="Status" />
+      </LinkProvider>,
+    );
+    const link = screen.getByRole('link', { name: /Status/ });
+    expect(link).not.toHaveAttribute('data-router');
+    expect(link).toHaveAttribute('href', 'https://example.com/status');
   });
 });

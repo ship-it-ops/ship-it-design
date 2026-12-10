@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from 'react';
 
+import { Anchor } from '../../components/LinkProvider';
 import { cn } from '../../utils/cn';
 
 /**
@@ -93,7 +94,7 @@ export const NavItem = forwardRef<HTMLAnchorElement | HTMLButtonElement, NavItem
     if (href) {
       const anchorProps = props as HTMLAttributes<HTMLAnchorElement>;
       return (
-        <a
+        <Anchor
           ref={ref as React.Ref<HTMLAnchorElement>}
           href={href}
           aria-current={active ? 'page' : undefined}
@@ -102,7 +103,7 @@ export const NavItem = forwardRef<HTMLAnchorElement | HTMLButtonElement, NavItem
           {...anchorProps}
         >
           {inner}
-        </a>
+        </Anchor>
       );
     }
     // No href — render a real <button> so Enter/Space activation, focus

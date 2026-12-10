@@ -1,8 +1,22 @@
 import { render, screen } from '@testing-library/react';
+import { forwardRef } from 'react';
 import { describe, expect, it } from 'vitest';
 import { axe } from 'vitest-axe';
 
+import { LinkProvider, type LinkComponentProps } from '../../components/LinkProvider';
+
 import { Breadcrumbs, Crumb } from './Breadcrumbs';
+
+const Stub = forwardRef<HTMLAnchorElement, LinkComponentProps>(function Stub(
+  { children, ...props },
+  ref,
+) {
+  return (
+    <a data-router="" {...props} ref={ref}>
+      {children}
+    </a>
+  );
+});
 
 describe('Breadcrumbs', () => {
   it('marks the last crumb as current', () => {
@@ -100,5 +114,35 @@ describe('Breadcrumbs', () => {
     expect(script.innerHTML).toContain('\\u003c/script>');
     const parsed = JSON.parse(script.textContent ?? '{}');
     expect(parsed.itemListElement[1].name).toBe('</script><img onerror=alert(1)>');
+  });
+});
+
+describe('Crumb under a LinkProvider', () => {
+  it('renders an internal href through the provider component', () => {
+    render(
+      <LinkProvider component={Stub}>
+        <Breadcrumbs>
+          <Crumb href="/graph">Graph</Crumb>
+          <Crumb>payment-webhook</Crumb>
+        </Breadcrumbs>
+      </LinkProvider>,
+    );
+    const link = screen.getByRole('link', { name: 'Graph' });
+    expect(link).toHaveAttribute('data-router');
+    expect(link).toHaveAttribute('href', '/graph');
+  });
+
+  it('renders an external href as a plain anchor', () => {
+    render(
+      <LinkProvider component={Stub}>
+        <Breadcrumbs>
+          <Crumb href="https://example.com">Example</Crumb>
+          <Crumb>payment-webhook</Crumb>
+        </Breadcrumbs>
+      </LinkProvider>,
+    );
+    const link = screen.getByRole('link', { name: 'Example' });
+    expect(link).not.toHaveAttribute('data-router');
+    expect(link).toHaveAttribute('href', 'https://example.com');
   });
 });

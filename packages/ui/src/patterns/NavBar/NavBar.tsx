@@ -13,6 +13,7 @@ import {
 } from 'react';
 
 import { Drawer } from '../../components/Dialog/Drawer';
+import { Anchor } from '../../components/LinkProvider';
 import { cn } from '../../utils/cn';
 import { NavItem } from '../Sidebar';
 
@@ -312,7 +313,7 @@ function HorizontalLink({ item, active, onActivate }: HorizontalLinkProps) {
   if (item.href) {
     return (
       <RadixNav.Link asChild active={active}>
-        <a
+        <Anchor
           href={item.href}
           aria-current={active ? 'page' : undefined}
           aria-disabled={item.disabled || undefined}
@@ -320,7 +321,7 @@ function HorizontalLink({ item, active, onActivate }: HorizontalLinkProps) {
           onClick={handleClick}
         >
           {inner}
-        </a>
+        </Anchor>
       </RadixNav.Link>
     );
   }
@@ -417,7 +418,7 @@ function DropdownLink({ item, active, onActivate }: HorizontalLinkProps) {
   if (item.href) {
     return (
       <RadixNav.Link asChild active={active}>
-        <a
+        <Anchor
           href={item.href}
           aria-current={active ? 'page' : undefined}
           aria-disabled={item.disabled || undefined}
@@ -425,7 +426,7 @@ function DropdownLink({ item, active, onActivate }: HorizontalLinkProps) {
           onClick={handleClick}
         >
           {inner}
-        </a>
+        </Anchor>
       </RadixNav.Link>
     );
   }

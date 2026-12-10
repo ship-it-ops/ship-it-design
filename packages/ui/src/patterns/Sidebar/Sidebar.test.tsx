@@ -1,9 +1,23 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { forwardRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 
+import { LinkProvider, type LinkComponentProps } from '../../components/LinkProvider';
+
 import { NavItem, NavSection, Sidebar } from './Sidebar';
+
+const Stub = forwardRef<HTMLAnchorElement, LinkComponentProps>(function Stub(
+  { children, ...props },
+  ref,
+) {
+  return (
+    <a data-router="" {...props} ref={ref}>
+      {children}
+    </a>
+  );
+});
 
 describe('Sidebar', () => {
   it('renders nav items', () => {
@@ -161,5 +175,45 @@ describe('Sidebar', () => {
       );
       expect(await axe(container)).toHaveNoViolations();
     });
+  });
+});
+
+describe('NavItem under a LinkProvider', () => {
+  it('renders an internal href through the provider component', () => {
+    render(
+      <LinkProvider component={Stub}>
+        <Sidebar>
+          <NavItem label="Home" href="/home" active />
+        </Sidebar>
+      </LinkProvider>,
+    );
+    const link = screen.getByRole('link', { name: 'Home' });
+    expect(link).toHaveAttribute('data-router');
+    expect(link).toHaveAttribute('href', '/home');
+    expect(link).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('renders an external href as a plain anchor', () => {
+    render(
+      <LinkProvider component={Stub}>
+        <Sidebar>
+          <NavItem label="Docs" href="https://example.com/docs" />
+        </Sidebar>
+      </LinkProvider>,
+    );
+    const link = screen.getByRole('link', { name: 'Docs' });
+    expect(link).not.toHaveAttribute('data-router');
+    expect(link).toHaveAttribute('href', 'https://example.com/docs');
+  });
+
+  it('marks a disabled href item with aria-disabled', () => {
+    render(
+      <LinkProvider component={Stub}>
+        <Sidebar>
+          <NavItem label="Billing" href="/billing" disabled />
+        </Sidebar>
+      </LinkProvider>,
+    );
+    expect(screen.getByRole('link', { name: 'Billing' })).toHaveAttribute('aria-disabled', 'true');
   });
 });

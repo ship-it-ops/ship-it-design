@@ -7,6 +7,7 @@ import { forwardRef, useState, type HTMLAttributes, type MouseEvent, type ReactN
 import { Badge } from '../../components/Badge';
 import { Button } from '../../components/Button';
 import { Card } from '../../components/Card';
+import { Anchor } from '../../components/LinkProvider';
 import { Rating } from '../../components/Rating';
 import { cn } from '../../utils/cn';
 import { JsonLd } from '../../utils/JsonLd';
@@ -470,9 +471,9 @@ export const ListingCard = forwardRef<HTMLDivElement, ListingCardProps>(function
                   disabled={cta.disabled}
                   className={cls.cta}
                 >
-                  <a href={cta.href} onClick={cta.onClick}>
+                  <Anchor href={cta.href} onClick={cta.onClick}>
                     {cta.label}
-                  </a>
+                  </Anchor>
                 </Button>
               ) : (
                 <Button
@@ -550,7 +551,7 @@ export const ListingCard = forwardRef<HTMLDivElement, ListingCardProps>(function
        * present and let the title link (if any) live inline instead.
        */}
       {href && stretchedLinkSupported && !onClick && (
-        <a
+        <Anchor
           href={href}
           aria-label={typeof title === 'string' ? title : undefined}
           className="absolute inset-0 z-0 no-underline"

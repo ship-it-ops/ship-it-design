@@ -4,6 +4,7 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import { forwardRef, type AnchorHTMLAttributes, type HTMLAttributes, type ReactNode } from 'react';
 
 import { cn } from '../../utils/cn';
+import { Anchor } from '../LinkProvider';
 
 const cardStyles = cva(
   'block bg-panel border border-border transition-[border-color,transform,box-shadow] duration-(--duration-step)',
@@ -170,7 +171,7 @@ export const CardLink = forwardRef<HTMLAnchorElement, CardLinkProps>(function Ca
   ref,
 ) {
   return (
-    <a
+    <Anchor
       ref={ref}
       href={href}
       className={cn(
@@ -197,7 +198,7 @@ export const CardLink = forwardRef<HTMLAnchorElement, CardLinkProps>(function Ca
           {footer}
         </div>
       )}
-    </a>
+    </Anchor>
   );
 });
 
