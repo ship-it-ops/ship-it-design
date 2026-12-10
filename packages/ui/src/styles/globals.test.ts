@@ -34,6 +34,12 @@ function sourceFiles(dir: string, found: string[] = []): string[] {
   return found;
 }
 
+/** 1-based numbers of the lines that turn a border `accent` on focus or when open. */
+function accentFocusBorders(source: string): number[] {
+  const pattern = /(?:focus(?:-visible|-within)?|data-\[state=open\]):border-accent(?![\w-])/;
+  return source.split('\n').flatMap((line, index) => (pattern.test(line) ? [index + 1] : []));
+}
+
 /** A class name as it appears in a CSS selector. */
 const selector = (className: string) => `.${className.replace(/[^a-zA-Z0-9_-]/g, '\\$&')}`;
 
@@ -76,12 +82,17 @@ describe('focus ring', () => {
     expect(ruleFor(css, 'ring-focus-ring')).toContain('--tw-ring-color: var(--color-focus-ring)');
   });
 
+  it('`border-focus-ring` reads the focus-ring colour token', async () => {
+    const css = await compileClasses(['border-focus-ring']);
+    expect(ruleFor(css, 'border-focus-ring')).toContain('border-color: var(--color-focus-ring)');
+  });
+
   /**
    * `accent-dim` is the accent at about 12% opacity: a halo, far below the 3:1
    * a focus indicator needs against the page (WCAG 1.4.11). It may only
-   * decorate a control whose border also turns accent on focus, so the border
-   * is the indicator. Anywhere else the ring is the only indicator and must be
-   * `ring-focus-ring`.
+   * decorate a control whose border also turns `focus-ring` (or `err`) on
+   * focus, so the border is the indicator. Anywhere else the ring is the only
+   * indicator and must be `ring-focus-ring`.
    */
   it('no component uses the dim halo as its only focus indicator', () => {
     const offenders: string[] = [];
@@ -92,11 +103,37 @@ describe('focus ring', () => {
           for (const match of line.matchAll(/(focus(?:-visible|-within)?):ring-accent-dim/g)) {
             const state = match[1];
             const borderCarriesIt =
-              line.includes(`${state}:border-accent`) || line.includes(`${state}:border-err`);
+              line.includes(`${state}:border-focus-ring`) || line.includes(`${state}:border-err`);
             if (!borderCarriesIt) offenders.push(`${relative(srcDir, file)}:${index + 1}`);
           }
         });
     }
     expect(offenders).toEqual([]);
+  });
+
+  /**
+   * A text-entry control's focus border is its real focus indicator, so it
+   * follows `focus-ring`, which a brand overrides when its accent is too light
+   * to be one. A border that turns `accent` on focus or when open skips that.
+   */
+  it('no component turns its border accent on focus or when open', () => {
+    const offenders = sourceFiles(srcDir).flatMap((file) =>
+      accentFocusBorders(readFileSync(file, 'utf8')).map(
+        (line) => `${relative(srcDir, file)}:${line}`,
+      ),
+    );
+    expect(offenders).toEqual([]);
+  });
+
+  it('the accent focus-border scan reports each form it forbids', () => {
+    const seeded = [
+      "'border-border focus:border-accent focus:ring-accent-dim',",
+      "'focus-visible:border-accent focus-visible:ring-[3px]',",
+      "'focus-within:border-accent',",
+      "'data-[state=open]:border-accent',",
+      "'focus-within:border-focus-ring hover:border-accent',",
+      "'focus:border-accent-dim',",
+    ].join('\n');
+    expect(accentFocusBorders(seeded)).toEqual([1, 2, 3, 4]);
   });
 });

@@ -144,7 +144,7 @@ export const PhoneInput = forwardRef<HTMLInputElement, PhoneInputProps>(function
     <div
       className={cn(
         'border-border bg-panel inline-flex items-center overflow-hidden rounded-md border',
-        'focus-within:border-accent focus-within:ring-accent-dim focus-within:ring-[3px]',
+        'focus-within:border-focus-ring focus-within:ring-accent-dim focus-within:ring-[3px]',
         disabled && 'opacity-50',
       )}
     >

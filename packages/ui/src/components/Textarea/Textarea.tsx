@@ -16,7 +16,7 @@ const textareaStyles = cva(
   {
     variants: {
       tone: {
-        default: 'border-border focus-visible:border-accent focus-visible:ring-accent-dim',
+        default: 'border-border focus-visible:border-focus-ring focus-visible:ring-accent-dim',
         err: 'border-err focus-visible:border-err focus-visible:ring-err/30',
       },
     },

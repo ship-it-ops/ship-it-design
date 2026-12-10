@@ -560,7 +560,7 @@ const GraphEditorCanvasInner = forwardRef<GraphEditorCanvasHandle, GraphEditorCa
                 type="button"
                 onClick={handleAddClick}
                 aria-label="Add node"
-                className="bg-panel border-border text-text hover:bg-panel-2 focus-visible:ring-accent-dim flex h-8 items-center gap-1 rounded-md border px-3 text-[12px] font-medium transition-colors outline-none focus-visible:ring-[3px]"
+                className="bg-panel border-border text-text hover:bg-panel-2 focus-visible:ring-focus-ring flex h-8 items-center gap-1 rounded-md border px-3 text-[12px] font-medium transition-colors outline-none focus-visible:ring-[3px]"
               >
                 <IconGlyph name="add" size={14} />
                 <span>Add</span>

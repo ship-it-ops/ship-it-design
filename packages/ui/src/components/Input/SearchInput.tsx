@@ -46,7 +46,7 @@ export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(functi
         'flex items-center gap-2 font-sans',
         isTouch ? 'h-touch rounded-m-tab px-[14px]' : 'rounded-base h-9 px-3',
         'bg-panel-2 border-border border',
-        'focus-within:border-accent focus-within:ring-accent-dim focus-within:ring-[3px]',
+        'focus-within:border-focus-ring focus-within:ring-accent-dim focus-within:ring-[3px]',
         'transition-[border-color,box-shadow] duration-(--duration-micro)',
         className,
       )}

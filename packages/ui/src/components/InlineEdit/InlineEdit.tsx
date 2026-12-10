@@ -50,7 +50,7 @@ const inputStyles = cva(
   [
     'border bg-panel text-text font-sans outline-none',
     'transition-[border-color,box-shadow] duration-(--duration-micro)',
-    'focus:ring-[3px] focus:ring-accent-dim focus:border-accent',
+    'focus:ring-[3px] focus:ring-accent-dim focus:border-focus-ring',
     'placeholder:text-text-dim',
   ],
   {

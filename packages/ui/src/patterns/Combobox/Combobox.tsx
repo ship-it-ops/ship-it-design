@@ -220,7 +220,7 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
           'border-border bg-panel text-text block w-full rounded-md border px-3 py-2 text-[13px] outline-none',
           'transition-[border,box-shadow] duration-(--duration-micro)',
           'placeholder:text-text-dim',
-          'focus-visible:border-accent focus-visible:ring-accent-dim focus-visible:ring-[3px]',
+          'focus-visible:border-focus-ring focus-visible:ring-accent-dim focus-visible:ring-[3px]',
           'disabled:cursor-not-allowed disabled:opacity-40',
         )}
       />

@@ -137,7 +137,7 @@ export const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(functi
     <div
       className={cn(
         'border-border bg-panel inline-flex items-stretch overflow-hidden rounded-md border',
-        'focus-within:border-accent focus-within:ring-accent-dim focus-within:ring-[3px]',
+        'focus-within:border-focus-ring focus-within:ring-accent-dim focus-within:ring-[3px]',
         wrapperSizes[size],
         disabled && 'opacity-50',
         className,

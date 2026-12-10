@@ -19,7 +19,8 @@ const inputWrapperStyles = cva(
         lg: 'h-10 px-3 text-[14px] rounded-md',
       },
       tone: {
-        default: 'bg-panel border-border focus-within:border-accent focus-within:ring-accent-dim',
+        default:
+          'bg-panel border-border focus-within:border-focus-ring focus-within:ring-accent-dim',
         err: 'bg-panel border-err focus-within:border-err focus-within:ring-err/30',
       },
       density: {
