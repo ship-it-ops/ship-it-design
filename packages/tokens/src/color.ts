@@ -13,7 +13,8 @@
  *   3. `colorSemanticDark` (default) and `colorSemanticLight` — role-based aliases that
  *      components actually consume: `bg`, `panel`, `panel2`, `border`, `borderStrong`,
  *      `text`, `textMuted`, `textDim`, `accent`, `accentText`, `accentDim`, `accentGlow`,
- *      `ok`, `warn`, `err`, `purple`, `pink`.
+ *      `primary`, `onPrimary`, `ok`, `warn`, `err`, `info`, `infoFg`, `infoText`,
+ *      `purple`, `pink`.
  *
  * The accent CSS variable references `var(--accent-h)` directly, so swapping the hue
  * propagates harmonically across `accent`, `accentText`, `accentDim`, and `accentGlow`.
@@ -45,7 +46,8 @@ export const colorSemanticDark = {
 
   text: '#ededef',
   textMuted: '#8a8a94',
-  textDim: '#7c7c86',
+  // 4.62:1 on `panel-2`, the lowest-contrast surface it sits on.
+  textDim: '#80808a',
 
   // Accents reference the runtime `--accent-h` knob.
   accent: 'oklch(0.82 0.12 var(--accent-h))',
@@ -68,6 +70,21 @@ export const colorSemanticDark = {
   // ring with it; override it on its own when the accent is not a safe ring
   // colour. `focus-ring.test.ts` measures it at every accent hue.
   focusRing: 'var(--color-accent)',
+
+  // Fill of filled actions (primary buttons) and of a control's "on" state
+  // (checked switch, checkbox, radio). Must reach 3:1 against `bg`, `panel`
+  // and `panel-2`. Aliases the accent by default; a branded consumer can
+  // override it on its own when the brand colour differs from the accent.
+  primary: 'var(--color-accent)',
+  // Text and icons on a `primary` fill.
+  onPrimary: 'var(--color-on-accent)',
+
+  // Informational status colour, alongside `ok`, `warn` and `err`. Aliases the
+  // accent by default. `infoFg` is text on a solid `info` fill; `infoText` is
+  // info-coloured text on a surface.
+  info: 'var(--color-accent)',
+  infoFg: 'var(--color-on-accent)',
+  infoText: 'var(--color-accent-text)',
 
   ok: colorPrimitive.ok,
   warn: colorPrimitive.warn,
@@ -132,6 +149,13 @@ export const colorSemanticLight = {
   // Same alias as dark: the light accent is dark enough to ring a light surface.
   focusRing: 'var(--color-accent)',
 
+  // Same aliases as dark: see the comments there.
+  primary: 'var(--color-accent)',
+  onPrimary: 'var(--color-on-accent)',
+  info: 'var(--color-accent)',
+  infoFg: 'var(--color-on-accent)',
+  infoText: 'var(--color-accent-text)',
+
   // Companion palette tuned for light bg `#fbfbfa`. The dark-theme ramps were too
   // light to read as text in light mode (`text-err` ≈3.0:1, `text-warn` ≈1.5:1).
   // These darker L values keep the same hues but pass ≥4.5:1 against `#fbfbfa`.
@@ -141,10 +165,11 @@ export const colorSemanticLight = {
   purple: 'oklch(0.5 0.14 300)',
   pink: 'oklch(0.5 0.15 0)',
 
-  // On-solid foregrounds: the lowered L companion palette is still bright enough that
-  // near-black text wins on `bg-ok`/`bg-warn`/`bg-err` solid surfaces.
-  okFg: '#0a0a0b',
-  warnFg: '#0a0a0b',
+  // On-solid foregrounds, each the colour that reaches 4.5:1 on its light-theme fill:
+  // pure black on `bg-ok` (4.75:1; near-black reached only 4.47:1), white on
+  // `bg-warn` (4.96:1; near-black reached only 3.99:1) and on `bg-err`.
+  okFg: '#000000',
+  warnFg: '#ffffff',
   errFg: '#ffffff',
 
   // Text-on-bg foregrounds for light theme. Drop L further so the text reads as text

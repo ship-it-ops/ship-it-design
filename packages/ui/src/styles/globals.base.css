@@ -57,6 +57,12 @@
    * is a halo and is far below the 3:1 an indicator needs. */
   --color-focus-ring: var(--color-focus-ring);
 
+  /* Fill of filled actions and of a control's "on" state: `bg-primary`,
+   * `border-primary`, `ring-primary`. Aliases the accent by default. */
+  --color-primary: var(--color-primary);
+  /* Text on a `primary` fill: `text-on-primary`. */
+  --color-on-primary: var(--color-on-primary);
+
   /* Foregrounds for components on solid `bg-ok`/`bg-warn`/`bg-err` surfaces
    * (success/destructive Buttons, status badges). Theme-aware. */
   --color-ok-fg: var(--color-ok-fg);
@@ -69,6 +75,13 @@
   --color-ok-text: var(--color-ok-text);
   --color-warn-text: var(--color-warn-text);
   --color-err-text: var(--color-err-text);
+
+  /* Informational status, beside ok/warn/err. Aliases the accent by default. */
+  --color-info: var(--color-info);
+  /* Text on a solid `bg-info` surface. */
+  --color-info-fg: var(--color-info-fg);
+  /* Info-coloured text on bg/panel: `text-info-text`. */
+  --color-info-text: var(--color-info-text);
 
   /* Marketing surface gradient endpoints (CTAStrip). Theme-aware. */
   --color-cta-from: var(--color-cta-from);
@@ -86,6 +99,8 @@
   /* Typography — families. */
   --font-sans: var(--font-family-sans);
   --font-mono: var(--font-family-mono);
+  /* Title family: `font-heading`. Defaults to the sans family. */
+  --font-heading: var(--font-family-heading);
   --font-display-tech: var(--font-family-display-tech);
   --font-display-bold: var(--font-family-display-bold);
   --font-display-serif: var(--font-family-display-serif);

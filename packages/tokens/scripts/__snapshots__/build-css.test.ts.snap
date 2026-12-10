@@ -15,7 +15,7 @@ exports[`build-css > matches the generated tokens.css snapshot 1`] = `
   --color-border-strong: #2a2a31;
   --color-text: #ededef;
   --color-text-muted: #8a8a94;
-  --color-text-dim: #7c7c86;
+  --color-text-dim: #80808a;
   --color-accent: oklch(0.82 0.12 var(--accent-h));
   --color-accent-text: oklch(0.9 0.1 var(--accent-h));
   --color-accent-dim: oklch(0.82 0.12 var(--accent-h) / 0.12);
@@ -24,6 +24,11 @@ exports[`build-css > matches the generated tokens.css snapshot 1`] = `
   --color-accent-soft-text: oklch(0.9 0.1 var(--accent-h));
   --color-on-accent: #0a0a0b;
   --color-focus-ring: var(--color-accent);
+  --color-primary: var(--color-accent);
+  --color-on-primary: var(--color-on-accent);
+  --color-info: var(--color-accent);
+  --color-info-fg: var(--color-on-accent);
+  --color-info-text: var(--color-accent-text);
   --color-ok: oklch(0.82 0.17 150);
   --color-warn: oklch(0.82 0.16 75);
   --color-err: oklch(0.72 0.19 25);
@@ -52,6 +57,7 @@ exports[`build-css > matches the generated tokens.css snapshot 1`] = `
 
   /* Typography — families */
   --font-family-sans: "Geist Variable", "Geist", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-family-heading: var(--font-family-sans);
   --font-family-mono: "Geist Mono Variable", "Geist Mono", "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --font-family-display-tech: "Space Grotesk Variable", "Space Grotesk", system-ui, sans-serif;
   --font-family-display-bold: "Archivo Variable", "Archivo", system-ui, sans-serif;
@@ -184,13 +190,18 @@ exports[`build-css > matches the generated tokens.css snapshot 1`] = `
   --color-accent-soft-text: oklch(0.38 0.13 var(--accent-h));
   --color-on-accent: #ffffff;
   --color-focus-ring: var(--color-accent);
+  --color-primary: var(--color-accent);
+  --color-on-primary: var(--color-on-accent);
+  --color-info: var(--color-accent);
+  --color-info-fg: var(--color-on-accent);
+  --color-info-text: var(--color-accent-text);
   --color-ok: oklch(0.55 0.17 150);
   --color-warn: oklch(0.55 0.17 75);
   --color-err: oklch(0.5 0.19 25);
   --color-purple: oklch(0.5 0.14 300);
   --color-pink: oklch(0.5 0.15 0);
-  --color-ok-fg: #0a0a0b;
-  --color-warn-fg: #0a0a0b;
+  --color-ok-fg: #000000;
+  --color-warn-fg: #ffffff;
   --color-err-fg: #ffffff;
   --color-ok-text: oklch(0.5 0.17 150);
   --color-warn-text: oklch(0.5 0.17 75);

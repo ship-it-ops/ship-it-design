@@ -13,6 +13,9 @@
 // in case a consumer self-hosts the static Geist alongside.
 export const fontFamily = {
   sans: '"Geist Variable", "Geist", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif',
+  // Family for titles (`font-heading`). Defaults to the sans family; a branded
+  // consumer can point it at a display face.
+  heading: 'var(--font-family-sans)',
   mono: '"Geist Mono Variable", "Geist Mono", "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace',
   // Sanctioned display families — self-hosted via @fontsource-variable in @ship-it-ui/ui.
   displayTech: '"Space Grotesk Variable", "Space Grotesk", system-ui, sans-serif',
