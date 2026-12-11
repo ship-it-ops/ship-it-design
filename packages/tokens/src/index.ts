@@ -8,4 +8,5 @@ export * from './elevation';
 export * from './breakpoint';
 export * from './z-index';
 export * from './mobile';
+export * from './density';
 export { defineConfig, type ShipItConfig } from './config';

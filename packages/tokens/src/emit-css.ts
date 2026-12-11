@@ -22,6 +22,33 @@
  *     // light theme overrides ONLY (color + shadow)
  *   }
  *
+ *   :root,
+ *   [data-density='comfortable'],
+ *   [data-density='auto'] {
+ *     --control-h-md: var(--density-comfortable-control-h-md, 32px);
+ *     // one line per density token: the comfortable value, the default
+ *   }
+ *
+ *   :root[data-density='touch'],
+ *   [data-density='touch'] {
+ *     --control-h-md: var(--density-touch-control-h-md, var(--touch-min));
+ *     // one line per density token: the touch value
+ *   }
+ *
+ *   @media (pointer: coarse) {
+ *     :root[data-density='auto'],
+ *     [data-density='auto'] {
+ *       // the touch lines again: `auto` is touch when the main pointer is coarse
+ *     }
+ *   }
+ *
+ *   // The `--density-comfortable-…` and `--density-touch-…` source variables
+ *   // are never declared here: a consumer sets one to override a token, and an
+ *   // unset one falls through to the default. The order of the three density
+ *   // rules matters: a later rule of equal weight wins, and the
+ *   // `:root[data-density=…]` forms out-rank a bare `:root` rule that a
+ *   // consumer writes after this file.
+ *
  *   @media (prefers-reduced-motion: reduce) {
  *     :root { --duration-micro: 0ms; --duration-step: 0ms; }
  *   }
@@ -32,6 +59,8 @@ import {
   breakpoint,
   colorSemanticDark,
   colorSemanticLight,
+  density,
+  type DensityMode,
   duration,
   easing,
   elevation,
@@ -83,6 +112,15 @@ export const blockNoPrefix = (obj: Record<string, TokenValue>): string =>
  */
 export const shadowBlock = (s: { sm: string; base: string; lg: string }): string =>
   [`  --shadow-sm: ${s.sm};`, `  --shadow: ${s.base};`, `  --shadow-lg: ${s.lg};`].join('\n');
+
+/**
+ * One line per density token for one mode: the resolved variable reads the
+ * mode's source variable and falls back to the token's value in that mode.
+ */
+const densityBlock = (mode: DensityMode, indent: string): string =>
+  Object.entries(density)
+    .map(([k, v]) => `${indent}--${kebab(k)}: var(--density-${mode}-${kebab(k)}, ${v[mode]});`)
+    .join('\n');
 
 export const buildTokenCss = (): string => {
   const root = [
@@ -170,6 +208,27 @@ ${dark}
 
 [data-theme='light'] {
 ${lightOverrides}
+}
+
+:root,
+[data-density='comfortable'],
+[data-density='auto'] {
+  /* Density (comfortable — the default). Override a token through its --density-comfortable- variable. */
+${densityBlock('comfortable', '  ')}
+}
+
+:root[data-density='touch'],
+[data-density='touch'] {
+  /* Density (touch). Override a token through its --density-touch- variable. */
+${densityBlock('touch', '  ')}
+}
+
+@media (pointer: coarse) {
+  :root[data-density='auto'],
+  [data-density='auto'] {
+    /* Density (auto is touch when the main pointer is coarse) */
+${densityBlock('touch', '    ')}
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

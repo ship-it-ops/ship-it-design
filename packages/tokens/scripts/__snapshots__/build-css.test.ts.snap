@@ -232,6 +232,210 @@ exports[`build-css > matches the generated tokens.css snapshot 1`] = `
   --elevation-inset-highlight: inset 0 1px 0 rgba(255,255,255,0);
 }
 
+:root,
+[data-density='comfortable'],
+[data-density='auto'] {
+  /* Density (comfortable — the default). Override a token through its --density-comfortable- variable. */
+  --control-h-sm: var(--density-comfortable-control-h-sm, 26px);
+  --control-h-md: var(--density-comfortable-control-h-md, 32px);
+  --control-h-lg: var(--density-comfortable-control-h-lg, 38px);
+  --control-px-sm: var(--density-comfortable-control-px-sm, 10px);
+  --control-px-md: var(--density-comfortable-control-px-md, 12px);
+  --control-px-lg: var(--density-comfortable-control-px-lg, 16px);
+  --control-text-sm: var(--density-comfortable-control-text-sm, var(--font-size-caption));
+  --control-text-md: var(--density-comfortable-control-text-md, var(--font-size-body-sm));
+  --control-text-lg: var(--density-comfortable-control-text-lg, var(--font-size-body));
+  --control-gap-sm: var(--density-comfortable-control-gap-sm, 5px);
+  --control-gap-md: var(--density-comfortable-control-gap-md, 6px);
+  --control-gap-lg: var(--density-comfortable-control-gap-lg, 7px);
+  --control-radius-sm: var(--density-comfortable-control-radius-sm, var(--radius-sm));
+  --control-radius-md: var(--density-comfortable-control-radius-md, var(--radius-md));
+  --control-radius-lg: var(--density-comfortable-control-radius-lg, var(--radius-md));
+  --icon-control-text-sm: var(--density-comfortable-icon-control-text-sm, 12px);
+  --icon-control-text-md: var(--density-comfortable-icon-control-text-md, 13px);
+  --icon-control-text-lg: var(--density-comfortable-icon-control-text-lg, 15px);
+  --icon-control-radius-sm: var(--density-comfortable-icon-control-radius-sm, var(--radius-sm));
+  --icon-control-radius-md: var(--density-comfortable-icon-control-radius-md, var(--radius-md));
+  --icon-control-radius-lg: var(--density-comfortable-icon-control-radius-lg, var(--radius-md));
+  --field-h-sm: var(--density-comfortable-field-h-sm, 28px);
+  --field-h-md: var(--density-comfortable-field-h-md, 34px);
+  --field-h-lg: var(--density-comfortable-field-h-lg, 40px);
+  --field-px-sm: var(--density-comfortable-field-px-sm, 8px);
+  --field-px-md: var(--density-comfortable-field-px-md, 10px);
+  --field-px-lg: var(--density-comfortable-field-px-lg, 12px);
+  --field-text-sm: var(--density-comfortable-field-text-sm, var(--font-size-body-sm));
+  --field-text-md: var(--density-comfortable-field-text-md, var(--font-size-body));
+  --field-text-lg: var(--density-comfortable-field-text-lg, var(--font-size-title-sm));
+  --field-radius: var(--density-comfortable-field-radius, var(--radius-md));
+  --search-h: var(--density-comfortable-search-h, 36px);
+  --search-px: var(--density-comfortable-search-px, 12px);
+  --search-radius: var(--density-comfortable-search-radius, var(--radius-base));
+  --search-text: var(--density-comfortable-search-text, var(--font-size-body));
+  --search-glyph: var(--density-comfortable-search-glyph, 1em);
+  --chip-h: var(--density-comfortable-chip-h, 26px);
+  --chip-py: var(--density-comfortable-chip-py, 4px);
+  --chip-pr: var(--density-comfortable-chip-pr, 4px);
+  --chip-pl: var(--density-comfortable-chip-pl, 10px);
+  --chip-text: var(--density-comfortable-chip-text, var(--font-size-body-sm));
+  --chip-icon-text: var(--density-comfortable-chip-icon-text, 10px);
+  --chip-remove-size: var(--density-comfortable-chip-remove-size, 18px);
+  --chip-remove-text: var(--density-comfortable-chip-remove-text, 10px);
+  --card-radius: var(--density-comfortable-card-radius, var(--radius-base));
+  --card-pad: var(--density-comfortable-card-pad, 18px);
+  --switch-track-h-sm: var(--density-comfortable-switch-track-h-sm, 16px);
+  --switch-track-w-sm: var(--density-comfortable-switch-track-w-sm, 28px);
+  --switch-thumb-sm: var(--density-comfortable-switch-thumb-sm, 12px);
+  --switch-travel-sm: var(--density-comfortable-switch-travel-sm, 12px);
+  --switch-track-h-md: var(--density-comfortable-switch-track-h-md, 22px);
+  --switch-track-w-md: var(--density-comfortable-switch-track-w-md, 36px);
+  --switch-thumb-md: var(--density-comfortable-switch-thumb-md, 16px);
+  --switch-travel-md: var(--density-comfortable-switch-travel-md, 16px);
+  --check-gap: var(--density-comfortable-check-gap, 8px);
+  --check-min-h: var(--density-comfortable-check-min-h, auto);
+  --check-size: var(--density-comfortable-check-size, 16px);
+  --check-radius: var(--density-comfortable-check-radius, var(--radius-xs));
+  --check-border: var(--density-comfortable-check-border, 1px);
+  --check-mark-text: var(--density-comfortable-check-mark-text, 11px);
+  --radio-dot: var(--density-comfortable-radio-dot, 7px);
+  --control-label-text: var(--density-comfortable-control-label-text, var(--font-size-body));
+}
+
+:root[data-density='touch'],
+[data-density='touch'] {
+  /* Density (touch). Override a token through its --density-touch- variable. */
+  --control-h-sm: var(--density-touch-control-h-sm, 36px);
+  --control-h-md: var(--density-touch-control-h-md, var(--touch-min));
+  --control-h-lg: var(--density-touch-control-h-lg, 52px);
+  --control-px-sm: var(--density-touch-control-px-sm, 14px);
+  --control-px-md: var(--density-touch-control-px-md, 18px);
+  --control-px-lg: var(--density-touch-control-px-lg, 22px);
+  --control-text-sm: var(--density-touch-control-text-sm, 13px);
+  --control-text-md: var(--density-touch-control-text-md, var(--font-size-m-body));
+  --control-text-lg: var(--density-touch-control-text-lg, 16px);
+  --control-gap-sm: var(--density-touch-control-gap-sm, 7px);
+  --control-gap-md: var(--density-touch-control-gap-md, 8px);
+  --control-gap-lg: var(--density-touch-control-gap-lg, 8px);
+  --control-radius-sm: var(--density-touch-control-radius-sm, var(--radius-base));
+  --control-radius-md: var(--density-touch-control-radius-md, var(--radius-base));
+  --control-radius-lg: var(--density-touch-control-radius-lg, var(--radius-base));
+  --icon-control-text-sm: var(--density-touch-icon-control-text-sm, 14px);
+  --icon-control-text-md: var(--density-touch-icon-control-text-md, 16px);
+  --icon-control-text-lg: var(--density-touch-icon-control-text-lg, 18px);
+  --icon-control-radius-sm: var(--density-touch-icon-control-radius-sm, var(--radius-full));
+  --icon-control-radius-md: var(--density-touch-icon-control-radius-md, var(--radius-full));
+  --icon-control-radius-lg: var(--density-touch-icon-control-radius-lg, var(--radius-full));
+  --field-h-sm: var(--density-touch-field-h-sm, var(--touch-min));
+  --field-h-md: var(--density-touch-field-h-md, 52px);
+  --field-h-lg: var(--density-touch-field-h-lg, var(--row-h));
+  --field-px-sm: var(--density-touch-field-px-sm, 12px);
+  --field-px-md: var(--density-touch-field-px-md, 14px);
+  --field-px-lg: var(--density-touch-field-px-lg, 16px);
+  --field-text-sm: var(--density-touch-field-text-sm, var(--font-size-m-body));
+  --field-text-md: var(--density-touch-field-text-md, var(--font-size-m-body));
+  --field-text-lg: var(--density-touch-field-text-lg, var(--font-size-m-body-lg));
+  --field-radius: var(--density-touch-field-radius, var(--radius-m-tab));
+  --search-h: var(--density-touch-search-h, var(--touch-min));
+  --search-px: var(--density-touch-search-px, 14px);
+  --search-radius: var(--density-touch-search-radius, var(--radius-m-tab));
+  --search-text: var(--density-touch-search-text, var(--font-size-m-body));
+  --search-glyph: var(--density-touch-search-glyph, 18px);
+  --chip-h: var(--density-touch-chip-h, 40px);
+  --chip-py: var(--density-touch-chip-py, 5px);
+  --chip-pr: var(--density-touch-chip-pr, 6px);
+  --chip-pl: var(--density-touch-chip-pl, 12px);
+  --chip-text: var(--density-touch-chip-text, var(--font-size-m-mono));
+  --chip-icon-text: var(--density-touch-chip-icon-text, 12px);
+  --chip-remove-size: var(--density-touch-chip-remove-size, 22px);
+  --chip-remove-text: var(--density-touch-chip-remove-text, 12px);
+  --card-radius: var(--density-touch-card-radius, var(--radius-m-card));
+  --card-pad: var(--density-touch-card-pad, 16px);
+  --switch-track-h-sm: var(--density-touch-switch-track-h-sm, 26px);
+  --switch-track-w-sm: var(--density-touch-switch-track-w-sm, 44px);
+  --switch-thumb-sm: var(--density-touch-switch-thumb-sm, 22px);
+  --switch-travel-sm: var(--density-touch-switch-travel-sm, 18px);
+  --switch-track-h-md: var(--density-touch-switch-track-h-md, 30px);
+  --switch-track-w-md: var(--density-touch-switch-track-w-md, 50px);
+  --switch-thumb-md: var(--density-touch-switch-thumb-md, 26px);
+  --switch-travel-md: var(--density-touch-switch-travel-md, 22px);
+  --check-gap: var(--density-touch-check-gap, 12px);
+  --check-min-h: var(--density-touch-check-min-h, var(--touch-min));
+  --check-size: var(--density-touch-check-size, 22px);
+  --check-radius: var(--density-touch-check-radius, var(--radius-sm));
+  --check-border: var(--density-touch-check-border, 1.5px);
+  --check-mark-text: var(--density-touch-check-mark-text, 14px);
+  --radio-dot: var(--density-touch-radio-dot, 10px);
+  --control-label-text: var(--density-touch-control-label-text, var(--font-size-m-body));
+}
+
+@media (pointer: coarse) {
+  :root[data-density='auto'],
+  [data-density='auto'] {
+    /* Density (auto is touch when the main pointer is coarse) */
+    --control-h-sm: var(--density-touch-control-h-sm, 36px);
+    --control-h-md: var(--density-touch-control-h-md, var(--touch-min));
+    --control-h-lg: var(--density-touch-control-h-lg, 52px);
+    --control-px-sm: var(--density-touch-control-px-sm, 14px);
+    --control-px-md: var(--density-touch-control-px-md, 18px);
+    --control-px-lg: var(--density-touch-control-px-lg, 22px);
+    --control-text-sm: var(--density-touch-control-text-sm, 13px);
+    --control-text-md: var(--density-touch-control-text-md, var(--font-size-m-body));
+    --control-text-lg: var(--density-touch-control-text-lg, 16px);
+    --control-gap-sm: var(--density-touch-control-gap-sm, 7px);
+    --control-gap-md: var(--density-touch-control-gap-md, 8px);
+    --control-gap-lg: var(--density-touch-control-gap-lg, 8px);
+    --control-radius-sm: var(--density-touch-control-radius-sm, var(--radius-base));
+    --control-radius-md: var(--density-touch-control-radius-md, var(--radius-base));
+    --control-radius-lg: var(--density-touch-control-radius-lg, var(--radius-base));
+    --icon-control-text-sm: var(--density-touch-icon-control-text-sm, 14px);
+    --icon-control-text-md: var(--density-touch-icon-control-text-md, 16px);
+    --icon-control-text-lg: var(--density-touch-icon-control-text-lg, 18px);
+    --icon-control-radius-sm: var(--density-touch-icon-control-radius-sm, var(--radius-full));
+    --icon-control-radius-md: var(--density-touch-icon-control-radius-md, var(--radius-full));
+    --icon-control-radius-lg: var(--density-touch-icon-control-radius-lg, var(--radius-full));
+    --field-h-sm: var(--density-touch-field-h-sm, var(--touch-min));
+    --field-h-md: var(--density-touch-field-h-md, 52px);
+    --field-h-lg: var(--density-touch-field-h-lg, var(--row-h));
+    --field-px-sm: var(--density-touch-field-px-sm, 12px);
+    --field-px-md: var(--density-touch-field-px-md, 14px);
+    --field-px-lg: var(--density-touch-field-px-lg, 16px);
+    --field-text-sm: var(--density-touch-field-text-sm, var(--font-size-m-body));
+    --field-text-md: var(--density-touch-field-text-md, var(--font-size-m-body));
+    --field-text-lg: var(--density-touch-field-text-lg, var(--font-size-m-body-lg));
+    --field-radius: var(--density-touch-field-radius, var(--radius-m-tab));
+    --search-h: var(--density-touch-search-h, var(--touch-min));
+    --search-px: var(--density-touch-search-px, 14px);
+    --search-radius: var(--density-touch-search-radius, var(--radius-m-tab));
+    --search-text: var(--density-touch-search-text, var(--font-size-m-body));
+    --search-glyph: var(--density-touch-search-glyph, 18px);
+    --chip-h: var(--density-touch-chip-h, 40px);
+    --chip-py: var(--density-touch-chip-py, 5px);
+    --chip-pr: var(--density-touch-chip-pr, 6px);
+    --chip-pl: var(--density-touch-chip-pl, 12px);
+    --chip-text: var(--density-touch-chip-text, var(--font-size-m-mono));
+    --chip-icon-text: var(--density-touch-chip-icon-text, 12px);
+    --chip-remove-size: var(--density-touch-chip-remove-size, 22px);
+    --chip-remove-text: var(--density-touch-chip-remove-text, 12px);
+    --card-radius: var(--density-touch-card-radius, var(--radius-m-card));
+    --card-pad: var(--density-touch-card-pad, 16px);
+    --switch-track-h-sm: var(--density-touch-switch-track-h-sm, 26px);
+    --switch-track-w-sm: var(--density-touch-switch-track-w-sm, 44px);
+    --switch-thumb-sm: var(--density-touch-switch-thumb-sm, 22px);
+    --switch-travel-sm: var(--density-touch-switch-travel-sm, 18px);
+    --switch-track-h-md: var(--density-touch-switch-track-h-md, 30px);
+    --switch-track-w-md: var(--density-touch-switch-track-w-md, 50px);
+    --switch-thumb-md: var(--density-touch-switch-thumb-md, 26px);
+    --switch-travel-md: var(--density-touch-switch-travel-md, 22px);
+    --check-gap: var(--density-touch-check-gap, 12px);
+    --check-min-h: var(--density-touch-check-min-h, var(--touch-min));
+    --check-size: var(--density-touch-check-size, 22px);
+    --check-radius: var(--density-touch-check-radius, var(--radius-sm));
+    --check-border: var(--density-touch-check-border, 1.5px);
+    --check-mark-text: var(--density-touch-check-mark-text, 14px);
+    --radio-dot: var(--density-touch-radio-dot, 10px);
+    --control-label-text: var(--density-touch-control-label-text, var(--font-size-m-body));
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   :root {
     --duration-micro: 0ms;
