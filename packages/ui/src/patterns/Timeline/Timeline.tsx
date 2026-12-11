@@ -98,15 +98,15 @@ export const TimelineItem = forwardRef<HTMLLIElement, TimelineItemProps>(functio
           ringClass[tone],
         )}
       />
-      <div className="text-[13px] font-medium">{children}</div>
-      {description && <div className="text-text-muted text-[12px]">{description}</div>}
+      <div className="text-body font-medium">{children}</div>
+      {description && <div className="text-text-muted text-body-sm">{description}</div>}
       {time &&
         (dateTime !== undefined ? (
-          <DateTime iso={dateTime} className="text-text-dim mt-[2px] block font-mono text-[10px]">
+          <DateTime iso={dateTime} className="text-text-dim text-eyebrow mt-[2px] block font-mono">
             {time}
           </DateTime>
         ) : (
-          <div className="text-text-dim mt-[2px] font-mono text-[10px]">{time}</div>
+          <div className="text-text-dim text-eyebrow mt-[2px] font-mono">{time}</div>
         ))}
     </li>
   );

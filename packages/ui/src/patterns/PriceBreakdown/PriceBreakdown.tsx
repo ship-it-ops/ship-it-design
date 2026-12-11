@@ -57,11 +57,11 @@ function PriceBreakdownRoot(
       {children}
       {total !== undefined && (
         <div className="border-border mt-2 flex items-baseline justify-between border-t pt-3">
-          <span className="text-text text-[14px] font-semibold">{totalLabel}</span>
-          <span className="text-text text-[16px] font-semibold">
+          <span className="text-text text-title-sm font-semibold">{totalLabel}</span>
+          <span className="text-text text-title font-semibold">
             {total}
             {currency && (
-              <span className="text-text-dim ml-1 text-[12px] font-normal">{currency}</span>
+              <span className="text-text-dim text-body-sm ml-1 font-normal">{currency}</span>
             )}
           </span>
         </div>
@@ -90,18 +90,16 @@ export const PriceBreakdownLine = forwardRef<HTMLDivElement, PriceBreakdownLineP
     return (
       <div ref={ref} className={cn('flex items-baseline justify-between gap-3', className)}>
         <div className="flex min-w-0 flex-col">
-          <span className="text-text text-[13px]">{label}</span>
-          {subLabel && <span className="text-text-dim text-[11px]">{subLabel}</span>}
+          <span className="text-text text-body">{label}</span>
+          {subLabel && <span className="text-text-dim text-caption">{subLabel}</span>}
         </div>
         <div className="inline-flex shrink-0 items-baseline gap-2">
           {originalAmount && (
-            <span className="text-text-dim decoration-sale text-[12px] line-through">
+            <span className="text-text-dim decoration-sale text-body-sm line-through">
               {originalAmount}
             </span>
           )}
-          <span
-            className={cn('text-[13px] font-medium', discount ? 'text-sale-text' : 'text-text')}
-          >
+          <span className={cn('text-body font-medium', discount ? 'text-sale-text' : 'text-text')}>
             {amount}
           </span>
         </div>

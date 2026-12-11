@@ -147,7 +147,7 @@ export const TabBar = forwardRef<HTMLElement, TabBarProps>(function TabBar(
                 </span>
               )}
             </span>
-            <span className="text-[10px] font-medium tracking-tight">
+            <span className="text-eyebrow font-medium tracking-tight">
               {item.label}
               {/* Badge count is rendered inside an aria-hidden subtree above, so
                   AT users never hear it from the icon. Inline it into the

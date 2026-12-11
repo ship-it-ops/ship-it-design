@@ -147,7 +147,7 @@ export const Lightbox = forwardRef<HTMLDivElement, LightboxProps>(function Light
             </RadixDialog.Close>
 
             {items.length > 1 && (
-              <div className="absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full bg-white/15 px-3 py-1.5 font-mono text-[12px] text-white">
+              <div className="text-body-sm absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full bg-white/15 px-3 py-1.5 font-mono text-white">
                 {activeIdx + 1} / {items.length}
               </div>
             )}

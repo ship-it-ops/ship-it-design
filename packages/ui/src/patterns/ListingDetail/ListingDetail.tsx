@@ -362,7 +362,7 @@ export const ListingDetail = forwardRef<HTMLDivElement, ListingDetailProps>(func
                   <div className="pointer-events-none absolute top-3 left-3 z-10">
                     <span
                       className={cn(
-                        'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium backdrop-blur',
+                        'text-caption inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-medium backdrop-blur',
                         flagToneClass[flag.tone ?? 'accent'],
                         cls.flag,
                       )}
@@ -389,7 +389,7 @@ export const ListingDetail = forwardRef<HTMLDivElement, ListingDetailProps>(func
                   <div
                     aria-hidden
                     className={cn(
-                      'pointer-events-none absolute top-3 right-3 z-10 rounded-full bg-black/55 px-2.5 py-1 font-mono text-[11px] text-white backdrop-blur',
+                      'text-mono pointer-events-none absolute top-3 right-3 z-10 rounded-full bg-black/55 px-2.5 py-1 font-mono text-white backdrop-blur',
                       cls.photoCounter,
                     )}
                   >
@@ -403,7 +403,7 @@ export const ListingDetail = forwardRef<HTMLDivElement, ListingDetailProps>(func
                   {features.map((f, i) => (
                     <li
                       key={i}
-                      className="border-border bg-panel-2 text-text-muted inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[12px]"
+                      className="border-border bg-panel-2 text-text-muted text-body-sm inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1"
                     >
                       <IconGlyph name={f.icon} size={12} />
                       {f.label}
@@ -416,7 +416,7 @@ export const ListingDetail = forwardRef<HTMLDivElement, ListingDetailProps>(func
             <div className={cn('flex flex-col gap-4', cls.info)}>
               <header className={cn('flex flex-col gap-1.5', cls.header)}>
                 {eyebrow && !isSpec && (
-                  <span className="text-text-dim font-mono text-[10px] tracking-wide uppercase">
+                  <span className="text-text-dim text-eyebrow font-mono tracking-wide uppercase">
                     {eyebrow}
                   </span>
                 )}
@@ -424,7 +424,7 @@ export const ListingDetail = forwardRef<HTMLDivElement, ListingDetailProps>(func
                   <RadixDialog.Title asChild>
                     <h2
                       className={cn(
-                        'font-heading text-text text-[22px] leading-tight font-semibold',
+                        'font-heading text-text text-h3 leading-tight font-semibold',
                         cls.title,
                       )}
                     >
@@ -434,7 +434,7 @@ export const ListingDetail = forwardRef<HTMLDivElement, ListingDetailProps>(func
                   {isSpec && category && (
                     <span
                       className={cn(
-                        'border-border bg-panel-2 text-text-muted mt-1 shrink-0 rounded-full border px-2 py-0.5 text-[10px] tracking-wide uppercase',
+                        'border-border bg-panel-2 text-text-muted text-eyebrow mt-1 shrink-0 rounded-full border px-2 py-0.5 tracking-wide uppercase',
                         cls.category,
                       )}
                     >
@@ -444,13 +444,13 @@ export const ListingDetail = forwardRef<HTMLDivElement, ListingDetailProps>(func
                 </div>
                 {isSpec && meta && (
                   <span
-                    className={cn('text-text-dim font-mono text-[12px] tracking-wide', cls.meta)}
+                    className={cn('text-text-dim text-body-sm font-mono tracking-wide', cls.meta)}
                   >
                     {meta}
                   </span>
                 )}
                 {rating !== undefined && (
-                  <div className="text-text-muted mt-1 flex items-center gap-2 text-[13px]">
+                  <div className="text-text-muted text-body mt-1 flex items-center gap-2">
                     <IconGlyph name="star" size={13} className="text-rating" />
                     <span className="text-text font-medium">{rating.toFixed(2)}</span>
                     {reviewCount !== undefined && <span>({reviewCount} reviews)</span>}
@@ -477,13 +477,13 @@ export const ListingDetail = forwardRef<HTMLDivElement, ListingDetailProps>(func
                     <div key={i} className={cn('flex flex-col gap-0.5', cls.specCell)}>
                       <dt
                         className={cn(
-                          'text-text-dim text-[10px] tracking-wider uppercase',
+                          'text-text-dim text-eyebrow tracking-wider uppercase',
                           cls.specLabel,
                         )}
                       >
                         {s.label}
                       </dt>
-                      <dd className={cn('text-text text-[15px] font-semibold', cls.specValue)}>
+                      <dd className={cn('text-text text-body-lg font-semibold', cls.specValue)}>
                         {s.value}
                       </dd>
                     </div>
@@ -501,7 +501,7 @@ export const ListingDetail = forwardRef<HTMLDivElement, ListingDetailProps>(func
                     src={host.avatarUrl}
                   />
                   <div className="flex flex-col">
-                    <div className="text-text inline-flex items-center gap-1.5 text-[13px] font-medium">
+                    <div className="text-text text-body inline-flex items-center gap-1.5 font-medium">
                       <span>Hosted by {host.name}</span>
                       {host.verified && (
                         <Badge variant="ok" size="sm">
@@ -509,14 +509,14 @@ export const ListingDetail = forwardRef<HTMLDivElement, ListingDetailProps>(func
                         </Badge>
                       )}
                     </div>
-                    {host.meta && <span className="text-text-dim text-[12px]">{host.meta}</span>}
+                    {host.meta && <span className="text-text-dim text-body-sm">{host.meta}</span>}
                   </div>
                 </div>
               )}
 
               {description && (
                 <RadixDialog.Description asChild>
-                  <p className={cn('text-text-muted text-[13px] leading-[1.6]', cls.description)}>
+                  <p className={cn('text-text-muted text-body leading-[1.6]', cls.description)}>
                     {description}
                   </p>
                 </RadixDialog.Description>
@@ -531,14 +531,14 @@ export const ListingDetail = forwardRef<HTMLDivElement, ListingDetailProps>(func
                 >
                   <div className="flex items-baseline gap-2">
                     {originalPrice && (
-                      <span className="text-text-dim decoration-sale text-[13px] line-through">
+                      <span className="text-text-dim decoration-sale text-body line-through">
                         {originalPrice}
                       </span>
                     )}
-                    <span className={cn('text-text text-[22px] font-semibold', cls.price)}>
+                    <span className={cn('text-text text-h3 font-semibold', cls.price)}>
                       {price}
                     </span>
-                    <span className={cn('text-text-dim text-[13px]', cls.priceUnit)}>
+                    <span className={cn('text-text-dim text-body', cls.priceUnit)}>
                       {priceUnit}
                     </span>
                   </div>
@@ -561,16 +561,16 @@ export const ListingDetail = forwardRef<HTMLDivElement, ListingDetailProps>(func
               )}
             >
               <div className="flex items-baseline gap-2">
-                {pricePrefix && <span className="text-text-dim text-[12px]">{pricePrefix}</span>}
+                {pricePrefix && <span className="text-text-dim text-body-sm">{pricePrefix}</span>}
                 {originalPrice && (
-                  <span className="text-text-dim decoration-sale text-[13px] line-through">
+                  <span className="text-text-dim decoration-sale text-body line-through">
                     {originalPrice}
                   </span>
                 )}
                 <span className={cn('text-text text-[20px] font-semibold', cls.price)}>
                   {price}
                 </span>
-                <span className={cn('text-text-dim text-[13px]', cls.priceUnit)}>{priceUnit}</span>
+                <span className={cn('text-text-dim text-body', cls.priceUnit)}>{priceUnit}</span>
               </div>
               {cta &&
                 (cta.href ? (

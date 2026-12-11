@@ -35,13 +35,13 @@ const tabsTriggerStyles = cva(
     variants: {
       variant: {
         underline: cn(
-          'relative -mb-px inline-flex items-center px-[2px] py-2 text-[13px]',
+          'relative -mb-px inline-flex items-center px-[2px] py-2 text-body',
           'border-b-2 border-transparent text-text-muted',
           'hover:text-text',
           'data-[state=active]:border-accent data-[state=active]:text-text data-[state=active]:font-medium',
         ),
         pill: cn(
-          'inline-flex items-center rounded-sm px-[14px] py-[6px] text-[12px] font-normal',
+          'inline-flex items-center rounded-sm px-[14px] py-[6px] text-body-sm font-normal',
           'text-text-muted hover:text-text',
           'data-[state=active]:bg-panel data-[state=active]:text-text data-[state=active]:font-medium',
           'data-[state=active]:shadow-sm',

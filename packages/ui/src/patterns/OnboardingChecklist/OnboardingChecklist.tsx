@@ -69,8 +69,8 @@ export const OnboardingChecklist = forwardRef<HTMLElement, OnboardingChecklistPr
         {...props}
       >
         <header className="flex items-center gap-2">
-          <span className="text-[14px] font-medium">{title}</span>
-          <span className="text-text-dim ml-auto font-mono text-[11px] tabular-nums">
+          <span className="text-title-sm font-medium">{title}</span>
+          <span className="text-text-dim text-mono ml-auto font-mono tabular-nums">
             {progressLabel ?? `${done} of ${total} complete`}
           </span>
         </header>
@@ -105,11 +105,11 @@ export const OnboardingChecklist = forwardRef<HTMLElement, OnboardingChecklistPr
                   className="mt-[3px]"
                 />
                 <div className="flex min-w-0 flex-1 flex-col gap-[2px]">
-                  <span className={cn('text-[13px]', labelStateClass[item.status])}>
+                  <span className={cn('text-body', labelStateClass[item.status])}>
                     {item.label}
                   </span>
                   {item.description && (
-                    <span className="text-text-muted text-[12px] leading-[1.45]">
+                    <span className="text-text-muted text-body-sm leading-[1.45]">
                       {item.description}
                     </span>
                   )}

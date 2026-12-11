@@ -365,7 +365,7 @@ export const ListingCard = forwardRef<HTMLDivElement, ListingCardProps>(function
           <div className="pointer-events-none absolute top-3 left-3 z-10">
             <span
               className={cn(
-                'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium backdrop-blur',
+                'text-caption inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-medium backdrop-blur',
                 flagToneClass[flag.tone ?? 'accent'],
                 cls.flag,
               )}
@@ -380,7 +380,7 @@ export const ListingCard = forwardRef<HTMLDivElement, ListingCardProps>(function
           <div
             aria-hidden
             className={cn(
-              'pointer-events-none absolute top-3 right-3 z-10 rounded-full bg-black/55 px-2.5 py-1 font-mono text-[11px] text-white backdrop-blur',
+              'text-mono pointer-events-none absolute top-3 right-3 z-10 rounded-full bg-black/55 px-2.5 py-1 font-mono text-white backdrop-blur',
               cls.photoCounter,
             )}
           >
@@ -393,13 +393,13 @@ export const ListingCard = forwardRef<HTMLDivElement, ListingCardProps>(function
         <div className={cn('flex flex-col', cls.body)}>
           <div className={cn('flex flex-col gap-2 p-4 pb-3', cls.header)}>
             <div className="flex items-start justify-between gap-2">
-              <span className={cn('text-text text-[15px] leading-snug font-semibold', cls.title)}>
+              <span className={cn('text-text text-body-lg leading-snug font-semibold', cls.title)}>
                 {title}
               </span>
               {category && (
                 <span
                   className={cn(
-                    'border-border bg-panel-2 text-text-muted shrink-0 rounded-full border px-2 py-0.5 text-[10px] tracking-wide uppercase',
+                    'border-border bg-panel-2 text-text-muted text-eyebrow shrink-0 rounded-full border px-2 py-0.5 tracking-wide uppercase',
                     cls.category,
                   )}
                 >
@@ -408,7 +408,7 @@ export const ListingCard = forwardRef<HTMLDivElement, ListingCardProps>(function
               )}
             </div>
             {meta && (
-              <span className={cn('text-text-dim font-mono text-[11px] tracking-wide', cls.meta)}>
+              <span className={cn('text-text-dim text-mono font-mono tracking-wide', cls.meta)}>
                 {meta}
               </span>
             )}
@@ -427,13 +427,13 @@ export const ListingCard = forwardRef<HTMLDivElement, ListingCardProps>(function
                   <div key={i} className={cn('flex flex-col gap-0.5', cls.specCell)}>
                     <dt
                       className={cn(
-                        'text-text-dim text-[10px] tracking-wider uppercase',
+                        'text-text-dim text-eyebrow tracking-wider uppercase',
                         cls.specLabel,
                       )}
                     >
                       {s.label}
                     </dt>
-                    <dd className={cn('text-text text-[13px] font-medium', cls.specValue)}>
+                    <dd className={cn('text-text text-body font-medium', cls.specValue)}>
                       {s.value}
                     </dd>
                   </div>
@@ -450,16 +450,16 @@ export const ListingCard = forwardRef<HTMLDivElement, ListingCardProps>(function
           >
             <div className="flex flex-col leading-tight">
               <div className="flex items-baseline gap-1.5">
-                {pricePrefix && <span className="text-text-dim text-[11px]">{pricePrefix}</span>}
+                {pricePrefix && <span className="text-text-dim text-caption">{pricePrefix}</span>}
                 {originalPrice && (
-                  <span className="text-text-dim decoration-sale text-[11px] line-through">
+                  <span className="text-text-dim decoration-sale text-caption line-through">
                     {originalPrice}
                   </span>
                 )}
-                <span className={cn('text-text text-[15px] font-semibold', cls.price)}>
+                <span className={cn('text-text text-body-lg font-semibold', cls.price)}>
                   {price}
                 </span>
-                <span className={cn('text-text-dim text-[11px]', cls.priceUnit)}>{priceUnit}</span>
+                <span className={cn('text-text-dim text-caption', cls.priceUnit)}>{priceUnit}</span>
               </div>
             </div>
             {cta &&
@@ -493,7 +493,7 @@ export const ListingCard = forwardRef<HTMLDivElement, ListingCardProps>(function
           {eyebrow && (
             <span
               className={cn(
-                'text-text-dim font-mono text-[10px] tracking-wide uppercase',
+                'text-text-dim text-eyebrow font-mono tracking-wide uppercase',
                 cls.eyebrow,
               )}
             >
@@ -501,11 +501,11 @@ export const ListingCard = forwardRef<HTMLDivElement, ListingCardProps>(function
             </span>
           )}
           <div className={cn('flex items-start justify-between gap-2', cls.header)}>
-            <span className={cn('text-text text-[14px] leading-snug font-semibold', cls.title)}>
+            <span className={cn('text-text text-title-sm leading-snug font-semibold', cls.title)}>
               {title}
             </span>
             {rating !== undefined && (
-              <span className="inline-flex shrink-0 items-center gap-1 text-[12px]">
+              <span className="text-body-sm inline-flex shrink-0 items-center gap-1">
                 <IconGlyph name="star" size={12} className="text-rating" />
                 <span className="text-text font-medium">{rating.toFixed(1)}</span>
                 {reviewCount !== undefined && (
@@ -515,7 +515,7 @@ export const ListingCard = forwardRef<HTMLDivElement, ListingCardProps>(function
             )}
           </div>
           {(host || distance) && (
-            <div className={cn('text-text-dim flex items-center gap-2 text-[12px]', cls.meta)}>
+            <div className={cn('text-text-dim text-body-sm flex items-center gap-2', cls.meta)}>
               {host && <span>{host}</span>}
               {host && distance && <span aria-hidden>·</span>}
               {distance && <span>{distance}</span>}
@@ -523,12 +523,12 @@ export const ListingCard = forwardRef<HTMLDivElement, ListingCardProps>(function
           )}
           <div className={cn('mt-2 flex items-baseline gap-2', cls.footer)}>
             {originalPrice && (
-              <span className="text-text-dim decoration-sale text-[12px] line-through">
+              <span className="text-text-dim decoration-sale text-body-sm line-through">
                 {originalPrice}
               </span>
             )}
-            <span className={cn('text-text text-[15px] font-semibold', cls.price)}>{price}</span>
-            <span className={cn('text-text-dim text-[12px]', cls.priceUnit)}>{priceUnit}</span>
+            <span className={cn('text-text text-body-lg font-semibold', cls.price)}>{price}</span>
+            <span className={cn('text-text-dim text-body-sm', cls.priceUnit)}>{priceUnit}</span>
           </div>
           {rating !== undefined && (
             <Rating

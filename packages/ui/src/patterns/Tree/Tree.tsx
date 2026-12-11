@@ -294,7 +294,7 @@ export const Tree = forwardRef<HTMLUListElement, TreeProps>(function Tree(
     <ul
       ref={setRefs}
       role="tree"
-      className={cn('flex flex-col gap-px text-[12px]', className)}
+      className={cn('text-body-sm flex flex-col gap-px', className)}
       onKeyDown={handleKeyDown}
       {...props}
     >

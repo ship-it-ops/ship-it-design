@@ -74,7 +74,7 @@ export const NavItem = forwardRef<HTMLAnchorElement | HTMLButtonElement, NavItem
         {badge != null && (
           <span
             className={cn(
-              'rounded-xs px-[6px] py-px font-mono text-[10px]',
+              'text-eyebrow rounded-xs px-[6px] py-px font-mono',
               active ? 'bg-accent text-on-accent' : 'bg-panel-2 text-text-muted',
             )}
           >
@@ -84,7 +84,7 @@ export const NavItem = forwardRef<HTMLAnchorElement | HTMLButtonElement, NavItem
       </>
     );
     const baseClass = cn(
-      'flex cursor-pointer items-center gap-[10px] rounded-xs px-2 py-[6px] text-[13px] outline-none',
+      'flex cursor-pointer items-center gap-[10px] rounded-xs px-2 py-[6px] text-body outline-none',
       'transition-colors duration-(--duration-micro)',
       'focus-visible:ring-[3px] focus-visible:ring-focus-ring',
       active ? 'bg-accent-dim text-accent-text' : 'text-text hover:bg-panel-2',

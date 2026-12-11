@@ -92,9 +92,9 @@ export const HealthScore = forwardRef<HTMLDivElement, HealthScoreProps>(function
       {...props}
     >
       <RadialProgress value={value} max={max} size={size} tone={resolvedTone} />
-      {label && <div className="text-text-muted mt-1 text-[12px] leading-tight">{label}</div>}
+      {label && <div className="text-text-muted text-body-sm mt-1 leading-tight">{label}</div>}
       {typeof delta === 'number' && (
-        <div className={cn('font-mono text-[11px] tabular-nums', toneTextClass[indicatorTone])}>
+        <div className={cn('text-mono font-mono tabular-nums', toneTextClass[indicatorTone])}>
           <span aria-hidden>{deltaGlyph(delta)}</span> {Math.abs(delta)}
         </div>
       )}
@@ -113,7 +113,7 @@ export const HealthScore = forwardRef<HTMLDivElement, HealthScoreProps>(function
           <div className="text-text-dim font-mono text-[9px] tracking-[1.4px] uppercase">
             Breakdown
           </div>
-          <ul className="m-0 flex list-none flex-col gap-1 p-0 text-[12px]">
+          <ul className="text-body-sm m-0 flex list-none flex-col gap-1 p-0">
             {breakdown.map((entry, i) => (
               <li key={i} className="flex items-center gap-2">
                 <span className="text-text-muted flex-1 truncate">{entry.label}</span>

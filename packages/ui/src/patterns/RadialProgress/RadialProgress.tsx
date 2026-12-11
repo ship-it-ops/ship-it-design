@@ -95,7 +95,7 @@ export const RadialProgress = forwardRef<HTMLDivElement, RadialProgressProps>(
             )}
           />
         </svg>
-        <div className="absolute inset-0 grid place-items-center font-mono text-[11px] font-medium tabular-nums">
+        <div className="text-mono absolute inset-0 grid place-items-center font-mono font-medium tabular-nums">
           {children ?? `${Math.round(pct)}%`}
         </div>
       </div>

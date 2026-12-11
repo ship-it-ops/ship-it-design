@@ -180,14 +180,14 @@ export const WizardDialog = forwardRef<HTMLDivElement, WizardDialogProps>(functi
 
 function WizardTitle({ children }: { children: ReactNode }) {
   return (
-    <RadixDialog.Title className="font-heading mb-2 text-[16px] font-medium">
+    <RadixDialog.Title className="font-heading text-title mb-2 font-medium">
       {children}
     </RadixDialog.Title>
   );
 }
 function WizardDescription({ children }: { children: ReactNode }) {
   return (
-    <RadixDialog.Description className="text-text-muted mb-4 text-[13px] leading-[1.55]">
+    <RadixDialog.Description className="text-text-muted text-body mb-4 leading-[1.55]">
       {children}
     </RadixDialog.Description>
   );

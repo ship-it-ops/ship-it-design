@@ -152,24 +152,27 @@ export const ReviewCard = forwardRef<HTMLDivElement, ReviewCardProps>(function R
         />
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <div className="flex items-center gap-2">
-            <span className="text-text text-[14px] leading-tight font-semibold">{author}</span>
+            <span className="text-text text-title-sm leading-tight font-semibold">{author}</span>
             {verified && (
               <Badge variant="ok" size="sm">
                 <IconGlyph name="verified" size={11} /> Verified trip
               </Badge>
             )}
           </div>
-          {subtitle && <span className="text-text-dim text-[11px]">{subtitle}</span>}
+          {subtitle && <span className="text-text-dim text-caption">{subtitle}</span>}
           <div className="mt-1 flex items-center gap-2">
             <Rating value={rating} max={5} precision="half" size="sm" readOnly />
-            <span className="text-text-dim text-[11px]">·</span>
-            <time className="text-text-dim text-[11px]" {...(isoDate ? { dateTime: isoDate } : {})}>
+            <span className="text-text-dim text-caption">·</span>
+            <time
+              className="text-text-dim text-caption"
+              {...(isoDate ? { dateTime: isoDate } : {})}
+            >
               {date}
             </time>
           </div>
         </div>
       </header>
-      <p className="text-text text-[13px] leading-relaxed">{body}</p>
+      <p className="text-text text-body leading-relaxed">{body}</p>
       {photos && photos.length > 0 && (
         <div className="flex [scrollbar-width:none] gap-2 overflow-x-auto [&::-webkit-scrollbar]:hidden">
           {photos.map((src, i) => (

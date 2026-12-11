@@ -26,7 +26,7 @@ export interface StepperProps extends HTMLAttributes<HTMLOListElement> {
 }
 
 const dotBase =
-  'h-6 w-6 rounded-full grid place-items-center text-[11px] font-mono font-semibold border';
+  'h-6 w-6 rounded-full grid place-items-center text-mono font-mono font-semibold border';
 
 const dotStateClass: Record<StepState, string> = {
   done: 'bg-accent text-on-accent border-accent',
@@ -71,7 +71,7 @@ export const Stepper = forwardRef<HTMLOListElement, StepperProps>(function Stepp
               <span aria-hidden className={cn(dotBase, dotStateClass[state])}>
                 {state === 'done' ? '✓' : i + 1}
               </span>
-              <span className={cn('text-[12px]', labelStateClass[state])}>{label}</span>
+              <span className={cn('text-body-sm', labelStateClass[state])}>{label}</span>
             </li>
             {i < steps.length - 1 && (
               <span

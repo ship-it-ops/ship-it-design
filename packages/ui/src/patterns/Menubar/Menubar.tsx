@@ -40,7 +40,7 @@ export const MenubarTrigger = forwardRef<HTMLButtonElement, RadixMenubar.Menubar
       <RadixMenubar.Trigger
         ref={ref}
         className={cn(
-          'text-text cursor-pointer rounded-xs border-0 bg-transparent px-[10px] py-1 text-[12px] outline-none',
+          'text-text text-body-sm cursor-pointer rounded-xs border-0 bg-transparent px-[10px] py-1 outline-none',
           'transition-colors duration-(--duration-micro)',
           'data-[state=open]:bg-panel-2 hover:bg-panel-2',
           'focus-visible:ring-focus-ring focus-visible:ring-[3px]',
@@ -77,7 +77,7 @@ export const MenubarContent = forwardRef<HTMLDivElement, RadixMenubar.MenubarCon
 MenubarContent.displayName = 'MenubarContent';
 
 const itemBase = cn(
-  'flex items-center gap-2 rounded-sm px-[10px] py-[6px] text-[12px] cursor-pointer outline-none',
+  'flex items-center gap-2 rounded-sm px-[10px] py-[6px] text-body-sm cursor-pointer outline-none',
   'data-[highlighted]:bg-panel-2',
   'data-[disabled]:opacity-40 data-[disabled]:cursor-not-allowed',
 );
@@ -100,7 +100,7 @@ export const MenubarItem = forwardRef<HTMLDivElement, MenubarItemProps>(function
       {...props}
     >
       <span className="flex-1">{children}</span>
-      {trailing && <span className="text-text-dim font-mono text-[10px]">{trailing}</span>}
+      {trailing && <span className="text-text-dim text-eyebrow font-mono">{trailing}</span>}
     </RadixMenubar.Item>
   );
 });
