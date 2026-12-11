@@ -39,6 +39,7 @@
   "files": [
     "dist",
     "src/styles",
+    "!src/styles/**/*.test.ts",
     "README.md"
   ],
   "publishConfig": {

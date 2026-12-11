@@ -14,8 +14,9 @@ export interface ChipProps extends Omit<HTMLAttributes<HTMLSpanElement>, 'color'
    */
   onRemove?: () => void;
   /**
-   * `'comfortable'` (default) renders the desktop chip at 26px tall.
-   * `'touch'` swaps to a roomier 32px chip with larger text for mobile filter strips.
+   * Sets the density of the chip by rendering `data-density` on it. When
+   * omitted, the chip follows the nearest `data-density` scope. `'comfortable'`
+   * is 26px tall and `'touch'` is 32px.
    */
   density?: 'comfortable' | 'touch';
   /** Arbitrary CSS color. When set, the default neutral tint is replaced with this color. */

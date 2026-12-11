@@ -6,7 +6,7 @@ import { axe } from 'vitest-axe';
 
 import { LinkProvider, type LinkComponentProps } from '../LinkProvider';
 
-import { Card, CardLink } from './Card';
+import { Card, CardLink, cardStyles } from './Card';
 import { StatCard } from './StatCard';
 
 const Stub = forwardRef<HTMLAnchorElement, LinkComponentProps>(function Stub(
@@ -47,6 +47,12 @@ describe('Card', () => {
   it('renders a footer slot', () => {
     render(<Card title="x" footer="updated 2m ago" />);
     expect(screen.getByText('updated 2m ago')).toBeInTheDocument();
+  });
+
+  it('returns the same classes from `cardStyles` at every density', () => {
+    const withoutDensity = cardStyles({});
+    expect(cardStyles({ density: 'touch' })).toBe(withoutDensity);
+    expect(cardStyles({ density: 'comfortable' })).toBe(withoutDensity);
   });
 
   describe('keyboard activation', () => {

@@ -14,11 +14,21 @@ import { describe, expect, it } from 'vitest';
  */
 const srcDir = dirname(fileURLToPath(import.meta.url));
 
-/** A base status role used as a text colour, with any variant prefix or opacity suffix. */
-const BASE_STATUS_TEXT = /(^|[^a-z-])text-(ok|warn|err|info)(?![-a-z])/;
+/**
+ * A base status role used as a text colour: a class token with any variant
+ * prefix or opacity suffix (`hover:text-err`, `text-warn/80`); the same colour
+ * read through a variable, `text-[var(--color-ok)]` or `text-(--color-ok)`; or
+ * an inline style, `color: 'var(--color-ok)'`.
+ */
+const BASE_STATUS_TEXT_FORMS: readonly RegExp[] = [
+  /(?<![a-z-])text-(?:ok|warn|err|info)(?![-a-z])/g,
+  /(?<![a-z-])text-\[var\(--color-(?:ok|warn|err|info)\)\]/g,
+  /(?<![a-z-])text-\(--color-(?:ok|warn|err|info)\)/g,
+  /(?<![\w-])color:\s*(['"])var\(--color-(?:ok|warn|err|info)\)\1/g,
+];
 
 interface AllowEntry {
-  /** How many lines of the file use a base status role as a text colour. */
+  /** How many times the file uses a base status role as a text colour. */
   count: number;
   /** What icon, glyph or dot each use colours. */
   reason: string;
@@ -30,13 +40,15 @@ interface AllowEntry {
  */
 const allowList: Readonly<Record<string, AllowEntry>> = {};
 
-/** The lines of `source` that use a base status role as a text colour. */
-function baseStatusTextLines(source: string): string[] {
-  return source.split('\n').filter((line) => BASE_STATUS_TEXT.test(line));
+/** Every use of a base status role as a text colour in `source`, two on one line counted as two. */
+function baseStatusTextUses(source: string): string[] {
+  return BASE_STATUS_TEXT_FORMS.flatMap((form) =>
+    [...source.matchAll(form)].map((match) => match[0]),
+  );
 }
 
 /**
- * One problem for every file whose number of base-role lines differs from its
+ * One problem for every file whose number of base-role uses differs from its
  * allow-list entry. A file the allow-list does not name may have none; a listed
  * file that is missing from `sources` counts as having none.
  */
@@ -47,10 +59,10 @@ function mismatches(
   const files = new Set([...Object.keys(sources), ...Object.keys(allowed)]);
   const problems: string[] = [];
   for (const file of [...files].sort()) {
-    const found = sources[file] === undefined ? 0 : baseStatusTextLines(sources[file]).length;
+    const found = sources[file] === undefined ? 0 : baseStatusTextUses(sources[file]).length;
     const expected = allowed[file]?.count ?? 0;
     if (found !== expected) {
-      problems.push(`${file}: ${found} base status text line(s), allow-list says ${expected}`);
+      problems.push(`${file}: ${found} base status text use(s), allow-list says ${expected}`);
     }
   }
   return problems;
@@ -74,7 +86,29 @@ describe('status-coloured text', () => {
       "warn: 'text-warn/80',",
       "info: 'text-info',",
     ].join('\n');
-    expect(baseStatusTextLines(sample)).toHaveLength(4);
+    expect(baseStatusTextUses(sample)).toHaveLength(4);
+  });
+
+  it('counts two uses on one line as two', () => {
+    const line = '<span className={failed ? "text-err" : "hover:text-ok/80"} />';
+    expect(baseStatusTextUses(line)).toEqual(['text-err', 'text-ok']);
+    const allowed = { 'Listed.tsx': { count: 1, reason: 'an icon' } };
+    expect(mismatches({ 'Listed.tsx': line }, allowed)).toEqual([
+      'Listed.tsx: 2 base status text use(s), allow-list says 1',
+    ]);
+  });
+
+  it.each([
+    ['a bracket class', '<span className="text-[var(--color-ok)]" />'],
+    [
+      'a bracket class with a variant prefix',
+      '<span className="hover:text-[var(--color-warn)]" />',
+    ],
+    ['the parenthesis shorthand', '<span className="text-(--color-err)" />'],
+    ['an inline style in single quotes', "<span style={{ color: 'var(--color-info)' }} />"],
+    ['an inline style in double quotes', '<span style={{ color: "var(--color-ok)" }} />'],
+  ])('matches a base status colour read through %s', (_form, line) => {
+    expect(baseStatusTextUses(line)).toHaveLength(1);
   });
 
   it('does not match a text role, an on-fill role or a non-text status class', () => {
@@ -84,12 +118,25 @@ describe('status-coloured text', () => {
       '<span className="hover:text-warn-text text-info-text" />',
       '<span className="bg-ok border-l-err" />',
     ].join('\n');
-    expect(baseStatusTextLines(sample)).toEqual([]);
+    expect(baseStatusTextUses(sample)).toEqual([]);
+  });
+
+  it('does not match a text role or a status fill read through a variable', () => {
+    const sample = [
+      '<span className="text-[var(--color-ok-text)]" />',
+      '<span className="text-(--color-warn-text)" />',
+      "<span style={{ color: 'var(--color-ok-text)' }} />",
+      '<span style={{ color: "var(--color-err-text)" }} />',
+      '<span className="bg-[var(--color-ok)] border-(--color-err)" />',
+      "<span style={{ backgroundColor: 'var(--color-info)' }} />",
+      "<span style={{ borderColor: 'var(--color-warn)' }} />",
+    ].join('\n');
+    expect(baseStatusTextUses(sample)).toEqual([]);
   });
 
   it('reports `text-ok` in a file that is not on the allow-list', () => {
     expect(mismatches({ 'Unlisted.tsx': '<span className="text-ok">Saved</span>' }, {})).toEqual([
-      'Unlisted.tsx: 1 base status text line(s), allow-list says 0',
+      'Unlisted.tsx: 1 base status text use(s), allow-list says 0',
     ]);
   });
 
@@ -97,13 +144,13 @@ describe('status-coloured text', () => {
     const allowed = { 'Listed.tsx': { count: 1, reason: 'an icon' } };
     const extra = '<span className="text-ok" />\n<span className="text-err">Failed</span>';
     expect(mismatches({ 'Listed.tsx': extra }, allowed)).toEqual([
-      'Listed.tsx: 2 base status text line(s), allow-list says 1',
+      'Listed.tsx: 2 base status text use(s), allow-list says 1',
     ]);
     expect(mismatches({ 'Listed.tsx': '<span className="text-ok-text" />' }, allowed)).toEqual([
-      'Listed.tsx: 0 base status text line(s), allow-list says 1',
+      'Listed.tsx: 0 base status text use(s), allow-list says 1',
     ]);
     expect(mismatches({}, allowed)).toEqual([
-      'Listed.tsx: 0 base status text line(s), allow-list says 1',
+      'Listed.tsx: 0 base status text use(s), allow-list says 1',
     ]);
   });
 

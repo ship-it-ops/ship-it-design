@@ -4,7 +4,7 @@ import { createRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 
-import { Button } from './Button';
+import { Button, buttonStyles } from './Button';
 
 describe('Button', () => {
   it('renders its children', () => {
@@ -189,6 +189,12 @@ describe('Button', () => {
   it('keeps the primary text colour at touch density', () => {
     render(<Button density="touch">Tap</Button>);
     expect(screen.getByRole('button', { name: 'Tap' })).toHaveClass('text-on-primary');
+  });
+
+  it('returns the same classes from `buttonStyles` at every density', () => {
+    const withoutDensity = buttonStyles({ size: 'md' });
+    expect(buttonStyles({ size: 'md', density: 'touch' })).toBe(withoutDensity);
+    expect(buttonStyles({ size: 'md', density: 'comfortable' })).toBe(withoutDensity);
   });
 
   it('puts the error foreground on a destructive button', () => {

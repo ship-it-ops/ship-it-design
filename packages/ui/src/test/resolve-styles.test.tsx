@@ -69,7 +69,7 @@ describe('resolvedSizes', () => {
     });
   });
 
-  it('reads a font size from a `text-[length:var()]` class, colon and all', async () => {
+  it('reads a font size from a bracket class that carries a length hint, colon and all', async () => {
     render(
       <>
         <div data-testid="comfortable" className="text-[length:var(--probe-text)]" />

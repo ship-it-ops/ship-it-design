@@ -9,7 +9,9 @@ import { describe, expect, it } from 'vitest';
  * Font sizes come from the type scale (`text-caption`, `text-body-sm`, …) or,
  * for a control, from a density variable (`text-[length:var(--control-text-md)]`),
  * so a consumer that overrides `typography.fontSize` reaches every component.
- * A literal such as `text-[12px]` bypasses the scale. One stays only for an icon
+ * A literal bypasses the scale: a bracket length (`text-[12px]`,
+ * `text-[length:12px]`), a CSS function (`text-[clamp(1rem,2vw,2rem)]`) or one
+ * of Tailwind's named sizes (`text-sm`, `text-lg`). One stays only for an icon
  * or for a size the scale does not have, and each is listed in `ALLOWED` with
  * its reason. A variable read without `length:` (`text-[var(--x)]`,
  * `text-(--x)`) compiles to a colour, not a size, so it is never allowed.
@@ -25,6 +27,7 @@ type Reason = 'icon glyph' | 'icon slot' | 'off the scale';
  * type scale does not have.
  */
 const ALLOWED: Record<string, { literal: string; reason: Reason }[]> = {
+  'components/Button/FAB.tsx': [{ literal: 'text-lg', reason: 'icon slot' }],
   'components/Card/StatCard.tsx': [
     { literal: 'text-[14px]', reason: 'icon slot' },
     { literal: 'text-[26px]', reason: 'off the scale' },
@@ -77,10 +80,15 @@ function sourceFiles(dir: string, found: string[] = []): string[] {
 
 /** A bracket font size, unless it reads a variable as a length. */
 const BRACKET = /(?<![\w-])text-\[(?!length:var\()[^\]]*\]/g;
-/** A bracket holding a length (it starts with a digit or a dot) or a bare `var(`. */
-const SIZE_OR_VARIABLE = /^text-\[(?:[\d.]|var\()/;
+/**
+ * A bracket holding a length (it starts with a digit or a dot), a `length:`
+ * hint on a literal, or a CSS function: a bare `var(`, `calc(`, `clamp(`, ….
+ */
+const SIZE_OR_VARIABLE = /^text-\[(?:[\d.]|length:|[a-z-]+\()/;
 /** The parenthesis shorthand, a colour unless it says `length:`. */
 const SHORTHAND = /(?<![\w-])text-\((?!length:)[^)]*\)/g;
+/** One of Tailwind's named sizes, `text-xs` to `text-9xl`. */
+const NAMED_SIZE = /(?<![\w-])text-(?:xs|sm|base|lg|[2-9]?xl)(?![\w-])/g;
 
 /** Each font-size literal in `source`, and each variable read as a colour, skipping comment lines. */
 function fontSizeLiterals(source: string): string[] {
@@ -91,7 +99,8 @@ function fontSizeLiterals(source: string): string[] {
       .map((match) => match[0])
       .filter((literal) => SIZE_OR_VARIABLE.test(literal));
     const shorthands = [...line.matchAll(SHORTHAND)].map((match) => match[0]);
-    return [...brackets, ...shorthands];
+    const named = [...line.matchAll(NAMED_SIZE)].map((match) => match[0]);
+    return [...brackets, ...shorthands, ...named];
   });
 }
 
@@ -103,6 +112,10 @@ describe('font size literals', () => {
     ['md:text-[0.75rem]', 'text-[0.75rem]'],
     ['text-[var(--x)]', 'text-[var(--x)]'],
     ['text-(--x)', 'text-(--x)'],
+    ['text-lg', 'text-lg'],
+    ['md:text-sm', 'text-sm'],
+    ['text-[length:12px]', 'text-[length:12px]'],
+    ['text-[clamp(1rem,2vw,2rem)]', 'text-[clamp(1rem,2vw,2rem)]'],
   ])('reports `%s`', (utility, literal) => {
     expect(fontSizeLiterals(`<div className="p-2 ${utility} font-mono" />`)).toEqual([literal]);
   });
@@ -113,6 +126,9 @@ describe('font size literals', () => {
     'text-body-sm',
     'text-text-dim',
     'text-[color:var(--x)]',
+    'text-large-title',
+    'text-body-lg',
+    'text-text',
   ])('ignores `%s`', (utility) => {
     expect(fontSizeLiterals(`<div className="p-2 ${utility} font-mono" />`)).toEqual([]);
   });
