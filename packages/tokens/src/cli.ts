@@ -90,6 +90,8 @@ export type RunResult = {
   warnings: string[];
   /** With `check`: every measured pair. */
   check?: PairResult[];
+  /** The config file that was loaded, relative to `cwd`, or null when there was none. */
+  configPath: string | null;
 };
 
 const checkFails = (results: PairResult[], allowUnverified: boolean): boolean =>
@@ -103,10 +105,11 @@ export const runBuildTokens = async ({
   allowUnverified = false,
 }: RunOptions = {}): Promise<RunResult> => {
   try {
-    const configPath = findConfig(cwd);
-    const config: ShipItConfig = configPath ? await loadConfig(configPath) : {};
+    const configAbs = findConfig(cwd);
+    const configPath = configAbs ? configAbs.replace(cwd + '/', '') : null;
+    const config: ShipItConfig = configAbs ? await loadConfig(configAbs) : {};
     const { css, warnings } = configPath
-      ? buildSparseOverride(config, { sourceConfig: configPath.replace(cwd + '/', '') })
+      ? buildSparseOverride(config, { sourceConfig: configPath })
       : { css: '', warnings: [] };
 
     // Checked before any early return, so a config that emits nothing is still measured.
@@ -114,19 +117,20 @@ export const runBuildTokens = async ({
     const code = results && checkFails(results, allowUnverified) ? 1 : 0;
     const checked = results ? { check: results } : {};
 
-    if (css === '') return { code, wrote: null, warnings, ...checked };
+    if (css === '') return { code, wrote: null, warnings, configPath, ...checked };
 
     const outRel = config.output ?? '.ship-it/tokens.css';
     const outAbs = isAbsolute(outRel) ? outRel : resolve(cwd, outRel);
     mkdirSync(dirname(outAbs), { recursive: true });
     writeFileSync(outAbs, css, 'utf8');
-    return { code, wrote: outAbs, warnings, ...checked };
+    return { code, wrote: outAbs, warnings, configPath, ...checked };
   } catch (err) {
     return {
       code: 1,
       wrote: null,
       error: err instanceof Error ? err.message : String(err),
       warnings: [],
+      configPath: null,
     };
   }
 };
@@ -153,6 +157,21 @@ const checkReport = (results: PairResult[]): string[] => {
   return lines;
 };
 
+/**
+ * The lines one build prints: `err` for stderr (warnings, then any error) and
+ * `out` for stdout (what was written, then the `--check` report).
+ */
+export const report = (result: RunResult): { out: string[]; err: string[] } => {
+  const out: string[] = [];
+  const err = result.warnings.map((warning) => `! ${warning}`);
+  if (result.error) err.push(`✗ ${result.error}`);
+  else if (result.wrote) out.push(`✓ wrote ${result.wrote}`);
+  else if (result.configPath === null) out.push('· no ship-it.config found — nothing to do');
+  else out.push(`· ${result.configPath} sets nothing that needs CSS — nothing written`);
+  if (result.check) out.push(...checkReport(result.check));
+  return { out, err };
+};
+
 const main = async (): Promise<void> => {
   const args = parseArgs(argv.slice(2));
   if ('error' in args) {
@@ -164,11 +183,9 @@ const main = async (): Promise<void> => {
 
   const runOnce = async (): Promise<void> => {
     const result = await runBuildTokens({ cwd, check, allowUnverified });
-    for (const warning of result.warnings) console.warn(`! ${warning}`);
-    if (result.error) console.error(`✗ ${result.error}`);
-    else if (result.wrote) console.log(`✓ wrote ${result.wrote}`);
-    else console.log('· no ship-it.config found — nothing to do');
-    if (result.check) for (const line of checkReport(result.check)) console.log(line);
+    const { out, err } = report(result);
+    for (const line of err) console.error(line);
+    for (const line of out) console.log(line);
     if (!watchMode) exit(result.code);
   };
 

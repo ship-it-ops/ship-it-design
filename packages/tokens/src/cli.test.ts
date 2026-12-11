@@ -6,7 +6,8 @@ import { fileURLToPath } from 'node:url';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { parseArgs, runBuildTokens } from './cli';
+import type { PairResult } from './check';
+import { parseArgs, report, runBuildTokens, type RunResult } from './cli';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -213,5 +214,109 @@ describe('parseArgs', () => {
     ['--cwd without a directory', ['build-tokens', '--cwd']],
   ])('returns an error for %s', (_label, argv) => {
     expect(parseArgs(argv)).toEqual({ error: expect.any(String) });
+  });
+});
+
+describe('report', () => {
+  let dir: string;
+
+  beforeEach(() => {
+    dir = mkdtempSync(join(tmpdir(), 'shipit-cli-'));
+  });
+
+  afterEach(() => {
+    execSync(`rm -rf "${dir}"`);
+  });
+
+  const built = (fields: Partial<RunResult>): RunResult => ({
+    code: 0,
+    wrote: null,
+    warnings: [],
+    configPath: 'ship-it.config.ts',
+    ...fields,
+  });
+
+  const pair = (fields: Partial<PairResult> = {}): PairResult => ({
+    theme: 'light',
+    pair: 'text on bg',
+    kind: 'text',
+    min: 4.5,
+    ratio: 12,
+    status: 'pass',
+    ...fields,
+  });
+
+  it('says no config was found when there is none', async () => {
+    const result = await runBuildTokens({ cwd: dir });
+    expect(result.configPath).toBe(null);
+    expect(report(result)).toEqual({
+      out: ['· no ship-it.config found — nothing to do'],
+      err: [],
+    });
+  });
+
+  it('names the config when it sets nothing that needs CSS', async () => {
+    writeFileSync(
+      join(dir, 'ship-it.config.ts'),
+      `import { defineConfig } from '${resolve(__dirname, 'config.ts')}';
+       export default defineConfig({ output: '.ship-it/tokens.css' });`,
+    );
+    const result = await runBuildTokens({ cwd: dir });
+    expect(result.configPath).toBe('ship-it.config.ts');
+    expect(report(result)).toEqual({
+      out: ['· ship-it.config.ts sets nothing that needs CSS — nothing written'],
+      err: [],
+    });
+  });
+
+  it('names the file it wrote', () => {
+    expect(report(built({ wrote: '/project/.ship-it/tokens.css' }))).toEqual({
+      out: ['✓ wrote /project/.ship-it/tokens.css'],
+      err: [],
+    });
+  });
+
+  it('prints an error to stderr and nothing to stdout', () => {
+    const result = built({ code: 1, error: 'Invalid CSS color', configPath: null });
+    expect(report(result)).toEqual({ out: [], err: ['✗ Invalid CSS color'] });
+  });
+
+  it('prints a warning to stderr alongside a written file', () => {
+    const result = built({
+      wrote: '/project/.ship-it/tokens.css',
+      warnings: ['"brand" is not a config key'],
+    });
+    expect(report(result)).toEqual({
+      out: ['✓ wrote /project/.ship-it/tokens.css'],
+      err: ['! "brand" is not a config key'],
+    });
+  });
+
+  it('prints a failing contrast pair with its ratio, then the summary', () => {
+    const result = built({
+      code: 1,
+      wrote: '/project/.ship-it/tokens.css',
+      check: [pair(), pair({ pair: 'onPrimary on primary', ratio: 1.234, status: 'fail' })],
+    });
+    expect(report(result)).toEqual({
+      out: [
+        '✓ wrote /project/.ship-it/tokens.css',
+        '✗ light: onPrimary on primary 1.23:1 (needs 4.5:1)',
+        'contrast: 2 pairs, 1 failing, 0 unverified',
+      ],
+      err: [],
+    });
+  });
+
+  it('prints an unverified contrast pair with the value it cannot read', () => {
+    const result = built({
+      code: 1,
+      check: [pair({ theme: 'dark', ratio: null, status: 'unverified', value: 'lab(90% 0 0)' })],
+    });
+    expect(report(result).out).toEqual([
+      '· ship-it.config.ts sets nothing that needs CSS — nothing written',
+      '? dark: text on bg cannot read "lab(90% 0 0)"',
+      'contrast: 1 pairs, 0 failing, 1 unverified',
+    ]);
   });
 });
