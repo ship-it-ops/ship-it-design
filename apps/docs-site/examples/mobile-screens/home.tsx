@@ -18,7 +18,10 @@ export default function Example() {
   const [active, setActive] = useState('home');
   return (
     <IOSDevice label="Home">
-      <div style={{ display: 'flex', flexDirection: 'column', height: '100%', paddingTop: 56 }}>
+      <div
+        data-density="touch"
+        style={{ display: 'flex', flexDirection: 'column', height: '100%', paddingTop: 56 }}
+      >
         <div style={{ flex: 1, overflowY: 'auto', paddingBottom: 16 }}>
           <LargeTitle
             title="Morning, Mo."
@@ -36,7 +39,7 @@ export default function Example() {
               gap: 8,
             }}
           >
-            <Card density="touch">
+            <Card>
               <div
                 style={{
                   fontFamily: 'var(--font-family-mono)',
@@ -62,7 +65,7 @@ export default function Example() {
                 +12 this week
               </div>
             </Card>
-            <Card density="touch">
+            <Card>
               <div
                 style={{
                   fontFamily: 'var(--font-family-mono)',

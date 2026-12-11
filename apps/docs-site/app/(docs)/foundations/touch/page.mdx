@@ -49,23 +49,147 @@ Slightly larger than desktop — touch surfaces look right when corners feel
 | `--radius-m-card`  | `rounded-m-card`  | 16  |
 | `--radius-m-sheet` | `rounded-m-sheet` | 20  |
 
-## The `density` prop
+## The `data-density` attribute
 
-Most interactive primitives accept `density?: 'comfortable' | 'touch'`
-(default `'comfortable'`). Passing `density="touch"` swaps the dimensions to
-the mobile tokens above without changing the visual variant.
+Density is a scope. `data-density` on any element sets the size of the
+density-aware controls inside it, without changing their visual variant. It
+takes three values:
+
+- `comfortable`, the default: the desktop sizes.
+- `touch`: thumb-sized controls. A medium `Button` is 44px tall.
+- `auto`: touch when the device's main pointer is coarse
+  (`@media (pointer: coarse)`), comfortable otherwise. A phone or a tablet is
+  touch; a laptop with a touch screen is not, because its main pointer is the
+  trackpad.
+
+The nearest element with the attribute wins, so a comfortable region can sit
+inside a touch page. Each row below is the same `Button`, `Input` and `Select`;
+only the attribute around them changes:
+
+<LivePreview example="density-scope/default" />
+
+For a whole app, put the attribute on `<html>`:
 
 ```tsx
-// Same Button, two surfaces:
-<Button variant="primary" size="md">Save</Button>
-<Button variant="primary" size="md" density="touch">Save</Button>
+// app/layout.tsx
+<html lang="en" data-density="auto">
+  <body>{children}</body>
+</html>
 ```
 
-Currently density-aware: `Button`, `IconButton`, `Input`, `SearchInput`,
-`Switch`, `Checkbox`, `Card`, `Chip`, `Topbar`, plus the shipit composites
-`AskBar` and `CopilotMessage`. The remaining interactive primitives will
-gain density in a follow-up — for now use the mobile-only patterns
-(`TabBar`, `LargeTitle`, `PullToRefresh`, `Drawer side="bottom"`,
-`NotifRow`) for surfaces that need touch dimensions today.
+## The `density` prop
+
+The `density` prop on a component sets the same attribute on that component,
+so it applies to the component and to the controls inside it:
+
+```tsx
+<Card density="touch">
+  <Button>Save</Button> {/* touch size, from the Card */}
+</Card>
+```
+
+`density="comfortable"` opts a control out of a touch scope:
+
+```tsx
+<div data-density="touch">
+  <Button>Save</Button>
+  <Button density="comfortable">Details</Button>
+</div>
+```
+
+## What follows density
+
+These components are density-aware: `Button`, `IconButton` (and so
+`SplitButton` and `Pagination`), `Input`, `SearchInput`, `Select` triggers,
+`NumberInput`, `Checkbox`, `Radio`, `Switch`, `Chip`, `Card` and `CardLink`.
+
+Other controls do not have touch sizes yet: `Tabs`, menus,
+`SegmentedControl`, the date picker's trigger and day cells, tree and table
+rows, and others. The `Button`, `IconButton` and `Checkbox` inside a composite
+component do grow inside a touch scope. `PhoneInput` stays at comfortable size.
+For surfaces that need touch dimensions today, use the mobile-only patterns:
+`TabBar`, `LargeTitle`, `PullToRefresh`, `Drawer side="bottom"` and `NotifRow`.
+
+`ComparisonTable` has its own `density` prop, `comfortable` or `compact`, for
+its row padding. It is unrelated to this attribute.
+
+## Layout stays on the prop
+
+Four components also change their layout for touch: `Topbar` (a back button,
+an eyebrow and the heading level), `SearchInput` (full width, no shortcut
+hint), `AskBar` and `CopilotMessage`. That part follows only the prop, not the
+attribute, because layout is your app's decision, made by viewport. Inside a
+touch scope these components get touch-sized controls but keep their desktop
+layout until you pass `density="touch"`:
+
+```tsx
+<div data-density="touch">
+  <Topbar density="touch" title="Inbox" eyebrow="4 unread" back />
+</div>
+```
+
+The `⌘K` hint in `SearchInput` and the `⌘↵` hint in `AskBar` are hidden when
+the main pointer is coarse, whatever the density.
+
+## Portals
+
+Content portalled to the document body (dialogs, menus, popovers, tooltips)
+takes the document's density, not that of the region it was opened from. For a
+whole app, put `data-density` on `<html>` so that this content matches.
+
+## Overriding the sizes
+
+The sizes are tokens with two values each, one per density. A component reads
+the resolved variable, such as `--control-h-md`, and that variable has two
+sources: `--density-comfortable-control-h-md` and
+`--density-touch-control-h-md`. Override the sources, in CSS:
+
+```css
+:root {
+  --density-comfortable-control-h-md: 36px;
+  --density-touch-control-h-md: 48px;
+}
+```
+
+or with the `density` key in `ship-it.config.ts`:
+
+```ts
+export default defineConfig({
+  density: {
+    comfortable: { controlHMd: '36px' },
+    touch: { controlHMd: '48px' },
+  },
+});
+```
+
+Values are lengths. The source variables are not declared by default; setting
+one replaces the token's default.
+
+An override takes effect on `:root`, or on an element that also carries
+`data-density`. To restyle one region, give it `data-density` and set the
+variables there, or set a resolved variable such as `--control-h-md` directly
+on it. For the same reason, a radius or type token overridden on a region that
+has no `data-density` no longer reaches the density-aware controls inside it.
+
+A custom control can match a `Button`'s height with the class
+`h-[var(--control-h-md)]`.
+
+| Family             | Sizes                                          |
+| ------------------ | ---------------------------------------------- |
+| `control*`         | `Button` and the buttons built from it         |
+| `iconControl*`     | `IconButton`                                   |
+| `field*`           | `Input`, `Select` triggers, `NumberInput`      |
+| `search*`          | `SearchInput`                                  |
+| `chip*`            | `Chip`                                         |
+| `card*`            | `Card`, `CardLink`                             |
+| `switch*`          | `Switch`                                       |
+| `check*`           | `Checkbox`, `Radio`                            |
+| `radioDot`         | The dot of a checked `Radio`                   |
+| `controlLabelText` | The label of a `Checkbox`, `Radio` or `Switch` |
+
+The full list is the exported `density` object in `@ship-it-ui/tokens`. The
+field-like pickers that size themselves by padding (`Combobox`, `DatePicker`,
+`DateRangePicker`, `PhoneInput`) do not read the `field*` tokens, so a `field*`
+override reaches `Input`, `Select` triggers and `NumberInput` only.
 
 <EditOnGithub source="apps/docs-site/app/(docs)/foundations/touch/page.mdx" />

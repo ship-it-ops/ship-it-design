@@ -27,15 +27,18 @@ export default function Example() {
   const [active, setActive] = useState('inbox');
   return (
     <IOSDevice label="Inbox">
-      <div style={{ display: 'flex', flexDirection: 'column', height: '100%', paddingTop: 56 }}>
+      <div
+        data-density="touch"
+        style={{ display: 'flex', flexDirection: 'column', height: '100%', paddingTop: 56 }}
+      >
         <Topbar
           density="touch"
           title="Inbox"
           eyebrow="4 unread"
           actions={
             <>
-              <IconButton density="touch" size="sm" variant="ghost" icon="⎍" aria-label="Filter" />
-              <IconButton density="touch" size="sm" variant="ghost" icon="⋯" aria-label="More" />
+              <IconButton size="sm" variant="ghost" icon="⎍" aria-label="Filter" />
+              <IconButton size="sm" variant="ghost" icon="⋯" aria-label="More" />
             </>
           }
         />

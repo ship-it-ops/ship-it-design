@@ -23,7 +23,16 @@ families are self-hosted with the others and ship with
 
 ## Type ramp
 
-Sizes are named, not numeric, so utilities stay semantic.
+Sizes are named, not numeric, so utilities stay semantic. Each step is a
+`--font-size-<name>` variable and a `text-<name>` utility.
+
+Four steps sit among the body sizes: `caption` (11px, `text-caption`),
+`bodySm` (12px, `text-body-sm`), `titleSm` (14px, `text-title-sm`) and `title`
+(16px, `text-title`).
+
+Every text size inside the components reads this scale, so
+`typography.fontSize` in `ship-it.config.ts` changes component text as well as
+your own. Icon glyphs drawn as characters keep pixel sizes.
 
 export const Sample = ({ token, size, weight = 500, tracking = 'normal' }) => (
   <div
@@ -73,8 +82,12 @@ export const Sample = ({ token, size, weight = 500, tracking = 'normal' }) => (
 <Sample token="h2" size="28px" tracking="-0.3px" />
 <Sample token="h3" size="22px" />
 <Sample token="h4" size="18px" />
+<Sample token="title" size="16px" />
 <Sample token="body-lg" size="15px" weight={400} />
+<Sample token="title-sm" size="14px" />
 <Sample token="body" size="13px" weight={400} />
+<Sample token="body-sm" size="12px" weight={400} />
+<Sample token="caption" size="11px" weight={400} />
 <Sample token="mono" size="11px" weight={500} />
 <Sample token="eyebrow" size="10px" weight={500} tracking="1.4px" />
 

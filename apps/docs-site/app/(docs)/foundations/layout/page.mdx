@@ -48,10 +48,12 @@ Optional Inspector dock on the right.
 
 ## Density
 
-Two density modes: **cozy** (default) and **compact**. Compact tightens
-list-row vertical padding (8px → 5px) and reduces font sizes one step in
-data-heavy surfaces. Drive it with a `data-density="compact"` attribute on
-the section root and component-level CSS hooks.
+Density sets the size of controls: `comfortable` (the default) for cursor
+input, and `touch` for thumbs. Set it with the `data-density` attribute on any
+element, as described on [Touch & density](/foundations/touch).
+
+`ComparisonTable` has its own `density` prop, `comfortable` or `compact`, which
+sets its row padding. It is a separate, table-only setting.
 
 ## Borders
 

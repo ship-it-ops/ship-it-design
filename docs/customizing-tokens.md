@@ -62,9 +62,11 @@ The Ship-It DS ships with sensible defaults for color and typography. Consumer a
 ## What can be overridden
 
 **Color** — every semantic role in `colorSemanticDark` and `colorSemanticLight`:
-`bg`, `panel`, `panel-2`, `border`, `borderStrong`, `text`, `textMuted`, `textDim`, `accent`, `accentText`, `accentDim`, `accentGlow`, `accentSoft`, `accentSoftText`, `onAccent`, `focusRing`, `primary`, `onPrimary`, `ok`, `warn`, `err`, `info`, `purple`, `pink`, plus on-color foregrounds (`okFg`, `warnFg`, `errFg`, `infoFg`, `okText`, `warnText`, `errText`, `infoText`), CTA gradient stops, marketplace semantics (`rating`, `verified`, `sale`), and `accentH`. Colours are set per theme, under `color.dark` and `color.light`; a dark value never applies to the light theme.
+`bg`, `panel`, `panel-2`, `border`, `borderStrong`, `text`, `textMuted`, `textDim`, `accent`, `accentText`, `accentDim`, `accentGlow`, `accentSoft`, `accentSoftText`, `onAccent`, `focusRing`, `primary`, `onPrimary`, `ok`, `warn`, `err`, `info`, `purple`, `pink`, plus on-color foregrounds (`okFg`, `warnFg`, `errFg`, `infoFg`), CTA gradient stops, marketplace semantics (`rating`, `verified`, `sale`), and `accentH`. `okText`, `warnText`, `errText` and `infoText` are not on-color foregrounds: they are the roles for status-coloured words on a surface. Set a status colour and its text role together, `ok` with `okText`, `warn` with `warnText` and `err` with `errText`; the CLI warns when a status colour is overridden without its text role. Colours are set per theme, under `color.dark` and `color.light`; a dark value never applies to the light theme.
 
-**Typography** — `fontFamily.sans` / `.mono` / `.heading`, `fontSize.*`, `fontWeight.*`, `lineHeight.*`, `tracking.*`. `heading` is the family titles use (`font-heading`); it falls back to the sans stack when not set.
+**Typography** — `fontFamily.sans` / `.mono` / `.heading`, `fontSize.*`, `fontWeight.*`, `lineHeight.*`, `tracking.*`. `heading` is the family titles use (`font-heading`); it falls back to the sans stack when not set. Every text size inside the components reads the type scale, so `fontSize.*` changes component text too.
+
+**Density** — `density.comfortable` and `density.touch`, each a partial map of the density tokens, written as `--density-comfortable-<key>` and `--density-touch-<key>` on `:root`. A value is a length. See [Density](#density).
 
 **Radius** — `radius.xs`, `.sm`, `.md`, `.base`, `.lg`, `.xl`, `.full`, written as `--radius-<key>` on `:root` for both themes. A value is `0`, a length in `px`, `rem`, `em` or `%`, `calc(...)` or `var(--name)`.
 
@@ -81,6 +83,8 @@ Each colour role has one job. Components read the role, not the colour, so a bra
 - **`accentText`** is accent-coloured text: links, active navigation rows, eyebrows, check marks. Set it to a shade of your accent that reads as text on `bg`, `panel` and `panel-2`.
 - **`focusRing`** is the focus indicator: the `:focus-visible` outline, `ring-focus-ring` and the focus border of text-entry controls. It must reach 3:1 against every surface.
 - **`info`**, **`infoFg`** and **`infoText`** are an informational status colour beside `ok`, `warn` and `err`: the fill, text on the fill, and info-coloured text on a surface.
+- **Status colours** have a text role for words (`okText`, `warnText`, `errText`, `infoText`) and a base role for icons and dots (`ok`, `warn`, `err`, `info`).
+- **A graph node** draws in its entity type's mark colour (`colorVar`), which `registerEntityType` from `@ship-it-ui/shipit` can change.
 
 By default `primary`, `focusRing` and `info` alias the accent, `onPrimary` and `infoFg` alias `onAccent`, and `infoText` aliases `accentText`, so nothing changes until you set one.
 
@@ -97,6 +101,7 @@ color: {
 **Warnings.** `shipit build-tokens` prints a line starting with `!` for a problem that does not stop the build:
 
 - `color.<theme>.accent is overridden but accentText is not` — accent-coloured text keeps the default hue, which may not match or read on your surfaces. Set `accentText` to a text-safe shade of your accent.
+- `color.<theme>.<role> is overridden but <role>Text is not` — for `ok`, `warn` or `err`: status-coloured words keep the default colour. Set the text role to a text-safe shade.
 - `Unknown config key "<key>" is ignored.` — a top-level key the config does not know, often a typo.
 
 An invalid value is an error, not a warning: the build stops and names the key. A value containing `;`, `{`, `}` or `/*` is always rejected.
@@ -143,6 +148,26 @@ and exits 1 when any pair fails or cannot be read. The check runs even when ther
 - The scope sets the text colour and `color-scheme`, but not the background. Give the scoped element a surface (`bg-bg`, `bg-panel`) if it should look like its theme.
 - Content rendered in a portal, such as menus, tooltips, popovers, dialogs and toasts, is attached to `<body>`, outside the scope, and takes the root theme. Pass `data-theme` to that content (on its content or portal element) when it should match the scope.
 - The `@ship-it-ui/cytoscape` and `@ship-it-ui/graph-editor` canvases read the theme from the document element, so they also take the root theme inside a scope.
+
+## Density
+
+`data-density` on any element sets the size of the density-aware controls inside it: `comfortable` (the default), `touch`, or `auto`, which is touch when the device's main pointer is coarse. The nearest element with the attribute wins. Content portalled to `<body>` takes the document's density, so for a whole app put the attribute on `<html>`. The docs site's Touch & density page lists which components follow it.
+
+Each size is a token with two values. Components read one resolved variable, such as `--control-h-md`, and it has two sources, `--density-comfortable-control-h-md` and `--density-touch-control-h-md`. Override the sources with the `density` key:
+
+```ts
+export default defineConfig({
+  density: {
+    comfortable: { controlHMd: '36px' },
+    touch: { controlHMd: '48px' },
+  },
+});
+```
+
+- Values are lengths. The source variables are not declared by default; setting one replaces the token's default.
+- An override takes effect on `:root`, or on an element that also carries `data-density`. To restyle one region in CSS, give it `data-density` and set the source variables there, or set a resolved variable such as `--control-h-md` directly on it.
+- A radius or type token overridden on a region that has no `data-density` no longer reaches the density-aware controls inside it.
+- The token families are `control*` (buttons), `iconControl*`, `field*` (`Input`, `Select`, `NumberInput`), `search*`, `chip*`, `card*`, `switch*`, `check*` (`Checkbox` and `Radio`), `radioDot` and `controlLabelText`. The full list is the exported `density` object in `@ship-it-ui/tokens`.
 
 ## Upgrading
 
