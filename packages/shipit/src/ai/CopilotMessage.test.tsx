@@ -28,7 +28,34 @@ describe('CopilotMessage', () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 
+  it('no density sets no data-density', () => {
+    const { container } = render(<CopilotMessage role="assistant">Hello.</CopilotMessage>);
+    expect(container.querySelector('[data-role="assistant"]')).not.toHaveAttribute('data-density');
+  });
+
+  it('keeps the comfortable structure inside a touch scope when no density is given', () => {
+    const { container } = render(
+      <div data-density="touch">
+        <CopilotMessage role="assistant">Priya owns it.</CopilotMessage>
+      </div>,
+    );
+    expect(container.querySelector('[data-role="assistant"]')).not.toHaveClass('flex-col');
+    expect(screen.queryByText('ShipIt')).not.toBeInTheDocument();
+  });
+
   describe('density="touch"', () => {
+    it('sets data-density="touch" on the root', () => {
+      const { container } = render(
+        <CopilotMessage role="assistant" density="touch">
+          Priya owns it.
+        </CopilotMessage>,
+      );
+      expect(container.querySelector('[data-role="assistant"]')).toHaveAttribute(
+        'data-density',
+        'touch',
+      );
+    });
+
     it('aligns the user bubble to the right (items-end)', () => {
       const { container } = render(
         <CopilotMessage role="user" density="touch">

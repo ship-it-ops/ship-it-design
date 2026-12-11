@@ -46,8 +46,10 @@ export interface TopbarProps extends Omit<HTMLAttributes<HTMLElement>, 'title'> 
   /** Right-side action group. Rendered with `gap-3` (desktop) or `gap-1` (touch). */
   actions?: ReactNode;
   /**
-   * `'comfortable'` (default) → desktop 52px header. `'touch'` → mobile 56px
-   * page-header with optional back button + eyebrow.
+   * Sets the density of this component and the controls inside it. When
+   * omitted it follows the nearest `data-density`. The touch layout (the 56px
+   * mobile page-header with optional back button + eyebrow) applies only when
+   * the prop is `"touch"`; otherwise it renders the desktop 52px header.
    */
   density?: 'comfortable' | 'touch';
 }
@@ -61,7 +63,7 @@ export const Topbar = forwardRef<HTMLElement, TopbarProps>(function Topbar(
     back,
     onBack,
     actions,
-    density = 'comfortable',
+    density,
     className,
     children,
     ...props
@@ -80,6 +82,7 @@ export const Topbar = forwardRef<HTMLElement, TopbarProps>(function Topbar(
         isTouch ? 'h-navbar gap-2 px-3' : 'h-[52px] gap-4 px-5',
         className,
       )}
+      data-density={density}
       {...props}
     >
       {isTouch && back && (
@@ -124,7 +127,7 @@ export const Topbar = forwardRef<HTMLElement, TopbarProps>(function Topbar(
                 'm-0',
                 isTouch
                   ? 'text-m-body-lg truncate font-semibold tracking-tight'
-                  : 'text-[13px] font-medium',
+                  : 'text-body font-medium',
               )}
             >
               {title}

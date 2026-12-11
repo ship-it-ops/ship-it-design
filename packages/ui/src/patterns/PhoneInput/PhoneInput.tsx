@@ -142,6 +142,8 @@ export const PhoneInput = forwardRef<HTMLInputElement, PhoneInputProps>(function
 
   return (
     <div
+      // Comfortable so the Select matches the raw input; goes when PhoneInput gets touch sizes.
+      data-density="comfortable"
       className={cn(
         'border-border bg-panel inline-flex items-center overflow-hidden rounded-md border',
         'focus-within:border-focus-ring focus-within:ring-accent-dim focus-within:ring-[3px]',

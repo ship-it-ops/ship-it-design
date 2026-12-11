@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 
 import { Field } from '../../components/Field';
+import { resolvedSizes } from '../../test/resolve-styles';
 
 import { PhoneInput } from './PhoneInput';
 
@@ -66,6 +67,17 @@ describe('PhoneInput', () => {
     expect(input).toHaveAttribute('id');
     expect(input).toHaveAttribute('aria-invalid', 'true');
     expect(input).toHaveAttribute('aria-describedby');
+  });
+
+  it('holds the country trigger at its comfortable height inside a touch scope', async () => {
+    render(
+      <div data-density="touch">
+        <PhoneInput />
+      </div>,
+    );
+    const trigger = screen.getByRole('combobox');
+    expect(await resolvedSizes(trigger)).toMatchObject({ height: '34px' });
+    expect(trigger.closest('[data-density]')).toHaveAttribute('data-density', 'comfortable');
   });
 
   it('has no a11y violations', async () => {
