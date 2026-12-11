@@ -165,6 +165,13 @@ describe('the consumer stylesheet', () => {
     expect(brandAt).toBeGreaterThan(defaultAt);
   });
 
+  it('puts the brand title-sm size after the default', () => {
+    const defaultAt = css.lastIndexOf('--font-size-title-sm: 14px');
+    const brandAt = css.lastIndexOf('--font-size-title-sm: 15px');
+    expect(defaultAt).toBeGreaterThan(-1);
+    expect(brandAt).toBeGreaterThan(defaultAt);
+  });
+
   it("gives [data-theme='dark'] the brand's dark primary", () => {
     const bodies = rulesWithSelector(css, "[data-theme='dark']");
     expect(bodies.some((body) => body.includes('--color-primary: #ECE8F5'))).toBe(true);

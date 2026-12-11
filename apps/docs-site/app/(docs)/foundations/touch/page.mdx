@@ -176,8 +176,8 @@ A custom control can match a `Button`'s height with the class
 
 | Family             | Sizes                                          |
 | ------------------ | ---------------------------------------------- |
-| `control*`         | `Button` and the buttons built from it         |
-| `iconControl*`     | `IconButton`                                   |
+| `control*`         | `Button`; the height and width of `IconButton` |
+| `iconControl*`     | `IconButton`'s glyph size and corner radius    |
 | `field*`           | `Input`, `Select` triggers, `NumberInput`      |
 | `search*`          | `SearchInput`                                  |
 | `chip*`            | `Chip`                                         |
@@ -186,6 +186,13 @@ A custom control can match a `Button`'s height with the class
 | `check*`           | `Checkbox`, `Radio`                            |
 | `radioDot`         | The dot of a checked `Radio`                   |
 | `controlLabelText` | The label of a `Checkbox`, `Radio` or `Switch` |
+
+The `control*` tokens set the height, horizontal padding, text, gap and corner
+radius of `Button` and the buttons built from it. Their heights (`controlHSm`,
+`controlHMd`, `controlHLg`) also set the height and width of `IconButton` and
+the size of `Pagination`'s page buttons. The `iconControl*` tokens set only an
+`IconButton`'s glyph size and corner radius; overriding one never changes its
+height.
 
 The full list is the exported `density` object in `@ship-it-ui/tokens`. The
 field-like pickers that size themselves by padding (`Combobox`, `DatePicker`,
