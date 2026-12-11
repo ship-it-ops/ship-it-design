@@ -11,36 +11,26 @@ export interface SwitchProps extends Omit<RadixSwitch.SwitchProps, 'asChild' | '
   /** Visual size. Default `md`. */
   size?: 'sm' | 'md';
   /**
-   * `'comfortable'` (default) renders the desktop switch. `'touch'` swaps to the
-   * mobile track/thumb dimensions (50×30) for thumb-friendly toggling.
+   * Inherits the density of the nearest `data-density` scope when omitted.
+   * `'comfortable'` renders the desktop switch. `'touch'` swaps to the mobile
+   * track/thumb dimensions (50×30) for thumb-friendly toggling. When given, it
+   * is set as `data-density` on the root, so it also applies to what is inside.
    */
   density?: 'comfortable' | 'touch';
 }
 
 const trackClasses = {
-  comfortable: {
-    sm: 'h-4 w-7',
-    md: 'h-5 w-9',
-  },
-  touch: {
-    sm: 'h-[26px] w-[44px]',
-    md: 'h-[30px] w-[50px]',
-  },
+  sm: 'h-[var(--switch-track-h-sm)] w-[var(--switch-track-w-sm)]',
+  md: 'h-[var(--switch-track-h-md)] w-[var(--switch-track-w-md)]',
 } as const;
 
 const thumbClasses = {
-  comfortable: {
-    sm: 'h-3 w-3 data-[state=checked]:translate-x-3',
-    md: 'h-4 w-4 data-[state=checked]:translate-x-4',
-  },
-  touch: {
-    sm: 'h-[22px] w-[22px] data-[state=checked]:translate-x-[18px]',
-    md: 'h-[26px] w-[26px] data-[state=checked]:translate-x-5',
-  },
+  sm: 'h-[var(--switch-thumb-sm)] w-[var(--switch-thumb-sm)] data-[state=checked]:translate-x-[var(--switch-travel-sm)]',
+  md: 'h-[var(--switch-thumb-md)] w-[var(--switch-thumb-md)] data-[state=checked]:translate-x-[var(--switch-travel-md)]',
 } as const;
 
 export const Switch = forwardRef<HTMLButtonElement, SwitchProps>(function Switch(
-  { label, size = 'md', density = 'comfortable', className, id: idProp, ...props },
+  { label, size = 'md', density, className, id: idProp, ...props },
   ref,
 ) {
   const reactId = useId();
@@ -48,6 +38,7 @@ export const Switch = forwardRef<HTMLButtonElement, SwitchProps>(function Switch
 
   return (
     <span
+      data-density={density}
       className={cn(
         'inline-flex items-center gap-2 select-none',
         props.disabled && 'cursor-not-allowed opacity-40',
@@ -62,7 +53,7 @@ export const Switch = forwardRef<HTMLButtonElement, SwitchProps>(function Switch
           'bg-panel-2 border-border data-[state=checked]:bg-primary data-[state=checked]:border-primary',
           'focus-visible:ring-focus-ring outline-none focus-visible:ring-[3px]',
           'disabled:cursor-not-allowed',
-          trackClasses[density][size],
+          trackClasses[size],
         )}
         {...props}
       >
@@ -70,15 +61,12 @@ export const Switch = forwardRef<HTMLButtonElement, SwitchProps>(function Switch
           className={cn(
             'bg-text absolute top-1/2 left-[1px] -translate-y-1/2 rounded-full shadow-sm',
             'data-[state=checked]:bg-on-primary transition-transform duration-(--duration-micro)',
-            thumbClasses[density][size],
+            thumbClasses[size],
           )}
         />
       </RadixSwitch.Root>
       {label && (
-        <label
-          htmlFor={id}
-          className={cn('cursor-pointer', density === 'touch' ? 'text-m-body' : 'text-[13px]')}
-        >
+        <label htmlFor={id} className="cursor-pointer text-[length:var(--control-label-text)]">
           {label}
         </label>
       )}

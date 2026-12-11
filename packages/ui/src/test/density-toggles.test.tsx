@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import type { ReactElement } from 'react';
 import { describe, expect, it } from 'vitest';
 
 import { Checkbox } from '../components/Checkbox/Checkbox';
@@ -22,6 +23,11 @@ function parentOf(element: HTMLElement): HTMLElement {
   const parent = element.parentElement;
   if (!parent) throw new Error('The element has no parent.');
   return parent;
+}
+
+/** Renders `ui` inside a touch scope, as an app or a section of one sets it. */
+function renderInTouchScope(ui: ReactElement) {
+  return render(<div data-density="touch">{ui}</div>);
 }
 
 describe('Switch', () => {
@@ -61,6 +67,68 @@ describe('Switch', () => {
     expect(await resolvedSizes(screen.getByText('Wi-Fi'))).toMatchObject({
       'font-size': fontSize,
     });
+  });
+
+  it.each([
+    [
+      'no prop',
+      undefined,
+      'sm',
+      { height: '26px', width: '44px' },
+      { height: '22px', width: '22px' },
+      '18px',
+      '15px',
+    ],
+    [
+      'no prop',
+      undefined,
+      'md',
+      { height: '30px', width: '50px' },
+      { height: '26px', width: '26px' },
+      '22px',
+      '15px',
+    ],
+    [
+      'density="comfortable"',
+      'comfortable',
+      'sm',
+      { height: '16px', width: '28px' },
+      { height: '12px', width: '12px' },
+      '12px',
+      '13px',
+    ],
+    [
+      'density="comfortable"',
+      'comfortable',
+      'md',
+      { height: '22px', width: '36px' },
+      { height: '16px', width: '16px' },
+      '16px',
+      '13px',
+    ],
+  ] as const)(
+    '%s, %s inside a touch scope',
+    async (_case, density, size, track, thumb, travel, fontSize) => {
+      renderInTouchScope(<Switch density={density} size={size} label="Wi-Fi" />);
+      const trackEl = screen.getByRole('switch');
+      const thumbEl = childOf(trackEl, 'span');
+      expect(await resolvedSizes(trackEl)).toMatchObject(track);
+      expect(await resolvedSizes(thumbEl)).toMatchObject(thumb);
+      expect(
+        await resolvedVariant(thumbEl, 'data-[state=checked]:translate-x-', '--tw-translate-x'),
+      ).toBe(travel);
+      expect(await resolvedSizes(screen.getByText('Wi-Fi'))).toMatchObject({
+        'font-size': fontSize,
+      });
+    },
+  );
+
+  it('sets data-density on its root only when the prop is given', () => {
+    const { unmount } = render(<Switch density="touch" label="Wi-Fi" />);
+    expect(parentOf(screen.getByRole('switch'))).toHaveAttribute('data-density', 'touch');
+    unmount();
+    render(<Switch label="Wi-Fi" />);
+    expect(parentOf(screen.getByRole('switch'))).not.toHaveAttribute('data-density');
   });
 });
 
@@ -103,6 +171,54 @@ describe('Checkbox', () => {
       'font-size': '15px',
     });
   });
+
+  it('comfortable, no minimum row height', async () => {
+    render(<Checkbox checked label="Remember me" />);
+    expect(await resolvedSizes(parentOf(screen.getByRole('checkbox')))).toMatchObject({
+      'min-height': 'auto',
+    });
+  });
+
+  it.each([
+    [
+      'no prop',
+      undefined,
+      { gap: '12px', 'min-height': '44px' },
+      { height: '22px', width: '22px', 'border-radius': '6px', 'border-width': '1.5px' },
+      '14px',
+      '15px',
+    ],
+    [
+      'density="comfortable"',
+      'comfortable',
+      { gap: '8px', 'min-height': 'auto' },
+      { height: '16px', width: '16px', 'border-radius': '4px', 'border-width': '1px' },
+      '11px',
+      '13px',
+    ],
+  ] as const)(
+    '%s inside a touch scope',
+    async (_case, density, wrapper, boxSizes, markSize, labelSize) => {
+      renderInTouchScope(<Checkbox checked density={density} label="Remember me" />);
+      const box = screen.getByRole('checkbox');
+      expect(await resolvedSizes(parentOf(box))).toMatchObject(wrapper);
+      expect(await resolvedSizes(box)).toMatchObject(boxSizes);
+      const mark = await resolvedSizes(childOf(box, 'span'));
+      expect(mark).toMatchObject({ 'font-size': markSize });
+      expect(mark).not.toHaveProperty('line-height');
+      expect(await resolvedSizes(screen.getByText('Remember me'))).toMatchObject({
+        'font-size': labelSize,
+      });
+    },
+  );
+
+  it('sets data-density on its root only when the prop is given', () => {
+    const { unmount } = render(<Checkbox density="touch" label="Remember me" />);
+    expect(parentOf(screen.getByRole('checkbox'))).toHaveAttribute('data-density', 'touch');
+    unmount();
+    render(<Checkbox label="Remember me" />);
+    expect(parentOf(screen.getByRole('checkbox'))).not.toHaveAttribute('data-density');
+  });
 });
 
 describe('Radio', () => {
@@ -125,6 +241,31 @@ describe('Radio', () => {
     });
     expect(await resolvedSizes(screen.getByText('Everyone on team'))).toMatchObject({
       'font-size': '13px',
+    });
+  });
+
+  it('item, dot and label inside a touch scope', async () => {
+    renderInTouchScope(
+      <RadioGroup defaultValue="team" aria-label="Visibility">
+        <Radio value="team" label="Everyone on team" />
+      </RadioGroup>,
+    );
+    const item = screen.getByRole('radio');
+    expect(await resolvedSizes(parentOf(item))).toMatchObject({
+      gap: '12px',
+      'min-height': '44px',
+    });
+    expect(await resolvedSizes(item)).toMatchObject({
+      height: '22px',
+      width: '22px',
+      'border-width': '1.5px',
+    });
+    expect(await resolvedSizes(childOf(item, 'span'))).toMatchObject({
+      height: '10px',
+      width: '10px',
+    });
+    expect(await resolvedSizes(screen.getByText('Everyone on team'))).toMatchObject({
+      'font-size': '15px',
     });
   });
 });

@@ -43,7 +43,7 @@ export const Radio = forwardRef<HTMLButtonElement, RadioProps>(function Radio(
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-2 select-none',
+        'inline-flex min-h-[var(--check-min-h)] items-center gap-[var(--check-gap)] select-none',
         props.disabled && 'cursor-not-allowed opacity-40',
         className,
       )}
@@ -52,18 +52,18 @@ export const Radio = forwardRef<HTMLButtonElement, RadioProps>(function Radio(
         ref={ref}
         id={id}
         className={cn(
-          'grid h-4 w-4 place-items-center rounded-full',
-          'bg-panel border-border-strong border',
+          'grid h-[var(--check-size)] w-[var(--check-size)] place-items-center rounded-full',
+          'bg-panel border-border-strong border-[length:var(--check-border)]',
           'data-[state=checked]:border-primary',
           'transition-[border-color] duration-(--duration-micro)',
           'focus-visible:ring-focus-ring outline-none focus-visible:ring-[3px]',
         )}
         {...props}
       >
-        <RadixRadio.Indicator className="bg-primary block h-[7px] w-[7px] rounded-full" />
+        <RadixRadio.Indicator className="bg-primary block h-[var(--radio-dot)] w-[var(--radio-dot)] rounded-full" />
       </RadixRadio.Item>
       {label && (
-        <label htmlFor={id} className="cursor-pointer text-[13px]">
+        <label htmlFor={id} className="cursor-pointer text-[length:var(--control-label-text)]">
           {label}
         </label>
       )}

@@ -9,8 +9,10 @@ export interface CheckboxProps extends Omit<RadixCheckbox.CheckboxProps, 'asChil
   /** Optional inline label rendered to the right of the box. */
   label?: ReactNode;
   /**
-   * `'comfortable'` (default) renders the desktop checkbox. `'touch'` bumps the
-   * box to 22×22 inside a 44pt-min row so the whole label is tappable.
+   * Inherits the density of the nearest `data-density` scope when omitted.
+   * `'comfortable'` renders the desktop checkbox. `'touch'` bumps the box to
+   * 22×22 inside a 44pt-min row so the whole label is tappable. When given, it
+   * is set as `data-density` on the root, so it also applies to what is inside.
    */
   density?: 'comfortable' | 'touch';
 }
@@ -20,18 +22,18 @@ export interface CheckboxProps extends Omit<RadixCheckbox.CheckboxProps, 'asChil
  * in select-all rows.
  */
 export const Checkbox = forwardRef<HTMLButtonElement, CheckboxProps>(function Checkbox(
-  { label, density = 'comfortable', className, id: idProp, ...props },
+  { label, density, className, id: idProp, ...props },
   ref,
 ) {
   const reactId = useId();
   const id = idProp ?? `cb-${reactId}`;
-  const isTouch = density === 'touch';
 
   return (
     <span
+      data-density={density}
       className={cn(
         'inline-flex items-center select-none',
-        isTouch ? 'min-h-touch gap-3' : 'gap-2',
+        'min-h-[var(--check-min-h)] gap-[var(--check-gap)]',
         props.disabled && 'cursor-not-allowed opacity-40',
         className,
       )}
@@ -41,7 +43,7 @@ export const Checkbox = forwardRef<HTMLButtonElement, CheckboxProps>(function Ch
         id={id}
         className={cn(
           'grid place-items-center',
-          isTouch ? 'h-[22px] w-[22px] rounded-sm border-[1.5px]' : 'h-4 w-4 rounded-xs border',
+          'h-[var(--check-size)] w-[var(--check-size)] rounded-[var(--check-radius)] border-[length:var(--check-border)]',
           'bg-panel border-border-strong',
           'data-[state=checked]:bg-primary data-[state=checked]:border-primary',
           'data-[state=indeterminate]:bg-primary data-[state=indeterminate]:border-primary',
@@ -51,16 +53,13 @@ export const Checkbox = forwardRef<HTMLButtonElement, CheckboxProps>(function Ch
         {...props}
       >
         <RadixCheckbox.Indicator
-          className={cn('text-on-primary leading-none', isTouch ? 'text-[14px]' : 'text-[11px]')}
+          className={cn('text-on-primary leading-none', 'text-[length:var(--check-mark-text)]')}
         >
           {props.checked === 'indeterminate' ? '−' : '✓'}
         </RadixCheckbox.Indicator>
       </RadixCheckbox.Root>
       {label && (
-        <label
-          htmlFor={id}
-          className={cn('cursor-pointer', isTouch ? 'text-m-body' : 'text-[13px]')}
-        >
+        <label htmlFor={id} className="cursor-pointer text-[length:var(--control-label-text)]">
           {label}
         </label>
       )}
