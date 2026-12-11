@@ -278,6 +278,14 @@ describe('emitSparseOverrideCss', () => {
       expect(() => emitSparseOverrideCss(cfg)).toThrow(/density\.touch\.controlHMd/);
       expect(() => emitSparseOverrideCss(cfg)).toThrow(/undefined/);
     });
+
+    it('throws, naming the key and the type, on an object whose text is a length', () => {
+      const cfg = {
+        density: { touch: { controlHMd: { toString: () => '6px' } } },
+      } as unknown as ShipItConfig;
+      expect(() => emitSparseOverrideCss(cfg)).toThrow(/density\.touch\.controlHMd/);
+      expect(() => emitSparseOverrideCss(cfg)).toThrow(/got object/);
+    });
   });
 
   it('throws, naming the key, on an undefined radius', () => {
@@ -305,6 +313,16 @@ describe('emitSparseOverrideCss', () => {
       expect(warnings).toHaveLength(1);
       expect(warnings[0]).not.toMatch(/\n/);
       expect(warnings[0]).toContain('"touch\\n✓ wrote /x/tokens.css"');
+    });
+
+    it('escapes a line separator and a C1 next-line control in an unknown density mode', () => {
+      const { warnings } = buildSparseOverride({
+        density: { 'touch\u2028a\u0085b': { controlHMd: '48px' } },
+      } as unknown as ShipItConfig);
+      expect(warnings).toHaveLength(1);
+      expect(warnings[0]).not.toContain('\u2028');
+      expect(warnings[0]).not.toContain('\u0085');
+      expect(warnings[0]).toContain('"touch\\u2028a\\u0085b"');
     });
 
     it('escapes a line break in a density value', () => {

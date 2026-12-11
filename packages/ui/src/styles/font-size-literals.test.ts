@@ -83,8 +83,11 @@ const BRACKET = /(?<![\w-])text-\[(?!length:var\()[^\]]*\]/g;
 /**
  * A bracket holding a length (it starts with a digit or a dot), a `length:`
  * hint on a literal, or a CSS function: a bare `var(`, `calc(`, `clamp(`, ….
+ * A colour function (`rgb(`, `oklch(`, `color-mix(`, …) sets a colour, not a
+ * size, so it is not reported.
  */
-const SIZE_OR_VARIABLE = /^text-\[(?:[\d.]|length:|[a-z-]+\()/;
+const SIZE_OR_VARIABLE =
+  /^text-\[(?:[\d.]|length:|(?!(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color|color-mix)\()[a-z-]+\()/;
 /** The parenthesis shorthand, a colour unless it says `length:`. */
 const SHORTHAND = /(?<![\w-])text-\((?!length:)[^)]*\)/g;
 /** One of Tailwind's named sizes, `text-xs` to `text-9xl`. */
@@ -116,6 +119,7 @@ describe('font size literals', () => {
     ['md:text-sm', 'text-sm'],
     ['text-[length:12px]', 'text-[length:12px]'],
     ['text-[clamp(1rem,2vw,2rem)]', 'text-[clamp(1rem,2vw,2rem)]'],
+    ['text-[calc(1rem+2px)]', 'text-[calc(1rem+2px)]'],
   ])('reports `%s`', (utility, literal) => {
     expect(fontSizeLiterals(`<div className="p-2 ${utility} font-mono" />`)).toEqual([literal]);
   });
@@ -129,6 +133,8 @@ describe('font size literals', () => {
     'text-large-title',
     'text-body-lg',
     'text-text',
+    'text-[oklch(0.5_0.1_200)]',
+    'text-[color-mix(in_oklab,red,blue)]',
   ])('ignores `%s`', (utility) => {
     expect(fontSizeLiterals(`<div className="p-2 ${utility} font-mono" />`)).toEqual([]);
   });

@@ -17,14 +17,17 @@ const srcDir = dirname(fileURLToPath(import.meta.url));
 /**
  * A base status role used as a text colour: a class token with any variant
  * prefix or opacity suffix (`hover:text-err`, `text-warn/80`); the same colour
- * read through a variable, `text-[var(--color-ok)]` or `text-(--color-ok)`; or
- * an inline style, `color: 'var(--color-ok)'`.
+ * read through a variable, `text-[var(--color-ok)]` or `text-(--color-ok)`,
+ * with or without a `color:` hint (`text-[color:var(--color-ok)]`,
+ * `text-(color:--color-ok)`); or an inline style in any quotes,
+ * `color: 'var(--color-ok)'`. Each variable form also matches with a fallback,
+ * `var(--color-ok, red)`.
  */
 const BASE_STATUS_TEXT_FORMS: readonly RegExp[] = [
   /(?<![a-z-])text-(?:ok|warn|err|info)(?![-a-z])/g,
-  /(?<![a-z-])text-\[var\(--color-(?:ok|warn|err|info)\)\]/g,
-  /(?<![a-z-])text-\(--color-(?:ok|warn|err|info)\)/g,
-  /(?<![\w-])color:\s*(['"])var\(--color-(?:ok|warn|err|info)\)\1/g,
+  /(?<![a-z-])text-\[(?:color:)?var\(--color-(?:ok|warn|err|info)(?:,[^\]]*)?\)\]/g,
+  /(?<![a-z-])text-\((?:color:)?--color-(?:ok|warn|err|info)(?:,[^)]*)?\)/g,
+  /(?<![\w-])color:\s*(['"`])var\(--color-(?:ok|warn|err|info)(?:\s*,[^'"`]*)?\)\1/g,
 ];
 
 interface AllowEntry {
@@ -107,6 +110,34 @@ describe('status-coloured text', () => {
     ['the parenthesis shorthand', '<span className="text-(--color-err)" />'],
     ['an inline style in single quotes', "<span style={{ color: 'var(--color-info)' }} />"],
     ['an inline style in double quotes', '<span style={{ color: "var(--color-ok)" }} />'],
+    ['a bracket class with a colour hint', '<span className="text-[color:var(--color-ok)]" />'],
+    [
+      'the parenthesis shorthand with a colour hint',
+      '<span className="text-(color:--color-warn)" />',
+    ],
+    ['an inline style in backticks', '<span style={{ color: `var(--color-err)` }} />'],
+    ['a bracket class with a fallback', '<span className="text-[var(--color-ok,red)]" />'],
+    [
+      'a bracket class with a colour hint and a fallback',
+      '<span className="text-[color:var(--color-info,_rgb(0_0_0))]" />',
+    ],
+    ['the parenthesis shorthand with a fallback', '<span className="text-(--color-err,red)" />'],
+    [
+      'the parenthesis shorthand with a colour hint and a fallback',
+      '<span className="text-(color:--color-ok,red)" />',
+    ],
+    [
+      'an inline style in single quotes with a fallback',
+      "<span style={{ color: 'var(--color-ok, red)' }} />",
+    ],
+    [
+      'an inline style in double quotes with a fallback',
+      '<span style={{ color: "var(--color-info, red)" }} />',
+    ],
+    [
+      'an inline style in backticks with a fallback',
+      '<span style={{ color: `var(--color-warn, rgb(0 0 0))` }} />',
+    ],
   ])('matches a base status colour read through %s', (_form, line) => {
     expect(baseStatusTextUses(line)).toHaveLength(1);
   });
@@ -127,6 +158,11 @@ describe('status-coloured text', () => {
       '<span className="text-(--color-warn-text)" />',
       "<span style={{ color: 'var(--color-ok-text)' }} />",
       '<span style={{ color: "var(--color-err-text)" }} />',
+      '<span className="text-[color:var(--color-ok-text)]" />',
+      '<span className="text-(color:--color-warn-text)" />',
+      '<span style={{ color: `var(--color-err-text)` }} />',
+      '<span className="text-[var(--color-info-text,red)] text-(--color-ok-text,red)" />',
+      "<span style={{ color: 'var(--color-ok-text, red)' }} />",
       '<span className="bg-[var(--color-ok)] border-(--color-err)" />',
       "<span style={{ backgroundColor: 'var(--color-info)' }} />",
       "<span style={{ borderColor: 'var(--color-warn)' }} />",

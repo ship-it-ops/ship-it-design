@@ -46,10 +46,22 @@ const STATUS_TEXT_ROLES: readonly (readonly [ColorSemanticToken, ColorSemanticTo
 const formatLine = (cssName: string, value: string | number): string => `  ${cssName}: ${value};`;
 
 /**
+ * Characters `JSON.stringify` leaves as they are that a terminal or log viewer
+ * may still treat as a line break or a control: the C1 controls (U+0080 to
+ * U+009F, which include U+0085, next line) and the line and paragraph
+ * separators.
+ */
+const UNESCAPED_BREAKS = /[\u0080-\u009f\u2028\u2029]/g;
+
+/**
  * Config text echoed in a message, double-quoted and escaped, so a line break
  * or escape character in it cannot start a new line in the build log.
  */
-const quote = (text: unknown): string => JSON.stringify(String(text));
+const quote = (text: unknown): string =>
+  JSON.stringify(String(text)).replace(
+    UNESCAPED_BREAKS,
+    (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, '0')}`,
+  );
 
 /** A config key becomes part of a custom property name, so it must be a plain identifier. */
 const PLAIN_KEY = /^[a-zA-Z][a-zA-Z0-9-]*$/;
