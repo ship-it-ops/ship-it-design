@@ -18,8 +18,16 @@ import { describe, expect, it } from 'vitest';
 const stylesDir = dirname(fileURLToPath(import.meta.url));
 const srcDir = join(stylesDir, '..');
 
-/** A `text-accent` class token, with any variant prefix or opacity suffix. */
-const textAccent = /(^|[^a-z-])text-accent([^-a-z]|$)/;
+/**
+ * Accent-coloured text: a `text-accent` class token, with any variant prefix or
+ * opacity suffix; the same colour read through a bracket class,
+ * `text-[var(--color-accent)]`; or an inline style, `color: 'var(--color-accent)'`.
+ */
+const textAccentForms: readonly RegExp[] = [
+  /(^|[^a-z-])text-accent([^-a-z]|$)/,
+  /(^|[^a-z-])text-\[var\(--color-accent\)\]/,
+  /(^|[^\w-])color:\s*(['"])var\(--color-accent\)\2/,
+];
 
 /**
  * Files that may keep `text-accent`, each with the reason. Every entry here is
@@ -43,11 +51,11 @@ function sourceFiles(dir: string, found: string[] = []): string[] {
   return found;
 }
 
-/** `file:line` for every line of `source` that holds a `text-accent` class token. */
+/** `file:line` for every line of `source` that sets text colour from the accent. */
 function textAccentUses(file: string, source: string): string[] {
   const found: string[] = [];
   source.split('\n').forEach((line, index) => {
-    if (textAccent.test(line)) found.push(`${file}:${index + 1}`);
+    if (textAccentForms.some((pattern) => pattern.test(line))) found.push(`${file}:${index + 1}`);
   });
   return found;
 }
@@ -70,6 +78,32 @@ describe('accent-coloured text', () => {
   it('does not report `text-accent-text` or non-text accent classes', () => {
     const sample =
       'className="text-accent-text hover:text-accent-text/80 bg-accent border-accent ring-accent-dim"';
+    expect(textAccentUses('Sample.tsx', sample)).toEqual([]);
+  });
+
+  it('reports the accent read through a bracket class or an inline style', () => {
+    const sample = [
+      '<span className="text-[var(--color-accent)]" />',
+      '<span className="hover:text-[var(--color-accent)]" />',
+      "<span style={{ color: 'var(--color-accent)' }} />",
+      '<span style={{ color: "var(--color-accent)" }} />',
+    ].join('\n');
+    expect(textAccentUses('Sample.tsx', sample)).toEqual([
+      'Sample.tsx:1',
+      'Sample.tsx:2',
+      'Sample.tsx:3',
+      'Sample.tsx:4',
+    ]);
+  });
+
+  it('does not report the accent-text colour or an accent fill read through a variable', () => {
+    const sample = [
+      '<span className="text-[var(--color-accent-text)]" />',
+      "<span style={{ color: 'var(--color-accent-text)' }} />",
+      "<span style={{ backgroundColor: 'var(--color-accent)' }} />",
+      "<span style={{ borderColor: 'var(--color-accent)' }} />",
+      "<path style={{ stroke: 'var(--color-accent)' }} />",
+    ].join('\n');
     expect(textAccentUses('Sample.tsx', sample)).toEqual([]);
   });
 

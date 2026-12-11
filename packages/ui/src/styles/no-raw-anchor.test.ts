@@ -7,9 +7,10 @@ import { describe, expect, it } from 'vitest';
 
 /**
  * Every link a component renders goes through `Anchor`, so an app's
- * `LinkProvider` can route it. A raw JSX `<a` bypasses the provider and
- * reloads the page, so this test fails on any that appears outside
- * `LinkProvider.tsx`, the one file that must render the plain element.
+ * `LinkProvider` can route it. A raw JSX `<a`, or a `createElement('a', ...)`,
+ * bypasses the provider and reloads the page, so this test fails on any that
+ * appears outside `LinkProvider.tsx`, the one file that must render the plain
+ * element.
  */
 const stylesDir = dirname(fileURLToPath(import.meta.url));
 const srcDir = join(stylesDir, '..');
@@ -28,12 +29,15 @@ function sourceFiles(dir: string, found: string[] = []): string[] {
 /** A JSX anchor opening: `<a` followed by whitespace, `>` or the end of the line. */
 const RAW_ANCHOR = /<a(?:\s|>|$)/;
 
-/** 1-based numbers of the lines that open a raw JSX anchor, ignoring comment lines. */
+/** An anchor created without JSX: `createElement('a'` or `createElement("a"`. */
+const CREATED_ANCHOR = /createElement\(\s*(['"])a\1/;
+
+/** 1-based numbers of the lines that open a raw anchor, ignoring comment lines. */
 function rawAnchorLines(source: string): number[] {
   return source.split('\n').flatMap((line, index) => {
     const trimmed = line.trimStart();
     if (trimmed.startsWith('*') || trimmed.startsWith('/*') || trimmed.startsWith('//')) return [];
-    return RAW_ANCHOR.test(line) ? [index + 1] : [];
+    return RAW_ANCHOR.test(line) || CREATED_ANCHOR.test(line) ? [index + 1] : [];
   });
 }
 
@@ -44,6 +48,16 @@ describe('no raw anchors', () => {
 
   it('ignores comment lines that mention <a>', () => {
     expect(rawAnchorLines('// renders a single <a> element\n * wraps an <a> tag')).toEqual([]);
+  });
+
+  it('reports an anchor made with `createElement`, with either quote', () => {
+    const sample = [
+      "const link = createElement('a', { href: '/x' }, 'x');",
+      'const link = React.createElement("a", { href: "/x" }, "x");',
+      "const abbr = createElement('abbr', null, 'x');",
+      'const link = createElement(Anchor, { href: "/x" }, "x");',
+    ].join('\n');
+    expect(rawAnchorLines(sample)).toEqual([1, 2]);
   });
 
   it('no component in packages/ui/src renders a raw <a> outside LinkProvider.tsx', () => {

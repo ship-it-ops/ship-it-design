@@ -59,14 +59,19 @@ function onAccentUses(source: string): (Finding & { besideStatusFill: boolean })
 }
 
 /**
- * An accent fill, border, ring or variable reference left on a filled action
- * or "on" state. `bg-accent-dim` and the like are different tokens, so a
- * hyphen or word character after the name does not count.
+ * An accent fill, border (all sides or one), ring, outline, SVG fill or stroke,
+ * or variable reference left on a filled action or "on" state. `bg-accent-dim`
+ * and the like are different tokens, so a hyphen or word character after the
+ * name does not count.
  */
 function leftoverAccent(source: string): Finding[] {
   const found: Finding[] = [];
   source.split('\n').forEach((text, index) => {
-    if (/(?:bg|border|ring)-accent(?![-\w])|--color-accent\)/.test(text)) {
+    if (
+      /(?:bg|border(?:-[trblxy])?|ring|outline|fill|stroke)-accent(?![-\w])|--color-accent\)/.test(
+        text,
+      )
+    ) {
       found.push({ line: index + 1, text: text.trim() });
     }
   });
@@ -200,6 +205,30 @@ describe('filled actions and "on" states', () => {
 
   it('the scanner ignores the dim accent tint', () => {
     expect(leftoverAccent("isInRange && 'bg-accent-dim text-text'")).toEqual([]);
+  });
+
+  it('the scanner reports an accent border on one side, an outline, a fill and a stroke', () => {
+    const forms = [
+      'border-t-accent',
+      'border-r-accent',
+      'border-b-accent',
+      'border-l-accent',
+      'border-x-accent',
+      'border-y-accent',
+      'outline-accent',
+      'fill-accent',
+      'stroke-accent',
+    ];
+    const sample = forms.map((form) => `'data-[state=checked]:${form} border'`).join('\n');
+    expect(leftoverAccent(sample).map((finding) => finding.line)).toEqual([
+      1, 2, 3, 4, 5, 6, 7, 8, 9,
+    ]);
+  });
+
+  it('the scanner ignores the dim accent tint on a side border, an outline, a fill and a stroke', () => {
+    expect(
+      leftoverAccent("'border-t-accent-dim outline-accent-dim fill-accent-dim stroke-accent-dim'"),
+    ).toEqual([]);
   });
 });
 

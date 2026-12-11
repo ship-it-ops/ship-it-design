@@ -14,9 +14,15 @@ const srcDir = dirname(fileURLToPath(import.meta.url));
 
 const RULES: readonly { name: string; pattern: RegExp }[] = [
   { name: 'text-accent', pattern: /(^|[^a-z-])text-accent(?=[^-a-z]|$)/ },
+  { name: 'text-[var(--color-accent)]', pattern: /(^|[^a-z-])text-\[var\(--color-accent\)\]/ },
   {
+    name: 'accent inline text colour',
+    pattern: /(^|[^\w-])color:\s*(['"])var\(--color-accent\)\2/,
+  },
+  {
+    // Also a `group-` or `peer-` focus state, which ends in the same variant.
     name: 'accent focus border',
-    pattern: /(^|[^a-z-])(focus-within|focus|focus-visible):border-accent(?=[^-a-z]|$)/,
+    pattern: /(focus-within|focus|focus-visible|data-\[state=open\]):border-accent(?=[^-a-z]|$)/,
   },
 ];
 
@@ -54,11 +60,42 @@ describe('accent usage', () => {
     ]);
   });
 
+  it('reports the accent read as text colour through a bracket class or an inline style', () => {
+    const sample = [
+      `<span className="hover:text-[var(--color-accent)]">1.</span>`,
+      `<span style={{ color: 'var(--color-accent)' }}>1.</span>`,
+      `<span style={{ color: "var(--color-accent)" }}>1.</span>`,
+      `<span className="text-[var(--color-accent-text)]">ok</span>`,
+      `<span style={{ color: 'var(--color-accent-text)' }}>ok</span>`,
+      `<path style={{ stroke: 'var(--color-accent)', fill: "var(--color-accent)" }} />`,
+    ].join('\n');
+    expect(scan('sample.tsx', sample)).toEqual([
+      'sample.tsx:1: text-[var(--color-accent)]',
+      'sample.tsx:2: accent inline text colour',
+      'sample.tsx:3: accent inline text colour',
+    ]);
+  });
+
+  it('reports an accent border on a group or peer focus and when open', () => {
+    const sample = [
+      `'group-focus-within:border-accent'`,
+      `'peer-focus:border-accent'`,
+      `'data-[state=open]:border-accent'`,
+      `'group-focus-within:border-focus-ring hover:border-accent'`,
+      `'peer-focus:border-accent-dim'`,
+    ].join('\n');
+    expect(scan('sample.tsx', sample)).toEqual([
+      'sample.tsx:1: accent focus border',
+      'sample.tsx:2: accent focus border',
+      'sample.tsx:3: accent focus border',
+    ]);
+  });
+
   it('finds source files to scan', () => {
     expect(sourceFiles(srcDir).length).toBeGreaterThan(10);
   });
 
-  it('has no text-accent class and no accent focus border in packages/shipit/src', () => {
+  it('has no accent-coloured text and no accent focus border in packages/shipit/src', () => {
     const problems = sourceFiles(srcDir).flatMap((path) =>
       scan(relative(srcDir, path), readFileSync(path, 'utf8')),
     );

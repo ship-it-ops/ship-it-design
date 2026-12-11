@@ -136,4 +136,14 @@ describe('focus ring', () => {
     ].join('\n');
     expect(accentFocusBorders(seeded)).toEqual([1, 2, 3, 4]);
   });
+
+  it('the accent focus-border scan reports a group or peer focus state', () => {
+    const seeded = [
+      "'group-focus-within:border-accent',",
+      "'peer-focus:border-accent',",
+      "'group-focus-within:border-focus-ring hover:border-accent',",
+      "'peer-focus:border-accent-dim',",
+    ].join('\n');
+    expect(accentFocusBorders(seeded)).toEqual([1, 2]);
+  });
 });

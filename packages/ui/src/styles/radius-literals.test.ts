@@ -8,8 +8,10 @@ import { describe, expect, it } from 'vitest';
 /**
  * Corner radii come from the radius tokens (`rounded-xs` … `rounded-xl`,
  * `rounded-m-card`), so a consumer that overrides a radius token reaches every
- * component. A literal such as `rounded-[5px]`, Tailwind's bare `rounded` or
- * `rounded-2xl` bypasses the tokens, and an override would not reach it.
+ * component. A literal such as `rounded-[5px]` or `rounded-[0.5rem]`, Tailwind's
+ * bare `rounded` or `rounded-2xl` and up bypasses the tokens, and an override
+ * would not reach it. A bracket that reads a variable (`rounded-[var(--name)]`)
+ * or `rounded-[inherit]` still follows a token.
  */
 const srcDir = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -23,9 +25,12 @@ function sourceFiles(dir: string, found: string[] = []): string[] {
   return found;
 }
 
-const literalRadius = /rounded-(?:[a-z]+-)?\[\d+px\]/;
-const bareRounded = /(?<=[\s'"`])rounded(?=[\s'"`])/;
-const tailwindScale = /(?<![\w-])rounded-2xl(?![\w-])/;
+/** A bracket radius holding a length in any unit: its content starts with a digit or a dot. */
+const literalRadius = /rounded-(?:[a-z]+-)?\[[\d.][^\]]*\]/;
+/** Tailwind's bare `rounded`, on its own or behind a variant prefix (`md:rounded`). */
+const bareRounded = /(?<=[\s'"`:])rounded(?=[\s'"`])/;
+/** Tailwind's scale past the tokens, on all corners or one side (`rounded-t-2xl`). */
+const tailwindScale = /(?<![\w-])rounded-(?:[a-z]+-)?[234]xl(?![\w-])/;
 
 /** `line:class` for each radius that bypasses the tokens, skipping comment lines. */
 function radiusLiterals(source: string): string[] {
@@ -54,6 +59,57 @@ describe('radius literals', () => {
       ` * Joins a row of buttons; the group owns the rounded corners.`,
       `// a rounded panel`,
     ].join('\n');
+    expect(radiusLiterals(sample)).toEqual([]);
+  });
+
+  it('reports a bracket length in any unit, on all corners or one side', () => {
+    const sample = [
+      `<div className="rounded-[0.5rem]" />`,
+      `<div className="rounded-t-[0.25rem]" />`,
+      `<div className="rounded-[.5em]" />`,
+      `<div className="rounded-bl-[12%]" />`,
+    ].join('\n');
+    expect(radiusLiterals(sample)).toEqual([
+      '1:rounded-[0.5rem]',
+      '2:rounded-t-[0.25rem]',
+      '3:rounded-[.5em]',
+      '4:rounded-bl-[12%]',
+    ]);
+  });
+
+  it('ignores a bracket radius that reads a variable', () => {
+    const sample = [
+      `<div className="rounded-[var(--card-radius)]" />`,
+      `<div className="rounded-t-[var(--card-radius)]" />`,
+    ].join('\n');
+    expect(radiusLiterals(sample)).toEqual([]);
+  });
+
+  it('reports a bare `rounded` behind a variant prefix', () => {
+    const sample = [
+      `<div className="md:rounded p-2" />`,
+      `<div className="p-2 hover:rounded" />`,
+    ].join('\n');
+    expect(radiusLiterals(sample)).toEqual(['1:rounded', '2:rounded']);
+  });
+
+  it('reports the Tailwind scale past the tokens, on all corners or one side', () => {
+    const sample = [
+      `<div className="rounded-3xl" />`,
+      `<div className="rounded-4xl" />`,
+      `<div className="rounded-t-2xl" />`,
+      `<div className="md:rounded-br-3xl" />`,
+    ].join('\n');
+    expect(radiusLiterals(sample)).toEqual([
+      '1:rounded-3xl',
+      '2:rounded-4xl',
+      '3:rounded-t-2xl',
+      '4:rounded-br-3xl',
+    ]);
+  });
+
+  it('ignores the radius tokens', () => {
+    const sample = `<div className="rounded-xs rounded-xl rounded-t-xl rounded-m-card md:rounded-md" />`;
     expect(radiusLiterals(sample)).toEqual([]);
   });
 

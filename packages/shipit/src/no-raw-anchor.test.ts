@@ -7,13 +7,16 @@ import { describe, expect, it } from 'vitest';
 
 /**
  * Every link a component renders goes through `Anchor` from `@ship-it-ui/ui`,
- * so an app's `LinkProvider` can route it. A JSX `<a` opening tag in a source
- * file bypasses that.
+ * so an app's `LinkProvider` can route it. A JSX `<a` opening tag, or a
+ * `createElement('a', ...)`, in a source file bypasses that.
  */
 const srcDir = dirname(fileURLToPath(import.meta.url));
 
 /** A JSX anchor opening: `<a` followed by whitespace, `>` or the end of the line. */
 const RAW_ANCHOR = /<a(?=\s|>|$)/;
+
+/** An anchor created without JSX: `createElement('a'` or `createElement("a"`. */
+const CREATED_ANCHOR = /createElement\(\s*(['"])a\1/;
 
 /** A line that is only a comment (`//`, `/*`, ` *`, `*\/`). */
 const COMMENT_LINE = /^\s*(\/\/|\/\*|\*)/;
@@ -28,12 +31,12 @@ function sourceFiles(dir: string, found: string[] = []): string[] {
   return found;
 }
 
-/** Returns one `file:line` entry for every raw JSX anchor in `source`. */
+/** Returns one `file:line` entry for every raw anchor in `source`. */
 function scan(file: string, source: string): string[] {
   const problems: string[] = [];
   source.split('\n').forEach((line, index) => {
     if (COMMENT_LINE.test(line)) return;
-    if (RAW_ANCHOR.test(line)) problems.push(`${file}:${index + 1}`);
+    if (RAW_ANCHOR.test(line) || CREATED_ANCHOR.test(line)) problems.push(`${file}:${index + 1}`);
   });
   return problems;
 }
@@ -51,11 +54,22 @@ describe('no raw anchor', () => {
     expect(scan('sample.tsx', sample)).toEqual(['sample.tsx:5']);
   });
 
+  it('reports an anchor made with `createElement`, with either quote', () => {
+    const sample = [
+      `const link = createElement('a', { href: '/x' }, 'x');`,
+      `const link = React.createElement("a", { href: "/x" }, "x");`,
+      `const area = createElement('area', { shape: 'rect' });`,
+      `const link = createElement(Anchor, { href: '/x' }, 'x');`,
+      `// createElement('a') would bypass the provider`,
+    ].join('\n');
+    expect(scan('sample.tsx', sample)).toEqual(['sample.tsx:1', 'sample.tsx:2']);
+  });
+
   it('finds source files to scan', () => {
     expect(sourceFiles(srcDir).length).toBeGreaterThan(10);
   });
 
-  it('has no JSX <a> in packages/shipit/src', () => {
+  it('has no raw <a> in packages/shipit/src', () => {
     const problems = sourceFiles(srcDir).flatMap((path) =>
       scan(relative(srcDir, path), readFileSync(path, 'utf8')),
     );
