@@ -82,6 +82,19 @@ describe('build-tokens --check on the brand', () => {
       expect(block).toMatch(/--color-accent-dim: color-mix\(/);
     }
   });
+
+  it('writes the density and type-scale overrides as source variables on :root', () => {
+    const css = readFileSync(overridePath, 'utf8');
+    const root = ruleBody(css, ':root {');
+
+    expect(root).toContain('--density-comfortable-control-h-md: 36px;');
+    expect(root).toContain('--density-comfortable-field-h-md: 40px;');
+    expect(root).toContain('--density-touch-control-h-md: 48px;');
+    expect(root).toContain('--font-size-title-sm: 15px;');
+    // The default stylesheet's data-density rules read the source variables;
+    // the override writes no density scope of its own.
+    expect(css).not.toContain('data-density');
+  });
 });
 
 describe('build-tokens --check on a bad config', () => {
@@ -113,6 +126,10 @@ describe('the consumer stylesheet', () => {
         if (token) candidates.add(token);
       }
     }
+
+    // A size read from a density token and a type-scale step, as app code writes them.
+    candidates.add('h-[var(--control-h-md)]');
+    candidates.add('text-title-sm');
 
     const entry = readFileSync(join(appDir, 'app.css'), 'utf8');
     const compiler = await compile(entry, { base: appDir, onDependency: () => {} });
@@ -151,5 +168,27 @@ describe('the consumer stylesheet', () => {
   it("gives [data-theme='dark'] the brand's dark primary", () => {
     const bodies = rulesWithSelector(css, "[data-theme='dark']");
     expect(bodies.some((body) => body.includes('--color-primary: #ECE8F5'))).toBe(true);
+  });
+
+  it('has a rule for h-[var(--control-h-md)] that reads the density token', () => {
+    const bodies = rulesWithSelector(css, '.h-\\[var\\(--control-h-md\\)\\]');
+    expect(bodies.some((body) => body.includes('height: var(--control-h-md)'))).toBe(true);
+  });
+
+  it('has a rule for text-title-sm that reads the type-scale step', () => {
+    const bodies = rulesWithSelector(css, '.text-title-sm');
+    expect(bodies.some((body) => body.includes('font-size: var(--font-size-title-sm)'))).toBe(true);
+  });
+
+  it("gives [data-density='touch'] the touch control height through its source variable", () => {
+    const bodies = rulesWithSelector(css, "[data-density='touch']");
+    const readsTouchSource = bodies.some((body) =>
+      body
+        .split('\n')
+        .some((line) =>
+          line.trim().startsWith('--control-h-md: var(--density-touch-control-h-md,'),
+        ),
+    );
+    expect(readsTouchSource).toBe(true);
   });
 });

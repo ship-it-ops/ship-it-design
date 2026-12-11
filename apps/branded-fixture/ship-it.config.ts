@@ -68,6 +68,12 @@ export default defineConfig({
     fontFamily: {
       heading: '"Space Grotesk Variable", "Space Grotesk", system-ui, sans-serif',
     },
+    fontSize: { titleSm: '15px' },
+  },
+  // This brand's controls are a little taller than the defaults.
+  density: {
+    comfortable: { controlHMd: '36px', fieldHMd: '40px' },
+    touch: { controlHMd: '48px' },
   },
   radius: {
     xs: '2px',

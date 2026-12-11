@@ -40,7 +40,9 @@ export function BrandedPage({ children }: { children?: ReactNode }) {
             <Crumb href="/">Home</Crumb>
             <Crumb current>Overview</Crumb>
           </Breadcrumbs>
-          <Button>Create</Button>
+          <div data-density="touch">
+            <Button>Create</Button>
+          </div>
           <Badge variant="info">New</Badge>
           <Banner tone="info">A new version is available.</Banner>
           <Card title="Summary">{children}</Card>
