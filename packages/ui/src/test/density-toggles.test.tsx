@@ -42,12 +42,12 @@ describe('Switch', () => {
     [
       'comfortable',
       'md',
-      { height: '22px', width: '36px' },
+      { height: '20px', width: '36px' },
       { height: '16px', width: '16px' },
       '16px',
     ],
     ['touch', 'sm', { height: '26px', width: '44px' }, { height: '22px', width: '22px' }, '18px'],
-    ['touch', 'md', { height: '30px', width: '50px' }, { height: '26px', width: '26px' }, '22px'],
+    ['touch', 'md', { height: '30px', width: '50px' }, { height: '26px', width: '26px' }, '20px'],
   ] as const)('%s %s', async (density, size, track, thumb, travel) => {
     render(<Switch density={density} size={size} label="Wi-Fi" />);
     const trackEl = screen.getByRole('switch');
@@ -85,7 +85,7 @@ describe('Switch', () => {
       'md',
       { height: '30px', width: '50px' },
       { height: '26px', width: '26px' },
-      '22px',
+      '20px',
       '15px',
     ],
     [
@@ -101,7 +101,7 @@ describe('Switch', () => {
       'density="comfortable"',
       'comfortable',
       'md',
-      { height: '22px', width: '36px' },
+      { height: '20px', width: '36px' },
       { height: '16px', width: '16px' },
       '16px',
       '13px',

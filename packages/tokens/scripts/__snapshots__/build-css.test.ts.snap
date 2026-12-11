@@ -286,7 +286,7 @@ exports[`build-css > matches the generated tokens.css snapshot 1`] = `
   --switch-track-w-sm: var(--density-comfortable-switch-track-w-sm, 28px);
   --switch-thumb-sm: var(--density-comfortable-switch-thumb-sm, 12px);
   --switch-travel-sm: var(--density-comfortable-switch-travel-sm, 12px);
-  --switch-track-h-md: var(--density-comfortable-switch-track-h-md, 22px);
+  --switch-track-h-md: var(--density-comfortable-switch-track-h-md, 20px);
   --switch-track-w-md: var(--density-comfortable-switch-track-w-md, 36px);
   --switch-thumb-md: var(--density-comfortable-switch-thumb-md, 16px);
   --switch-travel-md: var(--density-comfortable-switch-travel-md, 16px);
@@ -339,7 +339,7 @@ exports[`build-css > matches the generated tokens.css snapshot 1`] = `
   --search-radius: var(--density-touch-search-radius, var(--radius-m-tab));
   --search-text: var(--density-touch-search-text, var(--font-size-m-body));
   --search-glyph: var(--density-touch-search-glyph, 18px);
-  --chip-h: var(--density-touch-chip-h, 40px);
+  --chip-h: var(--density-touch-chip-h, 32px);
   --chip-py: var(--density-touch-chip-py, 5px);
   --chip-pr: var(--density-touch-chip-pr, 6px);
   --chip-pl: var(--density-touch-chip-pl, 12px);
@@ -356,7 +356,7 @@ exports[`build-css > matches the generated tokens.css snapshot 1`] = `
   --switch-track-h-md: var(--density-touch-switch-track-h-md, 30px);
   --switch-track-w-md: var(--density-touch-switch-track-w-md, 50px);
   --switch-thumb-md: var(--density-touch-switch-thumb-md, 26px);
-  --switch-travel-md: var(--density-touch-switch-travel-md, 22px);
+  --switch-travel-md: var(--density-touch-switch-travel-md, 20px);
   --check-gap: var(--density-touch-check-gap, 12px);
   --check-min-h: var(--density-touch-check-min-h, var(--touch-min));
   --check-size: var(--density-touch-check-size, 22px);
@@ -407,7 +407,7 @@ exports[`build-css > matches the generated tokens.css snapshot 1`] = `
     --search-radius: var(--density-touch-search-radius, var(--radius-m-tab));
     --search-text: var(--density-touch-search-text, var(--font-size-m-body));
     --search-glyph: var(--density-touch-search-glyph, 18px);
-    --chip-h: var(--density-touch-chip-h, 40px);
+    --chip-h: var(--density-touch-chip-h, 32px);
     --chip-py: var(--density-touch-chip-py, 5px);
     --chip-pr: var(--density-touch-chip-pr, 6px);
     --chip-pl: var(--density-touch-chip-pl, 12px);
@@ -424,7 +424,7 @@ exports[`build-css > matches the generated tokens.css snapshot 1`] = `
     --switch-track-h-md: var(--density-touch-switch-track-h-md, 30px);
     --switch-track-w-md: var(--density-touch-switch-track-w-md, 50px);
     --switch-thumb-md: var(--density-touch-switch-thumb-md, 26px);
-    --switch-travel-md: var(--density-touch-switch-travel-md, 22px);
+    --switch-travel-md: var(--density-touch-switch-travel-md, 20px);
     --check-gap: var(--density-touch-check-gap, 12px);
     --check-min-h: var(--density-touch-check-min-h, var(--touch-min));
     --check-size: var(--density-touch-check-size, 22px);

@@ -40,8 +40,9 @@ describe('density tokens', () => {
 
   it('keeps the values the components rendered', () => {
     expect(density.controlHMd).toEqual({ comfortable: '32px', touch: 'var(--touch-min)' });
-    expect(density.chipH.touch).toBe('40px');
-    expect(density.switchTrackHMd.comfortable).toBe('22px');
+    expect(density.chipH.touch).toBe('32px');
+    expect(density.switchTrackHMd.comfortable).toBe('20px');
+    expect(density.switchTravelMd.touch).toBe('20px');
   });
 });
 

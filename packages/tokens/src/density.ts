@@ -13,6 +13,16 @@
  * Each value is what the component rendered before the tokens existed,
  * measured by compiling its classes. They are kept as found: do not round them
  * onto a scale.
+ *
+ * Three values are the exception, corrected on 2026-12-11. The components had
+ * been written with the numeric steps `h-8`, `h-5` and `translate-x-5`, which
+ * in this repository's spacing scale are 40px and 22px rather than 32px and
+ * 20px:
+ * - `chipH` touch is 32px, the height the Chip documents (it rendered 40px).
+ * - `switchTrackHMd` comfortable is 20px, so the 16px thumb has a 1px margin
+ *   on every side (it rendered 22px).
+ * - `switchTravelMd` touch is 20px, so the 26px thumb stays inside the 50px
+ *   track (at 22px it overlapped the right edge by 1px).
  */
 export const density = {
   controlHSm: { comfortable: '26px', touch: '36px' },
@@ -55,7 +65,7 @@ export const density = {
   searchText: { comfortable: 'var(--font-size-body)', touch: 'var(--font-size-m-body)' },
   searchGlyph: { comfortable: '1em', touch: '18px' },
 
-  chipH: { comfortable: '26px', touch: '40px' },
+  chipH: { comfortable: '26px', touch: '32px' },
   chipPy: { comfortable: '4px', touch: '5px' },
   chipPr: { comfortable: '4px', touch: '6px' },
   chipPl: { comfortable: '10px', touch: '12px' },
@@ -71,10 +81,10 @@ export const density = {
   switchTrackWSm: { comfortable: '28px', touch: '44px' },
   switchThumbSm: { comfortable: '12px', touch: '22px' },
   switchTravelSm: { comfortable: '12px', touch: '18px' },
-  switchTrackHMd: { comfortable: '22px', touch: '30px' },
+  switchTrackHMd: { comfortable: '20px', touch: '30px' },
   switchTrackWMd: { comfortable: '36px', touch: '50px' },
   switchThumbMd: { comfortable: '16px', touch: '26px' },
-  switchTravelMd: { comfortable: '16px', touch: '22px' },
+  switchTravelMd: { comfortable: '16px', touch: '20px' },
 
   checkGap: { comfortable: '8px', touch: '12px' },
   checkMinH: { comfortable: 'auto', touch: 'var(--touch-min)' },

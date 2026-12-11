@@ -37,7 +37,7 @@ describe('Chip', () => {
     [
       'touch',
       {
-        height: '40px',
+        height: '32px',
         'padding-block': '5px',
         'padding-right': '6px',
         'padding-left': '12px',
@@ -114,7 +114,7 @@ describe('Chip in a touch scope', () => {
     );
     const chip = screen.getByTestId('chip');
     expect(await resolvedSizes(chip)).toMatchObject({
-      height: '40px',
+      height: '32px',
       'padding-block': '5px',
       'padding-right': '6px',
       'padding-left': '12px',
