@@ -259,6 +259,71 @@ describe('emitSparseOverrideCss', () => {
       expect(css).toContain('--density-touch-control-h-md: calc(2rem + 4px);');
       expect(css).toContain('--density-touch-field-h-sm: var(--touch-min);');
     });
+
+    it('accepts the number 0, which a JavaScript config can pass', () => {
+      const css = emitSparseOverrideCss({
+        density: { touch: { controlHMd: 0 } },
+      } as unknown as ShipItConfig);
+      expect(css).toContain('--density-touch-control-h-md: 0;');
+    });
+
+    it('throws, naming the key, on a number other than 0', () => {
+      const cfg = { density: { touch: { controlHMd: 36 } } } as unknown as ShipItConfig;
+      expect(() => emitSparseOverrideCss(cfg)).toThrow(/density\.touch\.controlHMd/);
+      expect(() => emitSparseOverrideCss(cfg)).toThrow(/Invalid CSS length/);
+    });
+
+    it('throws, naming the key and the type, on an undefined value', () => {
+      const cfg: ShipItConfig = { density: { touch: { controlHMd: undefined } } };
+      expect(() => emitSparseOverrideCss(cfg)).toThrow(/density\.touch\.controlHMd/);
+      expect(() => emitSparseOverrideCss(cfg)).toThrow(/undefined/);
+    });
+  });
+
+  it('throws, naming the key, on an undefined radius', () => {
+    const cfg: ShipItConfig = { radius: { md: undefined } };
+    expect(() => emitSparseOverrideCss(cfg)).toThrow(/radius\.md/);
+  });
+
+  describe('echoed config text', () => {
+    const forged = '\n✓ wrote /x/tokens.css';
+
+    /** The message of the error `emit` throws. */
+    const thrownMessage = (emit: () => unknown): string => {
+      try {
+        emit();
+      } catch (error) {
+        return (error as Error).message;
+      }
+      throw new Error('expected the call to throw');
+    };
+
+    it('escapes a line break in an unknown density mode', () => {
+      const { warnings } = buildSparseOverride({
+        density: { [`touch${forged}`]: { controlHMd: '48px' } },
+      } as unknown as ShipItConfig);
+      expect(warnings).toHaveLength(1);
+      expect(warnings[0]).not.toMatch(/\n/);
+      expect(warnings[0]).toContain('"touch\\n✓ wrote /x/tokens.css"');
+    });
+
+    it('escapes a line break in a density value', () => {
+      const message = thrownMessage(() =>
+        emitSparseOverrideCss({ density: { touch: { controlHMd: `48px${forged}` } } }),
+      );
+      expect(message).toMatch(/^Unsafe CSS value for density\.touch\.controlHMd:/);
+      expect(message).not.toMatch(/\n/);
+      expect(message).toContain('"48px\\n✓ wrote /x/tokens.css"');
+    });
+
+    it('escapes a line break in an unknown top-level key', () => {
+      const { warnings } = buildSparseOverride({
+        [`radii${forged}`]: { md: '6px' },
+      } as unknown as ShipItConfig);
+      expect(warnings).toHaveLength(1);
+      expect(warnings[0]).not.toMatch(/\n/);
+      expect(warnings[0]).toContain('"radii\\n✓ wrote /x/tokens.css"');
+    });
   });
 
   describe('accent derivation', () => {

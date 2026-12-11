@@ -45,13 +45,19 @@ const STATUS_TEXT_ROLES: readonly (readonly [ColorSemanticToken, ColorSemanticTo
 
 const formatLine = (cssName: string, value: string | number): string => `  ${cssName}: ${value};`;
 
+/**
+ * Config text echoed in a message, double-quoted and escaped, so a line break
+ * or escape character in it cannot start a new line in the build log.
+ */
+const quote = (text: unknown): string => JSON.stringify(String(text));
+
 /** A config key becomes part of a custom property name, so it must be a plain identifier. */
 const PLAIN_KEY = /^[a-zA-Z][a-zA-Z0-9-]*$/;
 
 const assertKey = (group: string, key: string): void => {
   if (!PLAIN_KEY.test(key)) {
     throw new Error(
-      `Invalid config key in ${group}: "${key}". Keys must start with a letter and hold only letters, digits and "-".`,
+      `Invalid config key in ${group}: ${quote(key)}. Keys must start with a letter and hold only letters, digits and "-".`,
     );
   }
 };
@@ -59,7 +65,7 @@ const assertKey = (group: string, key: string): void => {
 const assertSafe = (path: string, value: string | number): void => {
   if (!isSafeCssValue(String(value))) {
     throw new Error(
-      `Unsafe CSS value for ${path}: "${value}". Values may not contain ";", "{", "}", "/*" or a line break; brackets and quotes must balance; and a value may not end with a backslash.`,
+      `Unsafe CSS value for ${path}: ${quote(value)}. Values may not contain ";", "{", "}", "/*" or a line break; brackets and quotes must balance; and a value may not end with a backslash.`,
     );
   }
 };
@@ -68,31 +74,42 @@ const validateColor = (key: string, value: string): void => {
   assertSafe(`color.${key}`, value);
   if (!isValidCssColor(value)) {
     throw new Error(
-      `Invalid CSS color for color.${key}: "${value}". Use a hex, rgb/rgba, hsl, oklch, lab/lch, color(), color-mix(), var(--name), or a CSS color keyword.`,
+      `Invalid CSS color for color.${key}: ${quote(value)}. Use a hex, rgb/rgba, hsl, oklch, lab/lch, color(), color-mix(), var(--name), or a CSS color keyword.`,
     );
   }
 };
 
 /**
- * The safety check comes first: the length pattern alone accepts a value such
- * as `calc(1px /* )`, which would open a comment in the output file.
+ * A JavaScript config is not type-checked, so the value may not be a string. A
+ * number is checked as its text (`0` passes); anything else that is not a
+ * string is reported with its key and its type.
+ * The safety check comes before the length check: the length pattern alone
+ * accepts a value such as `calc(1px /* )`, which would open a comment in the
+ * output file.
  */
-const validateLength = (path: string, value: string): void => {
-  assertSafe(path, value);
-  if (!isValidCssLength(value)) {
+const validateLength = (path: string, value: string | number | undefined): void => {
+  if (typeof value !== 'string' && typeof value !== 'number') {
     throw new Error(
-      `Invalid CSS length for ${path}: "${value}". Use 0, a length in px, rem, em or %, calc(), or var(--name).`,
+      `Invalid CSS length for ${path}: expected a string such as "36px", got ${typeof value}.`,
+    );
+  }
+  const text = String(value);
+  assertSafe(path, text);
+  if (!isValidCssLength(text)) {
+    throw new Error(
+      `Invalid CSS length for ${path}: ${quote(text)}. Use 0, a length in px, rem, em or %, calc(), or var(--name).`,
     );
   }
 };
 
-const validateRadius = (key: string, value: string): void => validateLength(`radius.${key}`, value);
+const validateRadius = (key: string, value: string | number | undefined): void =>
+  validateLength(`radius.${key}`, value);
 
 const validateShadow = (path: string, value: string): void => {
   assertSafe(path, value);
   if (!isValidCssShadow(value)) {
     throw new Error(
-      `Invalid CSS shadow for ${path}: "${value}". Use a box-shadow value, or "none" on its own.`,
+      `Invalid CSS shadow for ${path}: ${quote(value)}. Use a box-shadow value, or "none" on its own.`,
     );
   }
 };
@@ -185,7 +202,7 @@ const emitShadows = (
   if (!overrides) return;
   for (const [key, value] of Object.entries(overrides)) {
     if (!Object.hasOwn(SHADOW_VARS, key)) {
-      throw new Error(`Invalid config key in shadow.${theme}: "${key}". Use sm, base or lg.`);
+      throw new Error(`Invalid config key in shadow.${theme}: ${quote(key)}. Use sm, base or lg.`);
     }
     validateShadow(`shadow.${theme}.${key}`, value);
     section.lines.push(formatLine(SHADOW_VARS[key as ShadowToken], normaliseShadow(value)));
@@ -223,7 +240,7 @@ export const buildSparseOverride = (
 
   for (const key of Object.keys(config)) {
     if (!KNOWN_TOP_LEVEL_KEYS.has(key)) {
-      warnings.push(`Unknown config key "${key}" is ignored.`);
+      warnings.push(`Unknown config key ${quote(key)} is ignored.`);
     }
   }
 
@@ -269,13 +286,13 @@ export const buildSparseOverride = (
   if (config.density) {
     for (const [mode, overrides] of Object.entries(config.density)) {
       if (mode !== 'comfortable' && mode !== 'touch') {
-        warnings.push(`Unknown density "${mode}" is ignored.`);
+        warnings.push(`Unknown density ${quote(mode)} is ignored.`);
         continue;
       }
       if (!overrides) continue;
       for (const [key, value] of Object.entries(overrides)) {
         if (!Object.hasOwn(density, key)) {
-          warnings.push(`Unknown density token "${key}" in density.${mode} is ignored.`);
+          warnings.push(`Unknown density token ${quote(key)} in density.${mode} is ignored.`);
           continue;
         }
         assertKey(`density.${mode}`, key);
