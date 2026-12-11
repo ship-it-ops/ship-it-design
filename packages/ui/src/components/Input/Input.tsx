@@ -14,9 +14,9 @@ const inputWrapperStyles = cva(
   {
     variants: {
       size: {
-        sm: 'h-7 px-2 text-[12px] rounded-md',
-        md: 'h-[34px] px-[10px] text-[13px] rounded-md',
-        lg: 'h-10 px-3 text-[14px] rounded-md',
+        sm: 'h-[var(--field-h-sm)] px-[var(--field-px-sm)] text-[length:var(--field-text-sm)] rounded-[var(--field-radius)]',
+        md: 'h-[var(--field-h-md)] px-[var(--field-px-md)] text-[length:var(--field-text-md)] rounded-[var(--field-radius)]',
+        lg: 'h-[var(--field-h-lg)] px-[var(--field-px-lg)] text-[length:var(--field-text-lg)] rounded-[var(--field-radius)]',
       },
       tone: {
         default:
@@ -28,14 +28,7 @@ const inputWrapperStyles = cva(
         touch: '',
       },
     },
-    compoundVariants: [
-      // Mobile density — 52px standard input height (MInput in the canvas);
-      // sm collapses to 44pt min, lg pushes to 56pt for prominent forms.
-      { size: 'sm', density: 'touch', class: 'h-touch px-3 text-m-body rounded-m-tab' },
-      { size: 'md', density: 'touch', class: 'h-[52px] px-[14px] text-m-body rounded-m-tab' },
-      { size: 'lg', density: 'touch', class: 'h-row px-4 text-m-body-lg rounded-m-tab' },
-    ],
-    defaultVariants: { size: 'md', tone: 'default', density: 'comfortable' },
+    defaultVariants: { size: 'md', tone: 'default' },
   },
 );
 
@@ -62,6 +55,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
     <div
       className={cn(inputWrapperStyles({ size, tone: computedTone, density }), className)}
       style={{ width, ...style }}
+      data-density={density ?? undefined}
     >
       {icon && <span className="text-text-dim leading-none">{icon}</span>}
       <input
@@ -75,7 +69,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
         )}
         {...props}
       />
-      {trailing && <span className="text-text-dim text-[11px]">{trailing}</span>}
+      {trailing && <span className="text-text-dim text-caption">{trailing}</span>}
     </div>
   );
 });

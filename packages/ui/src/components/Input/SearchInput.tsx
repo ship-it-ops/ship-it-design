@@ -10,9 +10,10 @@ export interface SearchInputProps extends InputHTMLAttributes<HTMLInputElement> 
   /** Pixel width or any CSS length. Defaults to `360px`. */
   width?: number | string;
   /**
-   * `'comfortable'` (default) renders the desktop 36px-tall pill. `'touch'`
-   * bumps to 44pt for thumb tapping and removes the kbd shortcut by default
-   * (consumers can still pass `shortcut` explicitly).
+   * Sets `data-density` on the wrapper. Without it the field's sizes follow the
+   * nearest `data-density` scope. `'touch'` also makes the field full width and
+   * removes the kbd shortcut by default (consumers can still pass `shortcut`
+   * explicitly).
    */
   density?: 'comfortable' | 'touch';
 }
@@ -26,7 +27,7 @@ export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(functi
   {
     shortcut,
     width,
-    density = 'comfortable',
+    density,
     className,
     style,
     placeholder = 'Search…',
@@ -44,15 +45,16 @@ export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(functi
     <div
       className={cn(
         'flex items-center gap-2 font-sans',
-        isTouch ? 'h-touch rounded-m-tab px-[14px]' : 'rounded-base h-9 px-3',
+        'h-[var(--search-h)] rounded-[var(--search-radius)] px-[var(--search-px)]',
         'bg-panel-2 border-border border',
         'focus-within:border-focus-ring focus-within:ring-accent-dim focus-within:ring-[3px]',
         'transition-[border-color,box-shadow] duration-(--duration-micro)',
         className,
       )}
       style={{ width: resolvedWidth, ...style }}
+      data-density={density}
     >
-      <span className={cn('text-text-dim leading-none', isTouch && 'text-[18px]')} aria-hidden>
+      <span className="text-text-dim text-[length:var(--search-glyph)] leading-none" aria-hidden>
         ⌕
       </span>
       <input
@@ -65,12 +67,12 @@ export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(functi
         aria-label={ariaLabel ?? (typeof placeholder === 'string' ? placeholder : 'Search')}
         className={cn(
           'text-text placeholder:text-text-dim min-w-0 flex-1 border-none bg-transparent outline-none',
-          isTouch ? 'text-m-body' : 'text-[13px]',
+          'text-[length:var(--search-text)]',
         )}
         {...props}
       />
       {resolvedShortcut && (
-        <kbd className="text-text-dim border-border rounded-xs border px-[6px] py-[2px] font-mono text-[10px]">
+        <kbd className="text-text-dim border-border text-eyebrow rounded-xs border px-[6px] py-[2px] font-mono pointer-coarse:hidden">
           {resolvedShortcut}
         </kbd>
       )}

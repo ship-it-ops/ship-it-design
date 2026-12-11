@@ -13,9 +13,9 @@ export const SelectGroup = RadixSelect.Group;
 export const SelectLabel = RadixSelect.Label;
 
 const triggerClasses = {
-  sm: 'h-7 px-2 text-[12px]',
-  md: 'h-[34px] px-[10px] text-[13px]',
-  lg: 'h-10 px-3 text-[14px]',
+  sm: 'h-[var(--field-h-sm)] px-[var(--field-px-sm)] text-[length:var(--field-text-sm)]',
+  md: 'h-[var(--field-h-md)] px-[var(--field-px-md)] text-[length:var(--field-text-md)]',
+  lg: 'h-[var(--field-h-lg)] px-[var(--field-px-lg)] text-[length:var(--field-text-lg)]',
 } as const;
 
 export const SelectTrigger = forwardRef<
@@ -26,7 +26,7 @@ export const SelectTrigger = forwardRef<
     <RadixSelect.Trigger
       ref={ref}
       className={cn(
-        'text-text bg-panel border-border inline-flex items-center justify-between gap-2 rounded-md border font-sans',
+        'text-text bg-panel border-border inline-flex items-center justify-between gap-2 rounded-[var(--field-radius)] border font-sans',
         'data-[state=open]:border-focus-ring',
         'focus-visible:ring-focus-ring outline-none focus-visible:ring-[3px]',
         'data-[disabled]:bg-panel-2 data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50',
@@ -77,7 +77,7 @@ export const SelectItem = forwardRef<HTMLDivElement, RadixSelect.SelectItemProps
       <RadixSelect.Item
         ref={ref}
         className={cn(
-          'relative flex cursor-pointer items-center rounded-sm px-2 py-[6px] text-[13px] outline-none',
+          'text-body relative flex cursor-pointer items-center rounded-sm px-2 py-[6px] outline-none',
           'data-[highlighted]:bg-accent-dim data-[highlighted]:text-accent-text',
           'data-[state=checked]:font-medium',
           'data-[disabled]:cursor-not-allowed data-[disabled]:opacity-40',

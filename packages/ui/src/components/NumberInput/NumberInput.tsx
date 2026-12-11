@@ -44,9 +44,9 @@ export interface NumberInputProps extends Omit<
 }
 
 const wrapperSizes = {
-  sm: 'h-7 text-[12px]',
-  md: 'h-[34px] text-[13px]',
-  lg: 'h-10 text-[14px]',
+  sm: 'h-[var(--field-h-sm)] text-[length:var(--field-text-sm)]',
+  md: 'h-[var(--field-h-md)] text-[length:var(--field-text-md)]',
+  lg: 'h-[var(--field-h-lg)] text-[length:var(--field-text-lg)]',
 } as const;
 
 const buttonSizes = {
@@ -136,7 +136,7 @@ export const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(functi
   return (
     <div
       className={cn(
-        'border-border bg-panel inline-flex items-stretch overflow-hidden rounded-md border',
+        'border-border bg-panel inline-flex items-stretch overflow-hidden rounded-[var(--field-radius)] border',
         'focus-within:border-focus-ring focus-within:ring-accent-dim focus-within:ring-[3px]',
         wrapperSizes[size],
         disabled && 'opacity-50',
