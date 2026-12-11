@@ -1,6 +1,6 @@
 ---
 type: plan
-status: active
+status: completed
 approval: approved
 created: 2026-12-10
 updated: 2026-12-11
@@ -651,6 +651,8 @@ Minor, applied differently from the proposal:
 
 Not covered: nobody opened the design in a browser, and no automated check can emulate a coarse pointer; both are in the Final check. The 17 minor findings were not independently verified; each was checked against the plan, and against the code where it cited code, before it was applied.
 
+Review of the built change, 2026-12-11: three independent reviewers on Opus, each with its review skill loaded (code quality; tests; security and configuration). None found anything that blocks a merge. Code quality: every rewritten class string was compared with the old one property by property, and all of the roughly 290 text-size swaps were paired against the mapping; no class dropped, no wrong token, no line height changed. Tests: the history of the pinned size tests was confirmed clean, and the guards' allow-list reasons spot-checked as true. Security and configuration: no attempt to break a density value out of its declaration succeeded; no private name, signature line or secret in any commit; the lockfile is unchanged; changesets are patch-only. Their smaller findings were fixed in `cb99834` (config messages quote what they echo; a non-string size names its key), `65fe24c` (guards also catch Tailwind's named sizes and count status-colour uses; tests for two untested promises; a test title that made the docs build warn) and `c637007` (two docs statements corrected; the test app checks where its type override lands). One reviewer then reviewed those three commits and found one blocker, that the pinned pnpm ignores the `!` exclusion added to the `ui` package's `files`, and five smaller points; all were fixed in `658bec3`. That last commit was verified by the executor (full checks, and the tarball packed with pnpm 9.12.0 and listed) and was not independently reviewed.
+
 Recheck on 2026-12-10, after the revision: 16 agents on Opus, one per earlier finding plus a cold read of the revised plan. 12 of the 14 findings sent were found resolved, 2 partly, and the cold read raised 3 minor points; nothing serious. All five were applied:
 
 - Composites (partly resolved): V-3 named DataTable, which embeds no density-aware control, and missed ListingCard, ListingDetail, PricingCard and ThemeToggle, which do. V-3 and the Final check's page list were corrected from a search of every file that renders one.
@@ -666,6 +668,42 @@ Design challenge, before the cards were written: an independent agent was given 
 Experiment output it reported, used as F-12 and F-13: `text-[length:var(--x)]` → `font-size: var(--x)`; `text-[var(--x)]` → `color: var(--x)`; `cn('px-[var(--a)]','px-3')` → `px-3`; `cn('text-[length:var(--a)]','text-text')` keeps both; `cn('leading-[1.5]','text-[length:var(--a)]')` → the font size alone; a `@custom-variant` with a selector branch and a `@media (pointer: coarse)` branch compiles, and its selector `[data-density='touch'] *` also matches inside a comfortable region.
 
 ## Status
+
+2026-12-11, built: 22 of 22 tasks done on `next-release` (commits `74f1244` to `658bec3`, then this record), and pushed on the go-ahead the maintainer gave at approval. No pull request is open.
+
+Still to be shown, and by whom:
+
+- **`auto` on a touch device (SC-2):** no check here can emulate a coarse pointer. The maintainer opens the Touch & density page on a phone or tablet: the row inside `data-density="auto"` should be at touch sizes, with no `⌘K` hint in its search field.
+- **CI:** it runs only on pull requests and on `main`, so it first sees this work, and first lints the test app, on the pull request from `next-release`.
+- **The look, in part (SC-4):** the executing session checked the built docs site in a browser (below). It did not open DatePicker, WizardDialog or ListingDetail with touch forced; those are covered by tests only.
+- **A real install (recommended):** a snapshot build in an app outside this repository before the version pull request is merged.
+
+Tasks and their commits (each `Verify` was run by the executor on the branch before the task counted): T1 `a9063eb` · T2 `c477aa7` · T3 `62a1a60` · T4 `5f7717c` · T5 `844e5c1` · T6 `112228f` · T7 `0315567` · T8 `912f27f` · T9 `8ff1829` · T10 `13061f5` · T11 `e4fdeb7` · T12 `92fba1c` · T13 `72cff6c` · T14 `849c879` · T15 `b5df221` · T16 `632fa3a` · T17 `9b532fa` · T18 `6bb09ca` · T19 `fa8c0c0` · T20 `d118358` · T21 `e7aa28d` · T22 `a176964`.
+
+Checks on `658bec3`: `pnpm test:force` 18 of 18 tasks, 1,645 tests (baseline 18 of 18, 1,341); `pnpm typecheck:force` 19 of 19; `pnpm lint` 19 of 19 (baseline 18: the test app is now linted); `pnpm build` 10 of 10 with no CSS warning; `pnpm format:check` passes; `pnpm changeset status` lists patch bumps only. Every task's own grep check was run again at the end. The default token stylesheet is 20.9KB.
+
+The two pinning tests held. The text-size baseline (T2) passed unedited after each sweep (T3 to T6) and was then deleted by plan (T15). In the control-size tests (T7), the only expectations ever changed were the two SearchInput glyph cases (T11, V-7) and the six fed by the three corrected values (T22, V-9); the executor read each diff.
+
+In a browser, on the built docs site: a medium Button is 32px with 12px text by default, 44px with 15px text inside `data-density="touch"`, and 32px in a comfortable region nested in it; Input and Select trigger are both 52px in the touch region; the `auto` row is comfortable on a desktop. Sidebar group labels are 10px, a Card title 14px, the medium Switch track 20px. With touch forced on the document: a Chip is 32px; PhoneInput's country Select stays 34px; Pagination's page buttons and arrows are 36px; FilterPanel's checkboxes are 22px and its buttons 36px with nothing clipped; ListingCard's button is 36px and its corners 16px; the mobile showcase renders with 16px cards, a 44px Ask button and 36px icon buttons.
+
+Review of the built change is recorded in the Audit section.
+
+Deviations from the cards:
+
+- The run worked directly on `next-release`, which it did not create, as the maintainer chose at approval.
+- The sweeps left seven icon literals the plan's list did not name, all by the cards' own rule; T15's card was corrected for them (`8773514`), and T15 moved one numeral (the Citation index pill) to the scale.
+- T20: the built-in entity types' glyphs moved to the text roles together with their labels, because one class colours both. V-4 says status icons keep their colour; these glyphs are the exception, and they are slightly darker in the light theme. Field's required-field asterisk also moved, since it sits in the label text.
+- T22 also corrected the touch medium Switch thumb's travel, as the approval entry above says.
+- The executor's own error: after the first fix round it reported that test files no longer shipped in the `ui` package as confirmed with `pnpm pack`. The command had failed on an unsupported flag and the count it printed was not a result. The review of the fixes caught it; `658bec3` fixes the packaging and was verified by packing with the pinned pnpm 9.12.0 and listing the tarball (four stylesheets, no test file).
+
+Left open, none blocking:
+
+- The control-size tests assert with `toMatchObject`, so a size property a later refactor adds to a component is not seen; only three elements carry an explicit "no such property" check.
+- Nothing tests the composites that grow inside a touch scope (FilterPanel, WizardDialog, ListingCard, ListingDetail, PricingCard, the calendar's arrows, ThemeToggle); they were looked at or measured in a browser, not pinned.
+- `config.test.ts`'s run-time assertions on `defineConfig` cannot fail; only its type-level line tests anything.
+- Found by the reviewers and older than this plan: when a config emits nothing, an earlier `.ship-it/tokens.css` is left in place and keeps applying; warnings collected before an error are dropped; typography values are checked as text but written through a template literal, so an object with a changing `toString` could differ between the two; `cli.ts` echoes a colour value and `config.output` unquoted; `.claude/settings.json` has been tracked since May although `.claude/` is ignored.
+- The repository's stash list holds two entries this run did not create ("WIP on main" and a "lint-staged automatic backup"); they were left alone.
+- Follow-on work the plan names: touch sizes for the remaining controls (OQ-3), the field-like pickers on the field ladder, the other spacing-step sizes (OQ-1), and bridging the line-height tokens (OQ-2).
 
 2026-12-11, plan correction during the build (T15, not yet run): the text-size sweeps (T3 to T6) left seven icon literals the card's expected list did not name, all by the card's own rule: five 12px icon slots, one caret and one index pill. T15's expected allow-list now names them, and T15 also moves the index pill in `Citation.tsx`, which shows a numeral, to `text-eyebrow` (same 10px). No behaviour or scope changes.
 

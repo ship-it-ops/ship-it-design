@@ -3,7 +3,7 @@ type: status
 status: active
 created: 2026-12-09
 updated: 2026-12-10
-summary: Hand-off. A branded consumer is to be rebuilt on these packages. The first plan (theming, contrast check, test app, router links) is built and pushed on `next-release`; the second (sizes and density) was approved on 2026-12-11 and is being built there; the maintainer wants all follow-on plans on that branch before one pull request is opened
+summary: Hand-off. A branded consumer is to be rebuilt on these packages. The first plan (theming, contrast check, test app, router links) is built and pushed on `next-release`; the second (sizes and density) was built and pushed there on 2026-12-11; the maintainer wants all follow-on plans on that branch before one pull request is opened
 branch: next-release
 done_when: manual
 paths: [packages/tokens/src/*, packages/ui/src/styles/*]
@@ -52,8 +52,9 @@ When written, on branch `next-release` (pushed):
   [[size-tokens-and-density-scope]] (type and control sizes as tokens, density
   as a `data-density` scope, and the first plan's open items), was reviewed and
   approved by the maintainer, who chose to build it on `next-release` and push
-  when its final checks pass. Its Status section and `git log` say how far the
-  build got. Three follow-on plans remain after it: behaviour on existing
+  when its final checks pass. It was built and pushed on 2026-12-11 (22 tasks, reviewed);
+  its Status section says what is still to be shown. Three follow-on plans
+  remain after it: behaviour on existing
   components, new components, and the optional packages; plus a theme
   controller outside any one framework.
 - The maintainer has not yet looked at the stronger focus ring.
