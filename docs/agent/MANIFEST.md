@@ -5,7 +5,7 @@
 
 ## Unfinished work
 
-- [branded-consumer-support-handoff](status/branded-consumer-support-handoff.md) — Hand-off. A branded consumer is to be rebuilt on these packages. The first plan (theming, contrast check, test app, router links) is built and pushed on `next-release`; the maintainer wants the five follow-on plans buil…
+- [branded-consumer-support-handoff](status/branded-consumer-support-handoff.md) — Hand-off. A branded consumer is to be rebuilt on these packages. The first plan (theming, contrast check, test app, router links) is built and pushed on `next-release`; the second (sizes and density) was approved on 202…
 
 ## Instructions
 
@@ -15,12 +15,14 @@
 
 - [branded-consumer-theming-and-links](plans/branded-consumer-theming-and-links.md) — Let a branded app adopt the design system through config alone: Tailwind stable, a `primary` action role split from `accent`, `info`, a heading font, radius and shadow keys, nested theme scopes, a contrast check in the… _(approved, completed)_
 - [ds-upstream-gaps-roadmap](plans/ds-upstream-gaps-roadmap.md) — Ship-It DS — upstream-gaps roadmap (JP Euro feedback)
+- [size-tokens-and-density-scope](plans/size-tokens-and-density-scope.md) — Make sizes reachable from config and density a setting: four new type-scale steps and every component text size on the scale, control sizes as tokens with a comfortable and a touch value switched by `data-density` on an… _(approved)_
 
 ## Decisions
 
 - [agent-context-initialized](decisions/agent-context-initialized.md) — Initialized docs/agent/ for cross-session agent handoff
 - [comparison-table-jsonld-strategy](decisions/comparison-table-jsonld-strategy.md) — JSON-LD (not microdata) for design-system structured data
 - [dark-first-oklch-theming](decisions/dark-first-oklch-theming.md) — Dark-first OKLCH theming with a single `--accent-h` knob
+- [density-is-a-scope-attribute](decisions/density-is-a-scope-attribute.md) — Density-dependent sizes are tokens with a comfortable and a touch value, picked by the nearest `data-density` (`comfortable`, `touch`, `auto`). Read them as `h-[var(--control-h-md)]`; never add a second column of touch…
 - [heading-level-configurability](decisions/heading-level-configurability.md) — `titleAs` is the convention for configurable heading levels
 - [internal-dep-cascade-on-publish](decisions/internal-dep-cascade-on-publish.md) — Keep internal-dep patch cascade on publish (revisit at 1.0)
 - [link-provider-over-aschild](decisions/link-provider-over-aschild.md) — Every link a component renders uses `Anchor`, which renders the app link component from `LinkProvider` for internal hrefs. Never write a raw `<a>` in ui or shipit; do not add `asChild` to nav components
@@ -31,6 +33,7 @@
 - [primary-role-split-from-accent](decisions/primary-role-split-from-accent.md) — Filled actions and control on-states read `primary`/`on-primary`; `accent` is never a CSS color (text uses `accent-text`, focus uses `focus-ring`); `info` is its own role
 - [separate-renderer-packages](decisions/separate-renderer-packages.md) — Graph viewer / editor / map ship as separate optional packages, sharing only `graph-tokens`
 - [ssr-rsc-support-strategy](decisions/ssr-rsc-support-strategy.md) — `"use client"` directives preserved through tsup; light-theme FOUC handled by `@ship-it-ui/next`
+- [type-scale-is-for-words-not-glyphs](decisions/type-scale-is-for-words-not-glyphs.md) — A text size in a component is a scale utility (`text-caption`, `text-body-sm`, `text-body`, `text-title-sm`…), never `text-[12px]`. An icon glyph (`×`, `▾`, `✓`) or a size the scale lacks keeps its pixel literal, listed…
 - [v0-changeset-patch-policy](decisions/v0-changeset-patch-policy.md) — All published packages stay at `patch` bumps while in v0.0.x
 
 ## Patterns
@@ -58,6 +61,7 @@
 - [ds-css-publishing-approach](open-questions/ds-css-publishing-approach.md) — #2 — Which CSS-publishing approach for npm consumers: documented `@source` (C) or precompiled CSS entry (A)? _(answered)_
 - [ds-display-font-choice](open-questions/ds-display-font-choice.md) — #1 — Which sanctioned display/heading font family to add? _(answered)_
 - [ds-vehicle-logo-licensing](open-questions/ds-vehicle-logo-licensing.md) — #16 — Source & self-host 7 trademark make SVGs, or accept text fallback? _(answered)_
+- [spacing-step-sizes-to-audit](open-questions/spacing-step-sizes-to-audit.md) — Eleven components size themselves with `h-5`, `h-6`, `h-8` or `w-8`, which are 22, 28 and 40px here. Some look unintended (touch Chip 40px, documented 32px). The maintainer decides which to change; nothing was changed
 - [variant-tone-callback-vocabulary-consolidation](open-questions/variant-tone-callback-vocabulary-consolidation.md) — Should `variant`/`tone`/`info`/`danger`/`muted`/`onSelect`/`onChange` be migrated to one consolidated vocabulary before 1.0?
 
 ## Scars
@@ -73,6 +77,7 @@
 - [hydration-theme-mismatch](scars/hydration-theme-mismatch.md) — if a hook initializes useState by reading document/window/localStorage, stop — that's hydration-unsafe even if guarded by typeof checks
 - [icons-readme-codegen-drift](scars/icons-readme-codegen-drift.md) — if a README describes a codegen output path that doesn't have a drift test, the README has drifted from the script — verify against the script, not your memory
 - [math-round-midpoint-fires-onscroll-edge-mid-animation](scars/math-round-midpoint-fires-onscroll-edge-mid-animation.md) — if onScroll computes a slide index via Math.round(scrollLeft / width) and runs special edge-index work, the edge work fires HALFWAY through a programmatic smooth scroll (at scrollLeft = (target ± 0.5) \* width) — gate th…
+- [numeric-spacing-steps-are-not-tailwind-defaults](scars/numeric-spacing-steps-are-not-tailwind-defaults.md) — Writing `h-5`, `h-6`, `h-8` (or `w-`, `p-`, `gap-`, `translate-x-` with 5, 6 or 8)? They resolve to 22, 28 and 40px from the token scale, not Tailwind’s 20, 24 and 32. For a fixed size use a bracket value or a step with…
 - [react-hooks-v7-set-state-in-effect-false-positives](scars/react-hooks-v7-set-state-in-effect-false-positives.md) — when a new component needs an SSR mounted-flag or a post-mount DOM read, expect react-hooks/set-state-in-effect to fire; reach for a targeted eslint-disable with a Why-comment rather than restructuring into useSyncExter…
 - [rebase-instant-scroll-fires-edge-snap](scars/rebase-instant-scroll-fires-edge-snap.md) — If you call scrollIntoView({behavior:'instant'}) to deliberately park scrollLeft at a position your scroll-listener treats as significant, arm an explicit consume-ref BEFORE the call — the resulting scroll event will fi…
 - [reduced-motion-token-bypass](scars/reduced-motion-token-bypass.md) — if you see animate-[ship-*_220ms_…] with a literal millisecond value, stop — the token override won't reach it
