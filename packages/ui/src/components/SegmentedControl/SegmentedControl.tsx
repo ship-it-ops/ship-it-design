@@ -36,8 +36,8 @@ export interface SegmentedControlProps extends Omit<
 }
 
 const sizeClasses = {
-  sm: 'h-7 text-[12px] p-0.5',
-  md: 'h-9 text-[13px] p-1',
+  sm: 'h-7 text-body-sm p-0.5',
+  md: 'h-9 text-body p-1',
 } as const;
 
 const itemSizeClasses = {

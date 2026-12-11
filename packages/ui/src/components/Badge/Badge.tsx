@@ -9,9 +9,9 @@ import { tintStyle, warnIfInvalidColor } from '../../utils/color-override';
 const badgeStructural = cva('inline-flex items-center font-sans leading-none whitespace-nowrap', {
   variants: {
     size: {
-      sm: 'h-[18px] px-[6px] py-[1px] text-[10px] gap-1 rounded-full',
-      md: 'h-[22px] px-2 py-[2px] text-[11px] gap-[5px] rounded-full',
-      lg: 'h-[26px] px-[10px] py-[3px] text-[12px] gap-[6px] rounded-full',
+      sm: 'h-[18px] px-[6px] py-[1px] text-eyebrow gap-1 rounded-full',
+      md: 'h-[22px] px-2 py-[2px] text-caption gap-[5px] rounded-full',
+      lg: 'h-[26px] px-[10px] py-[3px] text-body-sm gap-[6px] rounded-full',
     },
   },
   defaultVariants: { size: 'md' },
@@ -33,9 +33,9 @@ const badgeStyles = cva('inline-flex items-center font-sans leading-none whitesp
       solid: 'bg-text text-bg border border-text',
     },
     size: {
-      sm: 'h-[18px] px-[6px] py-[1px] text-[10px] gap-1 rounded-full',
-      md: 'h-[22px] px-2 py-[2px] text-[11px] gap-[5px] rounded-full',
-      lg: 'h-[26px] px-[10px] py-[3px] text-[12px] gap-[6px] rounded-full',
+      sm: 'h-[18px] px-[6px] py-[1px] text-eyebrow gap-1 rounded-full',
+      md: 'h-[22px] px-2 py-[2px] text-caption gap-[5px] rounded-full',
+      lg: 'h-[26px] px-[10px] py-[3px] text-body-sm gap-[6px] rounded-full',
     },
   },
   defaultVariants: { variant: 'neutral', size: 'md' },

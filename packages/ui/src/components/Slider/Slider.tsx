@@ -140,7 +140,7 @@ export const Slider = forwardRef<HTMLSpanElement, SliderProps>(function Slider(
         })}
       </RadixSlider.Root>
       {showValue && (
-        <span className="text-text-muted min-w-[28px] text-right font-mono text-[11px]">
+        <span className="text-text-muted text-mono min-w-[28px] text-right font-mono">
           {display}
         </span>
       )}

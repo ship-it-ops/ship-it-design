@@ -211,7 +211,7 @@ export const SwatchGroup = forwardRef<HTMLDivElement, SwatchGroupProps>(function
   return (
     <div className={cn('inline-flex flex-col gap-1.5', className)}>
       {label && (
-        <span id={labelId} className="text-text-dim text-[12px] font-medium">
+        <span id={labelId} className="text-text-dim text-body-sm font-medium">
           {label}
         </span>
       )}

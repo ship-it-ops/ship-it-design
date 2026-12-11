@@ -41,14 +41,14 @@ export const StatCard = forwardRef<HTMLDivElement, StatCardProps>(function StatC
       {...props}
     >
       <div className="mb-[10px] flex items-center justify-between">
-        <div className="text-text-dim font-mono text-[10px] tracking-wide uppercase">{label}</div>
+        <div className="text-text-dim text-eyebrow font-mono tracking-wide uppercase">{label}</div>
         {icon && <div className="text-text-dim text-[14px]">{icon}</div>}
       </div>
       <div className="text-text font-mono text-[26px] leading-none font-medium tracking-tight">
         {value}
       </div>
       {delta !== undefined && (
-        <div className={cn('mt-[6px] font-mono text-[11px]', trendClasses[trend])}>
+        <div className={cn('text-mono mt-[6px] font-mono', trendClasses[trend])}>
           {trendArrows[trend]} {delta}
         </div>
       )}

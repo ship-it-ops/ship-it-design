@@ -88,7 +88,7 @@ export const StatusDot = forwardRef<HTMLSpanElement, StatusDotProps>(function St
           ...(useColor ? { backgroundColor: color, color: color! } : {}),
         }}
       />
-      {label && <span className="text-text-muted text-[12px]">{label}</span>}
+      {label && <span className="text-text-muted text-body-sm">{label}</span>}
     </span>
   );
 });

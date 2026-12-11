@@ -57,7 +57,7 @@ export const AccordionTrigger = forwardRef<HTMLButtonElement, AccordionTriggerPr
         <RadixAccordion.Trigger
           ref={ref}
           className={cn(
-            'group text-text hover:text-accent-text flex flex-1 cursor-pointer items-center gap-3 py-3 text-left text-[14px] font-medium',
+            'group text-text hover:text-accent-text text-title-sm flex flex-1 cursor-pointer items-center gap-3 py-3 text-left font-medium',
             'focus-visible:ring-focus-ring outline-none focus-visible:ring-[3px]',
             'transition-colors duration-(--duration-micro)',
             className,
@@ -88,7 +88,7 @@ export const AccordionContent = forwardRef<HTMLDivElement, AccordionContentProps
       <RadixAccordion.Content
         ref={ref}
         className={cn(
-          'text-text-dim overflow-hidden text-[13px] leading-relaxed',
+          'text-text-dim text-body overflow-hidden leading-relaxed',
           'data-[state=closed]:animate-[accordion-up_160ms_var(--easing-out)] data-[state=open]:animate-[accordion-down_160ms_var(--easing-out)]',
           className,
         )}

@@ -44,7 +44,7 @@ export interface MenuItemProps extends RadixMenu.DropdownMenuItemProps {
 }
 
 const itemBase = cn(
-  'flex items-center gap-2 px-[10px] py-[6px] rounded-sm text-[12px] cursor-pointer outline-none',
+  'flex items-center gap-2 px-[10px] py-[6px] rounded-sm text-body-sm cursor-pointer outline-none',
   'data-[highlighted]:bg-panel-2',
   'data-[disabled]:opacity-40 data-[disabled]:cursor-not-allowed',
 );
@@ -61,7 +61,7 @@ export const MenuItem = forwardRef<HTMLDivElement, MenuItemProps>(function MenuI
     >
       {icon && <span className="w-[14px] text-[12px] opacity-70">{icon}</span>}
       <span className="flex-1">{children}</span>
-      {trailing && <span className="text-text-dim font-mono text-[10px]">{trailing}</span>}
+      {trailing && <span className="text-text-dim text-eyebrow font-mono">{trailing}</span>}
     </RadixMenu.Item>
   );
 });

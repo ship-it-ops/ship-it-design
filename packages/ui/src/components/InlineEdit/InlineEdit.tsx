@@ -37,9 +37,9 @@ const displayStyles = cva(
   {
     variants: {
       size: {
-        sm: 'text-[12px]',
-        md: 'text-[13px]',
-        lg: 'text-[14px]',
+        sm: 'text-body-sm',
+        md: 'text-body',
+        lg: 'text-title-sm',
       },
     },
     defaultVariants: { size: 'md' },
@@ -56,9 +56,9 @@ const inputStyles = cva(
   {
     variants: {
       size: {
-        sm: 'h-6 px-2 text-[12px] rounded-md',
-        md: 'h-[28px] px-[8px] text-[13px] rounded-md',
-        lg: 'h-8 px-[10px] text-[14px] rounded-md',
+        sm: 'h-6 px-2 text-body-sm rounded-md',
+        md: 'h-[28px] px-[8px] text-body rounded-md',
+        lg: 'h-8 px-[10px] text-title-sm rounded-md',
       },
       tone: {
         default: 'border-border',
@@ -243,7 +243,7 @@ export const InlineEdit = forwardRef<InlineEditHandle, InlineEditProps>(function
           className={cn(inputStyles({ size, tone: error ? 'err' : 'default' }), inputClassName)}
         />
         {error && (
-          <span id={errorId} role="alert" className="text-err text-[11px]">
+          <span id={errorId} role="alert" className="text-err text-caption">
             {error}
           </span>
         )}

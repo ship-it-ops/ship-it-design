@@ -143,11 +143,11 @@ export const ToastCard = forwardRef<HTMLLIElement, ToastCardProps>(function Toas
         {variantIcon[variant]}
       </span>
       <div className="min-w-0 flex-1">
-        <RadixToast.Title className="text-text text-[13px] font-medium">
+        <RadixToast.Title className="text-text text-body font-medium">
           {toast.title}
         </RadixToast.Title>
         {toast.description && (
-          <RadixToast.Description className="text-text-muted mt-[2px] text-[12px] leading-[1.5]">
+          <RadixToast.Description className="text-text-muted text-body-sm mt-[2px] leading-[1.5]">
             {toast.description}
           </RadixToast.Description>
         )}

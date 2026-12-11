@@ -42,7 +42,7 @@ export function Field({ label, hint, error, required, className, children, ...pr
   return (
     <div className={cn('flex flex-col gap-[6px]', className)} {...props}>
       {label && (
-        <label htmlFor={id} className="text-text-muted text-[11px] font-medium">
+        <label htmlFor={id} className="text-text-muted text-caption font-medium">
           {label}
           {required && <span className="text-err ml-1">*</span>}
         </label>
@@ -53,12 +53,12 @@ export function Field({ label, hint, error, required, className, children, ...pr
         'aria-invalid': error ? true : undefined,
       })}
       {hint && !error && (
-        <div id={hintId} className="text-text-dim text-[11px]">
+        <div id={hintId} className="text-text-dim text-caption">
           {hint}
         </div>
       )}
       {error && (
-        <div id={errorId} className="text-err text-[11px]">
+        <div id={errorId} className="text-err text-caption">
           {error}
         </div>
       )}

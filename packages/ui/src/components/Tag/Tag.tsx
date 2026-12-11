@@ -28,7 +28,7 @@ export const Tag = forwardRef<HTMLSpanElement, TagProps>(function Tag(
   const useColor = color && warnIfInvalidColor(color, 'Tag');
 
   const structural =
-    'inline-flex items-center gap-[6px] px-2 py-[3px] font-sans text-[11px] rounded-xs border';
+    'inline-flex items-center gap-[6px] px-2 py-[3px] font-sans text-caption rounded-xs border';
   const defaultPaint = 'bg-panel-2 text-text border-border';
 
   return (
