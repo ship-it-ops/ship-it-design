@@ -3,7 +3,7 @@ type: status
 status: active
 created: 2026-12-09
 updated: 2026-12-10
-summary: Hand-off. A branded consumer is to be rebuilt on these packages. The first plan (theming, contrast check, test app, router links) was built on 2026-12-10 on a local branch and awaits merging; six follow-on plans are not written yet
+summary: Hand-off. A branded consumer is to be rebuilt on these packages. The first plan (theming, contrast check, test app, router links) is built and pushed on `next-release`; the maintainer wants the five follow-on plans built on the same branch before one pull request is opened
 branch: next-release
 done_when: manual
 paths: [packages/tokens/src/*, packages/ui/src/styles/*]
@@ -39,13 +39,25 @@ When written, on branch `next-release` (pushed):
   branch `ship/branded-consumer-theming-and-links` (21 tasks, reviewed); its
   Status section says what is still to be shown. Check `git branch` and
   `git log` for whether that branch has since been merged or pushed.
+- Updated 2026-12-10, later: `next-release` was fast-forwarded to that work and
+  pushed (`917f629`). The maintainer then said: "we want 1 PR with everything on
+  it so complete everything on this one branch before being ready to PR". Asked
+  what that covers, he chose all five follow-on plans plus the first plan's loose
+  ends, to be shown each finished plan once for approval before it is built, with
+  a full review where a plan is risky and a light one where it is mechanical. He
+  also said "Now you can commit and push" for this work. That was said to the
+  agent in that session: a later session should confirm it still holds before
+  pushing. No pull request is to be opened until he says the branch is ready.
 - The maintainer has not yet looked at the stronger focus ring.
 
 ## Next
 
-The proposed work, in rough order. Items 1, 2, 4 and 8 are covered by the
-approved plan [[branded-consumer-theming-and-links]]; the rest are follow-on
-plans that have not been written.
+The proposed work, in rough order. Items 1, 2, 4 and 8 are done (plan
+[[branded-consumer-theming-and-links]]). The rest are five follow-on plans, to
+be written and built on `next-release` in this order unless a plan's discovery
+says otherwise: sizes and density (item 3, with the first plan's loose ends),
+behaviour on existing components (item 5), new components (item 6), a theme
+controller outside any one framework, and the optional packages (item 7).
 
 1. Move `tailwindcss` off `4.0.0-beta.3` in `packages/ui` and `apps/docs-site`
    (the engine installed beside it is 4.3.3).

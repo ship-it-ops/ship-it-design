@@ -5,7 +5,7 @@
 
 ## Unfinished work
 
-- [branded-consumer-support-handoff](status/branded-consumer-support-handoff.md) — Hand-off. A branded consumer is to be rebuilt on these packages. The first plan (theming, contrast check, test app, router links) was built on 2026-12-10 on a local branch and awaits merging; six follow-on plans are not…
+- [branded-consumer-support-handoff](status/branded-consumer-support-handoff.md) — Hand-off. A branded consumer is to be rebuilt on these packages. The first plan (theming, contrast check, test app, router links) is built and pushed on `next-release`; the maintainer wants the five follow-on plans buil…
 
 ## Instructions
 
