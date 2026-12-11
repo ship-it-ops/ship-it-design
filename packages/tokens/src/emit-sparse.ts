@@ -1,5 +1,6 @@
 import type { ColorSemanticToken } from './color.js';
 import type { ShipItConfig } from './config.js';
+import { density } from './density.js';
 import { kebab } from './emit-css.js';
 import type { ShadowToken } from './shadow.js';
 import { isSafeCssValue, isValidCssColor, isValidCssLength, isValidCssShadow } from './validate.js';
@@ -15,6 +16,7 @@ const KNOWN_TOP_LEVEL_KEYS = new Set([
   'typography',
   'radius',
   'shadow',
+  'density',
   'output',
 ]);
 
@@ -64,14 +66,20 @@ const validateColor = (key: string, value: string): void => {
   }
 };
 
-const validateRadius = (key: string, value: string): void => {
-  assertSafe(`radius.${key}`, value);
+/**
+ * The safety check comes first: the length pattern alone accepts a value such
+ * as `calc(1px /* )`, which would open a comment in the output file.
+ */
+const validateLength = (path: string, value: string): void => {
+  assertSafe(path, value);
   if (!isValidCssLength(value)) {
     throw new Error(
-      `Invalid CSS length for radius.${key}: "${value}". Use 0, a length in px, rem, em or %, calc(), or var(--name).`,
+      `Invalid CSS length for ${path}: "${value}". Use 0, a length in px, rem, em or %, calc(), or var(--name).`,
     );
   }
 };
+
+const validateRadius = (key: string, value: string): void => validateLength(`radius.${key}`, value);
 
 const validateShadow = (path: string, value: string): void => {
   assertSafe(path, value);
@@ -171,7 +179,8 @@ const emitShadows = (
 /**
  * Builds only the tokens a consumer's config overrides, in up to three blocks:
  *
- *   :root { }                          theme-invariant (accent hue, typography, radius)
+ *   :root { }                          theme-invariant (accent hue, typography, radius,
+ *                                      density source variables)
  *   :root:not([data-theme='light']),
  *   [data-theme='dark'] { }            dark colours and shadows
  *   [data-theme='light'] { }           light colours and shadows
@@ -184,7 +193,8 @@ const emitShadows = (
  *
  * Throws, naming the key, on any key that is not a plain identifier (or, for
  * shadows, not `sm`, `base` or `lg`), and on any value that is invalid or could
- * break out of its declaration.
+ * break out of its declaration. An unknown density mode or density token is
+ * ignored with a warning.
  */
 export const buildSparseOverride = (
   config: ShipItConfig,
@@ -237,7 +247,29 @@ export const buildSparseOverride = (
     }
   }
 
-  // 5. light colour and shadow overrides
+  // 5. density overrides, as source variables on :root. The default
+  // stylesheet's `data-density` rules read these, so they are never written
+  // under a `data-density` or `data-theme` selector of their own.
+  if (config.density) {
+    for (const [mode, overrides] of Object.entries(config.density)) {
+      if (mode !== 'comfortable' && mode !== 'touch') {
+        warnings.push(`Unknown density "${mode}" is ignored.`);
+        continue;
+      }
+      if (!overrides) continue;
+      for (const [key, value] of Object.entries(overrides)) {
+        if (!Object.hasOwn(density, key)) {
+          warnings.push(`Unknown density token "${key}" in density.${mode} is ignored.`);
+          continue;
+        }
+        assertKey(`density.${mode}`, key);
+        validateLength(`density.${mode}.${key}`, value);
+        rootSection.lines.push(formatLine(`--density-${mode}-${kebab(key)}`, value));
+      }
+    }
+  }
+
+  // 6. light colour and shadow overrides
   emitColors('light', config.color?.light, lightSection, warnings);
   emitShadows('light', config.shadow?.light, lightSection);
 

@@ -194,6 +194,73 @@ describe('emitSparseOverrideCss', () => {
     expect(emit).toThrow(/end with a backslash/);
   });
 
+  describe('density', () => {
+    it('writes a density override as its source variable on :root and nowhere else', () => {
+      const { css, warnings } = buildSparseOverride({ density: { touch: { controlHMd: '48px' } } });
+      expect(css).toContain(':root {\n  --density-touch-control-h-md: 48px;\n}');
+      expect(css).not.toContain('--density-comfortable-');
+      expect(css).not.toContain('data-density');
+      expect(css).not.toContain('data-theme');
+      expect(warnings).toEqual([]);
+    });
+
+    it('writes both modes when both are set', () => {
+      const css = emitSparseOverrideCss({
+        density: { comfortable: { controlHMd: '30px' }, touch: { controlHMd: '48px' } },
+      });
+      expect(css).toContain('--density-comfortable-control-h-md: 30px;');
+      expect(css).toContain('--density-touch-control-h-md: 48px;');
+    });
+
+    it('warns for an unknown density token and writes no line for it', () => {
+      const { css, warnings } = buildSparseOverride({
+        density: { touch: { controlHXl: '60px' } },
+      } as unknown as ShipItConfig);
+      expect(warnings).toEqual(['Unknown density token "controlHXl" in density.touch is ignored.']);
+      expect(css).not.toContain('control-h-xl');
+    });
+
+    it('warns for an unknown density mode and writes no line for it', () => {
+      const { css, warnings } = buildSparseOverride({
+        density: { compact: { controlHMd: '28px' } },
+      } as unknown as ShipItConfig);
+      expect(warnings).toEqual(['Unknown density "compact" is ignored.']);
+      expect(css).not.toContain('--density-');
+    });
+
+    it('throws, naming the key, on a value that closes the declaration', () => {
+      const cfg: ShipItConfig = { density: { touch: { controlHMd: '48px; color: red' } } };
+      expect(() => emitSparseOverrideCss(cfg)).toThrow(/density\.touch\.controlHMd/);
+    });
+
+    it('throws, naming the key, on a value that is not a length', () => {
+      const cfg: ShipItConfig = { density: { touch: { controlHMd: 'big' } } };
+      expect(() => emitSparseOverrideCss(cfg)).toThrow(/density\.touch\.controlHMd/);
+      expect(() => emitSparseOverrideCss(cfg)).toThrow(/Invalid CSS length/);
+    });
+
+    it.each<[string, string]>([
+      ['a comment opener', 'calc(1px /* )'],
+      ['an escaped bracket', 'calc(\\)'],
+      ['an unclosed bracket', 'calc((1px)'],
+    ])(
+      'throws the unsafe-value error, naming the key, on %s the length check accepts',
+      (_label, value) => {
+        const emit = () => emitSparseOverrideCss({ density: { touch: { controlHMd: value } } });
+        expect(emit).toThrow(/^Unsafe CSS value for density\.touch\.controlHMd:/);
+        expect(emit).not.toThrow(/Invalid CSS length/);
+      },
+    );
+
+    it('accepts calc() and var() values', () => {
+      const css = emitSparseOverrideCss({
+        density: { touch: { controlHMd: 'calc(2rem + 4px)', fieldHSm: 'var(--touch-min)' } },
+      });
+      expect(css).toContain('--density-touch-control-h-md: calc(2rem + 4px);');
+      expect(css).toContain('--density-touch-field-h-sm: var(--touch-min);');
+    });
+  });
+
   describe('accent derivation', () => {
     it('derives the dark tints from an overridden accent', () => {
       const css = emitSparseOverrideCss({

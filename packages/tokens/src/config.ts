@@ -1,4 +1,5 @@
 import type { ColorSemanticToken } from './color.js';
+import type { DensityToken } from './density.js';
 import type { RadiusToken } from './radius.js';
 import type { ShadowToken } from './shadow.js';
 import type {
@@ -43,6 +44,17 @@ export type ShipItConfig = {
   shadow?: {
     dark?: Partial<Record<ShadowToken, string>>;
     light?: Partial<Record<ShadowToken, string>>;
+  };
+  /**
+   * Re-size density tokens per density. Each value becomes the token's source
+   * variable for that density, `--density-comfortable-<key>` or
+   * `--density-touch-<key>`, written on `:root`. Accepts the forms `radius`
+   * accepts: `0`, a length in `px`, `rem`, `em` or `%`, `calc(...)` or
+   * `var(--name)`. `data-density` on an element chooses between the two.
+   */
+  density?: {
+    comfortable?: Partial<Record<DensityToken, string>>;
+    touch?: Partial<Record<DensityToken, string>>;
   };
   /** Where to write the sparse override CSS. Default: `.ship-it/tokens.css` at the project root. */
   output?: string;

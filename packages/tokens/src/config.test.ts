@@ -39,6 +39,19 @@ describe('defineConfig', () => {
     expect(cfg.typography?.fontFamily?.heading).toBe('"Fraunces Variable", serif');
   });
 
+  it('accepts a density block per density', () => {
+    const cfg = defineConfig({
+      density: {
+        comfortable: { controlHMd: '30px' },
+        touch: { controlHMd: '48px', fieldRadius: 'var(--radius-md)' },
+      },
+    });
+    expect(cfg.density?.comfortable?.controlHMd).toBe('30px');
+    expect(cfg.density?.touch?.fieldRadius).toBe('var(--radius-md)');
+    // @ts-expect-error — `controlHXl` is not a density token.
+    defineConfig({ density: { touch: { controlHXl: '60px' } } });
+  });
+
   it('types radius and shadow keys against their token enums', () => {
     expectTypeOf<NonNullable<ShipItConfig['radius']>>().toEqualTypeOf<
       Partial<Record<'xs' | 'sm' | 'md' | 'base' | 'lg' | 'xl' | 'full', string>>
