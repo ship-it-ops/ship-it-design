@@ -166,7 +166,7 @@ export function DataTable<T>(props: DataTableProps<T> & { ref?: Ref<HTMLTableEle
   };
 
   return (
-    <table ref={ref} className={cn('relative w-full border-collapse text-[12px]', className)}>
+    <table ref={ref} className={cn('text-body-sm relative w-full border-collapse', className)}>
       {caption && <caption className="sr-only">{caption}</caption>}
       <thead className={cn('bg-panel-2', stickyHeader && 'z-raised sticky top-0')}>
         <tr>
@@ -205,7 +205,7 @@ export function DataTable<T>(props: DataTableProps<T> & { ref?: Ref<HTMLTableEle
                 aria-sort={ariaSort}
                 style={col.width != null ? { width: col.width } : undefined}
                 className={cn(
-                  'border-border border-b px-3 py-2 font-mono text-[10px] font-medium tracking-[1.4px] uppercase select-none',
+                  'border-border text-eyebrow border-b px-3 py-2 font-mono font-medium tracking-[1.4px] uppercase select-none',
                   alignClass[align],
                   sortable && 'cursor-pointer',
                   isSorted ? 'text-accent-text' : 'text-text-dim',
@@ -215,7 +215,7 @@ export function DataTable<T>(props: DataTableProps<T> & { ref?: Ref<HTMLTableEle
                   <button
                     type="button"
                     onClick={() => toggleSort(col.key)}
-                    className="focus-visible:ring-focus-ring inline-flex cursor-pointer items-center gap-1 font-mono text-[10px] font-medium tracking-[1.4px] uppercase outline-none focus-visible:ring-[3px]"
+                    className="focus-visible:ring-focus-ring text-eyebrow inline-flex cursor-pointer items-center gap-1 font-mono font-medium tracking-[1.4px] uppercase outline-none focus-visible:ring-[3px]"
                   >
                     {col.header}
                     {indicator}

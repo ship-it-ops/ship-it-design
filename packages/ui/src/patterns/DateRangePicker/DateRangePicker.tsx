@@ -86,7 +86,7 @@ export const DateRangePicker = forwardRef<HTMLButtonElement, DateRangePickerProp
             disabled={disabled}
             aria-label={ariaLabel ?? placeholder}
             className={cn(
-              'border-border bg-panel text-text flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-left text-[13px] outline-none',
+              'border-border bg-panel text-text text-body flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-left outline-none',
               'transition-[border,box-shadow] duration-(--duration-micro)',
               'hover:bg-panel-2',
               'focus-visible:border-focus-ring focus-visible:ring-accent-dim focus-visible:ring-[3px]',

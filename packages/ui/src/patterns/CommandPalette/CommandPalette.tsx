@@ -141,16 +141,16 @@ export const CommandPalette = forwardRef<HTMLDivElement, CommandPaletteProps>(
                 aria-expanded
                 aria-controls={listboxId}
                 aria-activedescendant={hasMatches ? optionId(cursor) : undefined}
-                className="text-text placeholder:text-text-dim flex-1 border-0 bg-transparent text-[14px] outline-none"
+                className="text-text placeholder:text-text-dim text-title-sm flex-1 border-0 bg-transparent outline-none"
               />
-              <span className="border-border text-text-dim rounded-xs border px-[6px] py-[2px] font-mono text-[10px]">
+              <span className="border-border text-text-dim text-eyebrow rounded-xs border px-[6px] py-[2px] font-mono">
                 ESC
               </span>
             </div>
             <div id={listboxId} className="min-h-[220px] p-2" role="listbox" aria-label="Results">
               {flat.length === 0 ? (
                 (emptyState ?? (
-                  <div className="text-text-dim px-3 py-5 text-center text-[12px]">No matches</div>
+                  <div className="text-text-dim text-body-sm px-3 py-5 text-center">No matches</div>
                 ))
               ) : (
                 <CommandGroups
@@ -163,7 +163,7 @@ export const CommandPalette = forwardRef<HTMLDivElement, CommandPaletteProps>(
               )}
             </div>
             {footer && (
-              <div className="border-border text-text-dim flex gap-4 border-t px-[14px] py-[10px] font-mono text-[10px]">
+              <div className="border-border text-text-dim text-eyebrow flex gap-4 border-t px-[14px] py-[10px] font-mono">
                 {footer}
               </div>
             )}
@@ -226,15 +226,15 @@ function CommandGroups({ groups, cursor, setCursor, onSelect, optionId }: Comman
                     </span>
                   )}
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[13px]">{item.label}</span>
+                    <span className="text-body block truncate">{item.label}</span>
                     {item.description && (
-                      <span className="text-text-dim block truncate text-[11px]">
+                      <span className="text-text-dim text-caption block truncate">
                         {item.description}
                       </span>
                     )}
                   </span>
                   {item.trailing && (
-                    <span className="text-text-dim font-mono text-[10px]">{item.trailing}</span>
+                    <span className="text-text-dim text-eyebrow font-mono">{item.trailing}</span>
                   )}
                 </button>
               );

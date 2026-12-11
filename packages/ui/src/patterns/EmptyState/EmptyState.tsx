@@ -70,11 +70,13 @@ export const EmptyState = forwardRef<HTMLDivElement, EmptyStateProps>(function E
           {icon}
         </span>
       )}
-      <Heading as={titleAs} className="text-[14px] font-medium">
+      <Heading as={titleAs} className="text-title-sm font-medium">
         {title}
       </Heading>
       {description && (
-        <div className="text-text-muted max-w-[260px] text-[12px] leading-[1.5]">{description}</div>
+        <div className="text-text-muted text-body-sm max-w-[260px] leading-[1.5]">
+          {description}
+        </div>
       )}
       {chips && chips.length > 0 && (
         <div className="flex w-full flex-col gap-1">
@@ -84,7 +86,7 @@ export const EmptyState = forwardRef<HTMLDivElement, EmptyStateProps>(function E
               type="button"
               onClick={c.onClick}
               className={cn(
-                'border-border bg-panel-2 text-text-muted cursor-pointer rounded-md border px-[10px] py-[6px] text-[11px]',
+                'border-border bg-panel-2 text-text-muted text-caption cursor-pointer rounded-md border px-[10px] py-[6px]',
                 'hover:border-border-strong hover:text-text outline-none',
                 'focus-visible:ring-focus-ring focus-visible:ring-[3px]',
               )}

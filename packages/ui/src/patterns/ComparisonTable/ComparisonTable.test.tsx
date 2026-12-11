@@ -353,7 +353,7 @@ describe('ComparisonTable', () => {
       />,
     );
     const sm = screen.getByText('Plan X');
-    expect(sm.className).toMatch(/text-\[12px\]/);
+    expect(sm.className).toMatch(/text-body-sm/);
 
     rerender(
       <ComparisonTable
@@ -364,7 +364,7 @@ describe('ComparisonTable', () => {
       />,
     );
     const lg = screen.getByText('Plan X');
-    expect(lg.className).toMatch(/text-\[18px\]/);
+    expect(lg.className).toMatch(/text-h4/);
   });
 
   it('centers option columns when headerAlign="center" without affecting the row-header column', () => {

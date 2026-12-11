@@ -14,7 +14,7 @@ import { cn } from '../../utils/cn';
 export type BannerTone = 'accent' | 'info' | 'ok' | 'warn' | 'err';
 
 const bannerStyles = cva(
-  'flex items-center gap-3 border-b border-border px-[14px] py-2 text-[12px]',
+  'flex items-center gap-3 border-b border-border px-[14px] py-2 text-body-sm',
   {
     variants: {
       tone: {

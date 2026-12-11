@@ -107,8 +107,8 @@ export const Dropzone = forwardRef<HTMLLabelElement, DropzoneProps>(function Dro
       >
         {icon}
       </div>
-      <div className="mb-1 text-[13px] font-medium">{title}</div>
-      {description && <div className="text-text-dim text-[11px]">{description}</div>}
+      <div className="text-body mb-1 font-medium">{title}</div>
+      {description && <div className="text-text-dim text-caption">{description}</div>}
     </label>
   );
 });

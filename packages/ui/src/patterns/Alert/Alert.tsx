@@ -15,7 +15,7 @@ import { cn } from '../../utils/cn';
 
 export type AlertTone = 'accent' | 'info' | 'ok' | 'warn' | 'err';
 
-const alertStyles = cva('flex items-start gap-3 rounded-base border bg-panel p-3 text-[13px]', {
+const alertStyles = cva('flex items-start gap-3 rounded-base border bg-panel p-3 text-body', {
   variants: {
     tone: {
       accent: 'border-border border-l-2 border-l-accent',
@@ -94,7 +94,7 @@ export const Alert = forwardRef<HTMLDivElement, AlertProps>(function Alert(
       </span>
       <div className="min-w-0 flex-1">
         {title && <div className="font-medium">{title}</div>}
-        {description && <div className="text-text-muted mt-[2px] text-[12px]">{description}</div>}
+        {description && <div className="text-text-muted text-body-sm mt-[2px]">{description}</div>}
         {children}
       </div>
       {action && <div className="ml-1 shrink-0">{action}</div>}

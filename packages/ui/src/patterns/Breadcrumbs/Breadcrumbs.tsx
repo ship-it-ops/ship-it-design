@@ -78,7 +78,7 @@ export const Breadcrumbs = forwardRef<HTMLElement, BreadcrumbsProps>(function Br
   return (
     <>
       {structuredData && <JsonLd data={structuredData} />}
-      <nav ref={ref} aria-label="Breadcrumb" className={cn('text-[13px]', className)} {...props}>
+      <nav ref={ref} aria-label="Breadcrumb" className={cn('text-body', className)} {...props}>
         <ol className="text-text-muted flex flex-wrap items-center gap-[6px]">
           {crumbs.map((crumb, i) => {
             const isCurrent = i === last;

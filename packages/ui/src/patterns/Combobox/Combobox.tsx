@@ -217,7 +217,7 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
         onBlur={handleBlur}
         onKeyDown={handleKey}
         className={cn(
-          'border-border bg-panel text-text block w-full rounded-md border px-3 py-2 text-[13px] outline-none',
+          'border-border bg-panel text-text text-body block w-full rounded-md border px-3 py-2 outline-none',
           'transition-[border,box-shadow] duration-(--duration-micro)',
           'placeholder:text-text-dim',
           'focus-visible:border-focus-ring focus-visible:ring-accent-dim focus-visible:ring-[3px]',
@@ -235,7 +235,7 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
           )}
         >
           {filtered.length === 0 ? (
-            <li className="text-text-dim px-2 py-3 text-center text-[12px]" role="presentation">
+            <li className="text-text-dim text-body-sm px-2 py-3 text-center" role="presentation">
               {emptyState ?? 'No matches'}
             </li>
           ) : (
@@ -254,14 +254,14 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
                     if (!option.disabled) commit(option);
                   }}
                   className={cn(
-                    'text-text cursor-pointer rounded-sm px-[10px] py-2 text-[12px]',
+                    'text-text text-body-sm cursor-pointer rounded-sm px-[10px] py-2',
                     isActive && 'bg-accent-dim text-accent-text',
                     option.disabled && 'pointer-events-none opacity-40',
                   )}
                 >
                   <div>{option.label}</div>
                   {option.description && (
-                    <div className="text-text-dim text-[11px]">{option.description}</div>
+                    <div className="text-text-dim text-caption">{option.description}</div>
                   )}
                 </li>
               );

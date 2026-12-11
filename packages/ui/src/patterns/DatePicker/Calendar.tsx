@@ -286,7 +286,7 @@ export const Calendar = forwardRef<HTMLDivElement, CalendarProps>(function Calen
       {...props}
     >
       <div className="mb-3 flex items-center justify-between">
-        <span className="text-[13px] font-medium" aria-live="polite">
+        <span className="text-body font-medium" aria-live="polite">
           {MONTHS[month]} {year}
         </span>
         <div className="flex gap-1">
@@ -315,7 +315,7 @@ export const Calendar = forwardRef<HTMLDivElement, CalendarProps>(function Calen
               aria-label={
                 ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][i]
               }
-              className="text-text-dim p-1 text-center font-mono text-[10px]"
+              className="text-text-dim text-eyebrow p-1 text-center font-mono"
             >
               {d}
             </div>
@@ -389,7 +389,7 @@ export const Calendar = forwardRef<HTMLDivElement, CalendarProps>(function Calen
                     onMouseLeave={mode === 'range' ? () => setHoveredDate(null) : undefined}
                     onKeyDown={(e) => onCellKeyDown(e, day)}
                     className={cn(
-                      'w-full cursor-pointer rounded-xs border-0 bg-transparent py-[6px] text-center text-[12px] outline-none',
+                      'text-body-sm w-full cursor-pointer rounded-xs border-0 bg-transparent py-[6px] text-center outline-none',
                       'focus-visible:ring-focus-ring focus-visible:ring-[3px]',
                       'disabled:cursor-not-allowed disabled:opacity-30',
                       !isSelected && !isInRange && !disabled && 'text-text hover:bg-panel-2',
