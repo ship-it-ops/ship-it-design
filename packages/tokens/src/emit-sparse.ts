@@ -36,6 +36,13 @@ const DERIVED_TINT_ALPHA: Record<Theme, Record<DerivedTint, number>> = {
   light: { accentDim: 10, accentGlow: 25, accentSoft: 14 },
 };
 
+/** Each status base role with the text role that colours its words. */
+const STATUS_TEXT_ROLES: readonly (readonly [ColorSemanticToken, ColorSemanticToken])[] = [
+  ['ok', 'okText'],
+  ['warn', 'warnText'],
+  ['err', 'errText'],
+];
+
 const formatLine = (cssName: string, value: string | number): string => `  ${cssName}: ${value};`;
 
 /** A config key becomes part of a custom property name, so it must be a plain identifier. */
@@ -155,6 +162,15 @@ const emitColors = (
     warnings.push(
       `color.${theme}.accent is overridden but accentText is not: accent-coloured text keeps the default hue. Set accentText to a text-safe shade of your accent.`,
     );
+  }
+  // The text roles have their own defaults and do not follow the base roles.
+  // `info` needs no warning: `infoText` already follows the accent's text role.
+  for (const [role, textRole] of STATUS_TEXT_ROLES) {
+    if (overrides[role] !== undefined && overrides[textRole] === undefined) {
+      warnings.push(
+        `color.${theme}.${role} is overridden but ${textRole} is not: ${role}-coloured words keep the default colour. Set ${textRole} to a text-safe shade.`,
+      );
+    }
   }
   for (const [key, value] of Object.entries(withDerivedAccent(theme, overrides))) {
     section.lines.push(formatLine(`--color-${kebab(key)}`, value));

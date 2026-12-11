@@ -20,8 +20,8 @@ export interface StatCardProps extends HTMLAttributes<HTMLDivElement> {
 }
 
 const trendClasses: Record<StatTrend, string> = {
-  up: 'text-ok',
-  down: 'text-err',
+  up: 'text-ok-text',
+  down: 'text-err-text',
   flat: 'text-text-dim',
 };
 

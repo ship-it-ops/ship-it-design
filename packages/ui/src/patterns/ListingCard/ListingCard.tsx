@@ -238,8 +238,8 @@ const flagToneClass: Record<NonNullable<ListingCardFlag['tone']>, string> = {
   accent: 'bg-accent-dim text-accent-text',
   purple: 'bg-[color-mix(in_oklab,var(--color-purple),transparent_75%)] text-purple',
   pink: 'bg-[color-mix(in_oklab,var(--color-pink),transparent_75%)] text-pink',
-  ok: 'bg-[color-mix(in_oklab,var(--color-ok),transparent_75%)] text-ok',
-  warn: 'bg-[color-mix(in_oklab,var(--color-warn),transparent_75%)] text-warn',
+  ok: 'bg-[color-mix(in_oklab,var(--color-ok),transparent_75%)] text-ok-text',
+  warn: 'bg-[color-mix(in_oklab,var(--color-warn),transparent_75%)] text-warn-text',
 };
 
 export const ListingCard = forwardRef<HTMLDivElement, ListingCardProps>(function ListingCard(
@@ -576,6 +576,8 @@ export const ListingCard = forwardRef<HTMLDivElement, ListingCardProps>(function
           className={cn(
             'absolute top-3 right-3 z-20 inline-grid h-8 w-8 cursor-pointer place-items-center rounded-full',
             'bg-panel/85 hover:bg-panel border-border border shadow-sm backdrop-blur',
+            // Colours the heart icon only, so the base status role stays
+            // (allow-listed in `styles/status-text.test.ts`).
             favorited ? 'text-err' : 'text-text-dim hover:text-text',
             cls.favorite,
           )}

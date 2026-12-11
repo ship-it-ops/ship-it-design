@@ -56,7 +56,7 @@ export const MenuItem = forwardRef<HTMLDivElement, MenuItemProps>(function MenuI
   return (
     <RadixMenu.Item
       ref={ref}
-      className={cn(itemBase, destructive ? 'text-err' : 'text-text', className)}
+      className={cn(itemBase, destructive ? 'text-err-text' : 'text-text', className)}
       {...props}
     >
       {icon && <span className="w-[14px] text-[12px] opacity-70">{icon}</span>}

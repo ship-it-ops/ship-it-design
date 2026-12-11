@@ -254,6 +254,8 @@ function renderCell(cell: ComparisonCellValue | undefined): ReactNode {
     return <span className="text-text-dim">—</span>;
   }
   if (typeof cell === 'boolean') {
+    // The colour reaches only the icon (the words are screen-reader only), so
+    // the base status roles stay (allow-listed in `styles/status-text.test.ts`).
     return cell ? (
       <span className="text-ok inline-flex items-center">
         <IconGlyph name="check" size={16} />

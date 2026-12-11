@@ -59,7 +59,7 @@ export const FileChip = forwardRef<HTMLDivElement, FileChipProps>(function FileC
       </span>
       <div className="min-w-0 flex-1">
         <div className="text-body-sm truncate font-medium">{name}</div>
-        <div className={cn('text-eyebrow font-mono', failed ? 'text-err' : 'text-text-dim')}>
+        <div className={cn('text-eyebrow font-mono', failed ? 'text-err-text' : 'text-text-dim')}>
           {size}
           {showProgress && !isComplete && <span> · {Math.round(progress)}%</span>}
         </div>

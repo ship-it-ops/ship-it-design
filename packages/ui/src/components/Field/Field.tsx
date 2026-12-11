@@ -44,7 +44,7 @@ export function Field({ label, hint, error, required, className, children, ...pr
       {label && (
         <label htmlFor={id} className="text-text-muted text-caption font-medium">
           {label}
-          {required && <span className="text-err ml-1">*</span>}
+          {required && <span className="text-err-text ml-1">*</span>}
         </label>
       )}
       {children({
@@ -58,7 +58,7 @@ export function Field({ label, hint, error, required, className, children, ...pr
         </div>
       )}
       {error && (
-        <div id={errorId} className="text-err text-caption">
+        <div id={errorId} className="text-err-text text-caption">
           {error}
         </div>
       )}

@@ -28,6 +28,10 @@ const alertStyles = cva('flex items-start gap-3 rounded-base border bg-panel p-3
   defaultVariants: { tone: 'accent' },
 });
 
+/**
+ * Colours the glyph only, a mark held to 3:1, so the status tones keep their
+ * base roles (allow-listed in `styles/status-text.test.ts`).
+ */
 const iconColorClass: Record<AlertTone, string> = {
   accent: 'text-accent-text',
   info: 'text-info',

@@ -22,9 +22,9 @@ const badgeStyles = cva('inline-flex items-center font-sans leading-none whitesp
     variant: {
       neutral: 'bg-panel-2 text-text-muted border border-border',
       accent: 'bg-accent-dim text-accent-text border border-transparent',
-      ok: 'bg-[color-mix(in_oklab,var(--color-ok),transparent_85%)] text-ok border border-transparent',
-      warn: 'bg-[color-mix(in_oklab,var(--color-warn),transparent_85%)] text-warn border border-transparent',
-      err: 'bg-[color-mix(in_oklab,var(--color-err),transparent_85%)] text-err border border-transparent',
+      ok: 'bg-[color-mix(in_oklab,var(--color-ok),transparent_85%)] text-ok-text border border-transparent',
+      warn: 'bg-[color-mix(in_oklab,var(--color-warn),transparent_85%)] text-warn-text border border-transparent',
+      err: 'bg-[color-mix(in_oklab,var(--color-err),transparent_85%)] text-err-text border border-transparent',
       info: 'bg-[color-mix(in_oklab,var(--color-info),transparent_85%)] text-info-text border border-transparent',
       purple:
         'bg-[color-mix(in_oklab,var(--color-purple),transparent_85%)] text-purple border border-transparent',

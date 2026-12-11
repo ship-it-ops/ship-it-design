@@ -13,7 +13,9 @@ import { Heading, type HeadingLevel } from '../../utils/Heading';
  *
  * Tone controls the icon plate color. Omit `tone` for a neutral plate (the
  * default for empty lists / no-results); pass `accent | ok | warn | err` to
- * signal semantic intent (e.g., `err` for sync failures).
+ * signal semantic intent (e.g., `err` for sync failures). The plate holds an
+ * icon, a mark held to 3:1, so its status tones keep their base roles
+ * (allow-listed in `styles/status-text.test.ts`).
  */
 
 const plateStyles = cva('grid h-12 w-12 place-items-center rounded-base text-[22px]', {

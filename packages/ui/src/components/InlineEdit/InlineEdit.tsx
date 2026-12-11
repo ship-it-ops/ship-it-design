@@ -243,7 +243,7 @@ export const InlineEdit = forwardRef<InlineEditHandle, InlineEditProps>(function
           className={cn(inputStyles({ size, tone: error ? 'err' : 'default' }), inputClassName)}
         />
         {error && (
-          <span id={errorId} role="alert" className="text-err text-caption">
+          <span id={errorId} role="alert" className="text-err-text text-caption">
             {error}
           </span>
         )}

@@ -26,10 +26,10 @@ const tierBarClass: Record<ConfidenceTier, string> = {
 };
 
 const tierTextClass: Record<ConfidenceTier, string> = {
-  high: 'text-ok',
+  high: 'text-ok-text',
   medium: 'text-accent-text',
-  low: 'text-warn',
-  unverified: 'text-err',
+  low: 'text-warn-text',
+  unverified: 'text-err-text',
 };
 
 function deriveTier(value: number): ConfidenceTier {

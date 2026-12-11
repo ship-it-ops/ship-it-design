@@ -47,7 +47,15 @@ export interface EntityTypeMeta {
   toneClass: string;
   /** Tailwind background-color class for the icon plate. */
   toneBg: string;
-  /** CSS color value used by graph chrome (node ring + legend dot). */
+  /**
+   * CSS color value used by graph chrome (node ring + legend dot). A graph
+   * node draws its ring, glow and glyph in this colour, on screen and on the
+   * canvas. It is a mark, held to 3:1 against surfaces and not to the text
+   * ratio. The built-in `service` type uses the accent, which the contrast
+   * check does not measure against surfaces, so a brand whose accent is faint
+   * on a panel should register `service` again with another colour through
+   * {@link registerEntityType}.
+   */
   colorVar: string;
   /** Variant for the shared `Badge` component. */
   badgeVariant: EntityBadgeVariant;
@@ -81,7 +89,7 @@ const BUILTIN_META: Record<KnownEntityType, EntityTypeMeta> = {
   deployment: {
     iconName: 'deployment',
     label: 'Deployment',
-    toneClass: 'text-ok',
+    toneClass: 'text-ok-text',
     toneBg: 'bg-[color-mix(in_oklab,var(--color-ok),transparent_85%)]',
     colorVar: 'var(--color-ok)',
     badgeVariant: 'ok',
@@ -89,7 +97,7 @@ const BUILTIN_META: Record<KnownEntityType, EntityTypeMeta> = {
   incident: {
     iconName: 'incident',
     label: 'Incident',
-    toneClass: 'text-err',
+    toneClass: 'text-err-text',
     toneBg: 'bg-[color-mix(in_oklab,var(--color-err),transparent_85%)]',
     colorVar: 'var(--color-warn)',
     badgeVariant: 'err',
@@ -97,7 +105,7 @@ const BUILTIN_META: Record<KnownEntityType, EntityTypeMeta> = {
   ticket: {
     iconName: 'ticket',
     label: 'Ticket',
-    toneClass: 'text-warn',
+    toneClass: 'text-warn-text',
     toneBg: 'bg-[color-mix(in_oklab,var(--color-warn),transparent_85%)]',
     colorVar: 'var(--color-text-muted)',
     badgeVariant: 'warn',

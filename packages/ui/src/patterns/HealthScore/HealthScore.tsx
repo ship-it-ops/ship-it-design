@@ -60,9 +60,9 @@ function deltaGlyph(delta: number) {
 
 const toneTextClass: Record<RadialTone, string> = {
   accent: 'text-text-muted',
-  ok: 'text-ok',
-  warn: 'text-warn',
-  err: 'text-err',
+  ok: 'text-ok-text',
+  warn: 'text-warn-text',
+  err: 'text-err-text',
 };
 
 export const HealthScore = forwardRef<HTMLDivElement, HealthScoreProps>(function HealthScore(

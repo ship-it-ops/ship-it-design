@@ -330,6 +330,52 @@ describe('emitSparseOverrideCss', () => {
       expect(warnings).toEqual([]);
     });
 
+    it('warns, for that theme only, when ok is overridden without okText', () => {
+      const { warnings } = buildSparseOverride({ color: { light: { ok: '#0a7d33' } } });
+      expect(warnings).toEqual([
+        'color.light.ok is overridden but okText is not: ok-coloured words keep the default colour. Set okText to a text-safe shade.',
+      ]);
+    });
+
+    it('does not warn when ok and okText are set together', () => {
+      const { warnings } = buildSparseOverride({
+        color: { light: { ok: '#0a7d33', okText: '#065f26' } },
+      });
+      expect(warnings).toEqual([]);
+    });
+
+    it('warns, for that theme only, when err is overridden without errText', () => {
+      const { warnings } = buildSparseOverride({ color: { light: { err: '#be123c' } } });
+      expect(warnings).toEqual([
+        'color.light.err is overridden but errText is not: err-coloured words keep the default colour. Set errText to a text-safe shade.',
+      ]);
+    });
+
+    it('does not warn when err and errText are set together', () => {
+      const { warnings } = buildSparseOverride({
+        color: { light: { err: '#be123c', errText: '#9f1239' } },
+      });
+      expect(warnings).toEqual([]);
+    });
+
+    it('warns, naming the dark theme, when warn is overridden there without warnText', () => {
+      const { warnings } = buildSparseOverride({ color: { dark: { warn: '#fb923c' } } });
+      expect(warnings).toEqual([
+        'color.dark.warn is overridden but warnText is not: warn-coloured words keep the default colour. Set warnText to a text-safe shade.',
+      ]);
+    });
+
+    it('does not warn when info is overridden without infoText', () => {
+      const { warnings } = buildSparseOverride({ color: { light: { info: '#2563eb' } } });
+      expect(warnings).toEqual([]);
+    });
+
+    it('does not copy a status base colour into its text role', () => {
+      const { css } = buildSparseOverride({ color: { light: { ok: '#0a7d33' } } });
+      expect(css).toContain('--color-ok: #0a7d33;');
+      expect(css).not.toContain('--color-ok-text');
+    });
+
     it('warns for an unknown top-level key, naming it', () => {
       const { css, warnings } = buildSparseOverride({
         accentH: 280,

@@ -41,7 +41,8 @@ const stateColor: Record<StatusState, string> = {
  * Sets `currentColor` on the empty dot so the decorative pulse ring
  * (`ship-pulse-ring`, a `currentColor` box-shadow) matches its fill. No text
  * reads it, so `sync` and `accent` keep `text-accent` (allow-listed in
- * `styles/accent-text.test.ts`).
+ * `styles/accent-text.test.ts`), and `ok`, `warn` and `err` keep the base
+ * status roles, not the text roles (allow-listed in `styles/status-text.test.ts`).
  */
 const stateText: Record<StatusState, string> = {
   ok: 'text-ok',

@@ -96,7 +96,7 @@ export const MenubarItem = forwardRef<HTMLDivElement, MenubarItemProps>(function
   return (
     <RadixMenubar.Item
       ref={ref}
-      className={cn(itemBase, destructive ? 'text-err' : 'text-text', className)}
+      className={cn(itemBase, destructive ? 'text-err-text' : 'text-text', className)}
       {...props}
     >
       <span className="flex-1">{children}</span>

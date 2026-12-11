@@ -39,9 +39,9 @@ export interface EntityCardProps extends Omit<HTMLAttributes<HTMLDivElement>, 't
 
 const statToneClass = {
   accent: 'text-accent-text',
-  ok: 'text-ok',
-  warn: 'text-warn',
-  err: 'text-err',
+  ok: 'text-ok-text',
+  warn: 'text-warn-text',
+  err: 'text-err-text',
   muted: 'text-text-muted',
 } as const;
 

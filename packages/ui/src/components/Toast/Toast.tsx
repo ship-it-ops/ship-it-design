@@ -46,6 +46,10 @@ const variantIcon: Record<ToastVariant, string> = {
   err: '×',
 };
 
+/**
+ * Colours the variant glyph only, a mark held to 3:1, so the status variants
+ * keep their base roles (allow-listed in `styles/status-text.test.ts`).
+ */
 const variantTextColor: Record<ToastVariant, string> = {
   default: 'text-text-dim',
   info: 'text-info',
