@@ -24,16 +24,13 @@ export interface ChipProps extends Omit<HTMLAttributes<HTMLSpanElement>, 'color'
 }
 
 export const Chip = forwardRef<HTMLSpanElement, ChipProps>(function Chip(
-  { icon, onRemove, density = 'comfortable', color, className, children, style, ...props },
+  { icon, onRemove, density, color, className, children, style, ...props },
   ref,
 ) {
-  const isTouch = density === 'touch';
   const useColor = color && warnIfInvalidColor(color, 'Chip');
   const structural = cn(
     'inline-flex items-center gap-[6px] font-sans rounded-full border',
-    isTouch
-      ? 'text-m-mono h-8 py-[5px] pr-[6px] pl-3'
-      : 'h-[26px] py-[4px] pr-1 pl-[10px] text-[12px]',
+    'h-[var(--chip-h)] py-[var(--chip-py)] pr-[var(--chip-pr)] pl-[var(--chip-pl)] text-[length:var(--chip-text)]',
   );
   const defaultPaint = 'bg-panel-2 text-text border-border';
 
@@ -45,10 +42,11 @@ export const Chip = forwardRef<HTMLSpanElement, ChipProps>(function Chip(
         ...(useColor ? { ...tintStyle(color!), borderColor: 'transparent' } : {}),
         ...style,
       }}
+      data-density={density}
       {...props}
     >
       {icon && (
-        <span className={cn('text-text-dim inline-flex', isTouch ? 'text-[12px]' : 'text-[10px]')}>
+        <span className={cn('text-text-dim inline-flex', 'text-[length:var(--chip-icon-text)]')}>
           {icon}
         </span>
       )}
@@ -60,7 +58,7 @@ export const Chip = forwardRef<HTMLSpanElement, ChipProps>(function Chip(
           aria-label="Remove"
           className={cn(
             'bg-panel text-text-dim hover:text-text grid place-items-center rounded-full leading-none',
-            isTouch ? 'h-[22px] w-[22px] text-[12px]' : 'h-[18px] w-[18px] text-[10px]',
+            'h-[var(--chip-remove-size)] w-[var(--chip-remove-size)] text-[length:var(--chip-remove-text)]',
           )}
         >
           ×

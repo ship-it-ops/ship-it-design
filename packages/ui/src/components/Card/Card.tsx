@@ -7,7 +7,7 @@ import { cn } from '../../utils/cn';
 import { Anchor } from '../LinkProvider';
 
 const cardStyles = cva(
-  'block bg-panel border border-border transition-[border-color,transform,box-shadow] duration-(--duration-step)',
+  'block bg-panel border border-border rounded-[var(--card-radius)] transition-[border-color,transform,box-shadow] duration-(--duration-step)',
   {
     variants: {
       variant: {
@@ -20,11 +20,11 @@ const cardStyles = cva(
         false: '',
       },
       density: {
-        comfortable: 'rounded-base',
-        touch: 'rounded-m-card',
+        comfortable: '',
+        touch: '',
       },
     },
-    defaultVariants: { variant: 'default', interactive: false, density: 'comfortable' },
+    defaultVariants: { variant: 'default', interactive: false },
   },
 );
 
@@ -116,25 +116,26 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
       tabIndex={isInteractive ? 0 : undefined}
       className={cn(
         cardStyles({ variant, interactive: wantsInteractive, density }),
-        density === 'touch' ? 'p-4' : 'p-[18px]',
+        'p-[var(--card-pad)]',
         className,
       )}
+      data-density={density ?? undefined}
       {...props}
     >
       {(title || actions) && (
         <div className={cn('flex items-start gap-3', (description || children) && 'mb-[10px]')}>
-          {title && <div className="font-heading flex-1 text-[14px] font-medium">{title}</div>}
+          {title && <div className="font-heading text-title-sm flex-1 font-medium">{title}</div>}
           {actions && <div className="flex gap-1">{actions}</div>}
         </div>
       )}
       {description && (
-        <div className={cn('text-text-muted text-[12px] leading-[1.55]', children && 'mb-[14px]')}>
+        <div className={cn('text-text-muted text-body-sm leading-[1.55]', children && 'mb-[14px]')}>
           {description}
         </div>
       )}
       {children}
       {footer && (
-        <div className="border-border text-text-dim mt-[14px] border-t pt-3 text-[11px]">
+        <div className="border-border text-text-dim text-caption mt-[14px] border-t pt-3">
           {footer}
         </div>
       )}
@@ -177,24 +178,25 @@ export const CardLink = forwardRef<HTMLAnchorElement, CardLinkProps>(function Ca
       className={cn(
         cardStyles({ variant, interactive: true, density }),
         'focus-visible:ring-focus-ring no-underline outline-none focus-visible:ring-[3px]',
-        density === 'touch' ? 'p-4' : 'p-[18px]',
+        'p-[var(--card-pad)]',
         className,
       )}
+      data-density={density ?? undefined}
       {...props}
     >
       {title && (
         <div className={cn('flex items-start', (description || children) && 'mb-[10px]')}>
-          <div className="font-heading flex-1 text-[14px] font-medium">{title}</div>
+          <div className="font-heading text-title-sm flex-1 font-medium">{title}</div>
         </div>
       )}
       {description && (
-        <div className={cn('text-text-muted text-[12px] leading-[1.55]', children && 'mb-[14px]')}>
+        <div className={cn('text-text-muted text-body-sm leading-[1.55]', children && 'mb-[14px]')}>
           {description}
         </div>
       )}
       {children}
       {footer && (
-        <div className="border-border text-text-dim mt-[14px] border-t pt-3 text-[11px]">
+        <div className="border-border text-text-dim text-caption mt-[14px] border-t pt-3">
           {footer}
         </div>
       )}

@@ -1,6 +1,8 @@
 import { render, screen } from '@testing-library/react';
+import type { ReactElement } from 'react';
 import { describe, expect, it } from 'vitest';
 
+import { Button } from '../components/Button/Button';
 import { Card, CardLink } from '../components/Card/Card';
 import { Chip } from '../components/Chip/Chip';
 
@@ -93,5 +95,160 @@ describe('CardLink', () => {
   ] as const)('%s', async (density, root) => {
     render(<CardLink href="#deploys" density={density} title="Deploys" />);
     expect(await resolvedSizes(screen.getByRole('link'))).toMatchObject(root);
+  });
+});
+
+/* ───── Inside a density scope ───── */
+
+/** Renders `ui` inside an element that sets touch density. */
+function renderInTouchScope(ui: ReactElement) {
+  return render(<div data-density="touch">{ui}</div>);
+}
+
+describe('Chip in a touch scope', () => {
+  it('with no density renders its touch sizes', async () => {
+    renderInTouchScope(
+      <Chip data-testid="chip" icon="@" onRemove={() => {}}>
+        Owner
+      </Chip>,
+    );
+    const chip = screen.getByTestId('chip');
+    expect(await resolvedSizes(chip)).toMatchObject({
+      height: '40px',
+      'padding-block': '5px',
+      'padding-right': '6px',
+      'padding-left': '12px',
+      'font-size': '12px',
+    });
+    expect(await resolvedSizes(firstChild(chip))).toMatchObject({ 'font-size': '12px' });
+
+    const removeSizes = await resolvedSizes(screen.getByRole('button', { name: 'Remove' }));
+    expect(removeSizes).toMatchObject({ height: '22px', width: '22px', 'font-size': '12px' });
+    expect(removeSizes).not.toHaveProperty('line-height');
+  });
+
+  it('with density="comfortable" renders its comfortable sizes', async () => {
+    renderInTouchScope(
+      <Chip data-testid="chip" density="comfortable" icon="@" onRemove={() => {}}>
+        Owner
+      </Chip>,
+    );
+    const chip = screen.getByTestId('chip');
+    expect(await resolvedSizes(chip)).toMatchObject({
+      height: '26px',
+      'padding-block': '4px',
+      'padding-right': '4px',
+      'padding-left': '10px',
+      'font-size': '12px',
+      gap: '6px',
+    });
+    expect(await resolvedSizes(firstChild(chip))).toMatchObject({ 'font-size': '10px' });
+
+    const removeSizes = await resolvedSizes(screen.getByRole('button', { name: 'Remove' }));
+    expect(removeSizes).toMatchObject({ height: '18px', width: '18px', 'font-size': '10px' });
+    expect(removeSizes).not.toHaveProperty('line-height');
+  });
+});
+
+describe('Chip density attribute', () => {
+  it('density="touch" sets data-density="touch" on the root', () => {
+    render(
+      <Chip data-testid="chip" density="touch">
+        Owner
+      </Chip>,
+    );
+    expect(screen.getByTestId('chip')).toHaveAttribute('data-density', 'touch');
+  });
+
+  it('no density sets no data-density', () => {
+    render(<Chip data-testid="chip">Owner</Chip>);
+    expect(screen.getByTestId('chip')).not.toHaveAttribute('data-density');
+  });
+});
+
+describe('Card in a touch scope', () => {
+  it.each([
+    [
+      'with no density renders its touch sizes',
+      undefined,
+      { 'border-radius': '16px', padding: '16px' },
+    ],
+    [
+      'with density="comfortable" renders its comfortable sizes',
+      'comfortable',
+      { 'border-radius': '10px', padding: '18px' },
+    ],
+  ] as const)('%s', async (_, density, root) => {
+    renderInTouchScope(
+      <Card
+        data-testid="card"
+        density={density}
+        title="Deploys"
+        description="Last seven days"
+        footer="Updated now"
+      />,
+    );
+    expect(await resolvedSizes(screen.getByTestId('card'))).toMatchObject(root);
+    expect(await resolvedSizes(screen.getByText('Deploys'))).toMatchObject({ 'font-size': '14px' });
+    expect(await resolvedSizes(screen.getByText('Last seven days'))).toMatchObject({
+      'font-size': '12px',
+      'line-height': '1.55',
+    });
+    expect(await resolvedSizes(screen.getByText('Updated now'))).toMatchObject({
+      'font-size': '11px',
+    });
+  });
+});
+
+describe('Card density attribute', () => {
+  it('density="touch" sets data-density="touch" on the root', () => {
+    render(<Card data-testid="card" density="touch" />);
+    expect(screen.getByTestId('card')).toHaveAttribute('data-density', 'touch');
+  });
+
+  it('no density sets no data-density', () => {
+    render(<Card data-testid="card" />);
+    expect(screen.getByTestId('card')).not.toHaveAttribute('data-density');
+  });
+
+  it('a button with no density inside a touch card takes its scope from the card', () => {
+    render(
+      <Card data-testid="card" density="touch">
+        <Button>Save</Button>
+      </Card>,
+    );
+    expect(screen.getByRole('button', { name: 'Save' }).closest('[data-density]')).toBe(
+      screen.getByTestId('card'),
+    );
+  });
+});
+
+describe('CardLink in a touch scope', () => {
+  it.each([
+    [
+      'with no density renders its touch sizes',
+      undefined,
+      { 'border-radius': '16px', padding: '16px' },
+    ],
+    [
+      'with density="comfortable" renders its comfortable sizes',
+      'comfortable',
+      { 'border-radius': '10px', padding: '18px' },
+    ],
+  ] as const)('%s', async (_, density, root) => {
+    renderInTouchScope(<CardLink href="#deploys" density={density} title="Deploys" />);
+    expect(await resolvedSizes(screen.getByRole('link'))).toMatchObject(root);
+  });
+});
+
+describe('CardLink density attribute', () => {
+  it('density="touch" sets data-density="touch" on the root', () => {
+    render(<CardLink href="#deploys" density="touch" title="Deploys" />);
+    expect(screen.getByRole('link')).toHaveAttribute('data-density', 'touch');
+  });
+
+  it('no density sets no data-density', () => {
+    render(<CardLink href="#deploys" title="Deploys" />);
+    expect(screen.getByRole('link')).not.toHaveAttribute('data-density');
   });
 });
