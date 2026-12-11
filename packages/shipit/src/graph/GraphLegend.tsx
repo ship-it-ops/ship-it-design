@@ -46,7 +46,7 @@ export const GraphLegend = forwardRef<HTMLDivElement, GraphLegendProps>(function
       {...props}
     >
       {heading && (
-        <div className="text-text-dim font-mono text-[9px] tracking-[1.4px] uppercase">
+        <div className="text-text-dim text-eyebrow font-mono tracking-[1.4px] uppercase">
           {heading}
         </div>
       )}

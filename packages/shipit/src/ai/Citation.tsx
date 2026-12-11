@@ -54,7 +54,7 @@ export const Citation = forwardRef<HTMLElement, CitationProps>(function Citation
     <span ref={ref} className={cn('inline-flex items-center gap-2', className)} {...props}>
       <span
         aria-hidden
-        className="bg-accent-dim text-accent-text rounded-xs px-[6px] py-[2px] font-mono text-[10px]"
+        className="bg-accent-dim text-accent-text text-eyebrow rounded-xs px-[6px] py-[2px] font-mono"
       >
         {toSuperscript(index)}
       </span>

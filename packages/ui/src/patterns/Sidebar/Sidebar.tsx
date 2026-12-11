@@ -183,7 +183,7 @@ export const NavSection = forwardRef<HTMLDivElement, NavSectionProps>(function N
   }, [isOpen, isControlled, onOpenChange]);
 
   const eyebrowClass =
-    'text-text-dim flex items-center gap-[6px] px-2 pt-2 font-mono text-[9px] tracking-[1.4px] uppercase';
+    'text-text-dim flex items-center gap-[6px] px-2 pt-2 font-mono text-eyebrow tracking-[1.4px] uppercase';
 
   return (
     <div ref={ref} className={cn('flex flex-col gap-1', className)} {...props}>

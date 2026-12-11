@@ -110,7 +110,7 @@ export const HealthScore = forwardRef<HTMLDivElement, HealthScoreProps>(function
       trigger={<span className="inline-flex">{core}</span>}
       content={
         <div className="flex min-w-[180px] flex-col gap-2">
-          <div className="text-text-dim font-mono text-[9px] tracking-[1.4px] uppercase">
+          <div className="text-text-dim text-eyebrow font-mono tracking-[1.4px] uppercase">
             Breakdown
           </div>
           <ul className="text-body-sm m-0 flex list-none flex-col gap-1 p-0">

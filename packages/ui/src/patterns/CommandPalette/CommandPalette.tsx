@@ -193,7 +193,7 @@ function CommandGroups({ groups, cursor, setCursor, onSelect, optionId }: Comman
         return (
           <div key={gIdx}>
             {group.label && (
-              <div className="text-text-dim px-2 pt-2 pb-1 font-mono text-[9px] tracking-[1.4px] uppercase">
+              <div className="text-text-dim text-eyebrow px-2 pt-2 pb-1 font-mono tracking-[1.4px] uppercase">
                 {group.label} · {group.items.length}
               </div>
             )}

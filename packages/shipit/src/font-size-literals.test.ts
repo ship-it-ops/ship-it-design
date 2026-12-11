@@ -1,0 +1,121 @@
+// @vitest-environment node
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { dirname, join, relative, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { describe, expect, it } from 'vitest';
+
+/**
+ * Font sizes come from the type scale (`text-caption`, `text-body-sm`, …) or,
+ * for a control, from a density variable (`text-[length:var(--control-text-md)]`),
+ * so a consumer that overrides `typography.fontSize` reaches every component.
+ * A literal such as `text-[12px]` bypasses the scale. One stays only for an icon
+ * or for a size the scale does not have, and each is listed in `ALLOWED` with
+ * its reason. A variable read without `length:` (`text-[var(--x)]`,
+ * `text-(--x)`) compiles to a colour, not a size, so it is never allowed.
+ */
+const srcDir = dirname(fileURLToPath(import.meta.url));
+
+type Reason = 'icon glyph' | 'icon slot' | 'off the scale';
+
+/**
+ * Each font-size literal a source file may hold, keyed by its path under `src`.
+ * An `icon glyph` is a fixed symbol (a caret, `✦`, a quotation mark); an
+ * `icon slot` sizes an icon or glyph the caller passes in or the component
+ * looks up; `off the scale` is text at a size the type scale does not have.
+ */
+const ALLOWED: Record<string, { literal: string; reason: Reason }[]> = {
+  'ai/AskBar.tsx': [
+    { literal: 'text-[18px]', reason: 'icon glyph' },
+    { literal: 'text-[16px]', reason: 'icon glyph' },
+  ],
+  'ai/CopilotMessage.tsx': [{ literal: 'text-[11px]', reason: 'icon glyph' }],
+  'ai/ReasoningBlock.tsx': [{ literal: 'text-[11px]', reason: 'icon glyph' }],
+  'data/ConnectorCard.tsx': [{ literal: 'text-[16px]', reason: 'icon slot' }],
+  'entity/EntityCard.tsx': [{ literal: 'text-[20px]', reason: 'icon slot' }],
+  'graph/GraphInspector.tsx': [{ literal: 'text-[17px]', reason: 'off the scale' }],
+  'marketing/FeatureGrid.tsx': [{ literal: 'text-[22px]', reason: 'icon slot' }],
+  'marketing/Hero.tsx': [
+    { literal: 'text-[44px]', reason: 'off the scale' },
+    { literal: 'text-[17px]', reason: 'off the scale' },
+  ],
+  'marketing/Testimonial.tsx': [{ literal: 'text-[40px]', reason: 'icon glyph' }],
+};
+
+/** Every non-test `.ts` and `.tsx` source file under `dir`. */
+function sourceFiles(dir: string, found: string[] = []): string[] {
+  for (const name of readdirSync(dir)) {
+    const path = join(dir, name);
+    if (statSync(path).isDirectory()) sourceFiles(path, found);
+    else if (/\.tsx?$/.test(name) && !/\.test\.tsx?$/.test(name)) found.push(path);
+  }
+  return found;
+}
+
+/** A bracket font size, unless it reads a variable as a length. */
+const BRACKET = /(?<![\w-])text-\[(?!length:var\()[^\]]*\]/g;
+/** A bracket holding a length (it starts with a digit or a dot) or a bare `var(`. */
+const SIZE_OR_VARIABLE = /^text-\[(?:[\d.]|var\()/;
+/** The parenthesis shorthand, a colour unless it says `length:`. */
+const SHORTHAND = /(?<![\w-])text-\((?!length:)[^)]*\)/g;
+
+/** Each font-size literal in `source`, and each variable read as a colour, skipping comment lines. */
+function fontSizeLiterals(source: string): string[] {
+  return source.split('\n').flatMap((line) => {
+    const trimmed = line.trimStart();
+    if (trimmed.startsWith('*') || trimmed.startsWith('/*') || trimmed.startsWith('//')) return [];
+    const brackets = [...line.matchAll(BRACKET)]
+      .map((match) => match[0])
+      .filter((literal) => SIZE_OR_VARIABLE.test(literal));
+    const shorthands = [...line.matchAll(SHORTHAND)].map((match) => match[0]);
+    return [...brackets, ...shorthands];
+  });
+}
+
+const sorted = (list: string[]) => [...list].sort();
+
+describe('font size literals', () => {
+  it.each([
+    ['text-[12px]', 'text-[12px]'],
+    ['md:text-[0.75rem]', 'text-[0.75rem]'],
+    ['text-[var(--x)]', 'text-[var(--x)]'],
+    ['text-(--x)', 'text-(--x)'],
+  ])('reports `%s`', (utility, literal) => {
+    expect(fontSizeLiterals(`<div className="p-2 ${utility} font-mono" />`)).toEqual([literal]);
+  });
+
+  it.each([
+    'text-[length:var(--x)]',
+    'text-(length:--x)',
+    'text-body-sm',
+    'text-text-dim',
+    'text-[color:var(--x)]',
+  ])('ignores `%s`', (utility) => {
+    expect(fontSizeLiterals(`<div className="p-2 ${utility} font-mono" />`)).toEqual([]);
+  });
+
+  it('ignores comment lines', () => {
+    const sample = [
+      ` * <Heading className="text-[18px] font-semibold">`,
+      `// was text-[12px]`,
+      `/* text-(--x) */`,
+    ].join('\n');
+    expect(fontSizeLiterals(sample)).toEqual([]);
+  });
+
+  it('every font-size literal in a component is allowed, and every allowed one is still there', () => {
+    const found: Record<string, string[]> = {};
+    for (const path of sourceFiles(srcDir)) {
+      const literals = fontSizeLiterals(readFileSync(path, 'utf8'));
+      if (literals.length > 0)
+        found[relative(srcDir, path).split(sep).join('/')] = sorted(literals);
+    }
+    const allowed = Object.fromEntries(
+      Object.entries(ALLOWED).map(([file, entries]) => [
+        file,
+        sorted(entries.map((entry) => entry.literal)),
+      ]),
+    );
+    expect(found).toEqual(allowed);
+  });
+});

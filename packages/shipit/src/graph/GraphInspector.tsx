@@ -79,7 +79,7 @@ export const GraphInspector = forwardRef<HTMLDivElement, GraphInspectorProps>(
         </div>
         {properties && properties.length > 0 && (
           <section>
-            <div className="text-text-dim mb-2 font-mono text-[9px] tracking-[1.4px] uppercase">
+            <div className="text-text-dim text-eyebrow mb-2 font-mono tracking-[1.4px] uppercase">
               Properties
             </div>
             <dl className="text-mono m-0 flex flex-col gap-1 font-mono">
@@ -97,7 +97,7 @@ export const GraphInspector = forwardRef<HTMLDivElement, GraphInspectorProps>(
         )}
         {relations && relations.length > 0 && (
           <section>
-            <div className="text-text-dim mb-2 font-mono text-[9px] tracking-[1.4px] uppercase">
+            <div className="text-text-dim text-eyebrow mb-2 font-mono tracking-[1.4px] uppercase">
               Relations · {total}
             </div>
             <ul className="text-caption m-0 flex list-none flex-col gap-1 p-0">
