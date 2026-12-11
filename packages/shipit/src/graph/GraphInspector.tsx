@@ -68,19 +68,21 @@ export const GraphInspector = forwardRef<HTMLDivElement, GraphInspectorProps>(
         <div className="flex items-center">
           <EntityBadge type={type} size="sm" />
           {entityId && (
-            <span className="text-text-dim ml-auto font-mono text-[10px]">{entityId}</span>
+            <span className="text-text-dim text-eyebrow ml-auto font-mono">{entityId}</span>
           )}
         </div>
         <div>
           <div className="text-[17px] font-medium">{title}</div>
-          {description && <div className="text-text-muted mt-[2px] text-[12px]">{description}</div>}
+          {description && (
+            <div className="text-text-muted text-body-sm mt-[2px]">{description}</div>
+          )}
         </div>
         {properties && properties.length > 0 && (
           <section>
             <div className="text-text-dim mb-2 font-mono text-[9px] tracking-[1.4px] uppercase">
               Properties
             </div>
-            <dl className="m-0 flex flex-col gap-1 font-mono text-[11px]">
+            <dl className="text-mono m-0 flex flex-col gap-1 font-mono">
               {properties.map((p, i) => (
                 <div
                   key={i}
@@ -98,7 +100,7 @@ export const GraphInspector = forwardRef<HTMLDivElement, GraphInspectorProps>(
             <div className="text-text-dim mb-2 font-mono text-[9px] tracking-[1.4px] uppercase">
               Relations · {total}
             </div>
-            <ul className="m-0 flex list-none flex-col gap-1 p-0 text-[11px]">
+            <ul className="text-caption m-0 flex list-none flex-col gap-1 p-0">
               {relations.map((r, i) => (
                 <li key={i} className="flex gap-2">
                   <span className="text-text-dim w-[100px] font-mono">{r.relation}</span>

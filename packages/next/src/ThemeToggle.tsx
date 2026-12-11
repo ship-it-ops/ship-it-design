@@ -50,7 +50,7 @@ export function ThemeToggle({
         onCheckedChange={handleChange}
         aria-label={accessibleName}
       />
-      {label && <span className="text-text-muted text-[12px]">{label}</span>}
+      {label && <span className="text-text-muted text-body-sm">{label}</span>}
     </span>
   );
 }

@@ -65,20 +65,20 @@ export const Footer = forwardRef<HTMLElement, FooterProps>(function Footer(
           <div className="flex flex-col gap-2">
             <div>{brand}</div>
             {address && (
-              <address className="text-text-dim text-[12px] not-italic">{address}</address>
+              <address className="text-text-dim text-body-sm not-italic">{address}</address>
             )}
           </div>
         )}
         <div
           className={
             split
-              ? 'text-text-muted ml-auto flex flex-wrap gap-6 text-[12px]'
-              : 'text-text-muted mx-auto flex flex-wrap justify-center gap-6 text-[12px]'
+              ? 'text-text-muted text-body-sm ml-auto flex flex-wrap gap-6'
+              : 'text-text-muted text-body-sm mx-auto flex flex-wrap justify-center gap-6'
           }
         >
           {columns.map((col, i) => (
             <div key={i} className="flex flex-col gap-[6px]">
-              <div className="text-text-dim font-mono text-[10px] tracking-[1.2px] uppercase">
+              <div className="text-text-dim text-eyebrow font-mono tracking-[1.2px] uppercase">
                 {col.heading}
               </div>
               <ul className="m-0 flex list-none flex-col gap-[6px] p-0">
@@ -101,7 +101,7 @@ export const Footer = forwardRef<HTMLElement, FooterProps>(function Footer(
           ))}
         </div>
       </div>
-      <div className="border-border text-text-dim flex border-t pt-4 font-mono text-[11px]">
+      <div className="border-border text-text-dim text-mono flex border-t pt-4 font-mono">
         {copyright && <span>{copyright}</span>}
         {closing && <span className={split ? 'ml-auto' : 'mx-auto'}>{closing}</span>}
       </div>

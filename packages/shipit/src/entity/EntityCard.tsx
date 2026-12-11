@@ -74,13 +74,11 @@ export const EntityCard = forwardRef<HTMLDivElement, EntityCardProps>(function E
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <EntityBadge type={type} size="sm" />
-            {subtitle && <span className="text-text-dim font-mono text-[11px]">{subtitle}</span>}
+            {subtitle && <span className="text-text-dim text-mono font-mono">{subtitle}</span>}
           </div>
-          <div className="mt-1 truncate font-mono text-[18px] font-medium tracking-tight">
-            {title}
-          </div>
+          <div className="text-h4 mt-1 truncate font-mono font-medium tracking-tight">{title}</div>
           {description && (
-            <div className="text-text-muted mt-1 text-[13px] leading-[1.5]">{description}</div>
+            <div className="text-text-muted text-body mt-1 leading-[1.5]">{description}</div>
           )}
         </div>
         {actions && <div className="shrink-0">{actions}</div>}
@@ -92,12 +90,12 @@ export const EntityCard = forwardRef<HTMLDivElement, EntityCardProps>(function E
         >
           {stats.map((stat, i) => (
             <div key={i} className="px-4 py-3">
-              <div className="text-text-dim font-mono text-[10px] tracking-[1.3px] uppercase">
+              <div className="text-text-dim text-eyebrow font-mono tracking-[1.3px] uppercase">
                 {stat.label}
               </div>
               <div
                 className={cn(
-                  'mt-1 text-[16px] font-medium tracking-tight',
+                  'text-title mt-1 font-medium tracking-tight',
                   stat.tone ? statToneClass[stat.tone] : 'text-text',
                 )}
               >

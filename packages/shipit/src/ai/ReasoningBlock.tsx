@@ -61,13 +61,13 @@ export const ReasoningBlock = forwardRef<HTMLDivElement, ReasoningBlockProps>(
           <span aria-hidden className="text-text-dim font-mono text-[11px]">
             {open ? '▾' : '▸'}
           </span>
-          <span className="text-[12px] font-medium">{heading}</span>
+          <span className="text-body-sm font-medium">{heading}</span>
           {duration != null && (
-            <span className="text-text-dim ml-auto font-mono text-[10px]">{duration}</span>
+            <span className="text-text-dim text-eyebrow ml-auto font-mono">{duration}</span>
           )}
         </button>
         {open && (
-          <div className="border-border text-text-muted border-t px-[14px] py-[10px] pl-9 text-[11px] leading-[1.7]">
+          <div className="border-border text-text-muted text-caption border-t px-[14px] py-[10px] pl-9 leading-[1.7]">
             {children}
           </div>
         )}

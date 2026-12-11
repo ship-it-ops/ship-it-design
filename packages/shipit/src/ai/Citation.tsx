@@ -43,7 +43,7 @@ export const Citation = forwardRef<HTMLElement, CitationProps>(function Citation
         aria-label={
           typeof source === 'string' ? `Citation ${index}: ${source}` : `Citation ${index}`
         }
-        className={cn('text-accent-text ml-[2px] font-mono text-[10px]', className)}
+        className={cn('text-accent-text text-eyebrow ml-[2px] font-mono', className)}
         {...props}
       >
         {toSuperscript(index)}
@@ -58,7 +58,7 @@ export const Citation = forwardRef<HTMLElement, CitationProps>(function Citation
       >
         {toSuperscript(index)}
       </span>
-      <span className="text-text-muted text-[12px]">
+      <span className="text-text-muted text-body-sm">
         {source != null && <>from {source}</>}
         {source != null && meta != null && <span className="text-text-dim"> · </span>}
         {meta}

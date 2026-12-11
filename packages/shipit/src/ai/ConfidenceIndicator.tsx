@@ -69,7 +69,7 @@ export const ConfidenceIndicator = forwardRef<HTMLDivElement, ConfidenceIndicato
         aria-valuemax={100}
         aria-valuenow={Math.round(pct)}
         aria-valuetext={`${Math.round(pct)}% — ${typeof display === 'string' ? display : tierLabel[tier]}`}
-        className={cn('inline-flex items-center gap-[10px] text-[11px]', className)}
+        className={cn('text-caption inline-flex items-center gap-[10px]', className)}
         {...props}
       >
         <span aria-hidden style={{ width }} className="bg-panel-2 h-1 overflow-hidden rounded-full">

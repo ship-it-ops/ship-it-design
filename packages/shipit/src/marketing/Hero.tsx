@@ -51,7 +51,7 @@ export const Hero = forwardRef<HTMLElement, HeroProps>(function Hero(
         <Heading
           as={titleAs}
           className={cn(
-            'mb-4 text-[44px] leading-[1.05] font-medium tracking-[-1.6px] md:text-[56px]',
+            'md:text-display mb-4 text-[44px] leading-[1.05] font-medium tracking-[-1.6px]',
             eyebrow && 'mt-5',
           )}
         >

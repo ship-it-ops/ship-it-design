@@ -160,7 +160,7 @@ export const ConnectorCard = forwardRef<HTMLDivElement, ConnectorCardProps>(func
       </span>
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
-          <span className="truncate text-[14px] font-medium">{name}</span>
+          <span className="text-title-sm truncate font-medium">{name}</span>
           <StatusDot
             state={statusDot[status]}
             pulse={status === 'syncing'}
@@ -168,16 +168,14 @@ export const ConnectorCard = forwardRef<HTMLDivElement, ConnectorCardProps>(func
           />
         </div>
         {(summary || time) && (
-          <div className="text-text-muted mt-[2px] flex items-center gap-2 text-[12px]">
+          <div className="text-text-muted text-body-sm mt-[2px] flex items-center gap-2">
             {summary && <span className="truncate">{summary}</span>}
             {summary && time && (
               <span aria-hidden className="text-text-dim">
                 ·
               </span>
             )}
-            {time && (
-              <time className="text-text-dim font-mono text-[11px]">last synced {time}</time>
-            )}
+            {time && <time className="text-text-dim text-mono font-mono">last synced {time}</time>}
           </div>
         )}
       </div>

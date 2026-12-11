@@ -82,22 +82,22 @@ export const NotifRow = forwardRef<HTMLDivElement, NotifRowProps>(function Notif
       </div>
       <div className="min-w-0 flex-1">
         <div className="flex items-baseline justify-between gap-2">
-          <div className="truncate text-[14px] font-medium tracking-tight">{title}</div>
+          <div className="text-title-sm truncate font-medium tracking-tight">{title}</div>
           {time != null &&
             (dateTime !== undefined ? (
               <DateTime
                 iso={dateTime}
-                className="text-text-muted shrink-0 font-mono text-[11px] whitespace-nowrap"
+                className="text-text-muted text-mono shrink-0 font-mono whitespace-nowrap"
               >
                 {time}
               </DateTime>
             ) : (
-              <span className="text-text-muted shrink-0 font-mono text-[11px] whitespace-nowrap">
+              <span className="text-text-muted text-mono shrink-0 font-mono whitespace-nowrap">
                 {time}
               </span>
             ))}
         </div>
-        {body && <div className="text-text-muted mt-[3px] text-[13px] leading-tight">{body}</div>}
+        {body && <div className="text-text-muted text-body mt-[3px] leading-tight">{body}</div>}
       </div>
     </>
   );

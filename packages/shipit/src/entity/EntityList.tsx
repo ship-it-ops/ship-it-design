@@ -51,8 +51,8 @@ function Header({ title, subtitle }: { title?: ReactNode; subtitle?: ReactNode }
   if (!title && !subtitle) return null;
   return (
     <div className="border-border flex flex-col gap-[2px] border-b px-3 py-2">
-      {title && <div className="text-text text-[12px] font-medium">{title}</div>}
-      {subtitle && <div className="text-text-muted text-[11px]">{subtitle}</div>}
+      {title && <div className="text-text text-body-sm font-medium">{title}</div>}
+      {subtitle && <div className="text-text-muted text-caption">{subtitle}</div>}
     </div>
   );
 }
@@ -111,8 +111,8 @@ export const EntityList = forwardRef<HTMLElement, EntityListProps>(function Enti
             aria-hidden
           />
           <div className="flex min-w-0 flex-1 flex-col gap-[2px]">
-            {title && <div className="text-text text-[12px] font-medium">{title}</div>}
-            {subtitle && <div className="text-text-muted text-[11px]">{subtitle}</div>}
+            {title && <div className="text-text text-body-sm font-medium">{title}</div>}
+            {subtitle && <div className="text-text-muted text-caption">{subtitle}</div>}
           </div>
         </summary>
         <Rows dividers={dividers}>{children}</Rows>

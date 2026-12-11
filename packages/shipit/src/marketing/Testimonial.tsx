@@ -122,14 +122,14 @@ export const Testimonial = forwardRef<HTMLElement, TestimonialProps>(function Te
       <div aria-hidden className="text-accent-text mb-4 text-[40px] leading-none">
         &ldquo;
       </div>
-      <blockquote className="m-0 text-[22px] leading-[1.45] font-medium tracking-[-0.3px]">
+      <blockquote className="text-h3 m-0 leading-[1.45] font-medium tracking-[-0.3px]">
         {quote}
       </blockquote>
       <figcaption className="mt-5 flex items-center justify-center gap-[10px]">
         {typeof avatar === 'string' ? <Avatar size="md" name={avatar} /> : avatar}
         <div className="text-left">
-          <div className="text-[13px] font-medium">{author}</div>
-          {role && <div className="text-text-dim text-[11px]">{role}</div>}
+          <div className="text-body font-medium">{author}</div>
+          {role && <div className="text-text-dim text-caption">{role}</div>}
         </div>
       </figcaption>
     </figure>

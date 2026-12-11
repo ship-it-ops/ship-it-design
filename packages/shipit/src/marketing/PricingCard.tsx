@@ -167,30 +167,30 @@ export const PricingCard = forwardRef<HTMLDivElement, PricingCardProps>(function
       {structuredData && <JsonLd data={structuredData} />}
       <div>
         <div className="mb-1 flex flex-wrap items-center gap-2">
-          <Heading as={tierAs} className="text-[14px] font-medium">
+          <Heading as={tierAs} className="text-title-sm font-medium">
             {tier}
           </Heading>
           {featured && (
-            <span className="bg-accent-dim text-accent-text rounded-full px-[6px] py-[1px] font-mono text-[10px]">
+            <span className="bg-accent-dim text-accent-text text-eyebrow rounded-full px-[6px] py-[1px] font-mono">
               recommended
             </span>
           )}
         </div>
-        {description && <div className="text-text-muted text-[12px]">{description}</div>}
+        {description && <div className="text-text-muted text-body-sm">{description}</div>}
       </div>
       <div className="flex flex-wrap items-baseline justify-center gap-x-2 gap-y-1">
-        <span className="font-mono text-[22px] font-medium tracking-[-0.5px] text-balance @sm:text-[28px]">
+        <span className="text-h3 @sm:text-h2 font-mono font-medium tracking-[-0.5px] text-balance">
           {price}
         </span>
         {priceUnit != null && (
-          <span className="text-text-dim text-[12px] whitespace-nowrap @sm:text-[13px]">
+          <span className="text-text-dim text-body-sm @sm:text-body whitespace-nowrap">
             {priceUnit}
           </span>
         )}
       </div>
       <ul className="m-0 flex list-none flex-col gap-2 p-0">
         {features.map((f, i) => (
-          <li key={i} className="flex items-start gap-2 text-[13px]">
+          <li key={i} className="text-body flex items-start gap-2">
             <span aria-hidden className="text-accent-text">
               ✓
             </span>

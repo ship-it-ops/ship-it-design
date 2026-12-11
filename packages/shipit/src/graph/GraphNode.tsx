@@ -67,7 +67,7 @@ export const GraphNode = forwardRef<HTMLDivElement, GraphNodeProps>(function Gra
       >
         {glyph ?? <DynamicIconGlyph name={meta.iconName} size={Math.round(size * 0.42)} />}
       </div>
-      {label && <span className="text-text-dim font-mono text-[10px]">{label}</span>}
+      {label && <span className="text-text-dim text-eyebrow font-mono">{label}</span>}
     </div>
   );
 });

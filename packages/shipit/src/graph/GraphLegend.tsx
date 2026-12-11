@@ -40,7 +40,7 @@ export const GraphLegend = forwardRef<HTMLDivElement, GraphLegendProps>(function
     <div
       ref={ref}
       className={cn(
-        'rounded-base border-border bg-panel/85 inline-flex flex-col gap-[6px] border p-[10px] text-[11px] backdrop-blur-[8px]',
+        'rounded-base border-border bg-panel/85 text-caption inline-flex flex-col gap-[6px] border p-[10px] backdrop-blur-[8px]',
         className,
       )}
       {...props}
