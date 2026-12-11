@@ -108,8 +108,12 @@
   /* Typography — sizes (named, not numeric, so utilities stay semantic). */
   --text-eyebrow: var(--font-size-eyebrow);
   --text-mono: var(--font-size-mono);
+  --text-caption: var(--font-size-caption);
+  --text-body-sm: var(--font-size-body-sm);
   --text-body: var(--font-size-body);
+  --text-title-sm: var(--font-size-title-sm);
   --text-body-lg: var(--font-size-body-lg);
+  --text-title: var(--font-size-title);
   --text-h4: var(--font-size-h4);
   --text-h3: var(--font-size-h3);
   --text-h2: var(--font-size-h2);

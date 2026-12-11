@@ -26,8 +26,12 @@ export const fontFamily = {
 export const fontSize = {
   eyebrow: '10px',
   mono: '11px',
+  caption: '11px',
+  bodySm: '12px',
   body: '13px',
+  titleSm: '14px',
   bodyLg: '15px',
+  title: '16px',
   h4: '18px',
   h3: '22px',
   h2: '28px',

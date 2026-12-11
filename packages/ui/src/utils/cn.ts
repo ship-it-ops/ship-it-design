@@ -32,8 +32,12 @@ const twMerge = extendTailwindMerge({
           text: [
             'eyebrow',
             'mono',
+            'caption',
+            'body-sm',
             'body',
+            'title-sm',
             'body-lg',
+            'title',
             'h4',
             'h3',
             'h2',

@@ -18,8 +18,12 @@ exports[`build-css > matches the generated tokens.css snapshot 1`] = `
   /* Typography — sizes */
   --font-size-eyebrow: 10px;
   --font-size-mono: 11px;
+  --font-size-caption: 11px;
+  --font-size-body-sm: 12px;
   --font-size-body: 13px;
+  --font-size-title-sm: 14px;
   --font-size-body-lg: 15px;
+  --font-size-title: 16px;
   --font-size-h4: 18px;
   --font-size-h3: 22px;
   --font-size-h2: 28px;
