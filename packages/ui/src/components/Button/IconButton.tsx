@@ -30,22 +30,18 @@ const iconButtonStyles = cva(
         success: 'bg-ok text-ok-fg border border-ok hover:brightness-110 active:brightness-95',
       },
       size: {
-        sm: 'h-[26px] w-[26px] text-[12px] rounded-sm',
-        md: 'h-[32px] w-[32px] text-[13px] rounded-md',
-        lg: 'h-[38px] w-[38px] text-[15px] rounded-md',
+        sm: 'h-[var(--control-h-sm)] w-[var(--control-h-sm)] text-[length:var(--icon-control-text-sm)] rounded-[var(--icon-control-radius-sm)]',
+        md: 'h-[var(--control-h-md)] w-[var(--control-h-md)] text-[length:var(--icon-control-text-md)] rounded-[var(--icon-control-radius-md)]',
+        lg: 'h-[var(--control-h-lg)] w-[var(--control-h-lg)] text-[length:var(--icon-control-text-lg)] rounded-[var(--icon-control-radius-lg)]',
       },
+      // The sizes come from the density tokens, so this variant adds no class.
+      // The component sets `data-density` from it instead.
       density: {
         comfortable: '',
         touch: '',
       },
     },
-    compoundVariants: [
-      // Mobile density — 44pt minimum touch target, circular tap.
-      { size: 'sm', density: 'touch', class: 'h-[36px] w-[36px] text-[14px] rounded-full' },
-      { size: 'md', density: 'touch', class: 'h-touch w-touch text-[16px] rounded-full' },
-      { size: 'lg', density: 'touch', class: 'h-[52px] w-[52px] text-[18px] rounded-full' },
-    ],
-    defaultVariants: { variant: 'secondary', size: 'md', density: 'comfortable' },
+    defaultVariants: { variant: 'secondary', size: 'md' },
   },
 );
 
@@ -70,6 +66,7 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(functio
     <button
       ref={ref}
       type={type ?? 'button'}
+      data-density={density ?? undefined}
       className={cn(iconButtonStyles({ variant, size, density }), className)}
       {...props}
     >

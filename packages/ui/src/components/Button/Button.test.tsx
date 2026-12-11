@@ -141,15 +141,43 @@ describe('Button', () => {
     expect(button).toContainElement(screen.getByTestId('ni'));
   });
 
-  it('applies touch-density classes when density="touch"', () => {
+  it('scopes itself to the density it is given', () => {
     render(
-      <Button size="md" density="touch">
-        Tap me
+      <>
+        <Button density="touch">Tap me</Button>
+        <Button density="comfortable">Click me</Button>
+      </>,
+    );
+    expect(screen.getByRole('button', { name: 'Tap me' })).toHaveAttribute('data-density', 'touch');
+    expect(screen.getByRole('button', { name: 'Click me' })).toHaveAttribute(
+      'data-density',
+      'comfortable',
+    );
+  });
+
+  it('sets no density of its own when it is given none, so it inherits one', () => {
+    render(<Button>Inherit</Button>);
+    expect(screen.getByRole('button', { name: 'Inherit' })).not.toHaveAttribute('data-density');
+  });
+
+  it('puts the density on the child when asChild is set', () => {
+    render(
+      <Button asChild density="touch">
+        <a href="/x">Go</a>
       </Button>,
     );
-    const button = screen.getByRole('button', { name: 'Tap me' });
-    // 44pt (h-touch) minimum at md size meets the Apple HIG touch target.
-    expect(button.className).toContain('h-touch');
+    expect(screen.getByRole('link', { name: 'Go' })).toHaveAttribute('data-density', 'touch');
+  });
+
+  it('keeps a data-density attribute the caller passes', () => {
+    render(<Button data-density="auto">Auto</Button>);
+    expect(screen.getByRole('button', { name: 'Auto' })).toHaveAttribute('data-density', 'auto');
+  });
+
+  it('sizes the loading spinner from the button font size', () => {
+    render(<Button loading>Running</Button>);
+    const spinner = screen.getByRole('button').querySelector('span[aria-hidden="true"]');
+    expect(spinner).toHaveClass('h-[1em]', 'w-[1em]');
   });
 
   it('fills the default button with the primary role', () => {
@@ -158,11 +186,9 @@ describe('Button', () => {
     expect(button).toHaveClass('bg-primary', 'text-on-primary');
   });
 
-  it('keeps the primary text colour and the touch radius at touch density', () => {
+  it('keeps the primary text colour at touch density', () => {
     render(<Button density="touch">Tap</Button>);
-    const button = screen.getByRole('button', { name: 'Tap' });
-    expect(button).toHaveClass('text-on-primary', 'rounded-base');
-    expect(button).not.toHaveClass('rounded-md');
+    expect(screen.getByRole('button', { name: 'Tap' })).toHaveClass('text-on-primary');
   });
 
   it('puts the error foreground on a destructive button', () => {

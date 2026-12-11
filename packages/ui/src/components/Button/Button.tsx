@@ -42,10 +42,12 @@ const buttonStyles = cva(
         link: 'bg-transparent text-accent-text border border-transparent underline underline-offset-[3px] hover:brightness-110',
       },
       size: {
-        sm: 'h-[26px] px-[10px] text-[11px] gap-[5px] rounded-sm',
-        md: 'h-[32px] px-3 text-[12px] gap-[6px] rounded-md',
-        lg: 'h-[38px] px-4 text-[13px] gap-[7px] rounded-md',
+        sm: 'h-[var(--control-h-sm)] px-[var(--control-px-sm)] text-[length:var(--control-text-sm)] gap-[var(--control-gap-sm)] rounded-[var(--control-radius-sm)]',
+        md: 'h-[var(--control-h-md)] px-[var(--control-px-md)] text-[length:var(--control-text-md)] gap-[var(--control-gap-md)] rounded-[var(--control-radius-md)]',
+        lg: 'h-[var(--control-h-lg)] px-[var(--control-px-lg)] text-[length:var(--control-text-lg)] gap-[var(--control-gap-lg)] rounded-[var(--control-radius-lg)]',
       },
+      // The sizes come from the density tokens, so this variant adds no class.
+      // The component sets `data-density` from it instead.
       density: {
         comfortable: '',
         touch: '',
@@ -55,32 +57,23 @@ const buttonStyles = cva(
         false: '',
       },
     },
-    compoundVariants: [
-      // Mobile density — bumps every size to meet 44pt minimum touch target.
-      {
-        size: 'sm',
-        density: 'touch',
-        class: 'h-[36px] px-[14px] text-[13px] gap-[7px] rounded-base',
-      },
-      { size: 'md', density: 'touch', class: 'h-touch px-[18px] text-m-body gap-2 rounded-base' },
-      { size: 'lg', density: 'touch', class: 'h-[52px] px-[22px] text-[16px] gap-2 rounded-base' },
-    ],
     defaultVariants: {
       variant: 'primary',
       size: 'md',
-      density: 'comfortable',
       fullWidth: false,
     },
   },
 );
 
-/** Spinner glyph used for the loading state. Inherits color from the button text. */
-function Spinner({ size }: { size: number }) {
+/**
+ * Spinner glyph used for the loading state. Inherits color from the button
+ * text and takes its size from the button's font size.
+ */
+function Spinner() {
   return (
     <span
       aria-hidden
-      className="inline-block animate-[ship-spin_0.7s_linear_infinite] rounded-full border-[1.5px] border-current border-t-transparent"
-      style={{ width: size, height: size }}
+      className="inline-block h-[1em] w-[1em] animate-[ship-spin_0.7s_linear_infinite] rounded-full border-[1.5px] border-current border-t-transparent"
     />
   );
 }
@@ -99,12 +92,6 @@ export interface ButtonProps
    */
   asChild?: boolean;
 }
-
-/** Pixel size of the icon/spinner inside each button size, per density. */
-const iconSize = {
-  comfortable: { sm: 11, md: 12, lg: 13 },
-  touch: { sm: 13, md: 15, lg: 16 },
-} as const;
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
   {
@@ -125,7 +112,6 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
   ref,
 ) {
   const isDisabled = disabled || loading;
-  const iconPx = iconSize[density ?? 'comfortable'][size ?? 'md'];
   const composedClassName = cn(buttonStyles({ variant, size, density, fullWidth }), className);
 
   // asChild defers rendering to the consumer's element. We decorate it with
@@ -135,7 +121,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
   // the normal <button> branch renders.
   if (asChild) {
     const leading = loading ? (
-      <Spinner size={iconPx} />
+      <Spinner />
     ) : icon ? (
       <span className="inline-flex">{icon}</span>
     ) : null;
@@ -164,6 +150,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
         aria-busy={loading || undefined}
         aria-disabled={isDisabled || undefined}
         data-disabled={isDisabled ? '' : undefined}
+        data-density={density ?? undefined}
         className={composedClassName}
         {...props}
       >
@@ -178,14 +165,11 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       type={type ?? 'button'}
       disabled={isDisabled}
       aria-busy={loading || undefined}
+      data-density={density ?? undefined}
       className={composedClassName}
       {...props}
     >
-      {loading ? (
-        <Spinner size={iconPx} />
-      ) : icon ? (
-        <span className="inline-flex">{icon}</span>
-      ) : null}
+      {loading ? <Spinner /> : icon ? <span className="inline-flex">{icon}</span> : null}
       {children}
       {trailing && <span className="inline-flex opacity-60">{trailing}</span>}
     </button>
