@@ -80,6 +80,7 @@ export * from './patterns/Dropzone';
 export * from './patterns/EmptyState';
 export * from './patterns/FileChip';
 export * from './patterns/FilterPanel';
+export * from './patterns/FormDrawer';
 export * from './patterns/HealthScore';
 export * from './patterns/LargeTitle';
 export * from './patterns/Menubar';

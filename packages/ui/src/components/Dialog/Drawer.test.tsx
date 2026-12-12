@@ -205,6 +205,35 @@ describe('Drawer', () => {
     });
   });
 
+  describe('form', () => {
+    it('wraps the body and the footer in one form, and leaves the header out of it', () => {
+      render(
+        <Drawer
+          open
+          title="Edit service"
+          form={{ 'aria-label': 'Edit' }}
+          footer={<button>Save</button>}
+        >
+          <p>body</p>
+        </Drawer>,
+      );
+      expect(document.querySelectorAll('form')).toHaveLength(1);
+      const form = screen.getByRole('form', { name: 'Edit' });
+      expect(form).toContainElement(screen.getByText('body'));
+      expect(form).toContainElement(screen.getByRole('button', { name: 'Save' }));
+      expect(form).not.toContainElement(screen.getByText('Edit service'));
+    });
+
+    it('renders no form without `form`', () => {
+      render(
+        <Drawer open title="Edit service" footer={<button>Save</button>}>
+          <p>body</p>
+        </Drawer>,
+      );
+      expect(document.querySelector('form')).toBeNull();
+    });
+  });
+
   describe('actions', () => {
     it('renders in the header, between the title and the close button', () => {
       render(

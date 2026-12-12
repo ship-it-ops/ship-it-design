@@ -1,0 +1,23 @@
+# FormDrawer
+
+A `Drawer` that holds a form: the fields in its body, and a footer with
+Cancel and a submit button. While idle, the submit button or Enter in a
+field calls `onSubmit`, and Escape, a click outside, the close button and
+Cancel close it. While `submitting`, the submit button shows a spinner and
+the drawer can be neither submitted again nor closed: the close button is
+hidden, Escape and a click outside do nothing, and Cancel is disabled.
+
+<LivePreview example="form-drawer/default" />
+
+The caller owns the values, their validation and `submitting`: keep the
+values in state, set `submitting` while the request runs, and close the
+drawer through `open` and `onOpenChange` when it is done.
+
+The drawer always prevents the native submit and is driven by `onSubmit`
+alone, so it takes no form `action`.
+
+## Props
+
+<PropsTable component="FormDrawer" />
+
+<EditOnGithub source="apps/docs-site/app/(docs)/patterns/form-drawer/page.mdx" />

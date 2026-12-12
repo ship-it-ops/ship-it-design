@@ -2,7 +2,7 @@
 
 import * as RadixDialog from '@radix-ui/react-dialog';
 import { IconGlyph } from '@ship-it-ui/icons';
-import { forwardRef, useEffect, useRef, type ReactNode } from 'react';
+import { forwardRef, useEffect, useRef, type FormHTMLAttributes, type ReactNode } from 'react';
 
 import { cn } from '../../utils/cn';
 
@@ -25,6 +25,14 @@ export interface DrawerProps extends RadixDialog.DialogProps {
    * stays in view while the body scrolls.
    */
   footer?: ReactNode;
+  /**
+   * Wraps the body and the `footer` (not the header) in one `<form>` with
+   * these attributes, so a submit button in the footer submits the fields in
+   * the body, and Enter in a field submits too. Its `className` is added to
+   * the classes that keep the body scrolling and the footer pinned. Without
+   * it, the drawer renders no form.
+   */
+  form?: FormHTMLAttributes<HTMLFormElement>;
   /**
    * Controls in the header row, between the title and the close button. Left
    * and right drawers only, and only with a `title`: a drawer without a title
@@ -155,6 +163,7 @@ export const Drawer = forwardRef<HTMLDivElement, DrawerProps>(function Drawer(
     title,
     description,
     footer,
+    form,
     actions,
     size = 'md',
     width,
@@ -180,6 +189,18 @@ export const Drawer = forwardRef<HTMLDivElement, DrawerProps>(function Drawer(
       '[Drawer] `dismissible={false}` with no `footer` and no `actions` leaves the user no way to close the drawer. Add a `footer` (or `actions`, on a left or right drawer with a `title`) holding a button that closes it through `open` and `onOpenChange`.',
     );
   }, [hasCloseRoute]);
+
+  const body = (
+    <div className={cn('flex-1 overflow-auto', isBottom ? 'px-5 pb-6' : 'p-5')}>
+      {!title && description && (
+        <DrawerDescription className="mb-[12px]">{description}</DrawerDescription>
+      )}
+      {children}
+    </div>
+  );
+  const footerRow = footer && (
+    <div className="border-border flex justify-end gap-2 border-t px-5 py-[16px]">{footer}</div>
+  );
 
   return (
     <DialogRoot {...rootProps}>
@@ -216,16 +237,18 @@ export const Drawer = forwardRef<HTMLDivElement, DrawerProps>(function Drawer(
               {isBottom ? 'Sheet' : 'Drawer'}
             </RadixDialog.Title>
           )}
-          <div className={cn('flex-1 overflow-auto', isBottom ? 'px-5 pb-6' : 'p-5')}>
-            {!title && description && (
-              <DrawerDescription className="mb-[12px]">{description}</DrawerDescription>
-            )}
-            {children}
-          </div>
-          {footer && (
-            <div className="border-border flex justify-end gap-2 border-t px-5 py-[16px]">
-              {footer}
-            </div>
+          {form ? (
+            // The form takes the body's place in the column and is a column
+            // itself, so the body still scrolls and the footer stays pinned.
+            <form {...form} className={cn('flex min-h-0 flex-1 flex-col', form.className)}>
+              {body}
+              {footerRow}
+            </form>
+          ) : (
+            <>
+              {body}
+              {footerRow}
+            </>
           )}
         </RadixDialog.Content>
       </DialogPortal>
