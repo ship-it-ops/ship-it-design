@@ -10,6 +10,29 @@ Each example below is a real component instance — flip the theme toggle to see
 
 <LivePreview example="tabs/pill" />
 
+## Vertical
+
+`orientation="vertical"` draws the tabs in a column beside the panels,
+and ↑/↓ move between them. It works with both variants: the underline
+indicator moves to the column's inline-end edge.
+
+A column of tabs takes room a phone does not have. Add `collapseBelow`
+(`'sm'`, `'md'` or `'lg'`) and below that breakpoint the column folds to
+the ordinary horizontal strip, which scrolls sideways when the tabs do
+not fit; ←/→ then move between them. `collapseBelow` watches the
+window's width, not the width of the container the Tabs sits in, so a
+narrow column on a wide screen stays vertical. Without
+`orientation="vertical"`, `collapseBelow` does nothing.
+
+The layout is drawn by CSS alone, so the first paint is right at any
+width. The server cannot know the window's width, so a Tabs with
+`collapseBelow` is announced as horizontal in server-rendered markup;
+once the page is running, assistive technology and the arrow keys
+follow what is drawn. Narrow the browser window below the `md`
+breakpoint to see this example fold.
+
+<LivePreview example="tabs/vertical" />
+
 ## Props
 
 <PropsTable component="Tabs" />

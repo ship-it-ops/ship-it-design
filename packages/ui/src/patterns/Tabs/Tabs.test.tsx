@@ -1,9 +1,10 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { renderToString } from 'react-dom/server';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 
-import { Tab, Tabs, TabsContent, TabsList } from './Tabs';
+import { Tab, Tabs, TabsContent, TabsList, type TabsProps } from './Tabs';
 
 function Sample({ variant }: { variant?: 'underline' | 'pill' }) {
   return (
@@ -38,5 +39,262 @@ describe('Tabs', () => {
   it('has no a11y violations (pill)', async () => {
     const { container } = render(<Sample variant="pill" />);
     expect(await axe(container)).toHaveNoViolations();
+  });
+});
+
+type LayoutSampleProps = Pick<TabsProps, 'variant' | 'orientation' | 'collapseBelow'>;
+
+function LayoutSample(props: LayoutSampleProps) {
+  return (
+    <Tabs defaultValue="overview" {...props}>
+      <TabsList aria-label="Sections">
+        <Tab value="overview">Overview</Tab>
+        <Tab value="properties">Properties</Tab>
+        <Tab value="history">History</Tab>
+      </TabsList>
+      <TabsContent value="overview">overview-panel</TabsContent>
+      <TabsContent value="properties">properties-panel</TabsContent>
+      <TabsContent value="history">history-panel</TabsContent>
+    </Tabs>
+  );
+}
+
+/** The parts of a rendered Tabs: the root, its tab list, the tabs and the active panel. */
+function parts(container: HTMLElement) {
+  const scope = within(container);
+  return {
+    root: container.firstElementChild as HTMLElement,
+    list: scope.getByRole('tablist'),
+    tabs: scope.getAllByRole('tab'),
+    panel: scope.getByRole('tabpanel'),
+  };
+}
+
+/** A `window.matchMedia` stand-in whose lists match only the exact query `matching`. */
+function matchMediaMatching(matching: string | null) {
+  return vi.fn((query: string) => ({
+    matches: query === matching,
+    media: query,
+    onchange: null,
+    addListener: vi.fn(),
+    removeListener: vi.fn(),
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+    dispatchEvent: vi.fn(),
+  }));
+}
+
+describe('Tabs layout', () => {
+  const setupMatchMedia = window.matchMedia;
+
+  afterEach(() => {
+    window.matchMedia = setupMatchMedia;
+  });
+
+  describe('horizontal', () => {
+    it('renders no data-tabs-layout and no tabs-vertical classes, and no wrapper around the list', () => {
+      const { container } = render(<LayoutSample />);
+      const { root, list } = parts(container);
+      expect(container.querySelector('[data-tabs-layout]')).toBeNull();
+      expect(container.innerHTML).not.toContain('tabs-vertical:');
+      expect(list.parentElement).toBe(root);
+      expect(list).toHaveAttribute('aria-orientation', 'horizontal');
+    });
+
+    it.each([{ orientation: undefined }, { orientation: 'horizontal' as const }])(
+      'ignores collapseBelow when orientation is $orientation',
+      ({ orientation }) => {
+        const { container } = render(<LayoutSample orientation={orientation} collapseBelow="md" />);
+        const { root, list } = parts(container);
+        expect(container.querySelector('[data-tabs-layout]')).toBeNull();
+        expect(list.parentElement).toBe(root);
+      },
+    );
+  });
+
+  describe('orientation="vertical"', () => {
+    it('marks the root, list, tabs and panel vertical and styles them with tabs-vertical classes', () => {
+      const { container } = render(<LayoutSample orientation="vertical" />);
+      const { root, list, tabs, panel } = parts(container);
+      for (const element of [root, list, ...tabs, panel]) {
+        expect(element).toHaveAttribute('data-tabs-layout', 'vertical');
+      }
+      expect(root).toHaveClass('tabs-vertical:flex-row', 'tabs-vertical:gap-6');
+      expect(list).toHaveClass('tabs-vertical:flex-col', 'tabs-vertical:border-e');
+      for (const tab of tabs) {
+        expect(tab).toHaveClass('tabs-vertical:border-e-2', 'tabs-vertical:justify-start');
+      }
+      expect(panel).toHaveClass('tabs-vertical:flex-1', 'tabs-vertical:min-w-0');
+    });
+
+    it('puts no scroller around the list', () => {
+      const { container } = render(<LayoutSample orientation="vertical" />);
+      const { root, list } = parts(container);
+      expect(list.parentElement).toBe(root);
+      expect(list).toHaveAttribute('aria-orientation', 'vertical');
+    });
+
+    it('lets the pill list keep its own height beside the panel', () => {
+      const { container } = render(<LayoutSample orientation="vertical" variant="pill" />);
+      const { list, tabs } = parts(container);
+      expect(list).toHaveClass('tabs-vertical:flex-col', 'tabs-vertical:self-start');
+      expect(tabs[0]).toHaveClass('tabs-vertical:justify-start');
+    });
+
+    it('moves focus with ArrowDown', async () => {
+      const user = userEvent.setup();
+      render(<LayoutSample orientation="vertical" />);
+      await user.tab();
+      expect(screen.getByRole('tab', { name: 'Overview' })).toHaveFocus();
+      await user.keyboard('{ArrowDown}');
+      expect(screen.getByRole('tab', { name: 'Properties' })).toHaveFocus();
+    });
+
+    it('has no a11y violations', async () => {
+      const { container } = render(<LayoutSample orientation="vertical" />);
+      expect(await axe(container)).toHaveNoViolations();
+    });
+  });
+
+  describe('orientation="vertical" collapseBelow="md"', () => {
+    describe.each([
+      { stub: 'the setup stub, which never matches', matching: null },
+      { stub: 'a stub matching (min-width: 48rem)', matching: '(min-width: 48rem)' },
+    ])('with $stub', ({ matching }) => {
+      beforeEach(() => {
+        if (matching !== null) {
+          window.matchMedia = matchMediaMatching(matching) as unknown as typeof window.matchMedia;
+        }
+      });
+
+      it('marks every part vertical-md and keeps the tabs-vertical classes', () => {
+        const { container } = render(<LayoutSample orientation="vertical" collapseBelow="md" />);
+        const { root, list, tabs, panel } = parts(container);
+        for (const element of [root, list, ...tabs, panel]) {
+          expect(element).toHaveAttribute('data-tabs-layout', 'vertical-md');
+        }
+        expect(root).toHaveClass('tabs-vertical:flex-row');
+        expect(list).toHaveClass('tabs-vertical:flex-col');
+        for (const tab of tabs) {
+          expect(tab).toHaveClass('tabs-vertical:border-e-2', 'shrink-0', 'whitespace-nowrap');
+        }
+      });
+
+      it('wraps the list in a scroller that is a child of the root', () => {
+        const { container } = render(<LayoutSample orientation="vertical" collapseBelow="md" />);
+        const { root, list } = parts(container);
+        const scroller = list.parentElement;
+        expect(scroller).not.toBe(root);
+        expect(scroller?.parentElement).toBe(root);
+        expect(scroller).toHaveAttribute('data-tabs-layout', 'vertical-md');
+        expect(scroller).toHaveClass('overflow-x-auto', 'tabs-vertical:overflow-visible');
+        expect(list).toHaveClass('w-max', 'min-w-full', 'tabs-vertical:w-auto');
+      });
+    });
+
+    it('keeps aria-label, className and ref on the tab list inside the scroller', () => {
+      const ref = { current: null as HTMLDivElement | null };
+      render(
+        <Tabs defaultValue="a" orientation="vertical" collapseBelow="md">
+          <TabsList ref={ref} aria-label="Sections" className="custom-list">
+            <Tab value="a">A</Tab>
+          </TabsList>
+          <TabsContent value="a">a-panel</TabsContent>
+        </Tabs>,
+      );
+      const list = screen.getByRole('tablist', { name: 'Sections' });
+      expect(ref.current).toBe(list);
+      expect(list).toHaveClass('custom-list');
+      expect(list.parentElement).not.toHaveClass('custom-list');
+    });
+
+    it('gives a pill list no stretching width classes', () => {
+      const { container } = render(
+        <LayoutSample orientation="vertical" collapseBelow="md" variant="pill" />,
+      );
+      const { list } = parts(container);
+      expect(list).not.toHaveClass('w-max');
+      expect(list.parentElement).toHaveClass('overflow-x-auto');
+    });
+
+    it('is vertical for the keyboard when the 48rem query matches', async () => {
+      window.matchMedia = matchMediaMatching(
+        '(min-width: 48rem)',
+      ) as unknown as typeof window.matchMedia;
+      const user = userEvent.setup();
+      const { container } = render(<LayoutSample orientation="vertical" collapseBelow="md" />);
+      expect(parts(container).list).toHaveAttribute('aria-orientation', 'vertical');
+      await user.tab();
+      await user.keyboard('{ArrowDown}');
+      expect(screen.getByRole('tab', { name: 'Properties' })).toHaveFocus();
+    });
+
+    it('is horizontal for the keyboard when the query does not match', async () => {
+      const user = userEvent.setup();
+      const { container } = render(<LayoutSample orientation="vertical" collapseBelow="md" />);
+      expect(parts(container).list).toHaveAttribute('aria-orientation', 'horizontal');
+      await user.tab();
+      expect(screen.getByRole('tab', { name: 'Overview' })).toHaveFocus();
+      await user.keyboard('{ArrowRight}');
+      expect(screen.getByRole('tab', { name: 'Properties' })).toHaveFocus();
+    });
+
+    it('renders horizontal on the server, whatever the window says', () => {
+      window.matchMedia = matchMediaMatching(
+        '(min-width: 48rem)',
+      ) as unknown as typeof window.matchMedia;
+      const markup = renderToString(<LayoutSample orientation="vertical" collapseBelow="md" />);
+      expect(markup).toContain('aria-orientation="horizontal"');
+      expect(markup).not.toContain('aria-orientation="vertical"');
+      expect(markup).toContain('data-tabs-layout="vertical-md"');
+    });
+
+    it('has no a11y violations', async () => {
+      const { container } = render(<LayoutSample orientation="vertical" collapseBelow="md" />);
+      expect(await axe(container)).toHaveNoViolations();
+    });
+  });
+
+  describe('media queries', () => {
+    it.each([
+      { collapseBelow: 'sm' as const, query: '(min-width: 40rem)' },
+      { collapseBelow: 'md' as const, query: '(min-width: 48rem)' },
+      { collapseBelow: 'lg' as const, query: '(min-width: 64rem)' },
+    ])(
+      'collapseBelow="$collapseBelow" asks for $query and lays out as vertical-$collapseBelow',
+      ({ collapseBelow, query }) => {
+        const spy = matchMediaMatching(query);
+        window.matchMedia = spy as unknown as typeof window.matchMedia;
+        const { container } = render(
+          <LayoutSample orientation="vertical" collapseBelow={collapseBelow} />,
+        );
+        expect(spy).toHaveBeenCalledWith(query);
+        expect(spy.mock.calls.every(([asked]) => asked === query)).toBe(true);
+        const { root, list } = parts(container);
+        expect(root).toHaveAttribute('data-tabs-layout', `vertical-${collapseBelow}`);
+        expect(list).toHaveAttribute('aria-orientation', 'vertical');
+      },
+    );
+
+    it('never calls matchMedia for a horizontal Tabs or a plain vertical one', () => {
+      const spy = matchMediaMatching(null);
+      window.matchMedia = spy as unknown as typeof window.matchMedia;
+      render(<LayoutSample />);
+      render(<LayoutSample orientation="vertical" />);
+      expect(spy).not.toHaveBeenCalled();
+    });
+
+    it('renders without matchMedia, folding a collapsible Tabs to horizontal', () => {
+      window.matchMedia = undefined as unknown as typeof window.matchMedia;
+      expect(() => render(<LayoutSample />)).not.toThrow();
+      let collapsible: HTMLElement | undefined;
+      expect(() => {
+        collapsible = render(<LayoutSample orientation="vertical" collapseBelow="md" />).container;
+      }).not.toThrow();
+      expect(parts(collapsible as HTMLElement).list).toHaveAttribute(
+        'aria-orientation',
+        'horizontal',
+      );
+    });
   });
 });
