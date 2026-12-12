@@ -1,6 +1,7 @@
 'use client';
 
 import * as RadixDialog from '@radix-ui/react-dialog';
+import { IconGlyph } from '@ship-it-ui/icons';
 import { forwardRef, type ReactNode } from 'react';
 
 import { cn } from '../../utils/cn';
@@ -39,10 +40,34 @@ DialogOverlay.displayName = 'DialogOverlay';
 export interface DialogContentProps extends RadixDialog.DialogContentProps {
   /** Pixel max-width of the panel. Defaults to 460. */
   width?: number | string;
+  /**
+   * When `false`, the dialog does not close on Escape or on a click or focus
+   * outside it, and no close button is shown. Close it through `open` and
+   * `onOpenChange`, usually from a button in the dialog. Your own
+   * `onEscapeKeyDown`, `onPointerDownOutside` and `onInteractOutside` are still
+   * called. Defaults to `true`.
+   */
+  dismissible?: boolean;
+  /**
+   * Show a close button in the top right corner of the panel. Not shown when
+   * `dismissible` is `false`. Defaults to `false`.
+   */
+  closeButton?: boolean;
 }
 
 export const DialogContent = forwardRef<HTMLDivElement, DialogContentProps>(function DialogContent(
-  { className, width = 460, style, children, ...props },
+  {
+    className,
+    width = 460,
+    style,
+    dismissible = true,
+    closeButton = false,
+    onEscapeKeyDown,
+    onPointerDownOutside,
+    onInteractOutside,
+    children,
+    ...props
+  },
   ref,
 ) {
   return (
@@ -58,9 +83,33 @@ export const DialogContent = forwardRef<HTMLDivElement, DialogContentProps>(func
           className,
         )}
         style={{ maxWidth: width, ...style }}
+        onEscapeKeyDown={(event) => {
+          onEscapeKeyDown?.(event);
+          if (!dismissible) event.preventDefault();
+        }}
+        onPointerDownOutside={(event) => {
+          onPointerDownOutside?.(event);
+          if (!dismissible) event.preventDefault();
+        }}
+        onInteractOutside={(event) => {
+          onInteractOutside?.(event);
+          if (!dismissible) event.preventDefault();
+        }}
         {...props}
       >
         {children}
+        {closeButton && dismissible && (
+          <RadixDialog.Close
+            aria-label="Close"
+            className={cn(
+              'absolute top-4 right-4 grid h-[28px] w-[28px] place-items-center rounded-sm',
+              'text-text-dim hover:text-text',
+              'focus-visible:ring-focus-ring outline-none focus-visible:ring-[3px]',
+            )}
+          >
+            <IconGlyph name="close" size={16} />
+          </RadixDialog.Close>
+        )}
       </RadixDialog.Content>
     </DialogPortal>
   );
@@ -77,23 +126,53 @@ export interface DialogProps extends RadixDialog.DialogProps {
   footer?: ReactNode;
   /** Pixel max-width of the panel. */
   width?: number | string;
+  /**
+   * When `false`, the dialog does not close on Escape or on a click or focus
+   * outside it, and no close button is shown. Close it through `open` and
+   * `onOpenChange`, usually from a button in the `footer`. Defaults to `true`.
+   */
+  dismissible?: boolean;
+  /**
+   * Show a close button in the top right corner of the panel. Not shown when
+   * `dismissible` is `false`. Defaults to `false`.
+   */
+  closeButton?: boolean;
   /** When set, content is wrapped in a content frame; omit for full custom layout. */
   children?: ReactNode;
 }
 
-export function Dialog({ title, description, footer, width, children, ...rootProps }: DialogProps) {
+export function Dialog({
+  title,
+  description,
+  footer,
+  width,
+  dismissible = true,
+  closeButton = false,
+  children,
+  ...rootProps
+}: DialogProps) {
+  const showsCloseButton = closeButton && dismissible;
   // If consumer passed only children, render in convenience mode.
   return (
     <DialogRoot {...rootProps}>
       <DialogContent
         width={width}
+        dismissible={dismissible}
+        closeButton={closeButton}
         // When the caller omits `description`, pass `aria-describedby={undefined}`
         // explicitly so Radix's dev-mode a11y check sees the intentional opt-out.
         {...(description ? {} : { 'aria-describedby': undefined })}
       >
         {title && (
           <RadixDialog.Title
-            className={cn('font-heading text-title font-medium', description ? 'mb-[6px]' : 'mb-4')}
+            className={cn(
+              'font-heading text-title font-medium',
+              description ? 'mb-[6px]' : 'mb-4',
+              // Keep long titles clear of the close button, which sits 16px
+              // from the panel's edge and is 28px wide: inside the panel's
+              // 28px padding, 24px more leaves an 8px gap before the button.
+              showsCloseButton && 'pr-[24px]',
+            )}
           >
             {title}
           </RadixDialog.Title>

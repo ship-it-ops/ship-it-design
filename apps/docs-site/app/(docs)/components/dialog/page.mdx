@@ -6,6 +6,12 @@ Each example below is a real component instance — flip the theme toggle to see
 
 <LivePreview example="dialog/modal" />
 
+### Close button and non-dismissible dialogs
+
+Set `closeButton` to show a close button in the top right corner of the dialog, a visible way out beside Escape and a click outside, useful when the dialog has no footer to close it from. Set `dismissible={false}` when closing the dialog by accident would lose a decision or work: Escape and a click outside no longer close it and no close button is shown, so give it a `footer` with a button that closes it through `open` and `onOpenChange`.
+
+<LivePreview example="dialog/modal-locked" />
+
 ## Drawer Story
 
 <LivePreview example="dialog/drawer-story" />

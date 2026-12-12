@@ -1,14 +1,25 @@
+import * as RadixDialog from '@radix-ui/react-dialog';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 
-import { Dialog } from './Dialog';
+import { Dialog, DialogContent, DialogRoot } from './Dialog';
 
 function Stateful({ initial = true }: { initial?: boolean }) {
   const [open, setOpen] = useState(initial);
   return <Dialog open={open} onOpenChange={setOpen} title="Confirm" description="Sure?" />;
+}
+
+// The overlay has no role or name. Radix portals it straight into `body`
+// beside the content, so it is the open element there that is not the dialog.
+function getOverlay(): HTMLElement {
+  const overlay = document.querySelector<HTMLElement>(
+    'body > [data-state="open"]:not([role="dialog"])',
+  );
+  if (!overlay) throw new Error('Dialog overlay not found');
+  return overlay;
 }
 
 describe('Dialog', () => {
@@ -31,11 +42,135 @@ describe('Dialog', () => {
   });
 
   it('has no a11y violations when open', async () => {
-    const { container } = render(
+    render(
       <Dialog open title="Confirm" description="Sure?">
         <p>body</p>
       </Dialog>,
     );
-    expect(await axe(container)).toHaveNoViolations();
+    // Radix portals `Content` outside the RTL render root, so scanning
+    // `container` would walk an empty wrapper and pass trivially. Scan the
+    // whole document body to exercise the open dialog.
+    expect(await axe(document.body)).toHaveNoViolations();
+  });
+
+  it('has no a11y violations when open with a close button', async () => {
+    render(
+      <Dialog open title="Confirm" description="Sure?" closeButton>
+        <p>body</p>
+      </Dialog>,
+    );
+    // Radix portals `Content`, so scan the document body (see above).
+    expect(await axe(document.body)).toHaveNoViolations();
+  });
+
+  describe('dismissible={false}', () => {
+    it('does not close on Escape', async () => {
+      const onOpenChange = vi.fn();
+      render(
+        <Dialog
+          open
+          onOpenChange={onOpenChange}
+          title="Confirm"
+          dismissible={false}
+          footer={<button>Done</button>}
+        />,
+      );
+      await userEvent.keyboard('{Escape}');
+      expect(onOpenChange).not.toHaveBeenCalled();
+    });
+
+    it('does not close on a click on the overlay', async () => {
+      const onOpenChange = vi.fn();
+      render(
+        <Dialog
+          open
+          onOpenChange={onOpenChange}
+          title="Confirm"
+          dismissible={false}
+          footer={<button>Done</button>}
+        />,
+      );
+      await userEvent.click(getOverlay());
+      expect(onOpenChange).not.toHaveBeenCalled();
+    });
+
+    it('control: an ordinary dialog does close on Escape', async () => {
+      const onOpenChange = vi.fn();
+      render(<Dialog open onOpenChange={onOpenChange} title="Confirm" />);
+      await userEvent.keyboard('{Escape}');
+      expect(onOpenChange).toHaveBeenCalledWith(false);
+    });
+
+    it('control: an ordinary dialog does close on a click on the overlay', async () => {
+      const onOpenChange = vi.fn();
+      render(<Dialog open onOpenChange={onOpenChange} title="Confirm" />);
+      await userEvent.click(getOverlay());
+      expect(onOpenChange).toHaveBeenCalledWith(false);
+    });
+  });
+
+  describe("a caller's onEscapeKeyDown on DialogContent", () => {
+    it('is still called on an ordinary dialog', async () => {
+      const onOpenChange = vi.fn();
+      const onEscapeKeyDown = vi.fn();
+      render(
+        <DialogRoot open onOpenChange={onOpenChange}>
+          <DialogContent aria-describedby={undefined} onEscapeKeyDown={onEscapeKeyDown}>
+            <RadixDialog.Title>Confirm</RadixDialog.Title>
+          </DialogContent>
+        </DialogRoot>,
+      );
+      await userEvent.keyboard('{Escape}');
+      expect(onEscapeKeyDown).toHaveBeenCalledOnce();
+      expect(onOpenChange).toHaveBeenCalledWith(false);
+    });
+
+    it('is still called with dismissible={false}', async () => {
+      const onOpenChange = vi.fn();
+      const onEscapeKeyDown = vi.fn();
+      render(
+        <DialogRoot open onOpenChange={onOpenChange}>
+          <DialogContent
+            aria-describedby={undefined}
+            dismissible={false}
+            onEscapeKeyDown={onEscapeKeyDown}
+          >
+            <RadixDialog.Title>Confirm</RadixDialog.Title>
+          </DialogContent>
+        </DialogRoot>,
+      );
+      await userEvent.keyboard('{Escape}');
+      expect(onEscapeKeyDown).toHaveBeenCalledOnce();
+      expect(onOpenChange).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('closeButton', () => {
+    it('renders no close button by default', () => {
+      render(<Dialog open title="Confirm" />);
+      expect(screen.queryByRole('button', { name: 'Close' })).not.toBeInTheDocument();
+    });
+
+    it('renders a button named "Close" that closes the dialog', async () => {
+      const onOpenChange = vi.fn();
+      render(<Dialog open onOpenChange={onOpenChange} title="Confirm" closeButton />);
+      await userEvent.click(screen.getByRole('button', { name: 'Close' }));
+      expect(onOpenChange).toHaveBeenCalledWith(false);
+    });
+
+    it('is not rendered with dismissible={false}', () => {
+      const onOpenChange = vi.fn();
+      render(
+        <Dialog
+          open
+          onOpenChange={onOpenChange}
+          title="Confirm"
+          closeButton
+          dismissible={false}
+          footer={<button>Done</button>}
+        />,
+      );
+      expect(screen.queryByRole('button', { name: 'Close' })).not.toBeInTheDocument();
+    });
   });
 });

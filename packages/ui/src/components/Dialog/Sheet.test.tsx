@@ -52,20 +52,24 @@ describe('Sheet', () => {
   });
 
   it('has no a11y violations when open with a title', async () => {
-    const { container } = render(
+    render(
       <Sheet open title="Quick actions">
         <p>body</p>
       </Sheet>,
     );
-    expect(await axe(container)).toHaveNoViolations();
+    // Radix portals `Content` outside the RTL render root, so scanning
+    // `container` would walk an empty wrapper and pass trivially. Scan the
+    // whole document body to exercise the open sheet.
+    expect(await axe(document.body)).toHaveNoViolations();
   });
 
   it('has no a11y violations when open without a title', async () => {
-    const { container } = render(
+    render(
       <Sheet open>
         <p>body</p>
       </Sheet>,
     );
-    expect(await axe(container)).toHaveNoViolations();
+    // Radix portals `Content`, so scan the document body (see above).
+    expect(await axe(document.body)).toHaveNoViolations();
   });
 });

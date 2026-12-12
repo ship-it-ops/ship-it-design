@@ -76,10 +76,11 @@ describe('AlertDialog', () => {
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
   });
 
-  it('has no a11y violations', async () => {
-    const { container } = render(
-      <AlertDialog open title="Disconnect?" description="Cannot be undone." />,
-    );
-    expect(await axe(container)).toHaveNoViolations();
+  it('has no a11y violations when open', async () => {
+    render(<AlertDialog open title="Disconnect?" description="Cannot be undone." />);
+    // Radix portals `Content` outside the RTL render root, so scanning
+    // `container` would walk an empty wrapper and pass trivially. Scan the
+    // whole document body to exercise the open dialog.
+    expect(await axe(document.body)).toHaveNoViolations();
   });
 });
