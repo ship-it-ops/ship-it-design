@@ -112,6 +112,9 @@ export const Slider = forwardRef<HTMLSpanElement, SliderProps>(function Slider(
       style={{ width }}
     >
       <RadixSlider.Root
+        // A click anywhere on the slider, track included, is the slider's: a
+        // clickable card or a linked table row around it leaves it alone.
+        data-interactive=""
         value={arrValue}
         defaultValue={arrDefault}
         onValueChange={handleValueChange}

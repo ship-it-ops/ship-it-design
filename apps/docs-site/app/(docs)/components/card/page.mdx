@@ -12,7 +12,9 @@ Each example below is a real component instance — flip the theme toggle to see
 
 A clickable card is one button for the keyboard and for screen readers, named by its title and
 described by its description. Put secondary controls in `actions`: they stay separately operable,
-and a click on one does not also fire the card's `onClick`. Keyboard focus lands on that inner
+and a click on one does not also fire the card's `onClick`. A custom control inside a clickable
+card that is not a native control or a standard ARIA widget should carry `data-interactive`, so
+clicks on it do not activate the card. Keyboard focus lands on that inner
 button and not on the card's root, so a focus style of your own belongs in `has-[:focus-visible]:`
 or `focus-within:` classes, and code that focuses the card should focus its button. Use
 `CardLink` when the whole card should be a link.

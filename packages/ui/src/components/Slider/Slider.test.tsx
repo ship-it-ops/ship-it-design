@@ -106,6 +106,13 @@ describe('Slider', () => {
     expect(screen.getByRole('slider')).toHaveAttribute('aria-labelledby', 'vol-label');
   });
 
+  it('marks its root with data-interactive, so a click on it is not taken for a click on a card or row around it', () => {
+    render(<Slider data-testid="slider-root" defaultValue={[42]} aria-label="Volume" />);
+    const root = screen.getByTestId('slider-root');
+    expect(root).toHaveAttribute('data-interactive');
+    expect(screen.getByRole('slider').closest('[data-interactive]')).toBe(root);
+  });
+
   it('has no a11y violations', async () => {
     const { container } = render(<Slider defaultValue={[42]} aria-label="Volume" />);
     expect(await axe(container)).toHaveNoViolations();

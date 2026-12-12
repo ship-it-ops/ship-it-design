@@ -1,10 +1,11 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { forwardRef } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 
 import { LinkProvider, type LinkComponentProps } from '../LinkProvider';
+import { Slider } from '../Slider';
 
 import { Card, CardLink, cardStyles } from './Card';
 import { StatCard } from './StatCard';
@@ -19,6 +20,17 @@ const Stub = forwardRef<HTMLAnchorElement, LinkComponentProps>(function Stub(
     </a>
   );
 });
+
+// Restores console spies even when an assertion before the end of a test fails.
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+// Radix Slider captures the pointer on pointerdown, and jsdom has no pointer
+// capture; the shared test setup stubs only `has`/`releasePointerCapture`.
+if (!HTMLElement.prototype.setPointerCapture) {
+  HTMLElement.prototype.setPointerCapture = () => {};
+}
 
 describe('Card', () => {
   it('renders title, description, and children', () => {
@@ -206,6 +218,90 @@ describe('Card', () => {
       );
       expect(await axe(container)).toHaveNoViolations();
     });
+
+    it("puts the caller's aria-* state attributes on its button and not on its root", async () => {
+      const { container } = render(
+        <Card
+          data-testid="card"
+          title="Pro"
+          aria-pressed
+          aria-expanded={false}
+          onClick={() => {}}
+        />,
+      );
+      const button = screen.getByRole('button', { name: 'Pro' });
+      expect(button).toHaveAttribute('aria-pressed', 'true');
+      expect(button).toHaveAttribute('aria-expanded', 'false');
+      const card = screen.getByTestId('card');
+      expect(card).not.toHaveAttribute('aria-pressed');
+      expect(card).not.toHaveAttribute('aria-expanded');
+      expect(await axe(container)).toHaveNoViolations();
+    });
+
+    it('puts tabIndex on its button and not on its root', () => {
+      render(<Card data-testid="card" title="Deploys" tabIndex={-1} onClick={() => {}} />);
+      expect(screen.getByRole('button', { name: 'Deploys' })).toHaveAttribute('tabindex', '-1');
+      expect(screen.getByTestId('card')).not.toHaveAttribute('tabindex');
+    });
+
+    it('draws the focus ring of its button on its root, beside its own shadows', () => {
+      render(
+        <Card data-testid="card" variant="elevated" title="Deploys" onClick={() => {}}>
+          body
+        </Card>,
+      );
+      const card = screen.getByTestId('card');
+      const button = screen.getByRole('button', { name: 'Deploys' });
+      expect(card).toHaveClass(
+        'has-[>[data-card-activator]:focus-visible]:ring-[3px]',
+        'has-[>[data-card-activator]:focus-visible]:ring-focus-ring',
+        'shadow',
+        'hover:shadow',
+      );
+      expect(button).toHaveAttribute('data-card-activator');
+      expect(button.className).not.toMatch(/ring/);
+    });
+
+    it('calls onActivate for a programmatic click() on its button or its root', () => {
+      const onActivate = vi.fn();
+      const onClick = vi.fn();
+      render(<Card data-testid="card" title="Deploys" onClick={onClick} onActivate={onActivate} />);
+      screen.getByRole('button', { name: 'Deploys' }).click();
+      screen.getByTestId('card').click();
+      expect(onActivate).toHaveBeenCalledTimes(2);
+      expect(onClick).not.toHaveBeenCalled();
+    });
+
+    it('calls onClick for a click on its text when it is inside a <label>', async () => {
+      const onClick = vi.fn();
+      render(
+        // The label's control is the button the card renders, which lint cannot see.
+        // eslint-disable-next-line jsx-a11y/label-has-associated-control
+        <label>
+          <Card title="Deploys" onClick={onClick}>
+            body
+          </Card>
+        </label>,
+      );
+      await userEvent.click(screen.getByText('body'));
+      expect(onClick).toHaveBeenCalled();
+    });
+
+    it('does not call onClick for a click on the thumb of a Slider inside it', async () => {
+      const onClick = vi.fn();
+      render(
+        <Card title="Volume" onClick={onClick}>
+          <Slider aria-label="Level" defaultValue={50} />
+        </Card>,
+      );
+      await userEvent.click(screen.getByRole('slider', { name: 'Level' }));
+      expect(onClick).not.toHaveBeenCalled();
+    });
+  });
+
+  it('keeps aria-* attributes on its root when it is not interactive', () => {
+    render(<Card data-testid="card" title="Deploys" aria-pressed="false" />);
+    expect(screen.getByTestId('card')).toHaveAttribute('aria-pressed', 'false');
   });
 
   describe('a clickable card with actions', () => {
@@ -248,7 +344,6 @@ describe('Card', () => {
         </Card>,
       );
       expect(warn).not.toHaveBeenCalled();
-      warn.mockRestore();
     });
 
     it('has no a11y violations', async () => {

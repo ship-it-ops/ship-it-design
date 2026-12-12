@@ -9,12 +9,19 @@ const INTERACTIVE_SELECTOR = [
   '[role="button"]',
   '[role="link"]',
   '[role="menuitem"]',
+  '[role="menuitemcheckbox"]',
+  '[role="menuitemradio"]',
   '[role="option"]',
   '[role="checkbox"]',
   '[role="radio"]',
   '[role="switch"]',
   '[role="tab"]',
+  '[role="slider"]',
+  '[role="spinbutton"]',
+  '[role="combobox"]',
+  '[role="treeitem"]',
   '[contenteditable="true"]',
+  '[data-interactive]',
 ].join(', ');
 
 /**
@@ -28,6 +35,12 @@ const INTERACTIVE_SELECTOR = [
  * handles clicks on its own text. `own` is the container's own control (the
  * button a clickable card renders) and never counts. A target that is not an
  * element gives `false`.
+ *
+ * Controls are native ones, elements with a standard ARIA widget role, and any
+ * element that carries `data-interactive`: the attribute says "clicks in here
+ * are mine", for a custom control this list cannot recognise, such as the
+ * track of a slider, which is a plain `span`. Like any other control, a
+ * `data-interactive` element counts only when it is inside `container`.
  */
 export function clickStartedOnInteractive(
   event: { target: EventTarget | null },

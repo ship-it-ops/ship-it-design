@@ -6,6 +6,7 @@ import {
   useId,
   useRef,
   type AnchorHTMLAttributes,
+  type AriaAttributes,
   type HTMLAttributes,
   type MouseEvent,
   type ReactNode,
@@ -43,17 +44,37 @@ export interface CardProps
   title?: ReactNode;
   /** Description shown under the title (or above children when no title). */
   description?: ReactNode;
-  /** Action slot rendered to the right of the title. */
+  /**
+   * Action slot rendered to the right of the title. On a clickable card with
+   * no `title` and no `aria-label` or `aria-labelledby`, the card is named by
+   * all of its text, which includes the text of these actions: give such a
+   * card a `title` or an `aria-label`.
+   */
   actions?: ReactNode;
   /** Footer slot rendered with a top divider beneath children. */
   footer?: ReactNode;
   /**
    * Called for an activation that did not come from a pointer: the keyboard
-   * (Enter or Space on the card's button), assistive technology, or a
-   * programmatic click. When provided, such an activation calls this instead
-   * of `onClick`; a mouse click still calls `onClick`.
+   * (Enter or Space on the card's button), an activation by assistive
+   * technology, or a programmatic `click()` on the card or its button. When
+   * provided, such an activation calls this instead of `onClick`; a mouse
+   * click still calls `onClick`.
    */
   onActivate?: () => void;
+}
+
+/** Splits `props` into its `aria-*` attributes and everything else. */
+function splitAriaProps(props: HTMLAttributes<HTMLDivElement>): {
+  aria: AriaAttributes;
+  rest: HTMLAttributes<HTMLDivElement>;
+} {
+  const aria: Record<string, unknown> = {};
+  const rest: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(props)) {
+    if (key.startsWith('aria-')) aria[key] = value;
+    else rest[key] = value;
+  }
+  return { aria, rest };
 }
 
 /**
@@ -67,12 +88,21 @@ export interface CardProps
  * renders an empty native `<button>` as its first child, stretched over the
  * card. Keyboard users and assistive technology operate the card through
  * that button, which is named by the title (or by a caller's `aria-label` /
- * `aria-labelledby`, or else by the card's text) and described by the
- * description. The button ignores the pointer, so a mouse click lands on what
- * the user sees and reaches the root's `onClick` as it bubbles. Controls in
- * `actions` are siblings of that button, not inside it, so they stay
- * separately operable; a click on one does not also fire `onClick`. For
- * "the whole card is one link" use `<CardLink>` instead.
+ * `aria-labelledby`) and described by the description. With no title and no
+ * label of its own, the button is named by all of the card's text, which
+ * includes the text of its `actions`, so give such a card a `title` or an
+ * `aria-label`. The caller's other `aria-*` attributes (`aria-pressed`,
+ * `aria-expanded`, …) and `tabIndex` go to the button as well; the root keeps
+ * `role`, `id`, `className`, `data-*` attributes and event handlers. The focus
+ * ring is drawn on the root, so an `overflow-hidden` card does not clip it.
+ *
+ * The button ignores the pointer, so a mouse click lands on what the user
+ * sees and reaches the root's `onClick` as it bubbles. Controls in `actions`
+ * are siblings of that button, not inside it, so they stay separately
+ * operable; a click on one, or on a link, form control or ARIA widget in the
+ * body, does not also fire `onClick`. A custom control that is none of those
+ * should carry `data-interactive` for the same effect. For "the whole card is
+ * one link" use `<CardLink>` instead.
  */
 export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
   {
@@ -88,6 +118,7 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
     onClick,
     onActivate,
     id,
+    tabIndex,
     'aria-label': ariaLabel,
     'aria-labelledby': ariaLabelledBy,
     'aria-describedby': ariaDescribedBy,
@@ -98,6 +129,11 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
   const isInteractive = interactive ?? Boolean(onClick);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const baseId = `card-${useId()}`;
+  // The button is the control, so the caller's state attributes (`aria-pressed`,
+  // `aria-expanded`, …) describe it, not the plain `div` around it.
+  const { aria: buttonAria, rest: rootProps } = isInteractive
+    ? splitAriaProps(props)
+    : { aria: {}, rest: props };
 
   // The button's name, in order: the caller's own label; else the title;
   // else all of the card's text, through the root's id.
@@ -137,23 +173,30 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
       aria-label={isInteractive ? undefined : ariaLabel}
       aria-labelledby={isInteractive ? undefined : ariaLabelledBy}
       aria-describedby={isInteractive ? undefined : ariaDescribedBy}
+      tabIndex={isInteractive ? undefined : tabIndex}
       className={cn(
         cardStyles({ variant, interactive: isInteractive, density }),
-        isInteractive && 'relative',
+        // The button's focus ring is drawn on the root: a ring outside the
+        // button would be clipped by an `overflow-hidden` on the root.
+        isInteractive &&
+          'has-[>[data-card-activator]:focus-visible]:ring-focus-ring relative has-[>[data-card-activator]:focus-visible]:ring-[3px]',
         'p-[var(--card-pad)]',
         className,
       )}
       data-density={density ?? undefined}
-      {...props}
+      {...rootProps}
     >
       {isInteractive && (
         <button
           ref={buttonRef}
           type="button"
+          data-card-activator=""
+          {...buttonAria}
+          tabIndex={tabIndex}
           aria-label={ariaLabel}
           aria-labelledby={buttonLabelledBy}
           aria-describedby={buttonDescribedBy}
-          className="focus-visible:ring-focus-ring pointer-events-none absolute -inset-px rounded-[inherit] outline-none focus-visible:ring-[3px]"
+          className="pointer-events-none absolute -inset-px rounded-[inherit] outline-none"
         />
       )}
       {(title || actions) && (

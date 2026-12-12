@@ -52,7 +52,14 @@ describe('clickStartedOnInteractive', () => {
     ['role="radio"', '<div data-target role="radio">target</div>'],
     ['role="switch"', '<div data-target role="switch">target</div>'],
     ['role="tab"', '<div data-target role="tab">target</div>'],
+    ['role="slider"', '<div data-target role="slider">target</div>'],
+    ['role="spinbutton"', '<div data-target role="spinbutton">target</div>'],
+    ['role="combobox"', '<div data-target role="combobox">target</div>'],
+    ['role="treeitem"', '<div data-target role="treeitem">target</div>'],
+    ['role="menuitemcheckbox"', '<div data-target role="menuitemcheckbox">target</div>'],
+    ['role="menuitemradio"', '<div data-target role="menuitemradio">target</div>'],
     ['contenteditable', '<div data-target contenteditable="true">target</div>'],
+    ['data-interactive', '<span data-target data-interactive>target</span>'],
   ])('gives true for %s', (_, markup) => {
     const { container, own } = setup(`<div>${markup}</div>`);
     const target = container.querySelector('[data-target]')!;
@@ -61,6 +68,12 @@ describe('clickStartedOnInteractive', () => {
 
   it('gives true for an element inside an interactive descendant', () => {
     const { container, own } = setup('<button type="button"><span data-inner>Edit</span></button>');
+    const target = container.querySelector('[data-inner]')!;
+    expect(clickStartedOnInteractive({ target }, container, own)).toBe(true);
+  });
+
+  it('gives true for an element inside a [data-interactive] element in the container', () => {
+    const { container, own } = setup('<span data-interactive><span data-inner></span></span>');
     const target = container.querySelector('[data-inner]')!;
     expect(clickStartedOnInteractive({ target }, container, own)).toBe(true);
   });
@@ -95,6 +108,14 @@ describe('clickStartedOnInteractive', () => {
       () => {
         const el = document.createElement('div');
         el.setAttribute('role', 'button');
+        return el;
+      },
+    ],
+    [
+      'an element with data-interactive',
+      () => {
+        const el = document.createElement('div');
+        el.setAttribute('data-interactive', '');
         return el;
       },
     ],
