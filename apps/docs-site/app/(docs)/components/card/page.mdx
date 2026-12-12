@@ -16,8 +16,11 @@ and a click on one does not also fire the card's `onClick`. A custom control ins
 card that is not a native control or a standard ARIA widget should carry `data-interactive`, so
 clicks on it do not activate the card. Keyboard focus lands on that inner
 button and not on the card's root, so a focus style of your own belongs in `has-[:focus-visible]:`
-or `focus-within:` classes, and code that focuses the card should focus its button. Use
-`CardLink` when the whole card should be a link.
+or `focus-within:` classes, and code that focuses the card should focus its button. A `<label>`
+that wraps a clickable card and another control should name that control with `htmlFor`, since
+the card's button is otherwise the label's control. A card used as a choice should carry the
+choice's role and state itself, such as `role="radio"` with `aria-checked`, and the card puts
+both on its button. Use `CardLink` when the whole card should be a link.
 
 <LivePreview example="card/interactive-with-actions" />
 

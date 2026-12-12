@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 
@@ -398,15 +398,24 @@ describe('Drawer', () => {
       expect(String(warn.mock.calls[0]?.[0])).toMatch(/no way to close/);
     });
 
-    it('warns only once when rerendered with the same props', () => {
+    it('warns only once when a rerender gives it a footer and the next takes the footer away again', () => {
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-      // A new element each time, so the rerender renders the drawer again.
-      const drawer = () => (
-        <Drawer open onOpenChange={() => {}} title="Edit service" dismissible={false}>
+      const drawer = (footer?: ReactNode) => (
+        <Drawer
+          open
+          onOpenChange={() => {}}
+          title="Edit service"
+          dismissible={false}
+          footer={footer}
+        >
           <p>body</p>
         </Drawer>
       );
+      // No way out (warns), then a way out, then none again: the second time
+      // without one is a new reason to warn, and only the once-only guard
+      // keeps the warning from repeating.
       const { rerender } = render(drawer());
+      rerender(drawer(<button>Done</button>));
       rerender(drawer());
       expect(warn).toHaveBeenCalledTimes(1);
     });

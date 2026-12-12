@@ -78,6 +78,28 @@ const ROOT_ARIA_PROPS = new Set([
 ]);
 
 /**
+ * Widget roles a caller may give a clickable card, such as `radio` for a card
+ * used as a choice. Such a role says what the card's button is, and its state
+ * (`aria-checked`, `aria-selected`, …) already goes to the button, so the role
+ * goes there too: a role on the root and its state on the button would leave
+ * each element half a widget. Any other role (`listitem`, `article`, `group`,
+ * …) describes the card around the control and stays on the root.
+ */
+const BUTTON_ROLES = new Set([
+  'button',
+  'checkbox',
+  'link',
+  'menuitem',
+  'menuitemcheckbox',
+  'menuitemradio',
+  'option',
+  'radio',
+  'switch',
+  'tab',
+  'treeitem',
+]);
+
+/**
  * Splits `props` into the `aria-*` attributes for a clickable card's button
  * and everything else, which stays on the root (`ROOT_ARIA_PROPS` included).
  */
@@ -109,9 +131,11 @@ function splitAriaProps(props: HTMLAttributes<HTMLDivElement>): {
  * label of its own, the button is named by all of the card's text, which
  * includes the text of its `actions`, so give such a card a `title` or an
  * `aria-label`. The caller's other `aria-*` attributes (`aria-pressed`,
- * `aria-expanded`, …) and `tabIndex` go to the button as well; the root keeps
- * `role`, `id`, `className`, `data-*` attributes, event handlers, and the
- * attributes that describe the whole card: `aria-hidden`, `aria-live`,
+ * `aria-expanded`, …) and `tabIndex` go to the button as well, and so does a
+ * widget `role` such as `radio` or `option`, so a card used as a choice
+ * carries the choice's role and state on one element. The root keeps any
+ * other `role`, `id`, `className`, `data-*` attributes, event handlers, and
+ * the attributes that describe the whole card: `aria-hidden`, `aria-live`,
  * `aria-atomic`, `aria-relevant` and `aria-busy`. The focus ring is drawn on
  * the root, so an `overflow-hidden` card does not clip it.
  *
@@ -138,6 +162,7 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
     onActivate,
     id,
     tabIndex,
+    role,
     'aria-label': ariaLabel,
     'aria-labelledby': ariaLabelledBy,
     'aria-describedby': ariaDescribedBy,
@@ -155,6 +180,8 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
   const { aria: buttonAria, rest: rootProps } = isInteractive
     ? splitAriaProps(props)
     : { aria: {}, rest: props };
+  // A widget role goes to the button with its state (see `BUTTON_ROLES`).
+  const roleOnButton = isInteractive && role !== undefined && BUTTON_ROLES.has(role);
 
   // The button's name, in order: the caller's own label; else the title;
   // else all of the card's text, through the root's id.
@@ -177,6 +204,12 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
           // A `<label>` around the card forwards a click on the card's text to
           // its control, the card's button, so this click would reach the root
           // a second time. Cancelling it stops the label from forwarding it.
+          // Two consequences a caller can meet: `onClick` then receives an
+          // event whose `defaultPrevented` is true; and in a label that wraps
+          // the card and another control after it (a radio, a checkbox), the
+          // card's button is the label's first control, so a click on the
+          // card's text does not reach that other control. Such a label should
+          // name the other control with `htmlFor`.
           const { target } = event;
           if (
             button &&
@@ -199,10 +232,11 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
   return (
     // Keyboard users and assistive technology operate the card through its
     // native button; the root only receives that button's click as it bubbles.
-    // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
+    // eslint-disable-next-line jsx-a11y/click-events-have-key-events
     <div
       ref={ref}
       id={rootId}
+      role={roleOnButton ? undefined : role}
       onClick={handleClick}
       aria-label={isInteractive ? undefined : ariaLabel}
       aria-labelledby={isInteractive ? undefined : ariaLabelledBy}
@@ -211,9 +245,12 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
       className={cn(
         cardStyles({ variant, interactive: isInteractive, density }),
         // The button's focus ring is drawn on the root: a ring outside the
-        // button would be clipped by an `overflow-hidden` on the root.
+        // button would be clipped by an `overflow-hidden` on the root. The
+        // selector sits in `:where()`, which adds no specificity, so this
+        // default weighs no more than a plain utility and a caller's own
+        // `has-[:focus-visible]:` or `focus-within:` ring class wins over it.
         isInteractive &&
-          'has-[>[data-card-activator]:focus-visible]:ring-focus-ring relative has-[>[data-card-activator]:focus-visible]:ring-[3px]',
+          '[&:where(:has(>[data-card-activator]:focus-visible))]:ring-focus-ring relative [&:where(:has(>[data-card-activator]:focus-visible))]:ring-[3px]',
         'p-[var(--card-pad)]',
         className,
       )}
@@ -225,6 +262,7 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
           ref={buttonRef}
           type="button"
           data-card-activator=""
+          role={roleOnButton ? role : undefined}
           {...buttonAria}
           tabIndex={tabIndex}
           aria-label={ariaLabel}

@@ -21,7 +21,7 @@ const INTERACTIVE_SELECTOR = [
   '[role="combobox"]',
   '[role="treeitem"]',
   '[contenteditable="true"]',
-  '[data-interactive]',
+  '[data-interactive]:not([data-interactive="false"])',
 ].join(', ');
 
 /**
@@ -37,9 +37,10 @@ const INTERACTIVE_SELECTOR = [
  * element gives `false`.
  *
  * Controls are native ones, elements with a standard ARIA widget role, and any
- * element that carries `data-interactive`: the attribute says "clicks in here
- * are mine", for a custom control this list cannot recognise, such as the
- * track of a slider, which is a plain `span`. Like any other control, a
+ * element that carries `data-interactive` at any value but `"false"`: the
+ * attribute says "clicks in here are mine", for a custom control this list
+ * cannot recognise, such as the track of a slider, which is a plain `span`,
+ * and `data-interactive="false"` takes that back. Like any other control, a
  * `data-interactive` element counts only when it is inside `container`.
  */
 export function clickStartedOnInteractive(

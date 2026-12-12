@@ -54,10 +54,17 @@ export const Slider = forwardRef<HTMLSpanElement, SliderProps>(function Slider(
     thumbLabels,
     'aria-label': ariaLabel,
     'aria-labelledby': ariaLabelledBy,
-    ...props
+    ...restProps
   },
   ref,
 ) {
+  // JSX accepts a `data-*` attribute that the props type does not declare. A
+  // caller's `data-interactive` goes to the outermost element, in place of the
+  // slider's own mark below; the rest of the props go to the slider root.
+  const { 'data-interactive': interactiveMark = '', ...props } = restProps as typeof restProps & {
+    'data-interactive'?: string | boolean;
+  };
+
   // Radix Slider's value is always an array; we accept either form for ergonomics.
   const arrValue = Array.isArray(value)
     ? value
@@ -108,13 +115,14 @@ export const Slider = forwardRef<HTMLSpanElement, SliderProps>(function Slider(
   return (
     <span
       ref={ref}
+      // A click anywhere on the slider, its track and the value text beside it
+      // included, is the slider's: a clickable card or a linked table row
+      // around it leaves it alone.
+      data-interactive={interactiveMark}
       className={cn('inline-flex items-center gap-[10px]', className)}
       style={{ width }}
     >
       <RadixSlider.Root
-        // A click anywhere on the slider, track included, is the slider's: a
-        // clickable card or a linked table row around it leaves it alone.
-        data-interactive=""
         value={arrValue}
         defaultValue={arrDefault}
         onValueChange={handleValueChange}

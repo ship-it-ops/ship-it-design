@@ -22,16 +22,23 @@ Changes in behaviour:
   `aria-expanded`) and `tabIndex` now go to the card's button, so a card
   given `aria-pressed` is announced as a toggle button. Five that describe the
   whole card stay on its root: `aria-hidden`, `aria-live`, `aria-atomic`,
-  `aria-relevant` and `aria-busy`. `role`, `id`, `className`, `data-*`
-  attributes and event handlers stay on the root too. A card that is not
-  clickable keeps them all on its root, as before.
+  `aria-relevant` and `aria-busy`. A widget `role` (`button`, `checkbox`,
+  `link`, `menuitem`, `menuitemcheckbox`, `menuitemradio`, `option`, `radio`,
+  `switch`, `tab` or `treeitem`) goes to the button with its state, so
+  `role="radio"` with `aria-checked` is still one radio; any other `role`
+  stays on the root, as do `id`, `className`, `data-*` attributes and event
+  handlers. A card that is not clickable keeps them all on its root, as before.
 - The focus ring is drawn on the card itself, around the whole card, so an
   `overflow-hidden` on the card no longer clips it. The card's own shadows
   still show beside it.
 - Keyboard focus lands on the inner button, so the card's root no longer takes
   `focus()` or matches `focus-visible:` classes. Put a focus style of your own
-  in `has-[:focus-visible]:` or `focus-within:` classes, and focus the card's
-  button to move focus to the card.
+  in `has-[:focus-visible]:` or `focus-within:` classes, which restyle or
+  replace the default focus ring, and focus the card's button to move focus to
+  the card.
+- Inside a `<label>`, a click on the card's text reaches `onClick` once, with
+  `defaultPrevented` true, and does not reach another control in the same
+  label, so name that control with `htmlFor`.
 - A click on a control inside the card (an action, a link or input in the
   body, a slider, an item in a menu opened from the card) no longer also fires
   the card's `onClick`. A custom control that is not a native control or a

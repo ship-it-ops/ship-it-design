@@ -296,8 +296,8 @@ describe('Card', () => {
       const card = screen.getByTestId('card');
       const button = screen.getByRole('button', { name: 'Deploys' });
       expect(card).toHaveClass(
-        'has-[>[data-card-activator]:focus-visible]:ring-[3px]',
-        'has-[>[data-card-activator]:focus-visible]:ring-focus-ring',
+        '[&:where(:has(>[data-card-activator]:focus-visible))]:ring-[3px]',
+        '[&:where(:has(>[data-card-activator]:focus-visible))]:ring-focus-ring',
         'shadow',
         'hover:shadow',
       );
@@ -363,6 +363,42 @@ describe('Card', () => {
       expect(onClick).toHaveBeenCalledTimes(1);
     });
 
+    it('puts a caller\'s role="radio" on its button with aria-checked, and no role on its root', async () => {
+      const { container } = render(
+        <div role="radiogroup" aria-label="Plan">
+          <Card data-testid="card" title="Pro" role="radio" aria-checked onClick={() => {}} />
+        </div>,
+      );
+      const radio = screen.getByRole('radio', { name: 'Pro' });
+      expect(radio.tagName).toBe('BUTTON');
+      expect(radio).toHaveAttribute('aria-checked', 'true');
+      expect(screen.getByTestId('card')).not.toHaveAttribute('role');
+      expect(await axe(container)).toHaveNoViolations();
+    });
+
+    it('puts a caller\'s role="option" on its button with aria-selected, and no role on its root', async () => {
+      const { container } = render(
+        <div role="listbox" aria-label="Plan">
+          <Card data-testid="card" title="Pro" role="option" aria-selected onClick={() => {}} />
+        </div>,
+      );
+      const option = screen.getByRole('option', { name: 'Pro' });
+      expect(option.tagName).toBe('BUTTON');
+      expect(option).toHaveAttribute('aria-selected', 'true');
+      expect(screen.getByTestId('card')).not.toHaveAttribute('role');
+      expect(await axe(container)).toHaveNoViolations();
+    });
+
+    it('keeps a role that is not a widget role, such as listitem, on its root', () => {
+      render(
+        <div role="list">
+          <Card data-testid="card" title="Pro" role="listitem" onClick={() => {}} />
+        </div>,
+      );
+      expect(screen.getByTestId('card')).toHaveAttribute('role', 'listitem');
+      expect(screen.getByRole('button', { name: 'Pro' })).not.toHaveAttribute('role');
+    });
+
     it('does not call onClick for a click on the thumb of a Slider inside it', async () => {
       const onClick = vi.fn();
       render(
@@ -378,6 +414,12 @@ describe('Card', () => {
   it('keeps aria-* attributes on its root when it is not interactive', () => {
     render(<Card data-testid="card" title="Deploys" aria-pressed="false" />);
     expect(screen.getByTestId('card')).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('keeps a widget role on its root when it is not interactive', () => {
+    render(<Card data-testid="card" title="Pro" role="radio" aria-checked="false" />);
+    expect(screen.getByTestId('card')).toHaveAttribute('role', 'radio');
+    expect(screen.getByTestId('card')).toHaveAttribute('aria-checked', 'false');
   });
 
   describe('a clickable card with actions', () => {

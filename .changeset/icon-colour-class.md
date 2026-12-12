@@ -16,9 +16,10 @@ passed to the icon still applies.
 These icons now show the colour their class names:
 
 - `@ship-it-ui/ui`
-  - The stars of a read-only `Rating`: filled stars are the rating colour and
-    empty ones the dim rating colour, where before both were the text colour
-    unless a custom `color` was passed.
+  - The stars of a read-only `Rating`: empty stars are the dim rating colour,
+    where before they were the text colour, with or without a custom `color`.
+    Filled stars are the rating colour, where before they were the text
+    colour; with a custom `color` they show that colour, as before.
   - The rating star in `ListingCard` and in `ListingDetail`.
   - The chevron and the leading icon of an `AccordionTrigger`: both dim, and
     they no longer follow the trigger's hover colour.

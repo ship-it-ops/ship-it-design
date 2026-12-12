@@ -78,6 +78,16 @@ describe('clickStartedOnInteractive', () => {
     expect(clickStartedOnInteractive({ target }, container, own)).toBe(true);
   });
 
+  it('gives false for an element marked data-interactive="false", and for one inside it', () => {
+    const { container, own } = setup(
+      '<span data-marked data-interactive="false"><span data-inner></span></span>',
+    );
+    const marked = container.querySelector('[data-marked]')!;
+    const inner = container.querySelector('[data-inner]')!;
+    expect(clickStartedOnInteractive({ target: marked }, container, own)).toBe(false);
+    expect(clickStartedOnInteractive({ target: inner }, container, own)).toBe(false);
+  });
+
   it('gives false for `own` itself', () => {
     const { container, own } = setup();
     expect(clickStartedOnInteractive({ target: own }, container, own)).toBe(false);
