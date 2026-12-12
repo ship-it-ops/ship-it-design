@@ -1,9 +1,18 @@
 'use client';
 
 import { cva, type VariantProps } from 'class-variance-authority';
-import { forwardRef, type AnchorHTMLAttributes, type HTMLAttributes, type ReactNode } from 'react';
+import {
+  forwardRef,
+  useId,
+  useRef,
+  type AnchorHTMLAttributes,
+  type HTMLAttributes,
+  type MouseEvent,
+  type ReactNode,
+} from 'react';
 
 import { cn } from '../../utils/cn';
+import { clickStartedOnInteractive } from '../../utils/interactive-target';
 import { Anchor } from '../LinkProvider';
 
 const cardStyles = cva(
@@ -39,11 +48,10 @@ export interface CardProps
   /** Footer slot rendered with a top divider beneath children. */
   footer?: ReactNode;
   /**
-   * Keyboard activation handler. When provided, Enter/Space on a card with
-   * `role="button"` (i.e. `interactive` truthy) calls this instead of
-   * synthesizing a fake mouse event for `onClick` — downstream `e.button` /
-   * `e.clientX` reads from the synthesized event are `undefined`, so prefer
-   * `onActivate` when you need an intent-only callback.
+   * Called for an activation that did not come from a pointer: the keyboard
+   * (Enter or Space on the card's button), assistive technology, or a
+   * programmatic click. When provided, such an activation calls this instead
+   * of `onClick`; a mouse click still calls `onClick`.
    */
   onActivate?: () => void;
 }
@@ -55,13 +63,16 @@ export interface CardProps
  * Compose with the `<Card title="…" actions={…} footer={…}>` API for simple
  * cases, or pass children directly for full control.
  *
- * NOTE on `interactive`: a card with `interactive` resolves to
- * `role="button" tabIndex=0`. If the same card also renders interactive
- * children (e.g. via `actions`), screen readers see a button-inside-button —
- * an axe `nested-interactive` violation. For "the whole card is one link"
- * use `<CardLink>` instead. In the actions-present + interactive case we
- * downgrade to a plain `<div>` (and warn in dev) so the assistive-tech tree
- * stays valid.
+ * NOTE on `interactive` (on by default when `onClick` is set): the card
+ * renders an empty native `<button>` as its first child, stretched over the
+ * card. Keyboard users and assistive technology operate the card through
+ * that button, which is named by the title (or by a caller's `aria-label` /
+ * `aria-labelledby`, or else by the card's text) and described by the
+ * description. The button ignores the pointer, so a mouse click lands on what
+ * the user sees and reaches the root's `onClick` as it bubbles. Controls in
+ * `actions` are siblings of that button, not inside it, so they stay
+ * separately operable; a click on one does not also fire `onClick`. For
+ * "the whole card is one link" use `<CardLink>` instead.
  */
 export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
   {
@@ -76,60 +87,90 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
     children,
     onClick,
     onActivate,
+    id,
+    'aria-label': ariaLabel,
+    'aria-labelledby': ariaLabelledBy,
+    'aria-describedby': ariaDescribedBy,
     ...props
   },
   ref,
 ) {
-  const wantsInteractive = interactive ?? Boolean(onClick);
-  const hasActions = actions != null;
-  // Nested-interactive guard: a card containing action buttons must not itself
-  // claim role="button". Drop the role/tabIndex but keep the click handler so
-  // background activation still fires for non-AT users.
-  if (wantsInteractive && hasActions && process.env.NODE_ENV !== 'production') {
-    console.warn(
-      '[Card] `interactive` was requested but `actions` is also set, which would create a nested-interactive a11y violation. The card will render as a plain <div>. Use <CardLink> for whole-card links, or move the actions outside the card.',
-    );
-  }
-  const isInteractive = wantsInteractive && !hasActions;
-  const handleKeyDown = isInteractive
-    ? (e: React.KeyboardEvent<HTMLDivElement>) => {
-        if (e.key !== 'Enter' && e.key !== ' ') return;
-        if (onActivate) {
-          e.preventDefault();
-          onActivate();
-        } else if (onClick) {
-          e.preventDefault();
-          // Fallback: callers that didn't pass onActivate still need keyboard
-          // parity with mouse, so synthesize a minimal event. Reads of
-          // mouse-only fields (`e.button`, `e.clientX`) will be undefined —
-          // hence the preference for onActivate above.
-          onClick(e as unknown as React.MouseEvent<HTMLDivElement>);
+  const isInteractive = interactive ?? Boolean(onClick);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const baseId = `card-${useId()}`;
+
+  // The button's name, in order: the caller's own label; else the title;
+  // else all of the card's text, through the root's id.
+  const hasCallerLabel = Boolean(ariaLabel || ariaLabelledBy);
+  const labelledByTitle = isInteractive && !hasCallerLabel && Boolean(title);
+  const labelledByRoot = isInteractive && !hasCallerLabel && !title;
+  const rootId = id ?? (labelledByRoot ? baseId : undefined);
+  const titleId = labelledByTitle ? `${baseId}-title` : undefined;
+  const descriptionId = isInteractive && title && description ? `${baseId}-description` : undefined;
+  const buttonLabelledBy = ariaLabelledBy || titleId || (labelledByRoot ? rootId : undefined);
+  const buttonDescribedBy = [descriptionId, ariaDescribedBy].filter(Boolean).join(' ') || undefined;
+
+  const handleClick =
+    onClick || onActivate
+      ? (event: MouseEvent<HTMLDivElement>) => {
+          // Leave a click that started on another control (an action, a link
+          // in the body, a portalled menu item) to that control.
+          if (clickStartedOnInteractive(event, event.currentTarget, buttonRef.current)) return;
+          // A pointer click has a `detail` of 1 or more; the keyboard,
+          // assistive technology and `element.click()` give 0.
+          if (event.detail === 0 && onActivate) {
+            onActivate();
+            return;
+          }
+          onClick?.(event);
         }
-      }
-    : undefined;
+      : undefined;
+
   return (
+    // Keyboard users and assistive technology operate the card through its
+    // native button; the root only receives that button's click as it bubbles.
+    // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
     <div
       ref={ref}
-      onClick={onClick}
-      onKeyDown={handleKeyDown}
-      role={isInteractive ? 'button' : undefined}
-      tabIndex={isInteractive ? 0 : undefined}
+      id={rootId}
+      onClick={handleClick}
+      aria-label={isInteractive ? undefined : ariaLabel}
+      aria-labelledby={isInteractive ? undefined : ariaLabelledBy}
+      aria-describedby={isInteractive ? undefined : ariaDescribedBy}
       className={cn(
-        cardStyles({ variant, interactive: wantsInteractive, density }),
+        cardStyles({ variant, interactive: isInteractive, density }),
+        isInteractive && 'relative',
         'p-[var(--card-pad)]',
         className,
       )}
       data-density={density ?? undefined}
       {...props}
     >
+      {isInteractive && (
+        <button
+          ref={buttonRef}
+          type="button"
+          aria-label={ariaLabel}
+          aria-labelledby={buttonLabelledBy}
+          aria-describedby={buttonDescribedBy}
+          className="focus-visible:ring-focus-ring pointer-events-none absolute -inset-px rounded-[inherit] outline-none focus-visible:ring-[3px]"
+        />
+      )}
       {(title || actions) && (
         <div className={cn('flex items-start gap-3', (description || children) && 'mb-[10px]')}>
-          {title && <div className="font-heading text-title-sm flex-1 font-medium">{title}</div>}
+          {title && (
+            <div id={titleId} className="font-heading text-title-sm flex-1 font-medium">
+              {title}
+            </div>
+          )}
           {actions && <div className="flex gap-1">{actions}</div>}
         </div>
       )}
       {description && (
-        <div className={cn('text-text-muted text-body-sm leading-[1.55]', children && 'mb-[14px]')}>
+        <div
+          id={descriptionId}
+          className={cn('text-text-muted text-body-sm leading-[1.55]', children && 'mb-[14px]')}
+        >
           {description}
         </div>
       )}

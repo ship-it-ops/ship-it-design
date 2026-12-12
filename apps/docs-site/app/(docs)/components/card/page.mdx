@@ -10,6 +10,15 @@ Each example below is a real component instance — flip the theme toggle to see
 
 <LivePreview example="card/interactive" />
 
+A clickable card is one button for the keyboard and for screen readers, named by its title and
+described by its description. Put secondary controls in `actions`: they stay separately operable,
+and a click on one does not also fire the card's `onClick`. Keyboard focus lands on that inner
+button and not on the card's root, so a focus style of your own belongs in `has-[:focus-visible]:`
+or `focus-within:` classes, and code that focuses the card should focus its button. Use
+`CardLink` when the whole card should be a link.
+
+<LivePreview example="card/interactive-with-actions" />
+
 ## Stats
 
 <LivePreview example="card/stats" />

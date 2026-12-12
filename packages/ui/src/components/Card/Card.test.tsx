@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { forwardRef } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 
 import { LinkProvider, type LinkComponentProps } from '../LinkProvider';
@@ -77,34 +77,201 @@ describe('Card', () => {
     });
   });
 
-  describe('nested-interactive guard', () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-
-    afterEach(() => {
-      warn.mockClear();
+  describe('a clickable card', () => {
+    it('is operated through a <button> named by its title and described by its description', () => {
+      render(
+        <Card title="Deploys" description="Last seven days" onClick={() => {}}>
+          body
+        </Card>,
+      );
+      const button = screen.getByRole('button');
+      expect(button.tagName).toBe('BUTTON');
+      expect(button).toHaveAttribute('type', 'button');
+      expect(button).toHaveClass('pointer-events-none');
+      expect(button).toHaveAccessibleName('Deploys');
+      expect(button).toHaveAccessibleDescription('Last seven days');
     });
 
-    it('drops role="button" when actions are present and warns in dev', () => {
+    it("joins the caller's aria-describedby with the description, on the button", () => {
+      render(
+        <>
+          <p id="deploys-note">Updated hourly</p>
+          <Card
+            data-testid="card"
+            title="Deploys"
+            description="Last seven days"
+            aria-describedby="deploys-note"
+            onClick={() => {}}
+          />
+        </>,
+      );
+      expect(screen.getByRole('button')).toHaveAccessibleDescription(
+        'Last seven days Updated hourly',
+      );
+      expect(screen.getByTestId('card')).not.toHaveAttribute('aria-describedby');
+    });
+
+    it("names its button by the caller's aria-label over its title, and takes it off the root", () => {
+      render(
+        <Card data-testid="card" title="Deploys" aria-label="Open deploys" onClick={() => {}} />,
+      );
+      expect(screen.getByRole('button')).toHaveAccessibleName('Open deploys');
+      expect(screen.getByTestId('card')).not.toHaveAttribute('aria-label');
+    });
+
+    it("names its button by the caller's aria-labelledby, and takes it off the root", () => {
+      render(
+        <>
+          <h2 id="deploys-heading">Deploy history</h2>
+          <Card
+            data-testid="card"
+            title="Deploys"
+            aria-labelledby="deploys-heading"
+            onClick={() => {}}
+          />
+        </>,
+      );
+      expect(screen.getByRole('button')).toHaveAccessibleName('Deploy history');
+      expect(screen.getByTestId('card')).not.toHaveAttribute('aria-labelledby');
+    });
+
+    it('without a title or a label, names its button by its text and adds no wrapper', () => {
+      render(
+        <Card data-testid="card" onClick={() => {}}>
+          <div>Payments</div>
+          <div>Webhook service</div>
+        </Card>,
+      );
+      expect(screen.getByRole('button')).toHaveAccessibleName('Payments Webhook service');
+      const card = screen.getByTestId('card');
+      expect(screen.getByText('Payments').parentElement).toBe(card);
+      expect(screen.getByText('Webhook service').parentElement).toBe(card);
+    });
+
+    it("names its button by its text through the caller's id", () => {
+      render(
+        <Card id="payments-card" onClick={() => {}}>
+          Payments
+        </Card>,
+      );
+      expect(screen.getByRole('button')).toHaveAttribute('aria-labelledby', 'payments-card');
+      expect(screen.getByRole('button')).toHaveAccessibleName('Payments');
+    });
+
+    it('is reached with Tab', async () => {
+      render(<Card title="Deploys" onClick={() => {}} />);
+      await userEvent.tab();
+      expect(screen.getByRole('button', { name: 'Deploys' })).toHaveFocus();
+    });
+
+    it('is activated with Space after Tab', async () => {
+      const onActivate = vi.fn();
+      const onClick = vi.fn();
+      render(<Card title="Deploys" onClick={onClick} onActivate={onActivate} />);
+      await userEvent.tab();
+      await userEvent.keyboard(' ');
+      expect(onActivate).toHaveBeenCalledTimes(1);
+      expect(onClick).not.toHaveBeenCalled();
+    });
+
+    it('calls onClick and not onActivate for a mouse click on its text', async () => {
+      const onActivate = vi.fn();
+      const onClick = vi.fn();
+      render(
+        <Card title="Deploys" onClick={onClick} onActivate={onActivate}>
+          body
+        </Card>,
+      );
+      await userEvent.click(screen.getByText('body'));
+      expect(onClick).toHaveBeenCalledTimes(1);
+      expect(onActivate).not.toHaveBeenCalled();
+    });
+
+    it('does not call onClick for a click on a link in its body', async () => {
+      const onClick = vi.fn();
+      render(
+        <Card title="Deploys" onClick={onClick}>
+          <a href="#runbook">Runbook</a>
+        </Card>,
+      );
+      await userEvent.click(screen.getByRole('link', { name: 'Runbook' }));
+      expect(onClick).not.toHaveBeenCalled();
+    });
+
+    it('has no a11y violations', async () => {
+      const { container } = render(
+        <Card title="Deploys" description="Last seven days" onClick={() => {}}>
+          body
+        </Card>,
+      );
+      expect(await axe(container)).toHaveNoViolations();
+    });
+  });
+
+  describe('a clickable card with actions', () => {
+    it('keeps its button, named by its title, beside a separately operable action', () => {
       render(
         <Card interactive title="x" actions={<button>Edit</button>}>
           body
         </Card>,
       );
-      // The card itself is no longer a button — only the inner Edit button is.
-      const buttons = screen.getAllByRole('button');
-      expect(buttons).toHaveLength(1);
-      expect(buttons[0]).toHaveTextContent('Edit');
-      expect(warn).toHaveBeenCalledTimes(1);
-      expect(warn.mock.calls[0]?.[0]).toMatch(/nested-interactive/);
+      const card = screen.getByRole('button', { name: 'x' });
+      const edit = screen.getByRole('button', { name: 'Edit' });
+      expect(card.tagName).toBe('BUTTON');
+      expect(card).not.toBe(edit);
+      expect(card).not.toContainElement(edit);
     });
 
-    it('has no a11y violations in the actions+interactive fallback', async () => {
+    it("calls the action's handler and not the card's onClick for a click on the action", async () => {
+      const onClick = vi.fn();
+      const onEdit = vi.fn();
+      render(
+        <Card
+          interactive
+          title="x"
+          onClick={onClick}
+          actions={<button onClick={onEdit}>Edit</button>}
+        >
+          body
+        </Card>,
+      );
+      await userEvent.click(screen.getByRole('button', { name: 'Edit' }));
+      expect(onEdit).toHaveBeenCalledTimes(1);
+      expect(onClick).not.toHaveBeenCalled();
+    });
+
+    it('logs no warning', () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      render(
+        <Card interactive title="x" actions={<button>Edit</button>}>
+          body
+        </Card>,
+      );
+      expect(warn).not.toHaveBeenCalled();
+      warn.mockRestore();
+    });
+
+    it('has no a11y violations', async () => {
       const { container } = render(
         <Card interactive title="x" actions={<button>Edit</button>}>
           body
         </Card>,
       );
       expect(await axe(container)).toHaveNoViolations();
+    });
+  });
+
+  describe('interactive={false} with onClick', () => {
+    it('renders no button and calls onClick for a click on its text', async () => {
+      const onClick = vi.fn();
+      render(
+        <Card interactive={false} title="Deploys" onClick={onClick}>
+          body
+        </Card>,
+      );
+      expect(screen.queryByRole('button')).not.toBeInTheDocument();
+      await userEvent.click(screen.getByText('body'));
+      expect(onClick).toHaveBeenCalledTimes(1);
     });
   });
 
