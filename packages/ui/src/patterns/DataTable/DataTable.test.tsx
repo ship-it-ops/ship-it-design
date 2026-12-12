@@ -1,6 +1,7 @@
+import { IconGlyph } from '@ship-it-ui/icons';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { forwardRef } from 'react';
+import { forwardRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
@@ -350,12 +351,20 @@ describe('DataTable', () => {
       expect(warn).not.toHaveBeenCalled();
     });
 
-    it('keeps the row a plain table row, reached by its link with Tab', () => {
+    it('keeps the row a plain table row, reached by its link with Tab', async () => {
+      const user = userEvent.setup();
       renderLinked();
       const row = bodyRow(0);
       expect(row).toHaveClass('cursor-pointer');
       expect(row).not.toHaveAttribute('role');
       expect(row).not.toHaveAttribute('tabindex');
+      // The three sortable header buttons come first.
+      await user.tab();
+      await user.tab();
+      await user.tab();
+      expect(screen.getByRole('button', { name: 'Deploys/d' })).toHaveFocus();
+      await user.tab();
+      expect(within(row).getByRole('link', { name: 'payment-webhook-v2' })).toHaveFocus();
     });
 
     it('puts the link in the first column without hideBelow', () => {
@@ -401,6 +410,66 @@ describe('DataTable', () => {
       expect(plainRow).not.toHaveClass('cursor-pointer');
       await user.click(within(plainRow).getByText('ledger-core'));
       expect(navigate).not.toHaveBeenCalled();
+    });
+
+    it('gives a row whose link cell is blank no link and no row click, and keeps the other rows linked', async () => {
+      const user = userEvent.setup();
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const data = ['alpha', null, '', undefined, Number.NaN].map((value, i) => ({
+        id: `row-${i}`,
+        value,
+      }));
+      const { container } = render(
+        <LinkProvider component={RecordingLink}>
+          <DataTable
+            data={data}
+            columns={valueColumns}
+            rowKey={(r) => r.id}
+            rowHref={(r) => `/values/${r.id}`}
+            rowLinkColumn="value"
+          />
+        </LinkProvider>,
+      );
+      const linkedRow = bodyRow(0);
+      expect(within(linkedRow).getByRole('link', { name: 'alpha' })).toHaveAttribute(
+        'href',
+        '/values/row-0',
+      );
+      expect(linkedRow).toHaveClass('cursor-pointer');
+      for (const index of [1, 2, 3, 4]) {
+        const blankRow = bodyRow(index);
+        expect(within(blankRow).queryByRole('link')).toBeNull();
+        expect(blankRow).not.toHaveClass('cursor-pointer');
+      }
+      expect(container.querySelectorAll('[data-row-link]')).toHaveLength(1);
+      await user.click(within(bodyRow(1)).getByText('row-1'));
+      expect(navigate).not.toHaveBeenCalled();
+      expect(warn).not.toHaveBeenCalled();
+      expect(await axe(container)).toHaveNoViolations();
+    });
+
+    it('treats a link cell whose cell renders null, undefined, false or an empty string as blank', () => {
+      const labels: ReactNode[] = ['alpha', null, undefined, false, ''];
+      const labelColumns: DataTableColumn<{ id: string; label: ReactNode }>[] = [
+        { key: 'label', header: 'Label', cell: (r) => r.label },
+        { key: 'id', header: 'Row', cell: (r) => r.id },
+      ];
+      render(
+        <LinkProvider component={RecordingLink}>
+          <DataTable
+            data={labels.map((label, i) => ({ id: `row-${i}`, label }))}
+            columns={labelColumns}
+            rowKey={(r) => r.id}
+            rowHref={(r) => `/labels/${r.id}`}
+          />
+        </LinkProvider>,
+      );
+      expect(within(bodyRow(0)).getByRole('link', { name: 'alpha' })).toBeInTheDocument();
+      for (const index of [1, 2, 3, 4]) {
+        const blankRow = bodyRow(index);
+        expect(within(blankRow).queryByRole('link')).toBeNull();
+        expect(blankRow).not.toHaveClass('cursor-pointer');
+      }
     });
 
     it('adds no link, class or attribute to a table without rowHref', () => {
@@ -479,15 +548,18 @@ describe('DataTable', () => {
         expect(onSelectionChange).not.toHaveBeenCalled();
       });
 
-      it('for a click with a modifier key held', async () => {
-        const user = userEvent.setup();
-        const onSelectionChange = renderSelectable();
-        await user.keyboard('{Meta>}');
-        await user.click(within(bodyRow(0)).getByText('Payments'));
-        await user.keyboard('{/Meta}');
-        expect(navigate).not.toHaveBeenCalled();
-        expect(onSelectionChange).not.toHaveBeenCalled();
-      });
+      it.each(['Meta', 'Control', 'Shift', 'Alt'])(
+        'for a click with the %s key held',
+        async (key) => {
+          const user = userEvent.setup();
+          const onSelectionChange = renderSelectable();
+          await user.keyboard(`{${key}>}`);
+          await user.click(within(bodyRow(0)).getByText('Payments'));
+          await user.keyboard(`{/${key}}`);
+          expect(navigate).not.toHaveBeenCalled();
+          expect(onSelectionChange).not.toHaveBeenCalled();
+        },
+      );
 
       it('for a click while text is selected', async () => {
         const user = userEvent.setup();
@@ -563,6 +635,45 @@ describe('DataTable', () => {
         });
         expect(warn).toHaveBeenCalledTimes(1);
         expect(warn.mock.calls[0]![0]).toMatch(/link inside a link/);
+      });
+
+      it.each<[string, (row: Row) => ReactNode]>([
+        ['an aria-hidden icon', () => <IconGlyph name="sort" />],
+        ['an image with empty alt text', () => <img src="data:," alt="" />],
+      ])("warns once when the link column's cell renders only %s", (_, cell) => {
+        const warn = spyOnWarn();
+        const iconFirst: DataTableColumn<Row>[] = [
+          { key: 'icon', header: 'Icon', cell },
+          ...columns,
+        ];
+        const { container, rerender } = renderLinked({ columns: iconFirst });
+        rerender(
+          <LinkProvider component={RecordingLink}>
+            <DataTable
+              data={rows}
+              columns={iconFirst}
+              rowKey={(r) => r.id}
+              rowHref={(r) => `/services/${r.id}`}
+            />
+          </LinkProvider>,
+        );
+        // The content is an element, so the table renders the links; only the DOM shows they are empty.
+        expect(container.querySelectorAll('[data-row-link]')).toHaveLength(rows.length);
+        expect(warn).toHaveBeenCalledTimes(1);
+        expect(warn.mock.calls[0]![0]).toMatch(/no name/);
+        expect(warn.mock.calls[0]![0]).toMatch(/rowLinkColumn/);
+      });
+
+      it.each<[string, (row: Row) => ReactNode]>([
+        ['an image with alt text', (r) => <img src="data:," alt={r.name} />],
+        ['an element with aria-label', (r) => <svg role="img" aria-label={r.name} />],
+      ])('does not warn when a row link is named by %s', (_, cell) => {
+        const warn = spyOnWarn();
+        renderLinked({ columns: [{ key: 'icon', header: 'Icon', cell }, ...columns] });
+        expect(
+          within(bodyRow(0)).getByRole('link', { name: 'payment-webhook-v2' }),
+        ).toBeInTheDocument();
+        expect(warn).not.toHaveBeenCalled();
       });
     });
 

@@ -13,6 +13,8 @@ users reach the link with Tab; the row keeps its native table semantics.
 `rowLinkColumn` names the column that holds the links, by `key`. By default it is
 the first column without `hideBelow`, or the first column when every column has
 one. The column must show text, which names the link, and must not render a link
-of its own. In development the table warns when every column has `hideBelow`,
-when `rowLinkColumn` names no column or a column with `hideBelow`, and when a
-row's link contains another link. A table without `rowHref` is unchanged.
+of its own; a row whose link cell is blank gets no link and is not clickable. In
+development the table warns when every column has `hideBelow`, when
+`rowLinkColumn` names no column or a column with `hideBelow`, when a row's link
+contains another link, and when one shows no text. A table without `rowHref` is
+unchanged.

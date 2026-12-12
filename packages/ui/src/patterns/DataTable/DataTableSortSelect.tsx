@@ -14,6 +14,11 @@ import type { DataTableColumn, DataTableSort } from './DataTable';
  * `hideBelow` loses its clickable header on small screens; place this control
  * beside the table, show it only there (typically with `className="md:hidden"`)
  * and drive the table with the same controlled `sort` and `onSortChange`.
+ *
+ * Like `DataTable`, this is a generic component, and the `forwardRef` helper
+ * loses the generic type, so it is a plain function: it takes no ref and
+ * spreads no other props, since it renders two controls in a row that only
+ * `className` styles.
  */
 
 export interface DataTableSortSelectProps<T> {

@@ -126,9 +126,19 @@ leads nowhere. A row with an address gets two things:
   or another mouse button, which the user can make on the link itself
   to open it in a new tab, nor a click that ends a text selection.
 
+The table knows a control by its element (a button, an input, a link)
+or by a standard ARIA widget role (`button`, `menuitem`, `checkbox` and
+the like). A custom control in a cell that is neither should carry the
+attribute `data-interactive`, so a click on it does not follow the
+row's link.
+
 The link's text is the content of the cell it wraps, and that text is
-the link's accessible name, so the column must show text. The column
-must not render a link of its own: a link inside a link is invalid.
+the link's accessible name, so the column must show text. A row whose
+link cell is blank (a blank value in a column with no `cell`, or a
+`cell` that returns `null`, `undefined`, `false` or an empty string)
+gets no link and is not clickable, like a row whose `rowHref` returns
+`undefined`. The column must not render a link of its own: a link
+inside a link is invalid.
 
 `rowLinkColumn` names the column, by its `key`. Without it, the link
 goes in the first column without `hideBelow`, because a column that is
@@ -138,8 +148,9 @@ first column is an avatar, an icon or a status dot, as in the preview,
 should name a text column. A `rowLinkColumn` that names no column falls
 back to that default. In development, the table warns once on the
 console when every column has `hideBelow`, when `rowLinkColumn` names
-no column or a column with `hideBelow`, and when a row's link contains
-another link.
+no column or a column with `hideBelow`, when a row's link contains
+another link, and when a row's link shows no text, such as a cell that
+renders only a decorative icon.
 
 An app with a client-side router sets up `LinkProvider` once, at its
 root, and every row link then navigates without reloading the page; see

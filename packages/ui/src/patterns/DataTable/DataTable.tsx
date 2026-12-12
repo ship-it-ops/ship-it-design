@@ -85,9 +85,9 @@ export interface DataTableProps<T> {
    *
    * The link's text is the cell's content and gives the link its accessible
    * name, so the column must show text: a table whose first column is an
-   * avatar or an icon should name a text column with `rowLinkColumn`. The
-   * column must not render a link of its own, since a link inside a link is
-   * invalid.
+   * avatar or an icon should name a text column with `rowLinkColumn`. A row
+   * whose link cell is blank gets no link and is not clickable. The column
+   * must not render a link of its own, since a link inside a link is invalid.
    */
   rowHref?: (row: T) => string | undefined;
   /**
@@ -176,6 +176,17 @@ function defaultCellText(value: SortValue): string | null {
   return isBlank(value) ? null : String(value);
 }
 
+/** What a body cell shows: the column's `cell`, or the text of its `accessor`. */
+function cellContent<T>(col: DataTableColumn<T>, row: T): ReactNode {
+  if (col.cell) return col.cell(row);
+  return col.accessor ? defaultCellText(col.accessor(row)) : null;
+}
+
+/** Content that renders nothing, which would leave a row link empty and nameless. */
+function isEmptyContent(content: ReactNode): boolean {
+  return content == null || content === false || content === '';
+}
+
 /** A row link keeps the row's text colour and shows the focus ring. */
 const rowLinkClass =
   'text-inherit no-underline hover:underline focus-visible:ring-focus-ring rounded-xs outline-none focus-visible:ring-[3px]';
@@ -229,6 +240,21 @@ function rowLinkColumnProblems<T>(
 
 const NESTED_LINK_WARNING =
   '[DataTable] A row link contains another link, and a link inside a link is invalid. The column that holds the row links must not render a link of its own.';
+
+const UNNAMED_LINK_WARNING =
+  '[DataTable] A row link shows no text, so it has no name for assistive technology. `rowLinkColumn` should name a column that shows text.';
+
+/**
+ * Whether a rendered row link has nothing to name it: no text, no image with
+ * alt text and no element with `aria-label`. An image with `alt=""` is
+ * decorative and names nothing.
+ */
+function hasNoName(link: Element): boolean {
+  return (
+    (link.textContent ?? '').trim() === '' &&
+    link.querySelector('img[alt]:not([alt=""]), [aria-label]') === null
+  );
+}
 
 /**
  * Follows the row's link for a plain primary click anywhere else in the row,
@@ -314,11 +340,15 @@ export function DataTable<T>(props: DataTableProps<T> & { ref?: Ref<HTMLTableEle
     if (headerCheckRef.current) headerCheckRef.current.indeterminate = someSelected;
   }, [someSelected]);
 
+  // The index of the column whose cells hold the row links; -1 without
+  // `rowHref` or without columns, which leaves every row unlinked.
   const linkKey = rowHref ? linkColumnKey(columns, rowLinkColumn) : undefined;
+  const linkIndex = columns.findIndex((col) => col.key === linkKey);
 
   // Development warnings about the row links, each logged once per table.
-  // The nested-link check reads the DOM, where a cell's own link ends up
-  // however the cell renders it. It runs after every render, as rows change.
+  // The nested-link and unnamed-link checks read the DOM, where a cell's own
+  // link or its text ends up however the cell renders it. They run after
+  // every render, as rows change.
   const bodyRef = useRef<HTMLTableSectionElement>(null);
   const warnedRef = useRef(new Set<string>());
   const hasRowHref = rowHref !== undefined;
@@ -326,8 +356,12 @@ export function DataTable<T>(props: DataTableProps<T> & { ref?: Ref<HTMLTableEle
     if (process.env.NODE_ENV === 'production' || !hasRowHref) return;
     const warned = warnedRef.current;
     const problems = rowLinkColumnProblems(columns, rowLinkColumn);
-    if (bodyRef.current?.querySelector('[data-row-link] a')) {
+    const body = bodyRef.current;
+    if (body?.querySelector('[data-row-link] a')) {
       problems.push(['nested-link', NESTED_LINK_WARNING]);
+    }
+    if (body && Array.from(body.querySelectorAll('[data-row-link]')).some(hasNoName)) {
+      problems.push(['unnamed-link', UNNAMED_LINK_WARNING]);
     }
     for (const [id, message] of problems) {
       if (warned.has(id)) continue;
@@ -446,7 +480,10 @@ export function DataTable<T>(props: DataTableProps<T> & { ref?: Ref<HTMLTableEle
           const id = rowKey(row);
           const isSelected = selectedSet.has(id);
           const href = rowHref?.(row);
-          const linked = href !== undefined;
+          const contents = columns.map((col) => cellContent(col, row));
+          // A blank link cell would hold an empty link with no name, so its
+          // row is treated as one without an address.
+          const linked = href !== undefined && !isEmptyContent(contents[linkIndex]);
           return (
             // A mouse click anywhere in a linked row follows its link; keyboard
             // users and assistive technology use the link itself.
@@ -471,12 +508,8 @@ export function DataTable<T>(props: DataTableProps<T> & { ref?: Ref<HTMLTableEle
                   />
                 </td>
               )}
-              {columns.map((col) => {
-                const content = col.cell
-                  ? col.cell(row)
-                  : col.accessor
-                    ? defaultCellText(col.accessor(row))
-                    : null;
+              {columns.map((col, index) => {
+                const content = contents[index];
                 return (
                   <td
                     key={col.key}
@@ -486,7 +519,7 @@ export function DataTable<T>(props: DataTableProps<T> & { ref?: Ref<HTMLTableEle
                       col.hideBelow && hideBelowClass[col.hideBelow],
                     )}
                   >
-                    {linked && col.key === linkKey ? (
+                    {linked && index === linkIndex ? (
                       <Anchor href={href} data-row-link="" className={rowLinkClass}>
                         {content}
                       </Anchor>
