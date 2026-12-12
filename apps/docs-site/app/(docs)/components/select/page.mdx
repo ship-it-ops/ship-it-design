@@ -25,9 +25,8 @@ and a form submits `''` under the Select's `name`. Use the high-level `Select` f
 
 ## In a Field
 
-The high-level `Select` works inside `Field`: spread the render prop's props onto it, and the
-trigger takes the field's `id`, `aria-describedby` and `aria-invalid`, so the label names it and
-the hint or error describes it.
+Put the high-level `Select` in a `Field` as a plain child. Its trigger takes the field's id,
+description and invalid state by itself, so the label names it and the hint or error describes it.
 
 <LivePreview example="select/in-field" />
 

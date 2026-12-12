@@ -115,9 +115,9 @@ highlighted, wherever the highlight was when the list closed.
 
 ## In a Field, while options load
 
-Spread a `Field`'s render-prop props onto the Combobox: the input
-takes the field's `id`, `aria-describedby` and `aria-invalid`, so the
-label names it and the hint or error describes it. Outside a Field,
+Put the Combobox in a `Field` as a plain child. Its input takes the
+field's id, description and invalid state by itself, so the label
+names it and the hint or error describes it. Outside a Field,
 `aria-labelledby` names the input from another element on the page,
 and names the listbox too.
 

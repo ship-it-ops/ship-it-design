@@ -28,10 +28,10 @@ export default function Example() {
       >
         <div className="flex flex-col gap-[16px]">
           <Field label="Service name">
-            {(p) => <Input defaultValue="payment-webhook" {...p} />}
+            <Input defaultValue="payment-webhook" />
           </Field>
           <Field label="Owner" hint="A team or a person.">
-            {(p) => <Input placeholder="platform-team" {...p} />}
+            <Input placeholder="platform-team" />
           </Field>
         </div>
       </Drawer>

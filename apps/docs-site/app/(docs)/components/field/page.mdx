@@ -1,8 +1,10 @@
 # Field
 
-Each example below is a real component instance — flip the theme toggle to see how it adapts.
+A `Field` puts a label above a control and a hint and an error below it, and ties them to the control: the label names it, the hint and the error describe it, and an error marks it invalid. Each example below is a real component instance — flip the theme toggle to see how it adapts.
 
 ## With Label
+
+The control is a plain child of the field. `Input`, `Textarea`, `SearchInput`, `NumberInput`, `PasswordInput`, `Select`, `Combobox`, `DatePicker`, `DateRangePicker` and `PhoneInput` take the field's label, hint, error and required mark by themselves.
 
 <LivePreview example="field/with-label" />
 
@@ -12,14 +14,90 @@ Each example below is a real component instance — flip the theme toggle to see
 
 ## With Error
 
+A hint and an error show together, the error below the hint. The error marks the control invalid, and a control that is invalid shows the error colour by itself, so the `Input` here has no `error` prop of its own.
+
 <LivePreview example="field/with-error" />
 
 ## Required
 
+`required` marks the label with an asterisk, and a control that binds is announced as required (a date picker's button cannot be). It does not check the value.
+
 <LivePreview example="field/required" />
+
+## Every control that binds
+
+Each control below is a plain child of its own `Field`. Turn on "Show errors" to give every field an error and see how each control looks when it is invalid.
+
+<LivePreview example="field/controls" />
+
+One `Field` holds one control. A second control inside the same field would take the field's id, label and messages too, so give it an `id` of its own, or its own `Field`. The binding crosses portals, so a control rendered in a popup inside a field binds to that field as well: give it its own `id`.
+
+## A group
+
+A `RadioGroup` or a `SegmentedControl` goes inside `<Field group>`. A `<label for>` cannot name a group, so the field renders its label as plain text and the group is named by it; the hint and the error describe the group.
+
+<LivePreview example="field/group" />
+
+## Field bundles
+
+Seven bundles write the commonest fields as one element: `TextField`, `TextareaField`, `NumberField`, `PasswordField`, `SelectField`, `ComboboxField` and `DateField`. Each takes `label`, `hint`, `error` and `required` for its field, and every other prop goes to its control, so `<TextField label="Email" type="email" />` is `<Field label="Email"><Input type="email" /></Field>`.
+
+<LivePreview example="field/bundles" />
+
+## The render prop
+
+A control that does not bind by itself, such as `Checkbox`, `Switch` or a native element, needs the render prop: give `Field` a function as its child, and spread the `id`, `aria-describedby` and `aria-invalid` it receives onto the control.
+
+<LivePreview example="field/render-prop" />
+
+## Your own control
+
+An application's own control binds by calling `useFieldControl`. Call it with the control's own `id` and `aria-*` props, and spread the `controlProps` it returns onto the focusable element, after its other props. The hook reads only those props, so passing all of them is fine. The control's own values win, and the field fills in the rest.
+
+```tsx
+import { useFieldControl } from '@ship-it-ui/ui';
+import type { InputHTMLAttributes } from 'react';
+
+function ColorInput(props: InputHTMLAttributes<HTMLInputElement>) {
+  const { controlProps } = useFieldControl(props);
+  return <input type="color" {...props} {...controlProps} />;
+}
+```
+
+A control that is a button, or a group, passes `'button'` or `'group'` as the second argument, so the field's label names it through `aria-labelledby`.
 
 ## Props
 
+### Field
+
 <PropsTable component="Field" />
+
+### TextField
+
+<PropsTable component="TextField" />
+
+### TextareaField
+
+<PropsTable component="TextareaField" />
+
+### NumberField
+
+<PropsTable component="NumberField" />
+
+### PasswordField
+
+<PropsTable component="PasswordField" />
+
+### SelectField
+
+<PropsTable component="SelectField" />
+
+### ComboboxField
+
+<PropsTable component="ComboboxField" />
+
+### DateField
+
+<PropsTable component="DateField" />
 
 <EditOnGithub source="apps/docs-site/app/(docs)/components/field/page.mdx" />

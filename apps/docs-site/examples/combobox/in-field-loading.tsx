@@ -27,19 +27,16 @@ export default function Example() {
   return (
     <div className="w-64">
       <Field label="Repository" hint="Results load as you type.">
-        {(p) => (
-          <Combobox
-            options={options}
-            loading={loading}
-            onQueryChange={(next) => {
-              setQuery(next);
-              setLoading(true);
-            }}
-            placeholder="Search repos…"
-            width="100%"
-            {...p}
-          />
-        )}
+        <Combobox
+          options={options}
+          loading={loading}
+          onQueryChange={(next) => {
+            setQuery(next);
+            setLoading(true);
+          }}
+          placeholder="Search repos…"
+          width="100%"
+        />
       </Field>
     </div>
   );
