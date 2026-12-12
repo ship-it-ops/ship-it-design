@@ -191,6 +191,9 @@ export const Tabs = forwardRef<HTMLDivElement, TabsProps>(function Tabs(
           'flex flex-col',
           variant === 'underline' && 'gap-3',
           layout && verticalRootClasses,
+          // A flex or grid item is at least as wide as its content by default, so the root
+          // would grow to the width of all its tabs and the folded strip overflow, not scroll.
+          isFoldable(layout) && 'min-w-0',
           className,
         )}
         {...props}
@@ -265,6 +268,9 @@ export interface TabProps extends RadixTabs.TabsTriggerProps {
    * items behind it. It is part of the tab's accessible name, so a tab reads
    * "Open 12". To announce more than the number, pass a node with its own
    * hidden text, such as `<>12<span className="sr-only"> open issues</span></>`.
+   * `false` and `''` show no badge, so `badge={count > 0 && count}` works;
+   * `0` shows "0". It has no effect together with `asChild`, because Radix's
+   * Slot takes a single child.
    */
   badge?: ReactNode;
 }
@@ -274,6 +280,8 @@ export const Tab = forwardRef<HTMLButtonElement, TabProps>(function Tab(
   ref,
 ) {
   const { variant, layout } = useContext(TabsContext);
+  // With `asChild` the children must stay a single element for Radix's Slot, so the badge is left out.
+  const showBadge = !props.asChild && badge != null && badge !== false && badge !== '';
   return (
     <RadixTabs.Trigger
       ref={ref}
@@ -287,7 +295,7 @@ export const Tab = forwardRef<HTMLButtonElement, TabProps>(function Tab(
       data-tabs-layout={layout}
     >
       {/* Without a badge the children pass through alone, as `asChild` needs a single child. */}
-      {badge == null ? (
+      {!showBadge ? (
         children
       ) : (
         <>

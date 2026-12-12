@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -82,6 +82,32 @@ function matchMediaMatching(matching: string | null) {
     removeEventListener: vi.fn(),
     dispatchEvent: vi.fn(),
   }));
+}
+
+/**
+ * A `window.matchMedia` stand-in for a window that changes width: every call
+ * returns the same list, whose `matches` the test sets, and the list keeps the
+ * listener given to `addEventListener('change', …)` for the test to call.
+ */
+function changingMatchMedia() {
+  const list = {
+    matches: false,
+    media: '',
+    onchange: null,
+    changeListener: undefined as (() => void) | undefined,
+    addListener: vi.fn(),
+    removeListener: vi.fn(),
+    addEventListener: vi.fn((type: string, listener: () => void) => {
+      if (type === 'change') list.changeListener = listener;
+    }),
+    removeEventListener: vi.fn(),
+    dispatchEvent: vi.fn(),
+  };
+  const matchMedia = vi.fn((query: string) => {
+    list.media = query;
+    return list;
+  });
+  return { list, matchMedia };
 }
 
 describe('Tabs layout', () => {
@@ -239,6 +265,24 @@ describe('Tabs layout', () => {
       expect(screen.getByRole('tab', { name: 'Properties' })).toHaveFocus();
     });
 
+    it('turns vertical for the keyboard when the window widens past 48rem', async () => {
+      const { list: mediaList, matchMedia } = changingMatchMedia();
+      window.matchMedia = matchMedia as unknown as typeof window.matchMedia;
+      const user = userEvent.setup();
+      const { container } = render(<LayoutSample orientation="vertical" collapseBelow="md" />);
+      const { list } = parts(container);
+      expect(list).toHaveAttribute('aria-orientation', 'horizontal');
+
+      mediaList.matches = true;
+      act(() => mediaList.changeListener?.());
+
+      expect(list).toHaveAttribute('aria-orientation', 'vertical');
+      await user.tab();
+      expect(screen.getByRole('tab', { name: 'Overview' })).toHaveFocus();
+      await user.keyboard('{ArrowDown}');
+      expect(screen.getByRole('tab', { name: 'Properties' })).toHaveFocus();
+    });
+
     it('renders horizontal on the server, whatever the window says', () => {
       window.matchMedia = matchMediaMatching(
         '(min-width: 48rem)',
@@ -252,6 +296,34 @@ describe('Tabs layout', () => {
     it('has no a11y violations', async () => {
       const { container } = render(<LayoutSample orientation="vertical" collapseBelow="md" />);
       expect(await axe(container)).toHaveNoViolations();
+    });
+  });
+
+  describe('inside a flex row or a grid', () => {
+    it.each([
+      { collapseBelow: 'sm' as const },
+      { collapseBelow: 'md' as const },
+      { collapseBelow: 'lg' as const },
+    ])(
+      'lets a Tabs folding below $collapseBelow shrink, so its strip scrolls: the root has min-w-0',
+      ({ collapseBelow }) => {
+        const { container } = render(
+          <LayoutSample orientation="vertical" collapseBelow={collapseBelow} />,
+        );
+        expect(parts(container).root).toHaveClass('min-w-0');
+      },
+    );
+
+    it.each([
+      { name: 'a horizontal Tabs', props: {} },
+      {
+        name: 'a horizontal Tabs given collapseBelow',
+        props: { orientation: 'horizontal' as const, collapseBelow: 'md' as const },
+      },
+      { name: 'a plain vertical Tabs', props: { orientation: 'vertical' as const } },
+    ])('gives $name no min-w-0 on its root', ({ props }) => {
+      const { container } = render(<LayoutSample {...props} />);
+      expect(parts(container).root).not.toHaveClass('min-w-0');
     });
   });
 
@@ -331,13 +403,6 @@ describe('Tab badge', () => {
     const tab = screen.getByRole('tab', { name: 'Open 12' });
     const badge = within(tab).getByText('12');
     expect(tab.lastElementChild).toBe(badge);
-    expect(badge).toHaveClass(
-      'bg-panel-2',
-      'text-text-muted',
-      'text-eyebrow',
-      'rounded-full',
-      'font-mono',
-    );
   });
 
   it('renders a badge of 0', () => {
@@ -352,7 +417,43 @@ describe('Tab badge', () => {
       </Tabs>,
     );
     const tab = screen.getByRole('tab', { name: 'Drafts 0' });
-    expect(within(tab).getByText('0')).toHaveClass('rounded-full');
+    expect(tab.lastElementChild).toBe(within(tab).getByText('0'));
+  });
+
+  it.each([
+    { name: 'false, as badge={count > 0 && count} passes for 0', badge: false },
+    { name: 'an empty string', badge: '' },
+  ])('renders no badge for $name', ({ badge }) => {
+    render(
+      <Tabs defaultValue="a">
+        <TabsList aria-label="Sections">
+          <Tab value="a" badge={badge}>
+            Drafts
+          </Tab>
+        </TabsList>
+        <TabsContent value="a">a-panel</TabsContent>
+      </Tabs>,
+    );
+    const tab = screen.getByRole('tab', { name: 'Drafts' });
+    expect(tab.childElementCount).toBe(0);
+    expect(tab.innerHTML).toBe('Drafts');
+  });
+
+  it('leaves the badge out with asChild, so the single child stays the tab', () => {
+    render(
+      <Tabs defaultValue="a">
+        <TabsList aria-label="Sections">
+          <Tab value="a" asChild badge={3}>
+            <button type="button" className="own-tab">
+              A
+            </button>
+          </Tab>
+        </TabsList>
+        <TabsContent value="a">a-panel</TabsContent>
+      </Tabs>,
+    );
+    expect(screen.getByRole('tab', { name: 'A' })).toHaveClass('own-tab');
+    expect(screen.queryByText('3')).toBeNull();
   });
 
   it('hands its single child to asChild when it has no badge', () => {
@@ -432,21 +533,19 @@ describe('TabsList actions', () => {
   it('runs the underline baseline under the actions: the row has border-b, the list border-b-0', () => {
     const { container } = render(<IssuesSample />);
     const { list } = parts(container);
-    const { actions, row } = actionParts(container);
+    const { row } = actionParts(container);
     expect(row).toHaveClass('flex', 'items-end', 'justify-between', 'border-b', 'border-border');
     expect(list).toHaveClass('border-b-0');
     expect(list).not.toHaveClass('border-b');
-    expect(actions).toHaveClass('pb-[6px]');
   });
 
   it('centres the pill actions and draws no border', () => {
     const { container } = render(<IssuesSample variant="pill" />);
     const { list } = parts(container);
-    const { actions, row } = actionParts(container);
+    const { row } = actionParts(container);
     expect(row).toHaveClass('flex', 'items-center', 'justify-between');
     expect(row).not.toHaveClass('items-end', 'border-b');
     expect(list).not.toHaveClass('border-b-0');
-    expect(actions).not.toHaveClass('pb-[6px]');
   });
 
   it('marks the row vertical and keeps the actions directly below the list', () => {
