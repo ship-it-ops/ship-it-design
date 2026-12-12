@@ -232,6 +232,37 @@
   z-index: var(--z-tooltip);
 }
 
+/*
+ * `tabs-vertical:` — the Tabs vertical layout. Tabs switches between its
+ * vertical and horizontal styles by CSS alone, so the first paint is right
+ * before any script runs. Each Tabs part sets `data-tabs-layout` on itself, and
+ * the variant matches that element only, never a descendant, so a horizontal
+ * Tabs nested inside a vertical one keeps its own layout. `vertical` applies at
+ * every width; `vertical-sm`, `-md` and `-lg` apply from Tailwind's `sm`, `md`
+ * and `lg` widths up, and leave the horizontal styles below them.
+ * `tabs-variant.test.ts` compiles this file to check each case.
+ */
+@custom-variant tabs-vertical {
+  &[data-tabs-layout='vertical'] {
+    @slot;
+  }
+  @media (width >= 40rem) {
+    &[data-tabs-layout='vertical-sm'] {
+      @slot;
+    }
+  }
+  @media (width >= 48rem) {
+    &[data-tabs-layout='vertical-md'] {
+      @slot;
+    }
+  }
+  @media (width >= 64rem) {
+    &[data-tabs-layout='vertical-lg'] {
+      @slot;
+    }
+  }
+}
+
 @layer base {
   html {
     font-family: var(--font-family-sans);
