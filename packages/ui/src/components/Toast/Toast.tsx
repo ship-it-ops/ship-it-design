@@ -73,27 +73,56 @@ let toastIdCounter = 0;
 const nextToastId = () => `toast-${++toastIdCounter}`;
 
 /**
+ * Removes toasts from `toasts` until one more fits under `max`: the oldest
+ * that closes on its own first, so a `duration: 0` toast is the last to go.
+ */
+function makeRoom(toasts: ToastEntry[], max: number): ToastEntry[] {
+  const kept = [...toasts];
+  while (kept.length > 0 && kept.length >= max) {
+    const selfClosing = kept.findIndex((t) => t.duration !== 0);
+    kept.splice(selfClosing === -1 ? 0 : selfClosing, 1);
+  }
+  return kept;
+}
+
+export interface ToastProviderProps {
+  /** The app, or the part of it whose components raise toasts with `useToast()`. */
+  children: ReactNode;
+  /**
+   * The most toasts shown at once. A toast that would pass it first removes the
+   * oldest toast that closes on its own, or the oldest of all when every toast
+   * has `duration: 0`. Replacing a toast by its `id` removes none. Values below
+   * 1 count as 1. Defaults to 5.
+   */
+  max?: number;
+}
+
+/**
  * Wrap your app once at the root. Components inside can call `useToast()` to
  * push transient messages from anywhere.
  */
-export function ToastProvider({ children }: { children: ReactNode }) {
+export function ToastProvider({ children, max = 5 }: ToastProviderProps) {
   const [toasts, setToasts] = useState<ToastEntry[]>([]);
+  const limit = Math.max(1, max);
 
-  const toast = useCallback((t: ToastInput) => {
-    // Only dedupe when the consumer explicitly supplied an id — auto-generated
-    // ids never collide, so the `find` would always miss. This makes
-    // `toast({ id: 'save-status', ... })` a natural "replace existing" API.
-    const explicitId = t.id;
-    const id = explicitId ?? nextToastId();
-    const entry = { ...t, id };
-    setToasts((prev) => {
-      if (explicitId !== undefined && prev.some((existing) => existing.id === explicitId)) {
-        return prev.map((existing) => (existing.id === explicitId ? entry : existing));
-      }
-      return [...prev, entry];
-    });
-    return id;
-  }, []);
+  const toast = useCallback(
+    (t: ToastInput) => {
+      // Only dedupe when the consumer explicitly supplied an id — auto-generated
+      // ids never collide, so the `find` would always miss. This makes
+      // `toast({ id: 'save-status', ... })` a natural "replace existing" API.
+      const explicitId = t.id;
+      const id = explicitId ?? nextToastId();
+      const entry = { ...t, id };
+      setToasts((prev) => {
+        if (explicitId !== undefined && prev.some((existing) => existing.id === explicitId)) {
+          return prev.map((existing) => (existing.id === explicitId ? entry : existing));
+        }
+        return [...makeRoom(prev, limit), entry];
+      });
+      return id;
+    },
+    [limit],
+  );
 
   const dismiss = useCallback((id: string) => {
     setToasts((prev) => prev.filter((t) => t.id !== id));
@@ -133,6 +162,9 @@ export const ToastCard = forwardRef<HTMLLIElement, ToastCardProps>(function Toas
   return (
     <RadixToast.Root
       ref={ref}
+      // `foreground` announces through an assertive live region and interrupts
+      // a screen reader; only errors warrant that. The rest wait their turn.
+      type={variant === 'err' ? 'foreground' : 'background'}
       duration={toast.duration ?? 4000}
       onOpenChange={(open) => {
         if (!open) onDismiss();

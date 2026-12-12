@@ -6,8 +6,15 @@ Each example below is a real component instance — flip the theme toggle to see
 
 <LivePreview example="toast/live" />
 
+## Usage
+
+Wrap the app once in `ToastProvider`, and call `useToast()` in any component inside it to raise a
+toast. Error toasts interrupt a screen reader; the others wait their turn. At most `max` toasts
+show at once, five by default: one more first removes the oldest toast that closes on its own, and
+a toast with `duration: 0` stays until it is dismissed, so it is the last to go.
+
 ## Props
 
-<PropsTable component="Toast" />
+<PropsTable component="ToastProvider" />
 
 <EditOnGithub source="apps/docs-site/app/(docs)/components/toast/page.mdx" />

@@ -1,1 +1,8 @@
-export { ToastProvider, ToastCard, useToast, type ToastInput, type ToastVariant } from './Toast';
+export {
+  ToastProvider,
+  ToastCard,
+  useToast,
+  type ToastInput,
+  type ToastProviderProps,
+  type ToastVariant,
+} from './Toast';
