@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { axe } from 'vitest-axe';
 
-import { Banner } from './Banner';
+import { Banner, type BannerTone } from './Banner';
 
 describe('Banner', () => {
   it('renders its content', () => {
@@ -59,6 +59,23 @@ describe('Banner', () => {
   it('uses the info-text token for the info tone', () => {
     render(<Banner tone="info">Maintenance on Sunday.</Banner>);
     expect(screen.getByRole('status')).toHaveClass('text-info-text');
+  });
+
+  it.each<BannerTone>(['info', 'ok', 'warn', 'err'])(
+    'draws the %s tone glyph as an icon',
+    (tone) => {
+      render(<Banner tone={tone}>Heads up</Banner>);
+      const glyph = screen.getByRole('status').querySelector(':scope > span[aria-hidden]');
+      expect(glyph?.querySelector('svg')).toBeInTheDocument();
+      expect(glyph?.textContent).toBe('');
+    },
+  );
+
+  it('keeps the brand mark character for the accent tone', () => {
+    render(<Banner tone="accent">News</Banner>);
+    const glyph = screen.getByRole('status').querySelector(':scope > span[aria-hidden]');
+    expect(glyph).toHaveTextContent('✦');
+    expect(glyph?.querySelector('svg')).not.toBeInTheDocument();
   });
 
   it('has no a11y violations (info tone)', async () => {

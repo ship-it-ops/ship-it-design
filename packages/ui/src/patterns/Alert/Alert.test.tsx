@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { axe } from 'vitest-axe';
 
-import { Alert } from './Alert';
+import { Alert, type AlertTone } from './Alert';
 
 describe('Alert', () => {
   it('renders title and description', () => {
@@ -48,8 +48,23 @@ describe('Alert', () => {
     expect(alert).toHaveClass('border-l-info');
     const glyph = alert.querySelector('[aria-hidden]');
     expect(glyph).toHaveClass('text-info');
-    expect(glyph).toHaveTextContent('ℹ');
+    const icon = glyph?.querySelector('svg');
+    expect(icon).toBeInTheDocument();
+    expect(Array.from(icon?.classList ?? []).filter((name) => name.startsWith('text-'))).toEqual(
+      [],
+    );
+    expect(glyph).not.toHaveTextContent('ℹ');
   });
+
+  it.each<AlertTone>(['accent', 'info', 'ok', 'warn', 'err'])(
+    'draws the %s tone glyph as an icon',
+    (tone) => {
+      render(<Alert tone={tone} title="Heads up" />);
+      const glyph = screen.getByRole('status').querySelector(':scope > span[aria-hidden]');
+      expect(glyph?.querySelector('svg')).toBeInTheDocument();
+      expect(glyph?.textContent).toBe('');
+    },
+  );
 
   it('has no a11y violations (info tone)', async () => {
     const { container } = render(

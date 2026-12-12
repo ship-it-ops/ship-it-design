@@ -1,5 +1,6 @@
 'use client';
 
+import { IconGlyph, type GlyphName } from '@ship-it-ui/icons';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { forwardRef, type HTMLAttributes, type ReactNode } from 'react';
 
@@ -33,12 +34,12 @@ const bannerStyles = cva(
   },
 );
 
-const defaultGlyph: Record<BannerTone, string> = {
-  accent: '✦',
-  info: 'ℹ',
-  ok: '✓',
-  warn: '!',
-  err: '×',
+/** The status tones' glyphs; `accent` shows the `✦` brand mark instead. */
+const defaultGlyph: Record<Exclude<BannerTone, 'accent'>, GlyphName> = {
+  info: 'info',
+  ok: 'circleCheck',
+  warn: 'warn',
+  err: 'circleX',
 };
 
 export interface BannerProps
@@ -76,7 +77,7 @@ export const Banner = forwardRef<HTMLDivElement, BannerProps>(function Banner(
       {...props}
     >
       <span aria-hidden className="leading-none">
-        {icon ?? defaultGlyph[t]}
+        {icon ?? (t === 'accent' ? '✦' : <IconGlyph name={defaultGlyph[t]} size={14} />)}
       </span>
       <div className="min-w-0 flex-1">{children}</div>
       {action && <div className="ml-auto">{action}</div>}

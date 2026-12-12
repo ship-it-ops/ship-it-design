@@ -1,6 +1,7 @@
 'use client';
 
 import * as RadixDialog from '@radix-ui/react-dialog';
+import { IconGlyph } from '@ship-it-ui/icons';
 import { forwardRef, type ReactNode } from 'react';
 
 import { cn } from '../../utils/cn';
@@ -51,9 +52,9 @@ const DrawerHeader = ({ title, onClose }: { title: ReactNode; onClose?: () => vo
     <RadixDialog.Close
       onClick={onClose}
       aria-label="Close"
-      className="text-text-dim hover:text-text p-1 text-[18px] leading-none"
+      className="text-text-dim hover:text-text inline-flex p-1"
     >
-      ×
+      <IconGlyph name="close" size={18} />
     </RadixDialog.Close>
   </div>
 );
