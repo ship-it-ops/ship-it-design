@@ -8,11 +8,17 @@ import {
   useCallback,
   useContext,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
 
+import { useIsomorphicLayoutEffect } from '../../hooks/useIsomorphicLayoutEffect';
 import { cn } from '../../utils/cn';
+
+import { toastStore, type ToastEntry } from './toast-store';
+
+export { toast } from './toast-store';
 
 export type ToastVariant = 'default' | 'info' | 'ok' | 'warn' | 'err';
 
@@ -26,10 +32,6 @@ export interface ToastInput {
   action?: ReactNode;
   /** Auto-dismiss after N ms. Default 4000. Set to 0 to require manual dismiss. */
   duration?: number;
-}
-
-interface ToastEntry extends ToastInput {
-  id: string;
 }
 
 interface ToastContextValue {
@@ -67,11 +69,6 @@ const variantBorderLeft: Record<ToastVariant, string> = {
   err: 'border-l-err',
 };
 
-// Module-scope counter for auto-generated IDs. SSR-safe (no browser APIs)
-// and unique within a session — safer than `Math.random()` for keys.
-let toastIdCounter = 0;
-const nextToastId = () => `toast-${++toastIdCounter}`;
-
 /**
  * Removes toasts from `toasts` until one more fits under `max`: the oldest
  * that closes on its own first, so a `duration: 0` toast is the last to go.
@@ -99,7 +96,9 @@ export interface ToastProviderProps {
 
 /**
  * Wrap your app once at the root. Components inside can call `useToast()` to
- * push transient messages from anywhere.
+ * push transient messages from anywhere, and client code outside React can
+ * call `toast()`. With several providers mounted, `toast()` reaches the most
+ * recently mounted one.
  */
 export function ToastProvider({ children, max = 5 }: ToastProviderProps) {
   const [toasts, setToasts] = useState<ToastEntry[]>([]);
@@ -111,7 +110,7 @@ export function ToastProvider({ children, max = 5 }: ToastProviderProps) {
       // ids never collide, so the `find` would always miss. This makes
       // `toast({ id: 'save-status', ... })` a natural "replace existing" API.
       const explicitId = t.id;
-      const id = explicitId ?? nextToastId();
+      const id = explicitId ?? toastStore.nextId();
       const entry = { ...t, id };
       setToasts((prev) => {
         if (explicitId !== undefined && prev.some((existing) => existing.id === explicitId)) {
@@ -129,6 +128,26 @@ export function ToastProvider({ children, max = 5 }: ToastProviderProps) {
   }, []);
 
   const value = useMemo(() => ({ toast, dismiss }), [toast, dismiss]);
+
+  // Toasts raised with `toast()` go through these same functions, so `max` and
+  // replace-by-id apply to them too. The subscription reads them from a ref and
+  // is made once, so a change of `max` does not resubscribe this provider and
+  // put it ahead of one mounted after it.
+  const latest = useRef(value);
+  useIsomorphicLayoutEffect(() => {
+    latest.current = value;
+  });
+  // A layout effect, not `useEffect`: a child's effects run before its
+  // parent's, so a child that calls `toast()` as it mounts must find this
+  // provider already subscribed.
+  useIsomorphicLayoutEffect(
+    () =>
+      toastStore.subscribe({
+        add: (entry) => latest.current.toast(entry),
+        dismiss: (id) => latest.current.dismiss(id),
+      }),
+    [],
+  );
 
   return (
     <ToastContext.Provider value={value}>

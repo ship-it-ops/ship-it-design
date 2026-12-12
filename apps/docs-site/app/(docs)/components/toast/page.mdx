@@ -13,6 +13,20 @@ toast. Error toasts interrupt a screen reader; the others wait their turn. At mo
 show at once, five by default: one more first removes the oldest toast that closes on its own, and
 a toast with `duration: 0` stays until it is dismissed, so it is the last to go.
 
+## Raising a toast from outside React
+
+Client code outside React, such as an API client, raises a toast with `toast()`, which takes the
+same input as `useToast().toast` and returns the toast's id, and removes it with
+`toast.dismiss(id)`. One `ToastProvider` near the root is still needed: it is what shows the
+toast, with its `max` and its replace-by-id behaviour. A call made before it mounts is shown when
+it does. With several providers mounted, the most recently mounted one shows the toast.
+
+<LivePreview example="toast/outside-react" />
+
+`toast()` is for client code. The package is a client bundle, so in a Server Component, a route
+handler or a server action the call throws. Code shared with the server should raise its toasts on
+the client, or guard the call with `typeof window !== 'undefined'`.
+
 ## Props
 
 <PropsTable component="ToastProvider" />

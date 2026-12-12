@@ -1,9 +1,10 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { useEffect } from 'react';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { axe } from 'vitest-axe';
 
-import { ToastProvider, useToast, type ToastInput, type ToastVariant } from './Toast';
+import { toast, ToastProvider, useToast, type ToastInput, type ToastVariant } from './Toast';
 
 function Trigger() {
   const { toast } = useToast();
@@ -226,5 +227,119 @@ describe('Toast', () => {
       expect(await screen.findByText('Second')).toBeInTheDocument();
       expect(screen.queryByText('First')).not.toBeInTheDocument();
     });
+  });
+});
+
+describe('toast()', () => {
+  beforeEach(() => {
+    // `toast()` keeps its store on `globalThis`; start every test with no
+    // toast held over from another.
+    delete (globalThis as Record<symbol, unknown>)[Symbol.for('@ship-it-ui/ui/toast-store')];
+  });
+
+  /** Raises a toast titled `title` with `toast()` from its own mount effect. */
+  function RaiseOnMount({ title }: { title: string }) {
+    useEffect(() => {
+      toast({ title });
+    }, [title]);
+    return null;
+  }
+
+  it('shows a toast in the mounted provider', async () => {
+    render(<ToastProvider>app</ToastProvider>);
+    act(() => {
+      toast({ title: 'Saved from outside' });
+    });
+    expect(await screen.findByText('Saved from outside')).toBeInTheDocument();
+  });
+
+  it('shows a toast raised before any provider mounts once one does', async () => {
+    toast({ title: 'Raised early' });
+    render(<ToastProvider>app</ToastProvider>);
+    expect(await screen.findByText('Raised early')).toBeInTheDocument();
+  });
+
+  it('shows a toast a child raises in its mount effect in the provider around it', async () => {
+    // A provider mounted earlier would receive the toast if the child's effect
+    // ran before the provider around it had subscribed.
+    const earlier = render(<ToastProvider>earlier</ToastProvider>);
+    const around = render(
+      <ToastProvider>
+        <RaiseOnMount title="Raised on mount" />
+      </ToastProvider>,
+    );
+    expect(await within(around.container).findByText('Raised on mount')).toBeInTheDocument();
+    expect(within(earlier.container).queryByText('Raised on mount')).not.toBeInTheDocument();
+  });
+
+  it('shows a toast only in the later-mounted of two providers', async () => {
+    const earlier = render(<ToastProvider>earlier</ToastProvider>);
+    const later = render(<ToastProvider>later</ToastProvider>);
+    act(() => {
+      toast({ title: 'Shown once' });
+    });
+    expect(await within(later.container).findByText('Shown once')).toBeInTheDocument();
+    expect(within(earlier.container).queryByText('Shown once')).not.toBeInTheDocument();
+  });
+
+  it('keeps the later-mounted provider in front when the earlier one changes max', async () => {
+    const earlier = render(<ToastProvider max={5}>earlier</ToastProvider>);
+    const later = render(<ToastProvider>later</ToastProvider>);
+    earlier.rerender(<ToastProvider max={3}>earlier</ToastProvider>);
+    act(() => {
+      toast({ title: 'Still the later one' });
+    });
+    expect(await within(later.container).findByText('Still the later one')).toBeInTheDocument();
+    expect(within(earlier.container).queryByText('Still the later one')).not.toBeInTheDocument();
+  });
+
+  it('removes a toast with toast.dismiss(id)', async () => {
+    render(<ToastProvider>app</ToastProvider>);
+    let id = '';
+    act(() => {
+      id = toast({ title: 'Soon gone', duration: 0 });
+    });
+    expect(await screen.findByText('Soon gone')).toBeInTheDocument();
+    act(() => {
+      toast.dismiss(id);
+    });
+    await waitFor(() => expect(screen.queryByText('Soon gone')).not.toBeInTheDocument());
+  });
+
+  it('keeps a toast raised with useToast() when toast() raises another', async () => {
+    render(
+      <ToastProvider>
+        <Raise label="raise" input={{ title: 'From the hook' }} />
+      </ToastProvider>,
+    );
+    await userEvent.click(screen.getByText('raise'));
+    act(() => {
+      toast({ title: 'From the function' });
+    });
+    expect(await screen.findByText('From the function')).toBeInTheDocument();
+    expect(screen.getByText('From the hook')).toBeInTheDocument();
+  });
+
+  it('applies the provider cap to toasts raised with toast()', async () => {
+    render(<ToastProvider max={1}>app</ToastProvider>);
+    act(() => {
+      toast({ title: 'First' });
+      toast({ title: 'Second' });
+    });
+    expect(await screen.findByText('Second')).toBeInTheDocument();
+    expect(screen.queryByText('First')).not.toBeInTheDocument();
+  });
+
+  it('has no a11y violations', async () => {
+    render(
+      <ToastProvider>
+        <main>app</main>
+      </ToastProvider>,
+    );
+    act(() => {
+      toast({ variant: 'ok', title: 'Saved from outside' });
+    });
+    await screen.findByText('Saved from outside');
+    expect(await axe(document.body)).toHaveNoViolations();
   });
 });
