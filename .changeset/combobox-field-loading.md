@@ -11,12 +11,14 @@ listbox, in place of the "Suggestions" fallback.
 options that arrive from a request. While `loading` is true the open list
 shows a row with the loading text in place of the "No matches" row, and
 options already given still show. A visually hidden status region, mounted for
-as long as the Combobox is, announces the loading text ("Loading" when
-`loadingText` is not a string).
+as long as the Combobox is, announces the loading text while the list is open
+("Loading" when `loadingText` is not a string); options that load while the
+list is closed, such as when the page mounts, are not announced.
 
 Change in behaviour: keys reach the list only while it is open. On a closed
-list, Home and End move the caret in the input, Enter is left to the browser
-(it no longer picks the hidden highlighted option, and it submits an enclosing
-form), and ArrowDown or ArrowUp only opens the list, without also moving the
-highlight, so the list opens on its first option instead of the second
-(ArrowDown) or the last (ArrowUp).
+list, Home and End move the caret in the input, and Enter is left to the
+browser (it no longer picks the hidden highlighted option, and it submits an
+enclosing form). ArrowDown opens the list with its first option highlighted
+(it used to open on the second) and ArrowUp opens it with its last option
+highlighted, as the WAI-ARIA combobox pattern has it, wherever the highlight
+was when the list closed.

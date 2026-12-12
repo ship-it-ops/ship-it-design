@@ -137,14 +137,28 @@ describe('Combobox', () => {
       expect(within(screen.getByRole('listbox')).getByText('Loading…')).toBeInTheDocument();
     });
 
-    it('fills the status element that was already mounted when loading starts', () => {
+    it('fills the status element that was already mounted when the list opens while loading', async () => {
       const { rerender } = render(<Combobox options={repos} aria-label="Repos" />);
       const status = screen.getByRole('status');
       expect(status).toBeEmptyDOMElement();
       rerender(<Combobox options={repos} aria-label="Repos" loading />);
       expect(screen.getByRole('status')).toBe(status);
+      expect(status).toBeEmptyDOMElement();
+      await userEvent.click(screen.getByRole('combobox'));
+      expect(screen.getByRole('status')).toBe(status);
       expect(status).toHaveTextContent('Loading…');
       rerender(<Combobox options={repos} aria-label="Repos" />);
+      expect(status).toBeEmptyDOMElement();
+    });
+
+    it('does not announce loading while the list is closed', async () => {
+      render(<Combobox options={repos} loading aria-label="Repos" />);
+      const status = screen.getByRole('status');
+      expect(status).toBeEmptyDOMElement();
+      await userEvent.click(screen.getByRole('combobox'));
+      expect(status).toHaveTextContent('Loading…');
+      await userEvent.keyboard('{Escape}');
+      expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
       expect(status).toBeEmptyDOMElement();
     });
 
@@ -217,15 +231,41 @@ describe('Combobox', () => {
       expect(input).toHaveAttribute('aria-activedescendant', first.id);
     });
 
-    it('ArrowUp opens the list with the first option highlighted', async () => {
+    it('ArrowUp opens the list with the last option highlighted', async () => {
       render(<Combobox options={repos} aria-label="Repos" />);
       const input = screen.getByRole('combobox');
       await userEvent.click(input);
       await userEvent.keyboard('{Escape}');
       await userEvent.keyboard('{ArrowUp}');
       expect(input).toHaveAttribute('aria-expanded', 'true');
+      const last = screen.getByRole('option', { name: 'repo:shipit-graph' });
+      expect(input).toHaveAttribute('aria-activedescendant', last.id);
+    });
+
+    it('ArrowDown reopens the list on the first option after the highlight had moved', async () => {
+      render(<Combobox options={repos} aria-label="Repos" />);
+      const input = screen.getByRole('combobox');
+      await userEvent.click(input);
+      await userEvent.keyboard('{ArrowDown}');
+      const second = screen.getByRole('option', { name: 'repo:shipit-web' });
+      expect(input).toHaveAttribute('aria-activedescendant', second.id);
+      await userEvent.keyboard('{Escape}');
+      expect(input).toHaveAttribute('aria-expanded', 'false');
+      await userEvent.keyboard('{ArrowDown}');
+      expect(input).toHaveAttribute('aria-expanded', 'true');
       const first = screen.getByRole('option', { name: 'repo:shipit-api' });
       expect(input).toHaveAttribute('aria-activedescendant', first.id);
+    });
+
+    it('ArrowUp reopens the list on the last option after the highlight had moved', async () => {
+      render(<Combobox options={repos} aria-label="Repos" />);
+      const input = screen.getByRole('combobox');
+      await userEvent.click(input);
+      await userEvent.keyboard('{ArrowDown}');
+      await userEvent.keyboard('{Escape}');
+      await userEvent.keyboard('{ArrowUp}');
+      const last = screen.getByRole('option', { name: 'repo:shipit-graph' });
+      expect(input).toHaveAttribute('aria-activedescendant', last.id);
     });
   });
 });

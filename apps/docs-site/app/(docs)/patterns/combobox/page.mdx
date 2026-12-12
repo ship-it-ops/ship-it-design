@@ -108,9 +108,10 @@ The list opens when the input is focused. While it is open, ArrowDown
 and ArrowUp move the highlight, Home and End jump to the first and
 last option, Enter commits the highlighted option and Escape closes
 the list. While it is closed the keys belong to the text input: Home
-and End move the caret, Enter is left to the browser (so it submits
-an enclosing form), and ArrowDown or ArrowUp opens the list without
-moving the highlight.
+and End move the caret, and Enter is left to the browser (so it
+submits an enclosing form). ArrowDown opens the list with its first
+option highlighted and ArrowUp opens it with its last option
+highlighted, wherever the highlight was when the list closed.
 
 ## In a Field, while options load
 
@@ -123,8 +124,10 @@ and names the listbox too.
 When options come from a request, set `loading` while it is in
 flight. The open list shows a row with `loadingText` (default
 `'Loading…'`) in place of the empty state, and the options already
-given still show. The same text is announced through a visually
-hidden status region ("Loading" when `loadingText` is not a string).
+given still show. While the list is open, the same text is announced
+through a visually hidden status region ("Loading" when `loadingText`
+is not a string); options that load while the list is closed, such as
+when the page mounts, are not announced.
 
 <LivePreview example="combobox/in-field-loading" />
 

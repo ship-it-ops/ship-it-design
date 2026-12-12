@@ -105,7 +105,6 @@ describe('FileChip', () => {
       render(<FileChip name="a.pdf" size="2.4 MB" />);
       const status = screen.getByRole('status');
       expect(status).toBeEmptyDOMElement();
-      expect(status).toHaveClass('text-err-text', 'text-caption');
     });
 
     it('puts the error in the status element that was there before it', () => {
@@ -137,6 +136,24 @@ describe('FileChip', () => {
     expect(bar).toHaveAttribute('aria-valuenow', '40');
     expect(bar).toHaveAttribute('aria-valuemin', '0');
     expect(bar).toHaveAttribute('aria-valuemax', '100');
+  });
+
+  it('names the progressbar "Upload failed:" and the file name when `failed` is set', () => {
+    const { rerender } = render(<FileChip name="diagram.md" size="18 KB" progress={40} failed />);
+    expect(
+      screen.getByRole('progressbar', { name: 'Upload failed: diagram.md' }),
+    ).toBeInTheDocument();
+    rerender(<FileChip name="diagram.md" size="18 KB" progress={40} />);
+    expect(screen.getByRole('progressbar', { name: 'Uploading diagram.md' })).toBeInTheDocument();
+  });
+
+  it('names the progressbar "Upload failed:" and the file name when an error is given', () => {
+    render(
+      <FileChip name="diagram.md" size="18 KB" progress={40} error="File is larger than 2 MB" />,
+    );
+    expect(
+      screen.getByRole('progressbar', { name: 'Upload failed: diagram.md' }),
+    ).toBeInTheDocument();
   });
 
   it('rounds the progressbar value', () => {

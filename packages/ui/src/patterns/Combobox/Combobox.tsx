@@ -28,9 +28,10 @@ import { cn } from '../../utils/cn';
  * picked; subsequent typing reopens the list, re-filters and clears the
  * selection.
  *
- * Keys reach the list only while it is open. On a closed list ArrowDown and
- * ArrowUp open it, and every other key keeps its native behaviour in the
- * input (Home/End move the caret, Enter submits an enclosing form).
+ * Keys reach the list only while it is open. On a closed list ArrowDown opens
+ * it on the first option and ArrowUp on the last, and every other key keeps its
+ * native behaviour in the input (Home/End move the caret, Enter submits an
+ * enclosing form).
  */
 
 export type ComboboxOption =
@@ -81,8 +82,8 @@ export interface ComboboxProps {
   /**
    * Options are still arriving, for example from a request. While the list is
    * open it shows a row with `loadingText` in place of the empty state; options
-   * already given still show. The loading text is also announced through a
-   * visually hidden status region.
+   * already given still show. While the list is open the loading text is also
+   * announced through a visually hidden status region.
    */
   loading?: boolean;
   /**
@@ -211,10 +212,12 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
     }
     if (!open) {
       // A closed list takes no keys, so Home/End move the caret and Enter is
-      // left to the browser (it submits an enclosing form). ArrowDown/ArrowUp
-      // only open the list; they do not also move the highlight.
+      // left to the browser (it submits an enclosing form). ArrowDown opens the
+      // list on its first option and ArrowUp on its last, as the WAI-ARIA
+      // combobox pattern has it, wherever the highlight was when it closed.
       if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
         event.preventDefault();
+        setCursor(event.key === 'ArrowUp' ? Math.max(0, filtered.length - 1) : 0);
         setOpen(true);
       }
       return;
@@ -321,9 +324,11 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
         </ul>
       )}
       {/* Mounted for the Combobox's lifetime so the loading text is announced
-          when it arrives; the row above is presentational and not announced. */}
+          when it arrives; the row above is presentational and not announced.
+          It holds the text only while the list is open, so options that load
+          as the page mounts are not announced to someone nowhere near them. */}
       <span role="status" className="sr-only">
-        {loading ? loadingAnnouncement : null}
+        {loading && open ? loadingAnnouncement : null}
       </span>
       {name && <input type="hidden" name={name} value={value ?? ''} readOnly />}
     </div>

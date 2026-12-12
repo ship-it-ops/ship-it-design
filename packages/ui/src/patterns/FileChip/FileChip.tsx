@@ -101,7 +101,7 @@ export const FileChip = forwardRef<HTMLDivElement, FileChipProps>(function FileC
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={Math.round(barPercent)}
-            aria-label={`Uploading ${name}`}
+            aria-label={isFailed ? `Upload failed: ${name}` : `Uploading ${name}`}
             className="bg-panel mt-1 h-[2px] overflow-hidden rounded-full"
           >
             <div

@@ -17,6 +17,7 @@
 
 Change in behaviour: the upload bar is now announced as a progress bar. Its
 track has `role="progressbar"`, a value from 0 to 100 (the rounded progress),
-and the name "Uploading" followed by the file name. Every chip also renders an
-empty status element under the size line; it takes no space until it holds an
-error.
+and the name "Uploading" followed by the file name, or "Upload failed:"
+followed by the file name once `failed` or `error` is set. Every chip also
+renders an empty status element under the size line; it takes no space until
+it holds an error.

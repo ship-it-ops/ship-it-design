@@ -28,7 +28,7 @@ Pass `error` to say why an upload failed. The message appears under the size lin
 message that screen readers announce, and the chip takes the failed styling without `failed`.
 
 While `progress` is below 100, the bar is announced as a progress bar named "Uploading" and the
-file name.
+file name, or "Upload failed:" and the file name once `failed` or `error` is set.
 
 <LivePreview example="file-chip/rename-and-error" />
 
