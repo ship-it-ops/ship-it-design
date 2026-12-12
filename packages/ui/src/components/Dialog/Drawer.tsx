@@ -2,7 +2,7 @@
 
 import * as RadixDialog from '@radix-ui/react-dialog';
 import { IconGlyph } from '@ship-it-ui/icons';
-import { forwardRef, type ReactNode } from 'react';
+import { forwardRef, useEffect, useRef, type ReactNode } from 'react';
 
 import { cn } from '../../utils/cn';
 
@@ -16,8 +16,30 @@ export interface DrawerProps extends RadixDialog.DialogProps {
   /** Title rendered in the drawer header (with built-in close button). */
   title?: ReactNode;
   /**
-   * Width override. Defaults to 420 for left/right sides; ignored for `bottom`
-   * (a bottom sheet always spans the full viewport width).
+   * Supporting text under the title, announced as the drawer's accessible
+   * description. Without a `title` it is shown at the top of the body.
+   */
+  description?: ReactNode;
+  /**
+   * Row pinned below the scrolling body, typically the buttons of a form. It
+   * stays in view while the body scrolls.
+   */
+  footer?: ReactNode;
+  /**
+   * Controls in the header row, between the title and the close button. Left
+   * and right drawers only, and only with a `title`: a drawer without a title
+   * has no header. Ignored for `bottom`.
+   */
+  actions?: ReactNode;
+  /**
+   * Width preset for left and right drawers: `sm` 320px, `md` 420px, `lg`
+   * 560px, `xl` 720px. Defaults to `md`. `width` wins when both are given.
+   * Ignored for `bottom`.
+   */
+  size?: 'sm' | 'md' | 'lg' | 'xl';
+  /**
+   * Width override for left/right sides; takes precedence over `size`.
+   * Ignored for `bottom` (a bottom sheet always spans the full viewport width).
    */
   width?: number | string;
   /**
@@ -33,37 +55,83 @@ export interface DrawerProps extends RadixDialog.DialogProps {
    * handles ESC, overlay click, and focus trap).
    */
   handle?: boolean;
+  /**
+   * When `false`, the header has no close button and the drawer does not close
+   * on Escape or on a click or focus outside it. Close it through `open` and
+   * `onOpenChange`, usually from a button in the `footer`. Defaults to `true`.
+   */
+  dismissible?: boolean;
   children?: ReactNode;
 }
 
 const sideClasses: Record<DrawerSide, string> = {
-  left: 'top-0 bottom-0 left-0 border-r border-border-strong data-[state=open]:animate-[ship-slide-in-left_220ms_var(--easing-out)]',
+  left: 'top-0 bottom-0 left-0 max-w-[100vw] border-r border-border-strong data-[state=open]:animate-[ship-slide-in-left_220ms_var(--easing-out)]',
   right:
-    'top-0 bottom-0 right-0 border-l border-border-strong data-[state=open]:animate-[ship-slide-in-right_220ms_var(--easing-out)]',
+    'top-0 bottom-0 right-0 max-w-[100vw] border-l border-border-strong data-[state=open]:animate-[ship-slide-in-right_220ms_var(--easing-out)]',
   bottom:
     'bottom-0 left-0 right-0 border-t border-border-strong rounded-t-m-sheet data-[state=open]:animate-[ship-slide-in-bottom_240ms_var(--easing-out)]',
 };
 
-const DrawerHeader = ({ title, onClose }: { title: ReactNode; onClose?: () => void }) => (
-  <div className="border-border flex items-center justify-between border-b p-[16px] px-5">
-    <RadixDialog.Title className="font-heading text-title-sm font-medium">
-      {title}
-    </RadixDialog.Title>
-    <RadixDialog.Close
-      onClick={onClose}
-      aria-label="Close"
-      className="text-text-dim hover:text-text inline-flex p-1"
-    >
-      <IconGlyph name="close" size={18} />
-    </RadixDialog.Close>
+const sizeWidths: Record<NonNullable<DrawerProps['size']>, number> = {
+  sm: 320,
+  md: 420,
+  lg: 560,
+  xl: 720,
+};
+
+const preventDismiss = (event: Event) => event.preventDefault();
+
+const DrawerDescription = ({
+  children,
+  className,
+}: {
+  children: ReactNode;
+  className?: string;
+}) => (
+  <RadixDialog.Description className={cn('text-text-muted text-body-sm', className)}>
+    {children}
+  </RadixDialog.Description>
+);
+
+const DrawerHeader = ({
+  title,
+  description,
+  actions,
+  dismissible,
+  onClose,
+}: {
+  title: ReactNode;
+  description?: ReactNode;
+  actions?: ReactNode;
+  dismissible: boolean;
+  onClose?: () => void;
+}) => (
+  <div className="border-border flex items-center justify-between gap-2 border-b p-[16px] px-5">
+    <div className="min-w-0">
+      <RadixDialog.Title className="font-heading text-title-sm font-medium">
+        {title}
+      </RadixDialog.Title>
+      {description && <DrawerDescription className="mt-[2px]">{description}</DrawerDescription>}
+    </div>
+    {actions && <div className="ml-auto flex items-center gap-1">{actions}</div>}
+    {dismissible && (
+      <RadixDialog.Close
+        onClick={onClose}
+        aria-label="Close"
+        className="text-text-dim hover:text-text inline-flex p-1"
+      >
+        <IconGlyph name="close" size={18} />
+      </RadixDialog.Close>
+    )}
   </div>
 );
 
-const SheetHeader = ({ title }: { title: ReactNode }) => (
+const SheetHeader = ({ title, description }: { title: ReactNode; description?: ReactNode }) => (
   <div className="px-5 pb-3">
     <RadixDialog.Title className="font-heading text-m-body-lg font-semibold tracking-tight">
       {title}
     </RadixDialog.Title>
+    {description && <DrawerDescription className="mt-[2px]">{description}</DrawerDescription>}
   </div>
 );
 
@@ -82,12 +150,36 @@ const DragHandle = () => (
  * handle (`handle`, defaults to `true`).
  */
 export const Drawer = forwardRef<HTMLDivElement, DrawerProps>(function Drawer(
-  { side = 'right', title, width = 420, height = '85vh', handle, children, ...rootProps },
+  {
+    side = 'right',
+    title,
+    description,
+    footer,
+    actions,
+    size = 'md',
+    width,
+    height = '85vh',
+    handle,
+    dismissible = true,
+    children,
+    ...rootProps
+  },
   ref,
 ) {
   const isBottom = side === 'bottom';
   const showHandle = isBottom && (handle ?? true);
-  const dimensionStyle = isBottom ? { height } : { width };
+  const dimensionStyle = isBottom ? { height } : { width: width ?? sizeWidths[size] };
+
+  // `actions` only render in a left/right drawer's header, which needs a title.
+  const hasCloseRoute = dismissible || Boolean(footer) || (!isBottom && !!title && !!actions);
+  const warnedRef = useRef(false);
+  useEffect(() => {
+    if (process.env.NODE_ENV === 'production' || hasCloseRoute || warnedRef.current) return;
+    warnedRef.current = true;
+    console.warn(
+      '[Drawer] `dismissible={false}` with no `footer` and no `actions` leaves the user no way to close the drawer. Add a `footer` (or `actions`, on a left or right drawer with a `title`) holding a button that closes it through `open` and `onOpenChange`.',
+    );
+  }, [hasCloseRoute]);
 
   return (
     <DialogRoot {...rootProps}>
@@ -95,7 +187,12 @@ export const Drawer = forwardRef<HTMLDivElement, DrawerProps>(function Drawer(
         <DialogOverlay />
         <RadixDialog.Content
           ref={ref}
-          aria-describedby={undefined}
+          // Without a description, opt out of `aria-describedby` explicitly so
+          // Radix's dev-mode a11y check sees the intentional omission.
+          {...(description ? {} : { 'aria-describedby': undefined })}
+          onEscapeKeyDown={dismissible ? undefined : preventDismiss}
+          onPointerDownOutside={dismissible ? undefined : preventDismiss}
+          onInteractOutside={dismissible ? undefined : preventDismiss}
           className={cn(
             'bg-panel z-modal fixed flex flex-col shadow-lg outline-none',
             sideClasses[side],
@@ -105,9 +202,14 @@ export const Drawer = forwardRef<HTMLDivElement, DrawerProps>(function Drawer(
           {showHandle && <DragHandle />}
           {title ? (
             isBottom ? (
-              <SheetHeader title={title} />
+              <SheetHeader title={title} description={description} />
             ) : (
-              <DrawerHeader title={title} />
+              <DrawerHeader
+                title={title}
+                description={description}
+                actions={actions}
+                dismissible={dismissible}
+              />
             )
           ) : (
             <RadixDialog.Title className="sr-only">
@@ -115,8 +217,16 @@ export const Drawer = forwardRef<HTMLDivElement, DrawerProps>(function Drawer(
             </RadixDialog.Title>
           )}
           <div className={cn('flex-1 overflow-auto', isBottom ? 'px-5 pb-6' : 'p-5')}>
+            {!title && description && (
+              <DrawerDescription className="mb-[12px]">{description}</DrawerDescription>
+            )}
             {children}
           </div>
+          {footer && (
+            <div className="border-border flex justify-end gap-2 border-t px-5 py-[16px]">
+              {footer}
+            </div>
+          )}
         </RadixDialog.Content>
       </DialogPortal>
     </DialogRoot>

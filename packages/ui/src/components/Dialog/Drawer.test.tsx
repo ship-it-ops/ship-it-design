@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 
 import { Drawer } from './Drawer';
@@ -13,6 +13,16 @@ function Stateful({ initial = true }: { initial?: boolean }) {
       <p>body</p>
     </Drawer>
   );
+}
+
+// The overlay has no role or name. Radix portals it straight into `body`
+// beside the content, so it is the open element there that is not the dialog.
+function getOverlay(): HTMLElement {
+  const overlay = document.querySelector<HTMLElement>(
+    'body > [data-state="open"]:not([role="dialog"])',
+  );
+  if (!overlay) throw new Error('Drawer overlay not found');
+  return overlay;
 }
 
 describe('Drawer', () => {
@@ -137,5 +147,230 @@ describe('Drawer', () => {
       // not the RTL `container` wrapper, because Radix portals `Content`.
       expect(await axe(document.body)).toHaveNoViolations();
     });
+
+    it('takes a description and a footer, and ignores actions and size', () => {
+      render(
+        <Drawer
+          open
+          side="bottom"
+          title="Filters"
+          description="Narrow the list"
+          footer={<button>Apply</button>}
+          actions={<button>Pin</button>}
+          size="xl"
+        >
+          <p>body</p>
+        </Drawer>,
+      );
+      const sheet = screen.getByRole('dialog');
+      expect(sheet).toHaveAccessibleDescription('Narrow the list');
+      expect(screen.getByRole('button', { name: 'Apply' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Pin' })).not.toBeInTheDocument();
+      expect(sheet.style.width).toBe('');
+    });
+  });
+
+  describe('description', () => {
+    it("is the dialog's accessible description", () => {
+      render(
+        <Drawer open title="Edit service" description="Changes apply on the next deploy">
+          <p>body</p>
+        </Drawer>,
+      );
+      expect(screen.getByRole('dialog')).toHaveAccessibleDescription(
+        'Changes apply on the next deploy',
+      );
+    });
+  });
+
+  describe('footer', () => {
+    it('renders below the scrolling body, outside it', () => {
+      render(
+        <Drawer open title="Edit service" footer={<button>Save</button>}>
+          <p>body</p>
+        </Drawer>,
+      );
+      const save = screen.getByRole('button', { name: 'Save' });
+      const scrollingBody = screen.getByText('body').parentElement;
+      expect(scrollingBody).not.toContainElement(save);
+      expect(screen.getByRole('dialog')).toContainElement(save);
+    });
+  });
+
+  describe('actions', () => {
+    it('renders in the header, between the title and the close button', () => {
+      render(
+        <Drawer open title="Edit service" actions={<button>Pin</button>}>
+          <p>body</p>
+        </Drawer>,
+      );
+      const pin = screen.getByRole('button', { name: 'Pin' });
+      const close = screen.getByRole('button', { name: 'Close' });
+      const title = screen.getByText('Edit service');
+      expect(title.compareDocumentPosition(pin) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(pin.compareDocumentPosition(close) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+  });
+
+  describe('size', () => {
+    it.each([
+      ['sm', '320px'],
+      ['md', '420px'],
+      ['lg', '560px'],
+      ['xl', '720px'],
+    ] as const)('size="%s" gives a width of %s', (size, width) => {
+      render(
+        <Drawer open title="Edit service" size={size}>
+          <p>body</p>
+        </Drawer>,
+      );
+      expect(screen.getByRole('dialog').style.width).toBe(width);
+    });
+
+    it('is 420px wide with neither size nor width', () => {
+      render(
+        <Drawer open title="Edit service">
+          <p>body</p>
+        </Drawer>,
+      );
+      expect(screen.getByRole('dialog').style.width).toBe('420px');
+    });
+
+    it('takes `width` over `size`', () => {
+      render(
+        <Drawer open title="Edit service" width={300} size="xl">
+          <p>body</p>
+        </Drawer>,
+      );
+      expect(screen.getByRole('dialog').style.width).toBe('300px');
+    });
+
+    it('is never wider than the screen', () => {
+      render(
+        <Drawer open side="left" title="Nav" size="xl">
+          <p>body</p>
+        </Drawer>,
+      );
+      expect(screen.getByRole('dialog')).toHaveClass('max-w-[100vw]');
+    });
+  });
+
+  describe('dismissible={false}', () => {
+    it('renders no close button', () => {
+      const onOpenChange = vi.fn();
+      render(
+        <Drawer
+          open
+          onOpenChange={onOpenChange}
+          title="Edit service"
+          dismissible={false}
+          footer={<button>Done</button>}
+        >
+          <p>body</p>
+        </Drawer>,
+      );
+      expect(screen.getByText('Edit service')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Close' })).not.toBeInTheDocument();
+    });
+
+    it('does not close on Escape', async () => {
+      const onOpenChange = vi.fn();
+      render(
+        <Drawer
+          open
+          onOpenChange={onOpenChange}
+          title="Edit service"
+          dismissible={false}
+          footer={<button>Done</button>}
+        >
+          <p>body</p>
+        </Drawer>,
+      );
+      await userEvent.keyboard('{Escape}');
+      expect(onOpenChange).not.toHaveBeenCalled();
+    });
+
+    it('does not close on a click on the overlay', async () => {
+      const onOpenChange = vi.fn();
+      render(
+        <Drawer
+          open
+          onOpenChange={onOpenChange}
+          title="Edit service"
+          dismissible={false}
+          footer={<button>Done</button>}
+        >
+          <p>body</p>
+        </Drawer>,
+      );
+      await userEvent.click(getOverlay());
+      expect(onOpenChange).not.toHaveBeenCalled();
+    });
+
+    it('control: an ordinary drawer does close on Escape', async () => {
+      const onOpenChange = vi.fn();
+      render(
+        <Drawer open onOpenChange={onOpenChange} title="Edit service">
+          <p>body</p>
+        </Drawer>,
+      );
+      await userEvent.keyboard('{Escape}');
+      expect(onOpenChange).toHaveBeenCalledWith(false);
+    });
+
+    it('control: an ordinary drawer does close on a click on the overlay', async () => {
+      const onOpenChange = vi.fn();
+      render(
+        <Drawer open onOpenChange={onOpenChange} title="Edit service">
+          <p>body</p>
+        </Drawer>,
+      );
+      await userEvent.click(getOverlay());
+      expect(onOpenChange).toHaveBeenCalledWith(false);
+    });
+
+    it('warns once in development when it has no footer and no actions', () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      render(
+        <Drawer open onOpenChange={() => {}} title="Edit service" dismissible={false}>
+          <p>body</p>
+        </Drawer>,
+      );
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(String(warn.mock.calls[0]?.[0])).toMatch(/no way to close/);
+      warn.mockRestore();
+    });
+
+    it('does not warn when it has a footer', () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      render(
+        <Drawer
+          open
+          onOpenChange={() => {}}
+          title="Edit service"
+          dismissible={false}
+          footer={<button>Done</button>}
+        >
+          <p>body</p>
+        </Drawer>,
+      );
+      expect(warn).not.toHaveBeenCalled();
+      warn.mockRestore();
+    });
+  });
+
+  it('has no a11y violations when open with a description and a footer', async () => {
+    render(
+      <Drawer
+        open
+        title="Edit service"
+        description="Changes apply on the next deploy"
+        footer={<button>Save</button>}
+      >
+        <p>body</p>
+      </Drawer>,
+    );
+    // Radix portals `Content`, so scan the document body (see above).
+    expect(await axe(document.body)).toHaveNoViolations();
   });
 });

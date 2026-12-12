@@ -10,6 +10,14 @@ Each example below is a real component instance — flip the theme toggle to see
 
 <LivePreview example="dialog/drawer-story" />
 
+### Form in a drawer
+
+Set `dismissible={false}` when closing the drawer by accident would lose work, such as a half-filled form: the close button goes, and Escape or a click outside no longer closes it. Give it a `footer` or `actions` with a button that closes it through `open` and `onOpenChange`, because the user has no other way out.
+
+<LivePreview example="dialog/drawer-form" />
+
+<PropsTable component="Drawer" />
+
 ## Sheet Story
 
 <LivePreview example="dialog/sheet-story" />
