@@ -238,6 +238,49 @@ describe('Card', () => {
       expect(await axe(container)).toHaveNoViolations();
     });
 
+    it('keeps aria-hidden and aria-busy on its root and still puts aria-pressed on its button', () => {
+      render(
+        <Card
+          data-testid="card"
+          title="Pro"
+          aria-hidden
+          aria-busy
+          aria-pressed
+          onClick={() => {}}
+        />,
+      );
+      const card = screen.getByTestId('card');
+      // `aria-hidden` on the root hides the button from the accessibility tree.
+      const button = screen.getByRole('button', { hidden: true });
+      expect(card).toHaveAttribute('aria-hidden', 'true');
+      expect(card).toHaveAttribute('aria-busy', 'true');
+      expect(button).not.toHaveAttribute('aria-hidden');
+      expect(button).not.toHaveAttribute('aria-busy');
+      expect(button).toHaveAttribute('aria-pressed', 'true');
+      expect(card).not.toHaveAttribute('aria-pressed');
+    });
+
+    it('keeps aria-live, aria-atomic and aria-relevant on its root and off its button', () => {
+      render(
+        <Card
+          data-testid="card"
+          title="Deploys"
+          aria-live="polite"
+          aria-atomic
+          aria-relevant="additions text"
+          onClick={() => {}}
+        />,
+      );
+      const card = screen.getByTestId('card');
+      const button = screen.getByRole('button', { name: 'Deploys' });
+      expect(card).toHaveAttribute('aria-live', 'polite');
+      expect(card).toHaveAttribute('aria-atomic', 'true');
+      expect(card).toHaveAttribute('aria-relevant', 'additions text');
+      expect(button).not.toHaveAttribute('aria-live');
+      expect(button).not.toHaveAttribute('aria-atomic');
+      expect(button).not.toHaveAttribute('aria-relevant');
+    });
+
     it('puts tabIndex on its button and not on its root', () => {
       render(<Card data-testid="card" title="Deploys" tabIndex={-1} onClick={() => {}} />);
       expect(screen.getByRole('button', { name: 'Deploys' })).toHaveAttribute('tabindex', '-1');
@@ -284,7 +327,40 @@ describe('Card', () => {
         </label>,
       );
       await userEvent.click(screen.getByText('body'));
-      expect(onClick).toHaveBeenCalled();
+      expect(onClick).toHaveBeenCalledTimes(1);
+    });
+
+    it('calls onClick once and not onActivate for a click on its text when it is inside a <label>', async () => {
+      const onActivate = vi.fn();
+      const onClick = vi.fn();
+      render(
+        // The label's control is the button the card renders, which lint cannot see.
+        // eslint-disable-next-line jsx-a11y/label-has-associated-control
+        <label>
+          <Card title="Deploys" onClick={onClick} onActivate={onActivate}>
+            body
+          </Card>
+        </label>,
+      );
+      await userEvent.click(screen.getByText('body'));
+      expect(onClick).toHaveBeenCalledTimes(1);
+      expect(onActivate).not.toHaveBeenCalled();
+    });
+
+    it('is activated once by a click on the text of a <label> around it, outside the card', async () => {
+      const onClick = vi.fn();
+      render(
+        // The label's control is the button the card renders, which lint cannot see.
+        // eslint-disable-next-line jsx-a11y/label-has-associated-control
+        <label>
+          <span>Pick a plan</span>
+          <Card title="Deploys" onClick={onClick}>
+            body
+          </Card>
+        </label>,
+      );
+      await userEvent.click(screen.getByText('Pick a plan'));
+      expect(onClick).toHaveBeenCalledTimes(1);
     });
 
     it('does not call onClick for a click on the thumb of a Slider inside it', async () => {

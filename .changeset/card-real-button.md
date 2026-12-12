@@ -20,9 +20,11 @@ Changes in behaviour:
   `actions`, so give such a card a `title` or an `aria-label`.
 - A caller's other `aria-*` attributes (such as `aria-pressed` or
   `aria-expanded`) and `tabIndex` now go to the card's button, so a card
-  given `aria-pressed` is announced as a toggle button. `role`, `id`,
-  `className`, `data-*` attributes and event handlers stay on the root. A card
-  that is not clickable keeps them all on its root, as before.
+  given `aria-pressed` is announced as a toggle button. Five that describe the
+  whole card stay on its root: `aria-hidden`, `aria-live`, `aria-atomic`,
+  `aria-relevant` and `aria-busy`. `role`, `id`, `className`, `data-*`
+  attributes and event handlers stay on the root too. A card that is not
+  clickable keeps them all on its root, as before.
 - The focus ring is drawn on the card itself, around the whole card, so an
   `overflow-hidden` on the card no longer clips it. The card's own shadows
   still show beside it.

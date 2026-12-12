@@ -63,7 +63,24 @@ export interface CardProps
   onActivate?: () => void;
 }
 
-/** Splits `props` into its `aria-*` attributes and everything else. */
+/**
+ * `aria-*` attributes that describe the whole card, not its button, so they
+ * stay on the root: `aria-hidden` hides the card and everything in it, and
+ * `aria-live`, `aria-atomic`, `aria-relevant` and `aria-busy` describe a
+ * region, not a control.
+ */
+const ROOT_ARIA_PROPS = new Set([
+  'aria-hidden',
+  'aria-live',
+  'aria-atomic',
+  'aria-relevant',
+  'aria-busy',
+]);
+
+/**
+ * Splits `props` into the `aria-*` attributes for a clickable card's button
+ * and everything else, which stays on the root (`ROOT_ARIA_PROPS` included).
+ */
 function splitAriaProps(props: HTMLAttributes<HTMLDivElement>): {
   aria: AriaAttributes;
   rest: HTMLAttributes<HTMLDivElement>;
@@ -71,7 +88,7 @@ function splitAriaProps(props: HTMLAttributes<HTMLDivElement>): {
   const aria: Record<string, unknown> = {};
   const rest: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(props)) {
-    if (key.startsWith('aria-')) aria[key] = value;
+    if (key.startsWith('aria-') && !ROOT_ARIA_PROPS.has(key)) aria[key] = value;
     else rest[key] = value;
   }
   return { aria, rest };
@@ -93,8 +110,10 @@ function splitAriaProps(props: HTMLAttributes<HTMLDivElement>): {
  * includes the text of its `actions`, so give such a card a `title` or an
  * `aria-label`. The caller's other `aria-*` attributes (`aria-pressed`,
  * `aria-expanded`, …) and `tabIndex` go to the button as well; the root keeps
- * `role`, `id`, `className`, `data-*` attributes and event handlers. The focus
- * ring is drawn on the root, so an `overflow-hidden` card does not clip it.
+ * `role`, `id`, `className`, `data-*` attributes, event handlers, and the
+ * attributes that describe the whole card: `aria-hidden`, `aria-live`,
+ * `aria-atomic`, `aria-relevant` and `aria-busy`. The focus ring is drawn on
+ * the root, so an `overflow-hidden` card does not clip it.
  *
  * The button ignores the pointer, so a mouse click lands on what the user
  * sees and reaches the root's `onClick` as it bubbles. Controls in `actions`
@@ -130,7 +149,9 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
   const buttonRef = useRef<HTMLButtonElement>(null);
   const baseId = `card-${useId()}`;
   // The button is the control, so the caller's state attributes (`aria-pressed`,
-  // `aria-expanded`, …) describe it, not the plain `div` around it.
+  // `aria-expanded`, …) describe it, not the plain `div` around it. Those that
+  // describe the whole card (`aria-hidden` and the live-region attributes) stay
+  // on the root.
   const { aria: buttonAria, rest: rootProps } = isInteractive
     ? splitAriaProps(props)
     : { aria: {}, rest: props };
@@ -149,9 +170,22 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
   const handleClick =
     onClick || onActivate
       ? (event: MouseEvent<HTMLDivElement>) => {
+          const button = buttonRef.current;
           // Leave a click that started on another control (an action, a link
           // in the body, a portalled menu item) to that control.
-          if (clickStartedOnInteractive(event, event.currentTarget, buttonRef.current)) return;
+          if (clickStartedOnInteractive(event, event.currentTarget, button)) return;
+          // A `<label>` around the card forwards a click on the card's text to
+          // its control, the card's button, so this click would reach the root
+          // a second time. Cancelling it stops the label from forwarding it.
+          const { target } = event;
+          if (
+            button &&
+            target !== button &&
+            target instanceof Element &&
+            target.closest('label')?.control === button
+          ) {
+            event.preventDefault();
+          }
           // A pointer click has a `detail` of 1 or more; the keyboard,
           // assistive technology and `element.click()` give 0.
           if (event.detail === 0 && onActivate) {
