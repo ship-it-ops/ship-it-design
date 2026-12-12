@@ -31,6 +31,10 @@ export interface DrawerProps extends RadixDialog.DialogProps {
    * the body, and Enter in a field submits too. Its `className` is added to
    * the classes that keep the body scrolling and the footer pinned. Without
    * it, the drawer renders no form.
+   *
+   * A submit stops at the drawer: it does not reach a form the drawer is
+   * rendered inside. The native submit is not prevented; call
+   * `event.preventDefault()` in `onSubmit` to stop it.
    */
   form?: FormHTMLAttributes<HTMLFormElement>;
   /**
@@ -240,7 +244,16 @@ export const Drawer = forwardRef<HTMLDivElement, DrawerProps>(function Drawer(
           {form ? (
             // The form takes the body's place in the column and is a column
             // itself, so the body still scrolls and the footer stays pinned.
-            <form {...form} className={cn('flex min-h-0 flex-1 flex-col', form.className)}>
+            <form
+              {...form}
+              className={cn('flex min-h-0 flex-1 flex-col', form.className)}
+              onSubmit={(event) => {
+                // React passes events up through portals, so a form the
+                // drawer is rendered inside would receive this submit too.
+                event.stopPropagation();
+                form.onSubmit?.(event);
+              }}
+            >
               {body}
               {footerRow}
             </form>

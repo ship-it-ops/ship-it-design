@@ -20,6 +20,21 @@ function getOverlay(): HTMLElement {
   return overlay;
 }
 
+// Type-level check, never called: `formProps` takes no `onSubmitCapture`. A
+// capture handler that stopped the submit would keep the drawer's own handler,
+// and its `preventDefault`, from running, and the native submit would leave
+// the page. `typecheck` fails if the expected error stops happening.
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+function formPropsTakeNoOnSubmitCapture() {
+  return (
+    <FormDrawer
+      title="Edit service"
+      // @ts-expect-error `onSubmitCapture` is left out of `formProps`.
+      formProps={{ onSubmitCapture: () => {} }}
+    />
+  );
+}
+
 function renderDrawer(props: Partial<FormDrawerProps> = {}) {
   const onOpenChange = vi.fn();
   const onSubmit = vi.fn();
@@ -120,6 +135,25 @@ describe('FormDrawer', () => {
       await userEvent.type(field, 'x{Enter}');
       expect(onOpenChange).not.toHaveBeenCalled();
       expect(onSubmit).not.toHaveBeenCalled();
+    });
+
+    // `submitting` disables only the drawer's own submit button, so a submit
+    // button the caller adds is the way a second submit can still arrive.
+    it('does not submit again from a submit button in footerStart', async () => {
+      const { onSubmit } = renderDrawer({
+        submitting: true,
+        footerStart: <button type="submit">Save and add another</button>,
+      });
+      await userEvent.click(screen.getByRole('button', { name: 'Save and add another' }));
+      expect(onSubmit).not.toHaveBeenCalled();
+    });
+
+    it('control: a submit button in footerStart submits when not submitting', async () => {
+      const { onSubmit } = renderDrawer({
+        footerStart: <button type="submit">Save and add another</button>,
+      });
+      await userEvent.click(screen.getByRole('button', { name: 'Save and add another' }));
+      expect(onSubmit).toHaveBeenCalledTimes(1);
     });
   });
 

@@ -6,7 +6,8 @@
 the body and the footer (not the header) in one form, so a submit button in
 the footer submits the fields in the body and Enter in a field submits too.
 The body still scrolls and the footer stays pinned. Without `form`, a drawer
-renders exactly as before.
+renders exactly as before. A `Drawer`'s form does not pass its submit to a
+form the drawer is rendered inside.
 
 New `FormDrawer`: a `Drawer` that holds a form, with Cancel and a submit
 button (`cancelLabel`, default `'Cancel'`; `submitLabel`, default `'Save'`) and

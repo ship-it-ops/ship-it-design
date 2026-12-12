@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { useState, type ReactNode } from 'react';
+import { useState, type FormEvent, type ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 
@@ -231,6 +231,47 @@ describe('Drawer', () => {
         </Drawer>,
       );
       expect(document.querySelector('form')).toBeNull();
+    });
+
+    describe('inside a form', () => {
+      // React passes events up through portals, so without stopping it the
+      // drawer's submit would also reach the form it is rendered inside.
+      function renderInsideForm() {
+        let innerDefaultPrevented: boolean | undefined;
+        const inner = vi.fn((event: FormEvent<HTMLFormElement>) => {
+          innerDefaultPrevented = event.defaultPrevented;
+          // jsdom does not implement a native submit and logs an error for one.
+          event.preventDefault();
+        });
+        const outer = vi.fn((event: FormEvent<HTMLFormElement>) => event.preventDefault());
+        render(
+          <form onSubmit={outer}>
+            <Drawer
+              open
+              title="Edit service"
+              form={{ onSubmit: inner }}
+              footer={<button type="submit">Go</button>}
+            >
+              <p>body</p>
+            </Drawer>
+          </form>,
+        );
+        return { inner, outer, innerDefaultPrevented: () => innerDefaultPrevented };
+      }
+
+      it("calls the drawer form's onSubmit, and never the outer form's", async () => {
+        const { inner, outer } = renderInsideForm();
+        await userEvent.click(screen.getByRole('button', { name: 'Go' }));
+        expect(inner).toHaveBeenCalledTimes(1);
+        expect(outer).not.toHaveBeenCalled();
+      });
+
+      it('leaves the native submit to the caller', async () => {
+        const { inner, innerDefaultPrevented } = renderInsideForm();
+        await userEvent.click(screen.getByRole('button', { name: 'Go' }));
+        expect(inner).toHaveBeenCalledTimes(1);
+        expect(innerDefaultPrevented()).toBe(false);
+      });
     });
   });
 

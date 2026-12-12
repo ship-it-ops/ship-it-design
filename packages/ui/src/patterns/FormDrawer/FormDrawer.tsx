@@ -54,7 +54,9 @@ export interface FormDrawerProps {
   /**
    * The form is being submitted. The submit button shows a spinner, and the
    * drawer cannot be submitted again or closed: no close button, Escape and a
-   * click outside do nothing, and Cancel is disabled.
+   * click outside do nothing, and Cancel is disabled. Clear it when the
+   * request ends, whether it succeeded or failed (in a `finally`), or the
+   * drawer stays locked.
    */
   submitting?: boolean;
   /** Disables the submit button, for example until the values are valid. */
@@ -65,11 +67,13 @@ export interface FormDrawerProps {
    * Attributes for the `<form>`, such as `id`, `aria-label` or `noValidate`.
    * The drawer is driven by `onSubmit` alone and always prevents the native
    * submit, so a form `action` would never run: that is why `action`,
-   * `method`, `encType` and `target` are not accepted here.
+   * `method`, `encType` and `target` are not accepted here. Nor is
+   * `onSubmitCapture`: one that stopped the event would keep the drawer's
+   * own handler from running, and the native submit would leave the page.
    */
   formProps?: Omit<
     FormHTMLAttributes<HTMLFormElement>,
-    'onSubmit' | 'action' | 'method' | 'encType' | 'target'
+    'onSubmit' | 'onSubmitCapture' | 'action' | 'method' | 'encType' | 'target'
   >;
   /** The fields. */
   children?: ReactNode;
