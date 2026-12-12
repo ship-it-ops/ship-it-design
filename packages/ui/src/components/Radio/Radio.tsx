@@ -4,6 +4,7 @@ import * as RadixRadio from '@radix-ui/react-radio-group';
 import { forwardRef, useId, type ReactNode } from 'react';
 
 import { cn } from '../../utils/cn';
+import { useFieldControl } from '../Field';
 
 /* ───── RadioGroup ───── */
 
@@ -11,6 +12,8 @@ export type RadioGroupProps = Omit<RadixRadio.RadioGroupProps, 'asChild'>;
 
 /**
  * Container for radio items. Wires up roving focus + arrow-key navigation.
+ * Inside a `Field` given `group`, it is named by the field's label and
+ * described by its hint and error.
  *
  *   <RadioGroup value={v} onValueChange={setV}>
  *     <Radio value="team" label="Everyone on team" />
@@ -18,10 +21,37 @@ export type RadioGroupProps = Omit<RadixRadio.RadioGroupProps, 'asChild'>;
  *   </RadioGroup>
  */
 export const RadioGroup = forwardRef<HTMLDivElement, RadioGroupProps>(function RadioGroup(
-  { className, ...props },
+  {
+    className,
+    id,
+    'aria-describedby': ariaDescribedBy,
+    'aria-invalid': ariaInvalid,
+    'aria-required': ariaRequired,
+    'aria-label': ariaLabel,
+    'aria-labelledby': ariaLabelledBy,
+    ...props
+  },
   ref,
 ) {
-  return <RadixRadio.Root ref={ref} className={cn('flex flex-col gap-2', className)} {...props} />;
+  const { controlProps } = useFieldControl(
+    {
+      id,
+      'aria-describedby': ariaDescribedBy,
+      'aria-invalid': ariaInvalid,
+      'aria-required': ariaRequired,
+      'aria-label': ariaLabel,
+      'aria-labelledby': ariaLabelledBy,
+    },
+    'group',
+  );
+  return (
+    <RadixRadio.Root
+      ref={ref}
+      className={cn('flex flex-col gap-2', className)}
+      {...props}
+      {...controlProps}
+    />
+  );
 });
 
 RadioGroup.displayName = 'RadioGroup';

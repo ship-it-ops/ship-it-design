@@ -1,9 +1,18 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 
+import { Field } from '../Field';
+
 import { Radio, RadioGroup } from './Radio';
+
+const planOptions = (
+  <>
+    <Radio value="monthly" label="Monthly" />
+    <Radio value="yearly" label="Yearly" />
+  </>
+);
 
 describe('Radio', () => {
   it('selects an option', async () => {
@@ -35,6 +44,126 @@ describe('Radio', () => {
         <Radio value="a" label="A" />
         <Radio value="b" label="B" />
       </RadioGroup>,
+    );
+    expect(await axe(container)).toHaveNoViolations();
+  });
+});
+
+describe('RadioGroup in a Field', () => {
+  // One of these renders logs a development warning on purpose; the spy that
+  // counts it is restored here, not after the assertions.
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('is named by the label of a Field with group and described by its hint', () => {
+    render(
+      <Field group label="Plan" hint="You can change it later">
+        <RadioGroup>{planOptions}</RadioGroup>
+      </Field>,
+    );
+    const group = screen.getByRole('radiogroup');
+    expect(group).toHaveAccessibleName(/Plan/);
+    expect(group).toHaveAccessibleDescription('You can change it later');
+    const fieldId = screen.getByText('Plan').id.replace(/-label$/, '');
+    expect(fieldId).not.toBe('');
+    expect(group.id.startsWith(fieldId)).toBe(false);
+  });
+
+  it('is marked invalid and described by the error of the Field', () => {
+    render(
+      <Field group label="Plan" hint="You can change it later" error="Choose a plan">
+        <RadioGroup>{planOptions}</RadioGroup>
+      </Field>,
+    );
+    const group = screen.getByRole('radiogroup');
+    expect(group).toHaveAttribute('aria-invalid', 'true');
+    expect(group).toHaveAccessibleDescription('You can change it later Choose a plan');
+  });
+
+  it('is marked required by a required Field', () => {
+    render(
+      <Field group label="Plan" required>
+        <RadioGroup>{planOptions}</RadioGroup>
+      </Field>,
+    );
+    expect(screen.getByRole('radiogroup')).toHaveAttribute('aria-required', 'true');
+  });
+
+  it('keeps an aria-label of its own', () => {
+    render(
+      <Field group label="Plan">
+        <RadioGroup aria-label="Billing plan">{planOptions}</RadioGroup>
+      </Field>,
+    );
+    expect(screen.getByRole('radiogroup')).toHaveAccessibleName('Billing plan');
+  });
+
+  it('with required, is aria-required outside a Field', () => {
+    render(
+      <RadioGroup required aria-label="Plan">
+        {planOptions}
+      </RadioGroup>,
+    );
+    expect(screen.getByRole('radiogroup')).toHaveAttribute('aria-required', 'true');
+  });
+
+  it('with required, is aria-required in a Field with group that is not required', () => {
+    render(
+      <Field group label="Plan">
+        <RadioGroup required>{planOptions}</RadioGroup>
+      </Field>,
+    );
+    expect(screen.getByRole('radiogroup')).toHaveAttribute('aria-required', 'true');
+  });
+
+  it('outside a Field, keeps its own id and ARIA props and adds none', () => {
+    render(
+      <>
+        <span id="plan-note">Billed monthly</span>
+        <RadioGroup id="plan" aria-label="Plan" aria-describedby="plan-note">
+          {planOptions}
+        </RadioGroup>
+      </>,
+    );
+    const group = screen.getByRole('radiogroup');
+    expect(group).toHaveAttribute('id', 'plan');
+    expect(group).toHaveAccessibleName('Plan');
+    expect(group).toHaveAccessibleDescription('Billed monthly');
+    expect(group).not.toHaveAttribute('aria-labelledby');
+    expect(group).not.toHaveAttribute('aria-invalid');
+  });
+
+  it('outside a Field, given no id or ARIA props, has none', () => {
+    render(<RadioGroup>{planOptions}</RadioGroup>);
+    const group = screen.getByRole('radiogroup');
+    for (const name of [
+      'id',
+      'aria-label',
+      'aria-labelledby',
+      'aria-describedby',
+      'aria-invalid',
+    ]) {
+      expect(group).not.toHaveAttribute(name);
+    }
+  });
+
+  it('logs one warning in a Field without group', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    render(
+      <Field label="Plan">
+        <RadioGroup>{planOptions}</RadioGroup>
+      </Field>,
+    );
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledWith(expect.stringMatching(/without `group`/));
+  });
+
+  it('has no a11y violations in a Field with group', async () => {
+    const { container } = render(
+      <Field group label="Plan" hint="You can change it later" error="Choose a plan" required>
+        <RadioGroup>{planOptions}</RadioGroup>
+      </Field>,
     );
     expect(await axe(container)).toHaveNoViolations();
   });

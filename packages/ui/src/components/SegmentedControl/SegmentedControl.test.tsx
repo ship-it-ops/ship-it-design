@@ -1,7 +1,9 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
+
+import { Field } from '../Field';
 
 import { SegmentedControl } from './SegmentedControl';
 
@@ -52,6 +54,125 @@ describe('SegmentedControl', () => {
   it('has no a11y violations', async () => {
     const { container } = render(
       <SegmentedControl options={[...options]} defaultValue="day" aria-label="Rate period" />,
+    );
+    expect(await axe(container)).toHaveNoViolations();
+  });
+});
+
+describe('SegmentedControl in a Field', () => {
+  // One of these renders logs a development warning on purpose; the spy that
+  // counts it is restored here, not after the assertions.
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('is named by the label of a Field with group and described by its hint', () => {
+    render(
+      <Field group label="Plan" hint="You can change it later">
+        <SegmentedControl options={[...options]} />
+      </Field>,
+    );
+    const group = screen.getByRole('radiogroup');
+    expect(group).toHaveAccessibleName(/Plan/);
+    expect(group).toHaveAccessibleDescription('You can change it later');
+    const fieldId = screen.getByText('Plan').id.replace(/-label$/, '');
+    expect(fieldId).not.toBe('');
+    expect(group.id.startsWith(fieldId)).toBe(false);
+  });
+
+  it('is marked invalid and described by the error of the Field', () => {
+    render(
+      <Field group label="Plan" hint="You can change it later" error="Choose a plan">
+        <SegmentedControl options={[...options]} />
+      </Field>,
+    );
+    const group = screen.getByRole('radiogroup');
+    expect(group).toHaveAttribute('aria-invalid', 'true');
+    expect(group).toHaveAccessibleDescription('You can change it later Choose a plan');
+  });
+
+  it('is marked required by a required Field', () => {
+    render(
+      <Field group label="Plan" required>
+        <SegmentedControl options={[...options]} />
+      </Field>,
+    );
+    expect(screen.getByRole('radiogroup')).toHaveAttribute('aria-required', 'true');
+  });
+
+  it('keeps an aria-label of its own', () => {
+    render(
+      <Field group label="Plan">
+        <SegmentedControl options={[...options]} aria-label="Rate period" />
+      </Field>,
+    );
+    expect(screen.getByRole('radiogroup')).toHaveAccessibleName('Rate period');
+  });
+
+  it('with required, is aria-required outside a Field', () => {
+    render(<SegmentedControl options={[...options]} required aria-label="Rate period" />);
+    expect(screen.getByRole('radiogroup')).toHaveAttribute('aria-required', 'true');
+  });
+
+  it('with required, is aria-required in a Field with group that is not required', () => {
+    render(
+      <Field group label="Plan">
+        <SegmentedControl options={[...options]} required />
+      </Field>,
+    );
+    expect(screen.getByRole('radiogroup')).toHaveAttribute('aria-required', 'true');
+  });
+
+  it('outside a Field, keeps its own id and ARIA props and adds none', () => {
+    render(
+      <>
+        <span id="period-note">Rates refresh hourly</span>
+        <SegmentedControl
+          options={[...options]}
+          id="period"
+          aria-label="Rate period"
+          aria-describedby="period-note"
+        />
+      </>,
+    );
+    const group = screen.getByRole('radiogroup');
+    expect(group).toHaveAttribute('id', 'period');
+    expect(group).toHaveAccessibleName('Rate period');
+    expect(group).toHaveAccessibleDescription('Rates refresh hourly');
+    expect(group).not.toHaveAttribute('aria-labelledby');
+    expect(group).not.toHaveAttribute('aria-invalid');
+  });
+
+  it('outside a Field, given no id or ARIA props, has none', () => {
+    render(<SegmentedControl options={[...options]} />);
+    const group = screen.getByRole('radiogroup');
+    for (const name of [
+      'id',
+      'aria-label',
+      'aria-labelledby',
+      'aria-describedby',
+      'aria-invalid',
+    ]) {
+      expect(group).not.toHaveAttribute(name);
+    }
+  });
+
+  it('logs one warning in a Field without group', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    render(
+      <Field label="Plan">
+        <SegmentedControl options={[...options]} />
+      </Field>,
+    );
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledWith(expect.stringMatching(/without `group`/));
+  });
+
+  it('has no a11y violations in a Field with group', async () => {
+    const { container } = render(
+      <Field group label="Plan" hint="You can change it later" error="Choose a plan" required>
+        <SegmentedControl options={[...options]} defaultValue="day" />
+      </Field>,
     );
     expect(await axe(container)).toHaveNoViolations();
   });

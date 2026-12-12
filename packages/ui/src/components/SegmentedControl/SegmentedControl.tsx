@@ -5,11 +5,13 @@ import { DynamicIconGlyph } from '@ship-it-ui/icons';
 import { forwardRef, type ReactNode } from 'react';
 
 import { cn } from '../../utils/cn';
+import { useFieldControl } from '../Field';
 
 /**
  * SegmentedControl — pill-styled radio group for filtering the current view's
  * data (Daily / Weekly / Monthly rates, Map / List view). Distinct from
- * `Tabs`, which changes navigational context.
+ * `Tabs`, which changes navigational context. Inside a `Field` given `group`,
+ * it is named by the field's label and described by its hint and error.
  */
 
 export interface SegmentedControlOption {
@@ -46,7 +48,33 @@ const itemSizeClasses = {
 } as const;
 
 export const SegmentedControl = forwardRef<HTMLDivElement, SegmentedControlProps>(
-  function SegmentedControl({ options, size = 'md', fullWidth = false, className, ...props }, ref) {
+  function SegmentedControl(
+    {
+      options,
+      size = 'md',
+      fullWidth = false,
+      className,
+      id,
+      'aria-describedby': ariaDescribedBy,
+      'aria-invalid': ariaInvalid,
+      'aria-required': ariaRequired,
+      'aria-label': ariaLabel,
+      'aria-labelledby': ariaLabelledBy,
+      ...props
+    },
+    ref,
+  ) {
+    const { controlProps } = useFieldControl(
+      {
+        id,
+        'aria-describedby': ariaDescribedBy,
+        'aria-invalid': ariaInvalid,
+        'aria-required': ariaRequired,
+        'aria-label': ariaLabel,
+        'aria-labelledby': ariaLabelledBy,
+      },
+      'group',
+    );
     return (
       <RadixRadio.Root
         ref={ref}
@@ -58,6 +86,7 @@ export const SegmentedControl = forwardRef<HTMLDivElement, SegmentedControlProps
           className,
         )}
         {...props}
+        {...controlProps}
       >
         {options.map((opt) => (
           <RadixRadio.Item
