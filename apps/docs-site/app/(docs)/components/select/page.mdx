@@ -14,6 +14,23 @@ Each example below is a real component instance — flip the theme toggle to see
 
 <LivePreview example="select/sizes" />
 
+## An "All" option
+
+An option whose value is the empty string, such as "All statuses" in a filter, is a normal choice.
+It shows in the trigger when the value is `''`, reaches `onValueChange` as `''` when it is chosen,
+and a form submits `''` under the Select's `name`. Use the high-level `Select` for it: a
+`SelectItem` with `value=""` still throws, because Radix keeps `''` for "nothing selected".
+
+<LivePreview example="select/with-all" />
+
+## In a Field
+
+The high-level `Select` works inside `Field`: spread the render prop's props onto it, and the
+trigger takes the field's `id`, `aria-describedby` and `aria-invalid`, so the label names it and
+the hint or error describes it.
+
+<LivePreview example="select/in-field" />
+
 ## Props
 
 <PropsTable component="Select" />
