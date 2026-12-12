@@ -2,12 +2,14 @@
 
 import { forwardRef, type HTMLAttributes, type ReactNode } from 'react';
 
+import { InlineEdit } from '../../components/InlineEdit';
 import { cn } from '../../utils/cn';
 
 /**
  * FileChip — file attachment chip with thumb, name, size, optional progress
  * bar, and a remove affordance. The thumb defaults to the file extension; pass
- * `icon` to override.
+ * `icon` to override. Pass `onRename` to make the name editable in place, and
+ * `error` to say why an upload failed.
  */
 
 export interface FileChipProps extends Omit<HTMLAttributes<HTMLDivElement>, 'children'> {
@@ -21,8 +23,19 @@ export interface FileChipProps extends Omit<HTMLAttributes<HTMLDivElement>, 'chi
   icon?: ReactNode;
   /** When provided, renders a remove (×) button. */
   onRemove?: () => void;
-  /** When true, signals an error state (red status text + red bar). */
+  /** When true, signals an error state (red status text + red bar). `error` implies it. */
   failed?: boolean;
+  /**
+   * When provided, the name is editable in place (double-click it, or focus it
+   * and press Enter). Called with the new name when a changed, non-empty name
+   * is committed. The chip does not keep the new name: pass it back as `name`.
+   */
+  onRename?: (name: string) => void;
+  /**
+   * Why the upload failed, shown under the size line in a status message that
+   * screen readers announce. Also applies the failed styling.
+   */
+  error?: ReactNode;
 }
 
 function deriveExt(name: string) {
@@ -35,12 +48,15 @@ function deriveExt(name: string) {
 }
 
 export const FileChip = forwardRef<HTMLDivElement, FileChipProps>(function FileChip(
-  { name, size, progress, icon, onRemove, failed, className, ...props },
+  { name, size, progress, icon, onRemove, failed, onRename, error, className, ...props },
   ref,
 ) {
   const ext = deriveExt(name);
   const showProgress = typeof progress === 'number';
   const isComplete = showProgress && progress >= 100;
+  const barPercent = showProgress ? Math.max(0, Math.min(100, progress)) : 0;
+  const hasError = error !== undefined && error !== null && error !== false && error !== '';
+  const isFailed = failed || hasError;
 
   return (
     <div
@@ -58,19 +74,42 @@ export const FileChip = forwardRef<HTMLDivElement, FileChipProps>(function FileC
         {icon ?? ext}
       </span>
       <div className="min-w-0 flex-1">
-        <div className="text-body-sm truncate font-medium">{name}</div>
-        <div className={cn('text-eyebrow font-mono', failed ? 'text-err-text' : 'text-text-dim')}>
+        {onRename ? (
+          <InlineEdit
+            size="sm"
+            value={name}
+            onValueChange={(next) => {
+              if (next.trim() !== '') onRename(next);
+            }}
+            aria-label={`Rename ${name}`}
+            className="block max-w-full truncate font-medium"
+          />
+        ) : (
+          <div className="text-body-sm truncate font-medium">{name}</div>
+        )}
+        <div className={cn('text-eyebrow font-mono', isFailed ? 'text-err-text' : 'text-text-dim')}>
           {size}
           {showProgress && !isComplete && <span> · {Math.round(progress)}%</span>}
         </div>
+        {/* Mounted for the chip's whole life so an error that arrives later is announced. */}
+        <div role="status" className="text-err-text text-caption">
+          {hasError ? error : null}
+        </div>
         {showProgress && !isComplete && (
-          <div className="bg-panel mt-1 h-[2px] overflow-hidden rounded-full">
+          <div
+            role="progressbar"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round(barPercent)}
+            aria-label={`Uploading ${name}`}
+            className="bg-panel mt-1 h-[2px] overflow-hidden rounded-full"
+          >
             <div
               className={cn(
                 'h-full transition-[width] duration-(--duration-step)',
-                failed ? 'bg-err' : 'bg-accent',
+                isFailed ? 'bg-err' : 'bg-accent',
               )}
-              style={{ width: `${Math.max(0, Math.min(100, progress))}%` }}
+              style={{ width: `${barPercent}%` }}
             />
           </div>
         )}

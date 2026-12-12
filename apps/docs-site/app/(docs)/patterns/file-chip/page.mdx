@@ -18,6 +18,20 @@ Each example below is a real component instance — flip the theme toggle to see
 
 <LivePreview example="file-chip/stack" />
 
+## Rename and error
+
+Pass `onRename` to make the name editable in place: double-click it, or focus it and press Enter,
+then type and press Enter to commit or Escape to cancel. `onRename` is called with a changed,
+non-empty name; the chip does not keep it, so hold the name in state and pass it back as `name`.
+
+Pass `error` to say why an upload failed. The message appears under the size line in a status
+message that screen readers announce, and the chip takes the failed styling without `failed`.
+
+While `progress` is below 100, the bar is announced as a progress bar named "Uploading" and the
+file name.
+
+<LivePreview example="file-chip/rename-and-error" />
+
 ## Props
 
 <PropsTable component="FileChip" />
