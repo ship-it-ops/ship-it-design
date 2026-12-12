@@ -78,6 +78,7 @@ export * from './patterns/ReviewCard';
 export * from './patterns/Dots';
 export * from './patterns/Dropzone';
 export * from './patterns/EmptyState';
+export * from './patterns/FieldBundles';
 export * from './patterns/FileChip';
 export * from './patterns/FilterPanel';
 export * from './patterns/FormDrawer';
