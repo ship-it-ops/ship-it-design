@@ -5,10 +5,11 @@ WAI-ARIA combobox pattern — the input owns focus, the listbox is
 referenced via `aria-controls`, and the highlighted option moves via
 `aria-activedescendant` rather than focus.
 
-Selection and the visible query are **independent state**: selecting
+Selection and the visible query are **separate state**: selecting
 an option syncs the query to the option's label so the user sees what
-was picked, but subsequent typing reopens the list and re-filters
-without losing the selection until a new one is committed.
+was picked. Typing after that reopens the list, re-filters and clears
+the selection — `onValueChange('')` fires — until a new option is
+committed.
 
 ## The data shape
 
@@ -64,8 +65,9 @@ descriptions and disabled state.
   - **`label`** — visible primary line. Defaults to `value` when
     omitted. Accepts JSX for icons / formatting.
   - **`description`** — small muted secondary line under the label.
-  - **`disabled`** — keeps the row in the list but un-selectable
-    (skipped by keyboard navigation, no click handler).
+  - **`disabled`** — keeps the row in the list, dimmed, but it cannot
+    be chosen: a click does nothing, and the arrow keys can highlight
+    it but Enter does not commit it.
 
 ## Custom filter (`NormalizedOption`)
 
@@ -80,7 +82,8 @@ or interpolate label/description on every keystroke.
 - **`description`** — the option's description (ReactNode, if any).
 - **`searchText`** — lowercase `label + " " + description`, pre-joined
   for substring matching.
-- **`disabled`** — whether the option should be skipped.
+- **`disabled`** — whether the option is disabled. It stays in the
+  list and the arrow keys can highlight it, but it cannot be chosen.
 
 ## Selection vs query state
 
@@ -88,13 +91,42 @@ The two are independent and each can be controlled or uncontrolled:
 
 - **Selection** — `value` + `onValueChange` (controlled), or
   `defaultValue` (uncontrolled). Fires when a row is clicked or Enter
-  commits the highlighted row.
+  commits the highlighted row, and with `''` when typing clears the
+  selection.
 - **Query** — `query` + `onQueryChange` (controlled), or
   `defaultQuery` (uncontrolled). Fires on every keystroke.
 
 When a selection is committed, the query is synced to the selected
-option's label so the input reflects the choice; the user can then
-type to change it without immediately losing the prior selection.
+option's label so the input reflects the choice. Typing in the input
+after that clears the selection: `onValueChange('')` fires on the
+first keystroke, and the value stays empty until the user commits
+another option.
+
+## Keyboard
+
+The list opens when the input is focused. While it is open, ArrowDown
+and ArrowUp move the highlight, Home and End jump to the first and
+last option, Enter commits the highlighted option and Escape closes
+the list. While it is closed the keys belong to the text input: Home
+and End move the caret, Enter is left to the browser (so it submits
+an enclosing form), and ArrowDown or ArrowUp opens the list without
+moving the highlight.
+
+## In a Field, while options load
+
+Spread a `Field`'s render-prop props onto the Combobox: the input
+takes the field's `id`, `aria-describedby` and `aria-invalid`, so the
+label names it and the hint or error describes it. Outside a Field,
+`aria-labelledby` names the input from another element on the page,
+and names the listbox too.
+
+When options come from a request, set `loading` while it is in
+flight. The open list shows a row with `loadingText` (default
+`'Loading…'`) in place of the empty state, and the options already
+given still show. The same text is announced through a visually
+hidden status region ("Loading" when `loadingText` is not a string).
+
+<LivePreview example="combobox/in-field-loading" />
 
 ## Component props
 

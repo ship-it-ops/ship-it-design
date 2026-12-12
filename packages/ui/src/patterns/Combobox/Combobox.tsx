@@ -7,6 +7,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type AriaAttributes,
   type FocusEvent,
   type KeyboardEvent,
   type ReactNode,
@@ -22,9 +23,14 @@ import { cn } from '../../utils/cn';
  * the WAI-ARIA combobox pattern (input owns focus; listbox is referenced via
  * aria-controls; highlighted option via aria-activedescendant).
  *
- * Selection (`value`) and the visible query are independent. Selecting an
+ * Selection (`value`) and the visible query are separate state. Selecting an
  * option syncs the query to the option's label so the user sees what was
- * picked; subsequent typing reopens the list and re-filters.
+ * picked; subsequent typing reopens the list, re-filters and clears the
+ * selection.
+ *
+ * Keys reach the list only while it is open. On a closed list ArrowDown and
+ * ArrowUp open it, and every other key keeps its native behaviour in the
+ * input (Home/End move the caret, Enter submits an enclosing form).
  */
 
 export type ComboboxOption =
@@ -63,6 +69,27 @@ export interface ComboboxProps {
   name?: string;
   id?: string;
   'aria-label'?: string;
+  /**
+   * ID of an element labelling the input. Also names the listbox, in place of
+   * its fallback name.
+   */
+  'aria-labelledby'?: string;
+  /** IDs of the elements describing the input, such as a `Field`'s hint or error. */
+  'aria-describedby'?: string;
+  /** Marks the input's value as invalid, as a `Field` with an error does. */
+  'aria-invalid'?: AriaAttributes['aria-invalid'];
+  /**
+   * Options are still arriving, for example from a request. While the list is
+   * open it shows a row with `loadingText` in place of the empty state; options
+   * already given still show. The loading text is also announced through a
+   * visually hidden status region.
+   */
+  loading?: boolean;
+  /**
+   * Text shown in the list while `loading`. Default `'Loading…'`. When it is
+   * not a string, "Loading" is announced instead.
+   */
+  loadingText?: ReactNode;
 }
 
 export interface NormalizedOption {
@@ -113,6 +140,11 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
     name,
     id,
     'aria-label': ariaLabel,
+    'aria-labelledby': ariaLabelledBy,
+    'aria-describedby': ariaDescribedBy,
+    'aria-invalid': ariaInvalid,
+    loading = false,
+    loadingText = 'Loading…',
   },
   ref,
 ) {
@@ -177,11 +209,21 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
       setOpen(false);
       return;
     }
-    if (!open && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
-      setOpen(true);
+    if (!open) {
+      // A closed list takes no keys, so Home/End move the caret and Enter is
+      // left to the browser (it submits an enclosing form). ArrowDown/ArrowUp
+      // only open the list; they do not also move the highlight.
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        event.preventDefault();
+        setOpen(true);
+      }
+      return;
     }
     onKeyDown(event);
   };
+
+  const loadingAnnouncement = typeof loadingText === 'string' ? loadingText : 'Loading';
+  const rowClass = 'text-text-dim text-body-sm px-2 py-3 text-center';
 
   const handleBlur = (event: FocusEvent<HTMLInputElement>) => {
     if (wrapperRef.current && !wrapperRef.current.contains(event.relatedTarget as Node | null)) {
@@ -205,6 +247,9 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
           open && filtered.length > 0 ? `${listboxId}-option-${cursor}` : undefined
         }
         aria-label={ariaLabel}
+        aria-labelledby={ariaLabelledBy}
+        aria-describedby={ariaDescribedBy}
+        aria-invalid={ariaInvalid}
         disabled={disabled}
         placeholder={placeholder}
         value={query ?? ''}
@@ -228,14 +273,15 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
         <ul
           id={listboxId}
           role="listbox"
-          aria-label={ariaLabel ?? 'Suggestions'}
+          aria-labelledby={ariaLabelledBy}
+          aria-label={ariaLabelledBy ? undefined : (ariaLabel ?? 'Suggestions')}
           className={cn(
             'z-dropdown absolute top-full right-0 left-0 mt-1 max-h-[220px] overflow-auto',
             'border-border bg-panel rounded-md border p-1 shadow-lg',
           )}
         >
-          {filtered.length === 0 ? (
-            <li className="text-text-dim text-body-sm px-2 py-3 text-center" role="presentation">
+          {filtered.length === 0 && !loading ? (
+            <li className={rowClass} role="presentation">
               {emptyState ?? 'No matches'}
             </li>
           ) : (
@@ -267,8 +313,18 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
               );
             })
           )}
+          {loading && (
+            <li className={rowClass} role="presentation">
+              {loadingText}
+            </li>
+          )}
         </ul>
       )}
+      {/* Mounted for the Combobox's lifetime so the loading text is announced
+          when it arrives; the row above is presentational and not announced. */}
+      <span role="status" className="sr-only">
+        {loading ? loadingAnnouncement : null}
+      </span>
       {name && <input type="hidden" name={name} value={value ?? ''} readOnly />}
     </div>
   );
