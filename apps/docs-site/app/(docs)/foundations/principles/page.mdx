@@ -23,13 +23,15 @@ can't pass a11y, it doesn't ship.
 ## 4. Composition over configuration
 
 A few sharp primitives that compose well beat one giant component with thirty
-props. Prefer `<Card><Card.Header /></Card>` to `<Card title=… subtitle=… actions=…/>`.
+props. Prefer slots that take elements, like `<Card actions={…} footer={…}>`, and
+parts that compose, like `DialogRoot`, `DialogContent` and `DialogTitle`.
 
 ## 5. Predictable APIs
 
-All components accept `className`, forward refs, and use `asChild` for
-polymorphism. Variant axes are typed via `cva`. Once you've used one
-component, you can guess how the next one works.
+Most components accept `className` and forward a ref. `Button` takes `asChild`
+for polymorphism, as do Radix parts we re-export, like `DialogTrigger`. Most
+variant axes are typed via `cva`. Once you've used one component, you can guess
+how the next one works.
 
 ## 6. Honest performance
 
