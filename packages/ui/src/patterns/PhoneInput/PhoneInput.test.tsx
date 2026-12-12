@@ -8,6 +8,12 @@ import { resolvedSizes } from '../../test/resolve-styles';
 
 import { PhoneInput } from './PhoneInput';
 
+/** The national-number input; the country trigger is a combobox. */
+const nationalInput = () => screen.getByRole('textbox');
+
+/** The element that draws the border around the country trigger and the input. */
+const frame = () => nationalInput().parentElement!;
+
 describe('PhoneInput', () => {
   it('emits E.164 on national-number input', async () => {
     const handle = vi.fn();
@@ -82,6 +88,63 @@ describe('PhoneInput', () => {
 
   it('has no a11y violations', async () => {
     const { container } = render(<PhoneInput />);
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it('frames the input in the error colour when given aria-invalid', () => {
+    render(<PhoneInput aria-invalid />);
+    expect(frame()).toHaveClass('border-err');
+    expect(frame()).not.toHaveClass('border-border');
+  });
+
+  it('frames the input in the normal colour without aria-invalid', () => {
+    render(<PhoneInput />);
+    expect(frame()).not.toHaveClass('border-err');
+  });
+
+  it('is named "Phone number" outside a Field', () => {
+    render(<PhoneInput />);
+    expect(nationalInput()).toHaveAccessibleName('Phone number');
+  });
+});
+
+describe('PhoneInput in a Field', () => {
+  it('is named by the label', () => {
+    render(
+      <Field label="Mobile">
+        <PhoneInput />
+      </Field>,
+    );
+    expect(nationalInput()).toHaveAccessibleName(/Mobile/);
+  });
+
+  it("is described by the field's error, marked invalid and framed in the error colour", () => {
+    render(
+      <Field label="Mobile" error="Enter a mobile number">
+        <PhoneInput />
+      </Field>,
+    );
+    expect(nationalInput()).toHaveAccessibleDescription('Enter a mobile number');
+    expect(nationalInput()).toHaveAttribute('aria-invalid', 'true');
+    expect(frame()).toHaveClass('border-err');
+  });
+
+  it('keeps "Phone number" as its name in a field without a label', () => {
+    render(
+      <Field hint="We text the code here">
+        <PhoneInput />
+      </Field>,
+    );
+    expect(nationalInput()).toHaveAccessibleName('Phone number');
+    expect(nationalInput()).toHaveAccessibleDescription('We text the code here');
+  });
+
+  it('has no a11y violations', async () => {
+    const { container } = render(
+      <Field label="Mobile" hint="We text the code here" error="Enter a mobile number" required>
+        <PhoneInput />
+      </Field>,
+    );
     expect(await axe(container)).toHaveNoViolations();
   });
 });

@@ -3,6 +3,8 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 
+import { Field } from '../../components/Field';
+
 import { Calendar } from './Calendar';
 import { DatePicker } from './DatePicker';
 
@@ -89,5 +91,103 @@ describe('DatePicker', () => {
     // Wait until the calendar grid has rendered before scanning.
     await screen.findByRole('button', { name: /Apr 15 2026/ });
     expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it('is described by the ids given in aria-describedby', () => {
+    render(
+      <>
+        <span id="date-note">Weekdays only</span>
+        <DatePicker aria-describedby="date-note" />
+      </>,
+    );
+    expect(screen.getByRole('button')).toHaveAccessibleDescription('Weekdays only');
+  });
+
+  it('shows the error border when given aria-invalid', () => {
+    render(<DatePicker aria-invalid />);
+    expect(screen.getByRole('button')).toHaveClass('border-err');
+  });
+
+  it('is named by its placeholder outside a Field', () => {
+    render(<DatePicker />);
+    expect(screen.getByRole('button')).toHaveAccessibleName('Pick a date');
+  });
+});
+
+describe('DatePicker in a Field', () => {
+  const trigger = () => screen.getByRole('button');
+  const formatDate = (date: Date) => date.toDateString();
+
+  it('is named by the label and then its date', () => {
+    render(
+      <Field label="Start date">
+        <DatePicker value={new Date(2026, 3, 15)} format={formatDate} />
+      </Field>,
+    );
+    expect(trigger()).toHaveAccessibleName('Start date Wed Apr 15 2026');
+  });
+
+  it('is named by the label and then the placeholder when no date is chosen', () => {
+    render(
+      <Field label="Start date">
+        <DatePicker />
+      </Field>,
+    );
+    expect(trigger()).toHaveAccessibleName('Start date Pick a date');
+  });
+
+  it("is described by the field's error, marked invalid and drawn in the error colour", () => {
+    render(
+      <Field label="Start date" error="Pick a date">
+        <DatePicker />
+      </Field>,
+    );
+    expect(trigger()).toHaveAccessibleDescription('Pick a date');
+    expect(trigger()).toHaveAttribute('aria-invalid', 'true');
+    expect(trigger()).toHaveClass('border-err');
+    expect(trigger()).not.toHaveClass('border-border');
+  });
+
+  it('takes no aria-required from a required field', () => {
+    render(
+      <Field label="Start date" required>
+        <DatePicker />
+      </Field>,
+    );
+    expect(trigger()).not.toHaveAttribute('aria-required');
+  });
+
+  it('keeps its placeholder as its name in a field without a label', () => {
+    render(
+      <Field hint="Used on the invoice">
+        <DatePicker />
+      </Field>,
+    );
+    expect(trigger()).toHaveAccessibleName('Pick a date');
+    expect(trigger()).toHaveAccessibleDescription('Used on the invoice');
+  });
+
+  it('has no a11y violations (closed)', async () => {
+    const { container } = render(
+      <Field label="Start date" hint="Used on the invoice" error="Pick a date" required>
+        <DatePicker />
+      </Field>,
+    );
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it('has no a11y violations (open)', async () => {
+    render(
+      <Field label="Start date" hint="Used on the invoice" error="Pick a date" required>
+        <DatePicker defaultValue={new Date(2026, 3, 1)} />
+      </Field>,
+    );
+    await userEvent.click(trigger());
+    await screen.findByRole('button', { name: /Apr 15 2026/ });
+    // The calendar is portalled to the body. The region rule judges a whole
+    // page, where all content sits in landmarks, not a component.
+    expect(
+      await axe(document.body, { rules: { region: { enabled: false } } }),
+    ).toHaveNoViolations();
   });
 });

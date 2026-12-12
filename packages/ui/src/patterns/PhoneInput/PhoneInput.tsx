@@ -2,6 +2,7 @@
 
 import { forwardRef, useEffect, useMemo, useRef, useState } from 'react';
 
+import { useFieldControl } from '../../components/Field';
 import { Select } from '../../components/Select';
 import { useControllableState } from '../../hooks/useControllableState';
 import { cn } from '../../utils/cn';
@@ -14,6 +15,9 @@ import { phoneCountries, type PhoneCountry } from './countries';
  *
  * The country list is a curated subset of common origins. Pass a custom
  * `countries` prop to supply your own (e.g. via `libphonenumber-js`).
+ *
+ * As a plain child of a `Field`, the national-number input binds to it: the
+ * field's label names it and the field's hint and error describe it.
  */
 
 export interface PhoneInputProps {
@@ -34,11 +38,17 @@ export interface PhoneInputProps {
    * (or a `Field` render-prop's generated id) can target it.
    */
   id?: string;
-  /** Accessible label for the national-number input. */
+  /**
+   * Accessible label for the national-number input. Default `'Phone number'`,
+   * unless a `Field`'s label names the input.
+   */
   'aria-label'?: string;
   /** Forwarded to the national-number input — e.g. a `Field`'s describedby id. */
   'aria-describedby'?: string;
-  /** Forwarded to the national-number input — e.g. a `Field`'s invalid flag. */
+  /**
+   * Forwarded to the national-number input — e.g. a `Field`'s invalid flag.
+   * Also draws the border around the input in the error colour.
+   */
   'aria-invalid'?: boolean;
 }
 
@@ -73,7 +83,7 @@ export const PhoneInput = forwardRef<HTMLInputElement, PhoneInputProps>(function
     placeholder = 'Phone number',
     disabled,
     id,
-    'aria-label': ariaLabel = 'Phone number',
+    'aria-label': ariaLabel,
     'aria-describedby': ariaDescribedBy,
     'aria-invalid': ariaInvalid,
   },
@@ -83,6 +93,12 @@ export const PhoneInput = forwardRef<HTMLInputElement, PhoneInputProps>(function
     value,
     defaultValue: defaultValue ?? '',
     onChange: onValueChange,
+  });
+  const { controlProps, invalid, labelled } = useFieldControl({
+    id,
+    'aria-label': ariaLabel,
+    'aria-describedby': ariaDescribedBy,
+    'aria-invalid': ariaInvalid,
   });
 
   const parsed = useMemo(() => parseE164(committed ?? '', countries), [committed, countries]);
@@ -145,8 +161,11 @@ export const PhoneInput = forwardRef<HTMLInputElement, PhoneInputProps>(function
       // Comfortable so the Select matches the raw input; goes when PhoneInput gets touch sizes.
       data-density="comfortable"
       className={cn(
-        'border-border bg-panel inline-flex items-center overflow-hidden rounded-md border',
-        'focus-within:border-focus-ring focus-within:ring-accent-dim focus-within:ring-[3px]',
+        'bg-panel inline-flex items-center overflow-hidden rounded-md border',
+        'focus-within:ring-[3px]',
+        invalid
+          ? 'border-err focus-within:border-err focus-within:ring-err/30'
+          : 'border-border focus-within:border-focus-ring focus-within:ring-accent-dim',
         disabled && 'opacity-50',
       )}
     >
@@ -159,13 +178,12 @@ export const PhoneInput = forwardRef<HTMLInputElement, PhoneInputProps>(function
       />
       <input
         ref={ref}
-        id={id}
         type="tel"
         inputMode="tel"
         autoComplete="tel-national"
-        aria-label={ariaLabel}
-        aria-describedby={ariaDescribedBy}
-        aria-invalid={ariaInvalid}
+        {...controlProps}
+        // A field's `<label for>` names the input, so the default would only hide it.
+        aria-label={controlProps['aria-label'] ?? (labelled ? undefined : 'Phone number')}
         value={national}
         onChange={(e) => handleNational(e.target.value)}
         placeholder={placeholder}

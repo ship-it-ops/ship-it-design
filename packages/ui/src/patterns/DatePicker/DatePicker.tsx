@@ -1,8 +1,9 @@
 'use client';
 
 import * as RadixPopover from '@radix-ui/react-popover';
-import { forwardRef, useState, type ReactNode } from 'react';
+import { forwardRef, useId, useState, type AriaAttributes, type ReactNode } from 'react';
 
+import { useFieldControl } from '../../components/Field';
 import { useControllableState } from '../../hooks/useControllableState';
 import { cn } from '../../utils/cn';
 
@@ -11,6 +12,10 @@ import { Calendar } from './Calendar';
 /**
  * DatePicker — a button-style trigger that opens a popover containing a
  * `Calendar`. Pass `value` / `onValueChange` for the selected date.
+ *
+ * As a plain child of a `Field` it binds to it: the field's label names it,
+ * followed by the date or placeholder it shows, and the field's hint and
+ * error describe it.
  */
 
 export interface DatePickerProps {
@@ -28,6 +33,13 @@ export interface DatePickerProps {
   /** Content for the trigger when no date is selected. Defaults to `placeholder`. */
   emptyLabel?: ReactNode;
   'aria-label'?: string;
+  /** IDs of the elements describing the trigger, such as a `Field`'s hint or error. */
+  'aria-describedby'?: string;
+  /**
+   * Marks the chosen date as invalid, as a `Field` with an error does, and
+   * draws the trigger in the error colour.
+   */
+  'aria-invalid'?: AriaAttributes['aria-invalid'];
   id?: string;
   name?: string;
 }
@@ -46,6 +58,8 @@ export const DatePicker = forwardRef<HTMLButtonElement, DatePickerProps>(functio
     disabled,
     emptyLabel,
     'aria-label': ariaLabel,
+    'aria-describedby': ariaDescribedBy,
+    'aria-invalid': ariaInvalid,
     id,
     name,
   },
@@ -57,21 +71,42 @@ export const DatePicker = forwardRef<HTMLButtonElement, DatePickerProps>(functio
     defaultValue,
     onChange: onValueChange,
   });
+  const { controlProps, invalid, labelled } = useFieldControl(
+    {
+      id,
+      'aria-label': ariaLabel,
+      'aria-describedby': ariaDescribedBy,
+      'aria-invalid': ariaInvalid,
+    },
+    'button',
+  );
+
+  // The picker takes no `aria-labelledby` of its own, so one here points at
+  // the field's label. Naming the button by that label alone would hide the
+  // date it shows, so the name is the label followed by the shown value.
+  const valueId = useId();
+  const fieldLabelId = controlProps['aria-labelledby'];
+  const labelledBy = fieldLabelId && `${fieldLabelId} ${valueId}`;
+  const label = controlProps['aria-label'] ?? (labelled ? undefined : placeholder);
 
   return (
     <RadixPopover.Root open={open} onOpenChange={setOpen}>
       <RadixPopover.Trigger asChild>
         <button
           ref={ref}
-          id={id}
           type="button"
           disabled={disabled}
-          aria-label={ariaLabel ?? placeholder}
+          {...controlProps}
+          aria-label={label}
+          aria-labelledby={labelledBy}
           className={cn(
-            'border-border bg-panel text-text text-body flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-left outline-none',
+            'bg-panel text-text text-body flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-left outline-none',
             'transition-[border,box-shadow] duration-(--duration-micro)',
             'hover:bg-panel-2',
-            'focus-visible:border-focus-ring focus-visible:ring-accent-dim focus-visible:ring-[3px]',
+            'focus-visible:ring-[3px]',
+            invalid
+              ? 'border-err focus-visible:border-err focus-visible:ring-err/30'
+              : 'border-border focus-visible:border-focus-ring focus-visible:ring-accent-dim',
             'disabled:cursor-not-allowed disabled:opacity-40',
           )}
           style={{ width }}
@@ -79,13 +114,17 @@ export const DatePicker = forwardRef<HTMLButtonElement, DatePickerProps>(functio
           <span aria-hidden className="text-text-dim">
             ▢
           </span>
-          <span className={cn('flex-1 truncate', !value && 'text-text-dim')}>
+          <span id={valueId} className={cn('flex-1 truncate', !value && 'text-text-dim')}>
             {value ? format(value) : (emptyLabel ?? placeholder)}
           </span>
         </button>
       </RadixPopover.Trigger>
       <RadixPopover.Portal>
         <RadixPopover.Content
+          // Radix renders the popover as a dialog, which needs a name: the
+          // field's label, or else the trigger's own name.
+          aria-labelledby={fieldLabelId}
+          aria-label={label}
           align="start"
           sideOffset={6}
           className="z-popover outline-none data-[state=open]:animate-[ship-pop-in_140ms_var(--easing-out)]"

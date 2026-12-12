@@ -2,8 +2,9 @@
 
 import * as RadixPopover from '@radix-ui/react-popover';
 import { IconGlyph } from '@ship-it-ui/icons';
-import { forwardRef, useState, type ReactNode } from 'react';
+import { forwardRef, useId, useState, type AriaAttributes, type ReactNode } from 'react';
 
+import { useFieldControl } from '../../components/Field';
 import { useControllableState } from '../../hooks/useControllableState';
 import { cn } from '../../utils/cn';
 import { Calendar, type DateRange } from '../DatePicker/Calendar';
@@ -12,6 +13,10 @@ import { Calendar, type DateRange } from '../DatePicker/Calendar';
  * DateRangePicker — a button trigger that opens a popover with one or two
  * adjacent `Calendar` grids in `mode="range"`. The anchor of every
  * car-rental booking: pickup → return.
+ *
+ * As a plain child of a `Field` it binds to it: the field's label names it,
+ * followed by the range or placeholder it shows, and the field's hint and
+ * error describe it.
  */
 
 export interface DateRangePickerProps {
@@ -30,6 +35,13 @@ export interface DateRangePickerProps {
   /** Optional disable predicate forwarded to each Calendar. */
   isDateDisabled?: (date: Date) => boolean;
   'aria-label'?: string;
+  /** IDs of the elements describing the trigger, such as a `Field`'s hint or error. */
+  'aria-describedby'?: string;
+  /**
+   * Marks the chosen range as invalid, as a `Field` with an error does, and
+   * draws the trigger in the error colour.
+   */
+  'aria-invalid'?: AriaAttributes['aria-invalid'];
   id?: string;
 }
 
@@ -53,6 +65,8 @@ export const DateRangePicker = forwardRef<HTMLButtonElement, DateRangePickerProp
       disabled,
       isDateDisabled,
       'aria-label': ariaLabel,
+      'aria-describedby': ariaDescribedBy,
+      'aria-invalid': ariaInvalid,
       id,
     },
     ref,
@@ -63,6 +77,23 @@ export const DateRangePicker = forwardRef<HTMLButtonElement, DateRangePickerProp
       defaultValue: defaultValue ?? {},
       onChange: onValueChange,
     });
+    const { controlProps, invalid, labelled } = useFieldControl(
+      {
+        id,
+        'aria-label': ariaLabel,
+        'aria-describedby': ariaDescribedBy,
+        'aria-invalid': ariaInvalid,
+      },
+      'button',
+    );
+
+    // The picker takes no `aria-labelledby` of its own, so one here points at
+    // the field's label. Naming the button by that label alone would hide the
+    // range it shows, so the name is the label followed by the shown value.
+    const valueId = useId();
+    const fieldLabelId = controlProps['aria-labelledby'];
+    const labelledBy = fieldLabelId && `${fieldLabelId} ${valueId}`;
+    const label = controlProps['aria-label'] ?? (labelled ? undefined : placeholder);
 
     const now = new Date();
     const [leftMonth, setLeftMonth] = useState(now.getMonth());
@@ -81,15 +112,19 @@ export const DateRangePicker = forwardRef<HTMLButtonElement, DateRangePickerProp
         <RadixPopover.Trigger asChild>
           <button
             ref={ref}
-            id={id}
             type="button"
             disabled={disabled}
-            aria-label={ariaLabel ?? placeholder}
+            {...controlProps}
+            aria-label={label}
+            aria-labelledby={labelledBy}
             className={cn(
-              'border-border bg-panel text-text text-body flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-left outline-none',
+              'bg-panel text-text text-body flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-left outline-none',
               'transition-[border,box-shadow] duration-(--duration-micro)',
               'hover:bg-panel-2',
-              'focus-visible:border-focus-ring focus-visible:ring-accent-dim focus-visible:ring-[3px]',
+              'focus-visible:ring-[3px]',
+              invalid
+                ? 'border-err focus-visible:border-err focus-visible:ring-err/30'
+                : 'border-border focus-visible:border-focus-ring focus-visible:ring-accent-dim',
               'disabled:cursor-not-allowed disabled:opacity-40',
             )}
             style={{ width }}
@@ -99,13 +134,17 @@ export const DateRangePicker = forwardRef<HTMLButtonElement, DateRangePickerProp
               size={14}
               className={cn(value?.from ? 'text-accent-text' : 'text-text-dim', 'shrink-0')}
             />
-            <span className={cn('flex-1 truncate', !value?.from && 'text-text-dim')}>
+            <span id={valueId} className={cn('flex-1 truncate', !value?.from && 'text-text-dim')}>
               {display}
             </span>
           </button>
         </RadixPopover.Trigger>
         <RadixPopover.Portal>
           <RadixPopover.Content
+            // Radix renders the popover as a dialog, which needs a name: the
+            // field's label, or else the trigger's own name.
+            aria-labelledby={fieldLabelId}
+            aria-label={label}
             sideOffset={6}
             align="start"
             className="bg-panel border-border rounded-md border p-0 shadow-lg outline-none"
