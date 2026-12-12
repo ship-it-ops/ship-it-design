@@ -126,6 +126,34 @@ const foldableListClasses: Record<TabsVariant, string | undefined> = {
 
 const foldableTabClasses = 'shrink-0 whitespace-nowrap';
 
+/*
+ * With `actions`, a row holds the list and then the actions, since an element
+ * with role `tablist` should hold only tabs. In the underline variant the row
+ * draws the baseline in place of the list, so it runs under the actions too;
+ * the tabs still overlap it by a pixel because the row aligns its children to
+ * the bottom. In a vertical layout the row is a column that the root stretches
+ * to the panel's height, and `justify-start` keeps the actions directly below
+ * the list.
+ */
+const actionsRowBaseClasses = cn(
+  'flex justify-between gap-3',
+  'tabs-vertical:flex-col tabs-vertical:items-stretch tabs-vertical:justify-start',
+);
+
+const actionsRowClasses: Record<TabsVariant, string> = {
+  underline: 'items-end border-b border-border tabs-vertical:border-b-0',
+  pill: 'items-center',
+};
+
+// In the underline variant the actions sit a little above the baseline.
+const actionsClasses: Record<TabsVariant, string | undefined> = {
+  underline: 'pb-[6px] tabs-vertical:pb-0',
+  pill: undefined,
+};
+
+// `flex-none` stops the scroller growing down the vertical column, which would push the actions to its bottom.
+const actionsScrollerClasses = 'min-w-0 flex-1 tabs-vertical:flex-none';
+
 export interface TabsProps extends RadixTabs.TabsProps {
   /** Visual style — `underline` (default) or segmented `pill`. */
   variant?: TabsVariant;
@@ -175,12 +203,23 @@ export const Tabs = forwardRef<HTMLDivElement, TabsProps>(function Tabs(
 
 Tabs.displayName = 'Tabs';
 
-export const TabsList = forwardRef<HTMLDivElement, RadixTabs.TabsListProps>(function TabsList(
-  { className, ...props },
+export interface TabsListProps extends RadixTabs.TabsListProps {
+  /**
+   * Controls shown beside the tabs, such as a button. They render after the
+   * tab list, outside the element with role `tablist`, which holds only tabs;
+   * `ref` and `className` stay on the tab list. In the `underline` variant the
+   * baseline runs under them too. In a vertical layout they sit below the tabs.
+   */
+  actions?: ReactNode;
+}
+
+export const TabsList = forwardRef<HTMLDivElement, TabsListProps>(function TabsList(
+  { actions, className, ...props },
   ref,
 ) {
   const { variant, layout } = useContext(TabsContext);
   const foldable = isFoldable(layout);
+  const hasActions = Boolean(actions);
   const list = (
     <RadixTabs.List
       ref={ref}
@@ -188,16 +227,31 @@ export const TabsList = forwardRef<HTMLDivElement, RadixTabs.TabsListProps>(func
         tabsListStyles({ variant }),
         layout && verticalListClasses[variant],
         foldable && foldableListClasses[variant],
+        hasActions && variant === 'underline' && 'border-b-0',
         className,
       )}
       {...props}
       data-tabs-layout={layout}
     />
   );
-  if (!foldable) return list;
-  return (
-    <div className={foldableScrollerClasses} data-tabs-layout={layout}>
+  const scrollable = foldable ? (
+    <div
+      className={cn(foldableScrollerClasses, hasActions && actionsScrollerClasses)}
+      data-tabs-layout={layout}
+    >
       {list}
+    </div>
+  ) : (
+    list
+  );
+  if (!hasActions) return scrollable;
+  return (
+    <div
+      className={cn(actionsRowBaseClasses, actionsRowClasses[variant])}
+      data-tabs-layout={layout}
+    >
+      {scrollable}
+      <div className={cn('shrink-0', actionsClasses[variant])}>{actions}</div>
     </div>
   );
 });
@@ -206,10 +260,17 @@ TabsList.displayName = 'TabsList';
 
 export interface TabProps extends RadixTabs.TabsTriggerProps {
   children?: ReactNode;
+  /**
+   * A small count or label shown after the tab's text, such as the number of
+   * items behind it. It is part of the tab's accessible name, so a tab reads
+   * "Open 12". To announce more than the number, pass a node with its own
+   * hidden text, such as `<>12<span className="sr-only"> open issues</span></>`.
+   */
+  badge?: ReactNode;
 }
 
 export const Tab = forwardRef<HTMLButtonElement, TabProps>(function Tab(
-  { className, ...props },
+  { badge, children, className, ...props },
   ref,
 ) {
   const { variant, layout } = useContext(TabsContext);
@@ -224,7 +285,20 @@ export const Tab = forwardRef<HTMLButtonElement, TabProps>(function Tab(
       )}
       {...props}
       data-tabs-layout={layout}
-    />
+    >
+      {/* Without a badge the children pass through alone, as `asChild` needs a single child. */}
+      {badge == null ? (
+        children
+      ) : (
+        <>
+          {/* The space keeps the badge a separate word in the tab's name; the flex trigger never draws it. */}
+          {children}{' '}
+          <span className="bg-panel-2 text-text-muted text-eyebrow ms-[6px] rounded-full px-[6px] py-px font-mono">
+            {badge}
+          </span>
+        </>
+      )}
+    </RadixTabs.Trigger>
   );
 });
 

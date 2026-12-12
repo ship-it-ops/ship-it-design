@@ -33,8 +33,25 @@ breakpoint to see this example fold.
 
 <LivePreview example="tabs/vertical" />
 
+## Badges and actions
+
+`badge` on a `Tab` shows a small count after its label. It is part of
+the tab's accessible name, so the first tab below reads "Open 12"; to
+announce more than the number, pass a node with its own hidden text.
+
+`actions` on `TabsList` shows controls beside the tabs, such as a
+button. They render outside the tab list, which holds only tabs, and in
+the `underline` variant the baseline runs under them too. In a vertical
+layout they sit below the tabs.
+
+<LivePreview example="tabs/with-badges-and-actions" />
+
 ## Props
 
 <PropsTable component="Tabs" />
+
+<PropsTable component="Tab" />
+
+<PropsTable component="TabsList" />
 
 <EditOnGithub source="apps/docs-site/app/(docs)/patterns/tabs/page.mdx" />

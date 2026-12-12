@@ -298,3 +298,195 @@ describe('Tabs layout', () => {
     });
   });
 });
+
+function IssuesSample(props: LayoutSampleProps) {
+  return (
+    <Tabs defaultValue="open" {...props}>
+      <TabsList aria-label="Issues" actions={<button type="button">New issue</button>}>
+        <Tab value="open" badge={12}>
+          Open
+        </Tab>
+        <Tab value="closed" badge={3}>
+          Closed
+        </Tab>
+        <Tab value="all">All</Tab>
+      </TabsList>
+      <TabsContent value="open">open-panel</TabsContent>
+      <TabsContent value="closed">closed-panel</TabsContent>
+      <TabsContent value="all">all-panel</TabsContent>
+    </Tabs>
+  );
+}
+
+/** The row that holds the list (or its scroller) and the actions, and the element holding the actions. */
+function actionParts(container: HTMLElement) {
+  const action = within(container).getByRole('button', { name: 'New issue' });
+  const actions = action.parentElement as HTMLElement;
+  return { action, actions, row: actions.parentElement as HTMLElement };
+}
+
+describe('Tab badge', () => {
+  it('renders the badge inside its tab, after the label, and names the tab with it', () => {
+    render(<IssuesSample />);
+    const tab = screen.getByRole('tab', { name: 'Open 12' });
+    const badge = within(tab).getByText('12');
+    expect(tab.lastElementChild).toBe(badge);
+    expect(badge).toHaveClass(
+      'bg-panel-2',
+      'text-text-muted',
+      'text-eyebrow',
+      'rounded-full',
+      'font-mono',
+    );
+  });
+
+  it('renders a badge of 0', () => {
+    render(
+      <Tabs defaultValue="a">
+        <TabsList aria-label="Sections">
+          <Tab value="a" badge={0}>
+            Drafts
+          </Tab>
+        </TabsList>
+        <TabsContent value="a">a-panel</TabsContent>
+      </Tabs>,
+    );
+    const tab = screen.getByRole('tab', { name: 'Drafts 0' });
+    expect(within(tab).getByText('0')).toHaveClass('rounded-full');
+  });
+
+  it('hands its single child to asChild when it has no badge', () => {
+    render(
+      <Tabs defaultValue="a">
+        <TabsList aria-label="Sections">
+          <Tab value="a" asChild>
+            <button type="button" className="own-tab">
+              A
+            </button>
+          </Tab>
+        </TabsList>
+        <TabsContent value="a">a-panel</TabsContent>
+      </Tabs>,
+    );
+    expect(screen.getByRole('tab', { name: 'A' })).toHaveClass('own-tab');
+  });
+
+  it('renders no extra element in a tab without a badge', () => {
+    render(<IssuesSample />);
+    const tab = screen.getByRole('tab', { name: 'All' });
+    expect(tab.childElementCount).toBe(0);
+    expect(tab.innerHTML).toBe('All');
+  });
+});
+
+describe('TabsList actions', () => {
+  const setupMatchMedia = window.matchMedia;
+
+  afterEach(() => {
+    window.matchMedia = setupMatchMedia;
+  });
+
+  it('renders the actions outside the tablist, which keeps ref and className', () => {
+    const ref = { current: null as HTMLDivElement | null };
+    const { container } = render(
+      <Tabs defaultValue="a">
+        <TabsList
+          ref={ref}
+          aria-label="Sections"
+          className="custom-list"
+          actions={<button type="button">New issue</button>}
+        >
+          <Tab value="a">A</Tab>
+        </TabsList>
+        <TabsContent value="a">a-panel</TabsContent>
+      </Tabs>,
+    );
+    const list = screen.getByRole('tablist', { name: 'Sections' });
+    const { action, actions, row } = actionParts(container);
+    expect(list).not.toContainElement(action);
+    expect(ref.current).toBe(list);
+    expect(list).toHaveClass('custom-list');
+    expect(row).not.toHaveClass('custom-list');
+    expect(list.parentElement).toBe(row);
+    expect(row.parentElement).toBe(container.firstElementChild);
+    expect(row.lastElementChild).toBe(actions);
+    expect(actions).toHaveClass('shrink-0');
+  });
+
+  it.each([{ variant: 'underline' as const }, { variant: 'pill' as const }])(
+    'puts no row around a $variant list without actions',
+    ({ variant }) => {
+      const { container } = render(<LayoutSample variant={variant} />);
+      const { root, list } = parts(container);
+      expect(list.parentElement).toBe(root);
+      expect(root.firstElementChild).toBe(list);
+    },
+  );
+
+  it('puts no row around a folding list without actions, only its scroller', () => {
+    const { container } = render(<LayoutSample orientation="vertical" collapseBelow="md" />);
+    const { root, list } = parts(container);
+    expect(list.parentElement?.parentElement).toBe(root);
+  });
+
+  it('runs the underline baseline under the actions: the row has border-b, the list border-b-0', () => {
+    const { container } = render(<IssuesSample />);
+    const { list } = parts(container);
+    const { actions, row } = actionParts(container);
+    expect(row).toHaveClass('flex', 'items-end', 'justify-between', 'border-b', 'border-border');
+    expect(list).toHaveClass('border-b-0');
+    expect(list).not.toHaveClass('border-b');
+    expect(actions).toHaveClass('pb-[6px]');
+  });
+
+  it('centres the pill actions and draws no border', () => {
+    const { container } = render(<IssuesSample variant="pill" />);
+    const { list } = parts(container);
+    const { actions, row } = actionParts(container);
+    expect(row).toHaveClass('flex', 'items-center', 'justify-between');
+    expect(row).not.toHaveClass('items-end', 'border-b');
+    expect(list).not.toHaveClass('border-b-0');
+    expect(actions).not.toHaveClass('pb-[6px]');
+  });
+
+  it('marks the row vertical and keeps the actions directly below the list', () => {
+    const { container } = render(<IssuesSample orientation="vertical" />);
+    const { root, list } = parts(container);
+    const { actions, row } = actionParts(container);
+    expect(row).toHaveAttribute('data-tabs-layout', 'vertical');
+    expect(row.parentElement).toBe(root);
+    expect(list.parentElement).toBe(row);
+    expect(row).toHaveClass(
+      'tabs-vertical:flex-col',
+      'tabs-vertical:items-stretch',
+      'tabs-vertical:justify-start',
+      'tabs-vertical:border-b-0',
+    );
+    expect(list).toHaveClass('border-b-0', 'tabs-vertical:border-e');
+    expect(actions).toHaveClass('tabs-vertical:pb-0');
+  });
+
+  it('puts the scroller inside the row when the layout folds', () => {
+    const { container } = render(<IssuesSample orientation="vertical" collapseBelow="md" />);
+    const { root, list } = parts(container);
+    const { row } = actionParts(container);
+    const scroller = list.parentElement as HTMLElement;
+    expect(scroller).toHaveClass('overflow-x-auto', 'min-w-0', 'flex-1', 'tabs-vertical:flex-none');
+    expect(scroller.parentElement).toBe(row);
+    expect(row.parentElement).toBe(root);
+    expect(row).toHaveAttribute('data-tabs-layout', 'vertical-md');
+  });
+
+  it.each([
+    { name: 'underline', props: {} },
+    { name: 'pill', props: { variant: 'pill' as const } },
+    { name: 'vertical', props: { orientation: 'vertical' as const } },
+    {
+      name: 'vertical collapseBelow="md"',
+      props: { orientation: 'vertical' as const, collapseBelow: 'md' as const },
+    },
+  ])('has no a11y violations with badges and actions ($name)', async ({ props }) => {
+    const { container } = render(<IssuesSample {...props} />);
+    expect(await axe(container)).toHaveNoViolations();
+  });
+});
