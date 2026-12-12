@@ -154,10 +154,19 @@ describe('toast store', () => {
   });
 
   it('never gives two toasts the same id across two copies of the module', async () => {
+    // Two fresh copies over cleared shared state, so neither copy has raised a
+    // toast before: their ids differ only if the copies share one counter.
+    delete (globalThis as Record<symbol, unknown>)[STATE_KEY];
     vi.resetModules();
-    const copy = await import('./toast-store');
+    const first = await import('./toast-store');
+    vi.resetModules();
+    const second = await import('./toast-store');
+    expect(second.toastStore).not.toBe(first.toastStore);
 
-    expect(copy.toast({ title: 'One' })).not.toBe(toast({ title: 'Two' }));
+    const firstId = first.toast({ title: 'One' });
+    const secondId = second.toast({ title: 'Two' });
+
+    expect(secondId).not.toBe(firstId);
   });
 });
 

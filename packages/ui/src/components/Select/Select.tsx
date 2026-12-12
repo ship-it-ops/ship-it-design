@@ -127,8 +127,10 @@ export interface SelectProps extends Omit<RadixSelect.SelectProps, 'children'> {
 /**
  * Radix reserves `''` on its root for "nothing selected", and a Radix item
  * with `value=""` throws. The option whose value is `''` gets this value
- * inside the component instead; it is translated back before it reaches the
- * caller, and never reaches a form.
+ * inside the component instead; it is translated back before it reaches
+ * `onValueChange` or `FormData`. One case remains, and Radix cannot be stopped
+ * from it: inside a `<form>`, Radix's own hidden native select fires a bubbling
+ * `change` event, so a form-level listener reading `event.target.value` sees it.
  */
 const EMPTY_OPTION_VALUE = '__ship-it-select-empty__';
 

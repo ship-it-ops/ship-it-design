@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 
 import { Drawer } from './Drawer';
@@ -256,6 +256,12 @@ describe('Drawer', () => {
   });
 
   describe('dismissible={false}', () => {
+    // Restore the `console.warn` spies here, so a failing assertion cannot
+    // leave one in place for the tests that follow.
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
     it('renders no close button', () => {
       const onOpenChange = vi.fn();
       render(
@@ -338,7 +344,6 @@ describe('Drawer', () => {
       );
       expect(warn).toHaveBeenCalledTimes(1);
       expect(String(warn.mock.calls[0]?.[0])).toMatch(/no way to close/);
-      warn.mockRestore();
     });
 
     it('does not warn when it has a footer', () => {
@@ -355,7 +360,55 @@ describe('Drawer', () => {
         </Drawer>,
       );
       expect(warn).not.toHaveBeenCalled();
-      warn.mockRestore();
+    });
+
+    it('does not warn when it is a right drawer with a title and actions', () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      render(
+        <Drawer
+          open
+          onOpenChange={() => {}}
+          side="right"
+          title="Edit service"
+          dismissible={false}
+          actions={<button>Done</button>}
+        >
+          <p>body</p>
+        </Drawer>,
+      );
+      expect(warn).not.toHaveBeenCalled();
+    });
+
+    it('warns when it is a bottom drawer with actions and no footer', () => {
+      // A bottom drawer ignores `actions`, so they give the user no way out.
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      render(
+        <Drawer
+          open
+          onOpenChange={() => {}}
+          side="bottom"
+          title="Edit service"
+          dismissible={false}
+          actions={<button>Done</button>}
+        >
+          <p>body</p>
+        </Drawer>,
+      );
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(String(warn.mock.calls[0]?.[0])).toMatch(/no way to close/);
+    });
+
+    it('warns only once when rerendered with the same props', () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      // A new element each time, so the rerender renders the drawer again.
+      const drawer = () => (
+        <Drawer open onOpenChange={() => {}} title="Edit service" dismissible={false}>
+          <p>body</p>
+        </Drawer>
+      );
+      const { rerender } = render(drawer());
+      rerender(drawer());
+      expect(warn).toHaveBeenCalledTimes(1);
     });
   });
 
