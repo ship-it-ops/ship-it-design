@@ -31,6 +31,39 @@ function getRowOrder() {
     .map((row) => within(row).queryByText(/payment|ledger|notify/)?.textContent ?? '');
 }
 
+interface ValueRow {
+  id: string;
+  value: string | number | null | undefined;
+}
+
+const valueColumns: DataTableColumn<ValueRow>[] = [
+  { key: 'id', header: 'Row', cell: (r) => r.id },
+  { key: 'value', header: 'Value', accessor: (r) => r.value },
+];
+
+/** Renders one row per value, ids `row-0`, `row-1`, … in input order; returns the sort button. */
+function renderValues(values: ReadonlyArray<ValueRow['value']>) {
+  const data = values.map((value, i) => ({ id: `row-${i}`, value }));
+  const view = render(<DataTable data={data} columns={valueColumns} rowKey={(r) => r.id} />);
+  return { ...view, sortButton: screen.getByRole('button', { name: 'Value' }) };
+}
+
+/** Each body row as `[row id, value cell text]`, top to bottom. */
+function getValueRows() {
+  return screen
+    .getAllByRole('row')
+    .slice(1) // skip header
+    .map((row) =>
+      within(row)
+        .getAllByRole('cell')
+        .map((cell) => cell.textContent),
+    );
+}
+
+function getValueTexts() {
+  return getValueRows().map(([, value]) => value);
+}
+
 describe('DataTable', () => {
   it('renders rows', () => {
     render(<DataTable data={rows} columns={columns} rowKey={(r) => r.id} />);
@@ -47,6 +80,75 @@ describe('DataTable', () => {
     expect(getRowOrder()).toEqual(['notify-dispatch', 'payment-webhook-v2', 'ledger-core']);
     await userEvent.click(headerButton);
     expect(getRowOrder()).toEqual(['payment-webhook-v2', 'ledger-core', 'notify-dispatch']);
+  });
+
+  it('keeps blank values last when sorted ascending and descending', async () => {
+    const { sortButton } = renderValues(['beta', '', 'alpha', undefined, 'gamma']);
+    await userEvent.click(sortButton);
+    expect(getValueRows()).toEqual([
+      ['row-2', 'alpha'],
+      ['row-0', 'beta'],
+      ['row-4', 'gamma'],
+      ['row-1', ''],
+      ['row-3', ''],
+    ]);
+    await userEvent.click(sortButton);
+    expect(getValueRows()).toEqual([
+      ['row-4', 'gamma'],
+      ['row-0', 'beta'],
+      ['row-2', 'alpha'],
+      ['row-1', ''],
+      ['row-3', ''],
+    ]);
+  });
+
+  it('sorts numeric text by its value', async () => {
+    const { sortButton } = renderValues(['9', '10', '2']);
+    await userEvent.click(sortButton);
+    expect(getValueTexts()).toEqual(['2', '9', '10']);
+    await userEvent.click(sortButton);
+    expect(getValueTexts()).toEqual(['10', '9', '2']);
+  });
+
+  it('sorts decimal and negative numeric text by its value', async () => {
+    const { sortButton } = renderValues(['2.5', '-5', '10', '2.45', '-10']);
+    await userEvent.click(sortButton);
+    expect(getValueTexts()).toEqual(['-10', '-5', '2.45', '2.5', '10']);
+  });
+
+  it('compares runs of digits inside text as whole numbers', async () => {
+    const { sortButton } = renderValues(['Unit 10', 'Unit 9', 'Unit 2']);
+    await userEvent.click(sortButton);
+    expect(getValueTexts()).toEqual(['Unit 2', 'Unit 9', 'Unit 10']);
+  });
+
+  it('orders a lowercase word before its capitalised form, as before', async () => {
+    const { sortButton } = renderValues(['Apple', 'banana', 'apple']);
+    await userEvent.click(sortButton);
+    expect(getValueTexts()).toEqual(['apple', 'Apple', 'banana']);
+  });
+
+  it('keeps null, undefined and NaN numbers last in both directions and prints nothing for them', async () => {
+    const { container, sortButton } = renderValues([3, null, 1, undefined, 2, Number.NaN]);
+    await userEvent.click(sortButton);
+    expect(getValueRows()).toEqual([
+      ['row-2', '1'],
+      ['row-4', '2'],
+      ['row-0', '3'],
+      ['row-1', ''],
+      ['row-3', ''],
+      ['row-5', ''],
+    ]);
+    await userEvent.click(sortButton);
+    expect(getValueRows()).toEqual([
+      ['row-0', '3'],
+      ['row-4', '2'],
+      ['row-2', '1'],
+      ['row-1', ''],
+      ['row-3', ''],
+      ['row-5', ''],
+    ]);
+    expect(container.textContent).not.toMatch(/null|undefined|NaN/);
   });
 
   it('exposes aria-sort on the active column', async () => {

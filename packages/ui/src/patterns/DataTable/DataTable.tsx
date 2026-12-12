@@ -21,10 +21,17 @@ export interface DataTableColumn<T> {
   key: string;
   /** Header content. */
   header: ReactNode;
-  /** Custom cell renderer. Defaults to the accessor's stringified value. */
+  /**
+   * Custom cell renderer. Defaults to the accessor's stringified value, or an
+   * empty cell when that value is blank.
+   */
   cell?: (row: T) => ReactNode;
-  /** Returns the sort key for `row`. When omitted, the column is not sortable. */
-  accessor?: (row: T) => string | number;
+  /**
+   * Returns the sort key for `row`. When omitted, the column is not sortable.
+   * `null`, `undefined`, `''` and `NaN` are blank and sort last in both
+   * directions.
+   */
+  accessor?: (row: T) => string | number | null | undefined;
   align?: 'left' | 'right' | 'center';
   /** CSS width — string or number (px). */
   width?: number | string;
@@ -72,6 +79,56 @@ const alignClass = {
  */
 const EMPTY_SET: ReadonlySet<string> = new Set();
 
+/** A sort key, as a column's `accessor` returns it. */
+type SortValue = string | number | null | undefined;
+
+/** Text that is a plain number: an optional sign, digits, and an optional decimal part. */
+const PLAIN_NUMBER = /^\s*[-+]?\d+(\.\d+)?\s*$/;
+
+/**
+ * Compares text with runs of digits as whole numbers ("Unit 9" before
+ * "Unit 10"). Sensitivity stays at the default so case and accents order as
+ * `localeCompare` orders them.
+ */
+const textCollator = new Intl.Collator(undefined, { numeric: true });
+
+/** `null`, `undefined`, `''` and `NaN` are blank. */
+function isBlank(value: SortValue): boolean {
+  return value == null || value === '' || Number.isNaN(value);
+}
+
+/** The value of a finite number or of plain-number text; `null` for anything else. */
+function toPlainNumber(value: SortValue): number | null {
+  if (typeof value === 'number') return Number.isFinite(value) ? value : null;
+  if (typeof value === 'string' && PLAIN_NUMBER.test(value)) return Number(value);
+  return null;
+}
+
+/**
+ * Orders two sort keys for `direction`. Blanks come after every other value
+ * in both directions and are equal to each other; two plain numbers compare
+ * by value; anything else compares as text with `textCollator`.
+ */
+function compareSortValues(
+  a: SortValue,
+  b: SortValue,
+  direction: DataTableSort['direction'],
+): number {
+  const aBlank = isBlank(a);
+  const bBlank = isBlank(b);
+  if (aBlank || bBlank) return aBlank === bBlank ? 0 : aBlank ? 1 : -1;
+  const factor = direction === 'asc' ? 1 : -1;
+  const aNumber = toPlainNumber(a);
+  const bNumber = toPlainNumber(b);
+  if (aNumber !== null && bNumber !== null) return (aNumber - bNumber) * factor;
+  return textCollator.compare(String(a), String(b)) * factor;
+}
+
+/** What a column with an `accessor` and no `cell` prints: nothing for a blank. */
+function defaultCellText(value: SortValue): string | null {
+  return isBlank(value) ? null : String(value);
+}
+
 // Note: this is a generic component. The forwardRef helper loses the generic
 // type, so we keep it as a plain function and accept an optional ref via props.
 export function DataTable<T>(props: DataTableProps<T> & { ref?: Ref<HTMLTableElement> }) {
@@ -115,13 +172,9 @@ export function DataTable<T>(props: DataTableProps<T> & { ref?: Ref<HTMLTableEle
     if (!sort) return [...data];
     const col = sortableMap.get(sort.key);
     if (!col || !col.accessor) return [...data];
-    const factor = sort.direction === 'asc' ? 1 : -1;
-    return [...data].sort((a, b) => {
-      const av = col.accessor!(a);
-      const bv = col.accessor!(b);
-      if (typeof av === 'number' && typeof bv === 'number') return (av - bv) * factor;
-      return String(av).localeCompare(String(bv)) * factor;
-    });
+    return [...data].sort((a, b) =>
+      compareSortValues(col.accessor!(a), col.accessor!(b), sort.direction),
+    );
   }, [data, sort, sortableMap]);
 
   const allIds = useMemo(() => sortedData.map(rowKey), [sortedData, rowKey]);
@@ -264,7 +317,11 @@ export function DataTable<T>(props: DataTableProps<T> & { ref?: Ref<HTMLTableEle
               )}
               {columns.map((col) => (
                 <td key={col.key} className={cn('px-3 py-[10px]', alignClass[col.align ?? 'left'])}>
-                  {col.cell ? col.cell(row) : col.accessor ? String(col.accessor(row)) : null}
+                  {col.cell
+                    ? col.cell(row)
+                    : col.accessor
+                      ? defaultCellText(col.accessor(row))
+                      : null}
                 </td>
               ))}
             </tr>

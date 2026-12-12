@@ -25,16 +25,37 @@ const columns: DataTableColumn<Service>[] = [
 ```
 
 `accessor` and `cell` are separate by design: `accessor` returns the
-sort key (a string or number), `cell` returns the rendered JSX. A
-column with only `cell` and no `accessor` renders but isn't sortable.
+sort key (a string, a number, or a blank), `cell` returns the rendered
+JSX. A column with only `cell` and no `accessor` renders but isn't
+sortable.
 
 ## Sortable
 
 Click a column header with an `accessor` to toggle the sort direction
-through `asc → desc → none`. Strings sort via `localeCompare`,
-numbers via subtraction, and the sorted column carries `aria-sort` for
-screen readers. Pass `defaultSort` for the uncontrolled-with-initial
+through `asc → desc → none`, and the sorted column carries `aria-sort`
+for screen readers. Pass `defaultSort` for the uncontrolled-with-initial
 case, or `sort` + `onSortChange` to drive sort state from a parent.
+
+Values are ordered like this:
+
+- **Blanks last.** `null`, `undefined`, the empty string and `NaN` sort
+  after every other value in both directions, and keep their original
+  order among themselves. A column with no `cell` prints nothing for a
+  blank.
+- **Plain numbers by value.** When both values are numbers, or strings
+  that are plain numbers such as `"9"`, `"2.45"` or `"-10"`, they
+  compare by value: `"9"` comes before `"10"`, `"2.45"` before `"2.5"`,
+  and `"-10"` before `"-5"`.
+- **Other text with whole-number digit runs.** Anything else compares
+  as text, with each run of digits read as a whole number, so `"Unit 9"`
+  comes before `"Unit 10"`. Case and accents order as `localeCompare`
+  orders them, so `"apple"` comes before `"Apple"`.
+
+A number written with something attached, such as `"4.5 MB"` or
+`"-5%"`, is text: it is compared by its digit runs, which does not
+understand decimals or minus signs, so it can sort the wrong way round,
+and a column of measured values should return a number from `accessor`
+and format it in `cell`.
 
 <LivePreview example="data-table/sortable" />
 
@@ -56,9 +77,11 @@ Each column is an object describing one column of the table.
   the React key and as the value matched against `sort.key`.
 - **`header: ReactNode`** (required) — header cell content.
 - **`cell?: (row: T) => ReactNode`** — custom cell renderer. Defaults
-  to the accessor's stringified return value.
-- **`accessor?: (row: T) => string | number`** — returns the sort key
-  for `row`. When omitted, the column is not sortable.
+  to the accessor's stringified return value, or nothing for a blank.
+- **`accessor?: (row: T) => string | number | null | undefined`** —
+  returns the sort key for `row`. A blank (`null`, `undefined`, `''`
+  or `NaN`) sorts last in both directions. When omitted, the column is
+  not sortable.
 - **`align?: 'left' | 'right' | 'center'`** — horizontal alignment for
   both header and data cells in the column.
 - **`width?: number | string`** — explicit width; numbers are treated
