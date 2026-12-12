@@ -164,12 +164,15 @@ export interface SelectProps extends Omit<RadixSelect.SelectProps, 'children'> {
 }
 
 /**
- * Radix reserves `''` on its root for "nothing selected", and a Radix item
- * with `value=""` throws. The option whose value is `''` gets this value
- * inside the component instead; it is translated back before it reaches
- * `onValueChange` or `FormData`. One case remains, and Radix cannot be stopped
- * from it: inside a `<form>`, Radix's own hidden native select fires a bubbling
- * `change` event, so a form-level listener reading `event.target.value` sees it.
+ * Radix reads `''` on its root as "nothing selected": it shows the
+ * placeholder, so a Radix item with `value=""` never shows its label in the
+ * trigger. The option whose value is `''` gets this value inside the
+ * component instead; it is translated back before it reaches `onValueChange`
+ * or `FormData`. One case remains, and Radix cannot be stopped from it: inside
+ * a `<form>`, when the user chooses that option, Radix's own hidden native
+ * select fires a bubbling `change` event whose `target.value` is this value,
+ * so a form-level listener reading `event.target.value` sees it. A value the
+ * caller sets fires no bubbling `change`.
  */
 const EMPTY_OPTION_VALUE = '__ship-it-select-empty__';
 
@@ -180,8 +183,9 @@ function optionValue(opt: SelectOption): string {
 /**
  * One-line Select. For composition (groups, separators), use the lower-level
  * `SelectRoot/Trigger/Content/Item` exports directly. Those pass values to
- * Radix as they are, so a `SelectItem` with `value=""` still throws: use this
- * component for a choice whose value is `''`.
+ * Radix as they are, so choosing a `SelectItem` with `value=""` shows the
+ * placeholder, not its label: use this component for a choice whose value is
+ * `''`.
  *
  * As a plain child of a `Field`, its trigger binds to the field:
  * `<Field label="Status" error="Choose one"><Select options={…} /></Field>`.
@@ -229,19 +233,24 @@ export function Select({
         // Controlled and translated. `''` is Radix's "nothing selected", which
         // shows the placeholder. `name` stays off Radix: its hidden native
         // select would submit the stand-in, so the hidden input below submits
-        // the real value instead.
+        // the real value instead. A form reset sets Radix back to the value it
+        // mounted with, `''` or the stand-in, and both arrive here as `''`: a
+        // Select that mounted with nothing chosen shows the empty-valued
+        // option after a reset, since `''` is all `onValueChange` can report.
         value: value === undefined ? '' : value === '' ? EMPTY_OPTION_VALUE : value,
         onValueChange: (next) => setValue(next === EMPTY_OPTION_VALUE ? '' : next),
       }
     : {
-        // Driven exactly as Radix would be without this wrapper. Radix adds a
-        // blank option to its native select only while its own value is
-        // `undefined`, so turning an unset value into `''` here would make a
-        // named Select with nothing chosen submit its first option, and stop
-        // `required` from blocking the form.
+        // Driven as Radix would be without this wrapper, so a Select the
+        // caller does not control stays uncontrolled in Radix (an unset value
+        // turned into `''` would control it). A form reset sets Radix back to
+        // the value it mounted with and reports it, `undefined` when nothing
+        // was chosen; that is reported as `''`, which Radix also reads as
+        // "nothing chosen": it shows the placeholder, its native select adds a
+        // blank option and submits `''`, and `required` blocks the form.
         value: valueProp,
         defaultValue,
-        onValueChange,
+        onValueChange: onValueChange && ((next: string | undefined) => onValueChange(next ?? '')),
         name,
       };
 
@@ -274,8 +283,9 @@ export function Select({
       {hasEmptyOption && name !== undefined && (
         // Submits the real value, `''` for the empty-valued option, under the
         // Select's name. A disabled field submits nothing, as Radix's own
-        // does. `required` cannot apply to a hidden input, and a choice whose
-        // value is `''` would satisfy no requirement anyway.
+        // does. `required` cannot apply to a hidden input; Radix's own native
+        // select, which has no name, carries it, and blocks the form until an
+        // option, the empty-valued one included, is chosen.
         <input type="hidden" name={name} value={value ?? ''} disabled={disabled} form={form} />
       )}
     </>

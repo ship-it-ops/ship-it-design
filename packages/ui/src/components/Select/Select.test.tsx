@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -32,6 +32,16 @@ const statusOptions = [
 async function choose(label: string) {
   await userEvent.click(screen.getByRole('combobox'));
   await userEvent.click(await screen.findByRole('option', { name: label }));
+}
+
+/** The `<form data-testid="form">` a test renders. */
+function getForm() {
+  return screen.getByTestId('form') as HTMLFormElement;
+}
+
+/** Resets that form, as a reset button or `form.reset()` in an application does. */
+function resetForm() {
+  act(() => getForm().reset());
 }
 
 describe('Select', () => {
@@ -157,6 +167,30 @@ describe('Select', () => {
       expect([...new FormData(form).entries()]).toEqual([]);
     });
 
+    it('blocks a form while required and untouched, and lets it through once a choice, the empty-valued one included, is made', async () => {
+      render(
+        <form data-testid="form">
+          <Select
+            required
+            name="env"
+            aria-label="Env"
+            options={[{ value: '', label: 'All' }, 'A']}
+          />
+        </form>,
+      );
+      const form = getForm();
+
+      expect(form.checkValidity()).toBe(false);
+
+      await choose('All');
+      expect(form.checkValidity()).toBe(true);
+      expect(new FormData(form).get('env')).toBe('');
+
+      await choose('A');
+      expect(form.checkValidity()).toBe(true);
+      expect(new FormData(form).get('env')).toBe('A');
+    });
+
     it('has no a11y violations while open', async () => {
       render(<Select aria-label="Status" options={statusOptions} defaultValue="" />);
       await userEvent.click(screen.getByRole('combobox'));
@@ -201,6 +235,142 @@ describe('Select', () => {
 
       await choose('B');
       expect([...new FormData(form).entries()]).toEqual([['env', 'B']]);
+    });
+  });
+
+  describe('a form reset', () => {
+    describe('without an option whose value is the empty string', () => {
+      it('puts back the placeholder and reports "" when the Select mounted with nothing chosen', async () => {
+        const onValueChange = vi.fn();
+        render(
+          <form data-testid="form">
+            <Select
+              aria-label="Env"
+              name="env"
+              options={['A', 'B']}
+              placeholder="Choose"
+              onValueChange={onValueChange}
+            />
+          </form>,
+        );
+
+        await choose('B');
+        expect(screen.getByRole('combobox')).toHaveTextContent('B');
+
+        resetForm();
+        expect(screen.getByRole('combobox')).toHaveTextContent('Choose');
+        expect(onValueChange).toHaveBeenLastCalledWith('');
+        expect(onValueChange).not.toHaveBeenCalledWith(undefined);
+        expect(new FormData(getForm()).get('env')).toBe('');
+      });
+
+      it('puts back its defaultValue and reports it', async () => {
+        const onValueChange = vi.fn();
+        render(
+          <form data-testid="form">
+            <Select
+              aria-label="Env"
+              name="env"
+              options={['A', 'B']}
+              defaultValue="A"
+              onValueChange={onValueChange}
+            />
+          </form>,
+        );
+
+        await choose('B');
+        expect(screen.getByRole('combobox')).toHaveTextContent('B');
+
+        resetForm();
+        expect(screen.getByRole('combobox')).toHaveTextContent('A');
+        expect(onValueChange).toHaveBeenLastCalledWith('A');
+        expect(new FormData(getForm()).get('env')).toBe('A');
+      });
+
+      it('puts back the placeholder of a controlled Select whose state started undefined', async () => {
+        function ControlledEnv() {
+          const [env, setEnv] = useState<string>();
+          return (
+            <form data-testid="form">
+              <Select
+                aria-label="Env"
+                name="env"
+                required
+                options={['A', 'B']}
+                placeholder="Choose"
+                value={env}
+                onValueChange={setEnv}
+              />
+              <output data-testid="env">{JSON.stringify(env ?? null)}</output>
+            </form>
+          );
+        }
+        render(<ControlledEnv />);
+
+        await choose('B');
+        expect(screen.getByTestId('env')).toHaveTextContent('"B"');
+
+        resetForm();
+        const trigger = screen.getByRole('combobox');
+        expect(trigger).toHaveTextContent('Choose');
+        expect(trigger).not.toHaveTextContent('B');
+        expect(screen.getByTestId('env')).toHaveTextContent('""');
+        // `''` at the Radix root is "nothing chosen": it submits blank and `required` blocks the form.
+        expect(new FormData(getForm()).get('env')).toBe('');
+        expect(getForm().checkValidity()).toBe(false);
+      });
+    });
+
+    describe('with an option whose value is the empty string', () => {
+      const allOptions = [{ value: '', label: 'All' }, 'A', 'B'];
+
+      it('puts back the empty-valued option it mounted with, and reports ""', async () => {
+        const onValueChange = vi.fn();
+        render(
+          <form data-testid="form">
+            <Select
+              aria-label="Env"
+              name="env"
+              options={allOptions}
+              defaultValue=""
+              onValueChange={onValueChange}
+            />
+          </form>,
+        );
+
+        await choose('B');
+        expect(screen.getByRole('combobox')).toHaveTextContent('B');
+
+        resetForm();
+        expect(screen.getByRole('combobox')).toHaveTextContent('All');
+        expect(onValueChange).toHaveBeenLastCalledWith('');
+        expect(new FormData(getForm()).get('env')).toBe('');
+      });
+
+      it('shows the empty-valued option, not the placeholder, after a reset when it mounted with nothing chosen, since "" is all the handler can report', async () => {
+        const onValueChange = vi.fn();
+        render(
+          <form data-testid="form">
+            <Select
+              aria-label="Env"
+              name="env"
+              options={allOptions}
+              placeholder="Choose"
+              onValueChange={onValueChange}
+            />
+          </form>,
+        );
+        expect(screen.getByRole('combobox')).toHaveTextContent('Choose');
+
+        await choose('B');
+        expect(screen.getByRole('combobox')).toHaveTextContent('B');
+
+        resetForm();
+        expect(screen.getByRole('combobox')).toHaveTextContent('All');
+        expect(onValueChange).toHaveBeenLastCalledWith('');
+        expect(onValueChange).not.toHaveBeenCalledWith(undefined);
+        expect(new FormData(getForm()).get('env')).toBe('');
+      });
     });
   });
 

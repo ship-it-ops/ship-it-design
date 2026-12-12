@@ -15,5 +15,19 @@ The ranges of the Radix overlay packages (`react-dialog`,
 `react-alert-dialog`, `react-popover`, `react-hover-card`, `react-tooltip`,
 `react-toast`, `react-dropdown-menu`, `react-menubar` and
 `react-navigation-menu`) now start at the versions this release was tested
-with, so an application that installs `@ship-it-ui/ui` resolves one matching
-set.
+with. An application that also installs Radix packages of its own should end
+up with a single version of `@radix-ui/react-focus-scope` and of
+`@radix-ui/react-dismissable-layer`; `npm ls @radix-ui/react-focus-scope
+@radix-ui/react-dismissable-layer` shows them. If it has more than one, a
+`Select` inside a `Dialog` can loop again; the package manager's `overrides`
+for those two packages fixes it.
+
+Changes in behaviour:
+
+- A form reset now puts a `Select` back to the value it mounted with, and
+  calls `onValueChange` with that value (`''` when nothing was chosen; a
+  `Select` with an option whose value is `''` then shows that option).
+- A `required` `Select` that has an option whose value is `''` now blocks its
+  form until something is chosen, that option included.
+- Radix's hidden native select no longer fires a bubbling `change` event when
+  the caller changes the value, only when the user chooses.
