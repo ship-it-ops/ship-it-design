@@ -5,7 +5,7 @@
 
 ## Unfinished work
 
-- [branded-consumer-support-handoff](status/branded-consumer-support-handoff.md) — Hand-off. A branded consumer is to be rebuilt on these packages. The first plan (theming, contrast check, test app, router links) is built and pushed on `next-release`; the second (sizes and density) was built and pushe…
+- [branded-consumer-support-handoff](status/branded-consumer-support-handoff.md) — Hand-off. A branded consumer is to be rebuilt on these packages. Three plans are built and pushed on `next-release`: theming and router links; sizes and density; behaviour on existing components (2026-12-11). Left: new…
 
 ## Instructions
 
@@ -14,13 +14,14 @@
 ## Plans
 
 - [branded-consumer-theming-and-links](plans/branded-consumer-theming-and-links.md) — Let a branded app adopt the design system through config alone: Tailwind stable, a `primary` action role split from `accent`, `info`, a heading font, radius and shadow keys, nested theme scopes, a contrast check in the… _(approved, completed)_
-- [component-behaviour-additions](plans/component-behaviour-additions.md) — Behaviour that existing components lack for a real app: Drawer and Dialog that can carry a footer and refuse to close, a Select option that means "all", vertical Tabs that fold, DataTable sorting that puts blanks last p… _(approved)_
+- [component-behaviour-additions](plans/component-behaviour-additions.md) — Behaviour that existing components lack for a real app: Drawer and Dialog that can carry a footer and refuse to close, a Select option that means "all", vertical Tabs that fold, DataTable sorting that puts blanks last p… _(approved, completed)_
 - [ds-upstream-gaps-roadmap](plans/ds-upstream-gaps-roadmap.md) — Ship-It DS — upstream-gaps roadmap (JP Euro feedback)
 - [size-tokens-and-density-scope](plans/size-tokens-and-density-scope.md) — Make sizes reachable from config and density a setting: four new type-scale steps and every component text size on the scale, control sizes as tokens with a comfortable and a touch value switched by `data-density` on an… _(approved, completed)_
 
 ## Decisions
 
 - [agent-context-initialized](decisions/agent-context-initialized.md) — Initialized docs/agent/ for cross-session agent handoff
+- [clickable-card-is-operated-through-a-button-that-ignores-the](decisions/clickable-card-is-operated-through-a-button-that-ignores-the.md) — A clickable Card keeps its div root and onClick; an empty inner button (pointer-events-none) serves the keyboard and screen readers, and the mouse reaches the content as before. Do not make the root a button, stretch a…
 - [comparison-table-jsonld-strategy](decisions/comparison-table-jsonld-strategy.md) — JSON-LD (not microdata) for design-system structured data
 - [dark-first-oklch-theming](decisions/dark-first-oklch-theming.md) — Dark-first OKLCH theming with a single `--accent-h` knob
 - [density-is-a-scope-attribute](decisions/density-is-a-scope-attribute.md) — Density-dependent sizes are tokens with a comfortable and a touch value, picked by the nearest `data-density` (`comfortable`, `touch`, `auto`). Read them as `h-[var(--control-h-md)]`; never add a second column of touch…
@@ -34,6 +35,7 @@
 - [primary-role-split-from-accent](decisions/primary-role-split-from-accent.md) — Filled actions and control on-states read `primary`/`on-primary`; `accent` is never a CSS color (text uses `accent-text`, focus uses `focus-ring`); `info` is its own role
 - [separate-renderer-packages](decisions/separate-renderer-packages.md) — Graph viewer / editor / map ship as separate optional packages, sharing only `graph-tokens`
 - [ssr-rsc-support-strategy](decisions/ssr-rsc-support-strategy.md) — `"use client"` directives preserved through tsup; light-theme FOUC handled by `@ship-it-ui/next`
+- [toast-function-is-for-client-code](decisions/toast-function-is-for-client-code.md) — toast() and toast.dismiss() raise toasts from client code outside React through a store kept on globalThis; one ToastProvider is still needed. It is not for server code: the package is one client bundle, so the call thr…
 - [type-scale-is-for-words-not-glyphs](decisions/type-scale-is-for-words-not-glyphs.md) — A text size in a component is a scale utility (`text-caption`, `text-body-sm`, `text-body`, `text-title-sm`…), never `text-[12px]`. An icon glyph (`×`, `▾`, `✓`) or a size the scale lacks keeps its pixel literal, listed…
 - [v0-changeset-patch-policy](decisions/v0-changeset-patch-policy.md) — All published packages stay at `patch` bumps while in v0.0.x
 
@@ -46,6 +48,7 @@
 - [goto-in-progress-suppression](patterns/goto-in-progress-suppression.md) — Suppress position-driven `setActive` during a programmatic smooth scroll
 - [group-data-state-radix](patterns/group-data-state-radix.md) — Radix `data-state` requires `group` on the parent
 - [htmlattributes-omit-pattern](patterns/htmlattributes-omit-pattern.md) — `Omit` conflicting HTML attributes before extending
+- [layout-that-changes-at-a-breakpoint](patterns/layout-that-changes-at-a-breakpoint.md) — A component whose layout flips at a breakpoint the caller picks (vertical Tabs folding to a strip): put the choice in a data attribute on each part and style with one @custom-variant, so CSS alone draws the first paint…
 - [selection-ring-on-rendered-child](patterns/selection-ring-on-rendered-child.md) — Apply selection rings to the consumer-rendered child, not the wrapper
 - [specialized-typed-exports](patterns/specialized-typed-exports.md) — Specialized typed exports + a convenience wrapper that doesn't forwardRef
 - [structured-data-injection-pattern](patterns/structured-data-injection-pattern.md) — Structured-data injection pattern
@@ -59,6 +62,7 @@
 ## Open questions
 
 - [1-0-stability-promise](open-questions/1-0-stability-promise.md) — When does the system cut 1.0, and what's the stability/deprecation promise?
+- [combobox-submits-its-label-and-its-value](open-questions/combobox-submits-its-label-and-its-value.md) — A Combobox with `name` submits two form entries under that name: the typed label (its text input) and the chosen value (a hidden input), so FormData.get() returns the label. Fixing it changes what forms receive; the mai…
 - [ds-css-publishing-approach](open-questions/ds-css-publishing-approach.md) — #2 — Which CSS-publishing approach for npm consumers: documented `@source` (C) or precompiled CSS entry (A)? _(answered)_
 - [ds-display-font-choice](open-questions/ds-display-font-choice.md) — #1 — Which sanctioned display/heading font family to add? _(answered)_
 - [ds-vehicle-logo-licensing](open-questions/ds-vehicle-logo-licensing.md) — #16 — Source & self-host 7 trademark make SVGs, or accept text fallback? _(answered)_
@@ -67,18 +71,23 @@
 
 ## Scars
 
+- [a-scroller-clips-what-overhangs-it](scars/a-scroller-clips-what-overhangs-it.md) — Adding overflow-x-auto or overflow-hidden to something that holds focusable things? A focus ring is a shadow outside its box and gets clipped, a 1px overlap becomes a scrollbar, and a flex or grid item holding a scrolle…
 - [blanket-override-crosses-major-breaks-consumers](scars/blanket-override-crosses-major-breaks-consumers.md) — adding a pnpm override whose range spans a major boundary? check every consumer's expected major first
 - [cbi-noncommercial-license](scars/cbi-noncommercial-license.md) — if reaching for the `cbi` (Custom Brand Icons) Iconify set, STOP — it is CC BY-NC-SA NonCommercial
 - [ci-strict-resolution-masks](scars/ci-strict-resolution-masks.md) — if a new component imports from @ship-it-ui/<pkg> that isn't already declared as a peer or dep of THIS package, stop — CI's strict resolution will fail even though pnpm's workspace symlink hides it locally
 - [class-merger-must-know-token-named-utilities](scars/class-merger-must-know-token-named-utilities.md) — Adding a `--text-*`, `--radius-*` or `--spacing-*` theme key? Add its name to the `extendTailwindMerge` config in `packages/ui/src/utils/cn.ts`, or `cn()` drops a colour beside it or keeps two conflicting classes. `cn.t…
+- [docs-props-data-is-stale-after-a-cached-build](scars/docs-props-data-is-stale-after-a-cached-build.md) — Checking apps/docs-site/.generated/ (docgen.json, examples.ts) after `turbo run build`? If the build came from cache those files are stale. Run `pnpm --filter docs-site run generate` first.
 - [docs-site-stale-ui-dist](scars/docs-site-stale-ui-dist.md) — if a behavioural change to packages/ui/src/\* doesn't appear in apps/docs-site after the user 'restarts the dev server', packages/ui/dist/ is stale — `pnpm --filter @ship-it-ui/ui build && rm -rf apps/docs-site/.next` an…
 - [drawer-sheet-axe-gap](scars/drawer-sheet-axe-gap.md) — if a new overlay test renders without firing a userEvent on the trigger, stop and add the open-then-axe assertion
+- [git-stash-is-shared-by-every-worktree](scars/git-stash-is-shared-by-every-worktree.md) — About to tell an agent in a worktree to "stash, run, restore"? The stash stack is shared with the main checkout and every other worktree: a pop can apply someone else''s work. Have it write tests first, or set changes a…
 - [graphnode-cssvar-hex-alpha](scars/graphnode-cssvar-hex-alpha.md) — if you see ${color}${alpha} or var(--color-…)${suffix} as part of a CSS string, stop — CSS vars are not hex strings
 - [hoisted-linker-stale-nested-node-modules](scars/hoisted-linker-stale-nested-node-modules.md) — After a MAJOR dep bump, if a test/build dies with 'module X does not provide an export named Y' yet `pnpm ls` shows only the new version, suspect a stale NESTED node_modules copy left by a reused install under node-link…
 - [hydration-theme-mismatch](scars/hydration-theme-mismatch.md) — if a hook initializes useState by reading document/window/localStorage, stop — that's hydration-unsafe even if guarded by typeof checks
 - [icons-readme-codegen-drift](scars/icons-readme-codegen-drift.md) — if a README describes a codegen output path that doesn't have a drift test, the README has drifted from the script — verify against the script, not your memory
+- [jsdom-has-no-matchmedia](scars/jsdom-has-no-matchmedia.md) — Adding a media query to a component? jsdom has no window.matchMedia, and this repository's tests hide that behind a stub in the test setup. Guard for a missing function and never call it for a component that did not ask…
 - [math-round-midpoint-fires-onscroll-edge-mid-animation](scars/math-round-midpoint-fires-onscroll-edge-mid-animation.md) — if onScroll computes a slide index via Math.round(scrollLeft / width) and runs special edge-index work, the edge work fires HALFWAY through a programmatic smooth scroll (at scrollLeft = (target ± 0.5) \* width) — gate th…
 - [numeric-spacing-steps-are-not-tailwind-defaults](scars/numeric-spacing-steps-are-not-tailwind-defaults.md) — Writing `h-5`, `h-6`, `h-8` (or `w-`, `p-`, `gap-`, `translate-x-` with 5, 6 or 8)? They resolve to 22, 28 and 40px from the token scale, not Tailwind’s 20, 24 and 32. For a fixed size use a bracket value or a step with…
+- [radix-select-needs-an-undefined-value-to-submit-blank](scars/radix-select-needs-an-undefined-value-to-submit-blank.md) — Wrapping Radix Select and tempted to always pass a controlled value, with "" for "nothing chosen"? Its hidden form field has a blank option only while the value is undefined; with "" a named Select submits its first opt…
 - [react-hooks-v7-set-state-in-effect-false-positives](scars/react-hooks-v7-set-state-in-effect-false-positives.md) — when a new component needs an SSR mounted-flag or a post-mount DOM read, expect react-hooks/set-state-in-effect to fire; reach for a targeted eslint-disable with a Why-comment rather than restructuring into useSyncExter…
 - [rebase-instant-scroll-fires-edge-snap](scars/rebase-instant-scroll-fires-edge-snap.md) — If you call scrollIntoView({behavior:'instant'}) to deliberately park scrollLeft at a position your scroll-listener treats as significant, arm an explicit consume-ref BEFORE the call — the resulting scroll event will fi…
 - [reduced-motion-token-bypass](scars/reduced-motion-token-bypass.md) — if you see animate-[ship-*_220ms_…] with a literal millisecond value, stop — the token override won't reach it

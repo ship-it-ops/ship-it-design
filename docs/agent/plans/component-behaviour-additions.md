@@ -1,6 +1,6 @@
 ---
 type: plan
-status: active
+status: completed
 approval: approved
 created: 2026-12-11
 updated: 2026-12-11
@@ -49,6 +49,12 @@ Everything a user of an existing app could see or hear change without touching t
 | V-9  | A Tabs already given `orientation="vertical"` shows its tabs in a column beside the panels. Today the prop changes only the arrow keys, and the tabs stay a row above the panel.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | FR-8      | Asked               |
 | V-10 | FileChip's progress bar is announced as a progress bar.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | FR-14     | Incidental          |
 | V-11 | An icon given a colour class shows that colour. Today the class is ignored and the icon takes the colour of the text around it, in seven places: the Rating stars (filled and empty look alike unless a custom colour is passed), the rating star in ListingCard and ListingDetail, the Accordion's chevron, the DateRangePicker's calendar icon, and the chevron in the entity list.                                                                                                                                                                                                                                                                                                            | FR-16     | Incidental          |
+
+**As built, 2026-12-11.** The table above is what the maintainer approved. The reviews of the built change found that the code changes a little more than it says, and one row was wrong. What an existing app sees beyond the table:
+
+- V-5, the Card: a caller's `aria-*` state attributes, `tabIndex` and widget `role` (`radio`, `option`, `checkbox`, `switch`, `tab`, `link` and the like) now sit on the card's inner button, where they describe the control; `aria-hidden`, `aria-busy` and the live-region attributes stay on the card. An activation by assistive technology or by a programmatic `click()` calls `onActivate` when the caller gave one, where it used to call `onClick`. Inside a `<label>` whose control is the card's button, the card cancels the click on its text so it fires once, so `onClick` receives an event with `defaultPrevented` set; and when a label wraps a clickable card and a radio or checkbox that comes after it, a click on the card's text no longer reaches that control (give the label `htmlFor`).
+- V-7, the Combobox: ArrowUp on a closed list opens it on the last option, and ArrowDown always on the first, whatever was highlighted before.
+- V-11, the icons: ten places, not seven. The three the table missed are the Accordion's leading icon, which is now dim and no longer follows the trigger's hover colour, and the entity type glyph in the entity table's entity column and in the entity list row, which now shows the type's colour.
 
 ## Non-goals
 
@@ -564,7 +570,56 @@ Rejected: none.
 
 Not covered: how any of this looks in a browser (the Final check does that); screen-reader output (the maintainer). The changes made for this recheck were made by the planner and have not been read by another agent; the review's allowance for this plan is one recheck, so a second was not started.
 
+**Review of the built change, 2026-12-11.** Three independent reviewers read the 18 task commits: code quality, tests (with 17 mutation checks), and behaviour, accessibility, release notes and a security pass. No finding was against the approach; the security pass found nothing. Confirmed and fixed in a round of six fix commits:
+
+- A clickable Card's focus ring was clipped away by a caller's `overflow-hidden` (reproduced in a browser); it is now drawn on the card's root. A caller's ARIA state stayed on the root, off the control; it now goes to the button. The click helper did not know sliders, tree items and four other widget roles, so using a Slider inside a card or a linked row fired the card or the row; it now does, and takes a `data-interactive` mark for custom controls.
+- A folding Tabs inside a flex row could not shrink, so its strip overflowed (found in the executor's browser check). An empty `badge` drew an empty pill. No test checked that the orientation follows the window; one does now.
+- A row link around a blank value was an empty, nameless link; such a row now has no link.
+- A closed Combobox did not always open on its first option, and announced "Loading" while closed.
+- Two tests could not fail (the toast store's id test, and the Drawer warning's `actions` branch); both were rewritten and shown failing.
+- V-11 missed three places, and three changesets said things that were not true of the release.
+
+One review of those fixes found two more real defects, fixed in a seventh commit: a caller's widget `role` was left on the Card's root while its state had moved to the button, and the Drawer "warns once" test still could not fail. It also showed the Card's default ring overrode the focus classes the docs recommend; the default now carries no extra specificity. That seventh commit was verified by the executor with the full suite and in a browser, and was not read by another agent: the run allows one review of fixes.
+
+Found during the fix round by a task agent, and fixed: a clickable Card inside a `<label>` fired twice for one click.
+
 ## Status
+
+2026-12-11, built: 18 of 18 tasks done on `next-release` (commits `04be16b` to `9fb08fc`, then this record), and pushed on the go-ahead the maintainer gave at approval. No pull request is open.
+
+Still to be shown, and by whom:
+
+- **How toasts sound (V-2):** no test can hear a screen reader. The maintainer listens to an error toast and a success toast.
+- **A clickable Card on a touch screen reader:** the card's button ignores the pointer. Whether iOS VoiceOver and TalkBack activate it, and how WebKit names a button labelled by the card around it, were not checked.
+- **CI:** it runs on pull requests and on `main`, so it first sees this work on the pull request from `next-release`.
+- **Three layouts with no docs example**, covered by tests only: a vertical pill Tabs, a vertical Tabs with `actions` beside a tall panel, and a clickable Card with no title whose `className` lays out its children.
+
+Tasks and their commits (each `Verify` was run by the executor on the branch before the task counted): T1 `e1997ec` · T2 `ba7d64b` · T3 `3e908b9` · T4 `ed7c3a7` · T5 `d6b8e5c` · T6 `6eda516` · T7 `1fb97f7` · T8 `b20440a` · T9 `95ae99c` · T10 `b9fb428` · T11 `35e73be` · T12 `5015ecf` · T13 `41104f2` · T14 `80c5d64` · T15 `bb3b0e2` · T16 `83606e0` · T17 `84fc0b3` · T18 `e12e807`. Fix commits after the review: `d15efbc`, `c150318`, `08059a6`, `5a6d332`, `af63f85`, `2ac475f`, `9fb08fc`.
+
+Checks on `9fb08fc`: `pnpm test:force` 18 of 18 tasks, 1,963 tests (baseline 1,645; `@ship-it-ui/ui` went from 966 to 1,280); `pnpm typecheck:force` 19 of 19; `pnpm lint` 19 of 19; `pnpm build` 10 of 10 with no CSS warning; the format check passes on every tracked file; `pnpm changeset status` lists patch bumps only. No existing test was removed or weakened beyond what the cards named; the executor read every removed test line.
+
+In a browser, on the built docs site. Toast, Alert and Banner icons show their tone's colour and sit level with the text, and Banner's accent keeps its mark; five toasts show at the cap, the error one in an assertive region and the rest polite, and a toast raised from outside React appears. A clickable Card shows a whole focus ring, also with `overflow: hidden` set on it; a click on its text activates it, a click on its action runs only the action, and its text can be selected. An existing horizontal Tabs looks as before; a vertical one is a column beside its panel; in a 516px-wide frame the folding example becomes a strip that scrolls sideways inside a flex row, with no vertical scroll, a whole focus ring and no sideways scroll of the page; a list with `actions` keeps its indicator on the row's baseline. A non-dismissible Drawer stays open on Escape and on a click outside, and closes from Cancel. In a table with row links, a click on a cell follows the link; a click on the checkbox, on the padding beside it, or with a modifier key does not. Rating stars are gold against dim, the Accordion chevron is dim, and the entity table's type glyph shows its type's colour. A renamable FileChip looks like a static one.
+
+Deviations from the cards:
+
+- The run worked directly on `next-release`, which it did not create, as the maintainer chose at approval.
+- T7's card contradicted itself and was corrected before the task ran (the entry below).
+- T2 also exports `ToastProviderProps` from the Toast index, one file outside its card, as every other component exports its props type.
+- T5: a Drawer `description` with no `title` is shown at the top of the body.
+- T13 and its fix: ArrowUp on a closed Combobox opens on the last option, which the plan did not say (now under "As built").
+- Fixes added a `data-interactive` attribute, which marks a custom control so a click on it does not activate a card or follow a row link around it; the Slider carries it. It is the one new public contract the plan did not name.
+- The fix briefing for the Combobox asked for every existing test to stay unedited while changing a behaviour one of this build's own tests pinned; its agent stopped, and the briefing was corrected to name that test.
+- The docs props data under `apps/docs-site/.generated/` is not restored by a cached build, so two task checks were run after regenerating it.
+
+Left open, none blocking:
+
+- A named Combobox submits two form entries under its name, the typed label and the chosen value, so `FormData.get()` returns the label. Older than this plan, and easier to meet now that Enter in a closed Combobox submits the form. Fixing it changes what forms receive: see [[combobox-submits-its-label-and-its-value]].
+- A Select with an empty-valued option inside a `<form>`: a form-level `change` listener that reads `event.target.value` sees the internal stand-in value, because Radix fires that event from its own hidden field. `FormData` and `onValueChange` are correct.
+- A clickable Card with no title that has `actions` is named by all its text, including the actions'. Its JSDoc says to give it a `title` or an `aria-label`.
+- With `asChild`, a `Tab`'s `badge` is not rendered.
+- The full test run prints a React "not wrapped in act" warning from an existing Toast accessibility test under load; the filter for it in the shared test setup does not match React 19's wording.
+- The repository's stash list holds two entries this run did not create ("WIP on main" and a "lint-staged automatic backup"); they were left alone.
+- Not built, by plan: scrolling for a horizontal Tabs that does not fit, a `toast()` entry point for server code (OQ-4), the remaining character glyphs (OQ-2), `dismissible` on WizardDialog, AlertDialog and Sheet (OQ-3).
 
 2026-12-11, approved by the maintainer, to be built on `next-release` with one commit per task and pushed when the final checks pass; no pull request. He confirmed at approval: all four incidental fixes stay (V-6, V-7, V-10, V-11); the sorting trade in V-4 is accepted; only error toasts interrupt a screen reader and the stack is capped at five (A-2, A-3, OQ-1). The plan was written, linted, reviewed in full, revised, rechecked once and revised again; the last revision was not independently read. No task has run yet.
 

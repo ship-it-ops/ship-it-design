@@ -2,8 +2,8 @@
 type: status
 status: active
 created: 2026-12-09
-updated: 2026-12-10
-summary: Hand-off. A branded consumer is to be rebuilt on these packages. The first plan (theming, contrast check, test app, router links) is built and pushed on `next-release`; the second (sizes and density) was built and pushed there on 2026-12-11; the maintainer wants all follow-on plans on that branch before one pull request is opened
+updated: 2026-12-11
+summary: Hand-off. A branded consumer is to be rebuilt on these packages. Three plans are built and pushed on `next-release`: theming and router links; sizes and density; behaviour on existing components (2026-12-11). Left: new components, the optional packages, a theme controller. The maintainer wants all of it on that branch before one pull request.
 branch: next-release
 done_when: manual
 paths: [packages/tokens/src/*, packages/ui/src/styles/*]
@@ -57,16 +57,31 @@ When written, on branch `next-release` (pushed):
   remain after it: behaviour on existing
   components, new components, and the optional packages; plus a theme
   controller outside any one framework.
+- Updated 2026-12-11, later: the third plan,
+  [[component-behaviour-additions]] (footer, description and a non-dismissible
+  mode for Drawer and Dialog; a Select option that means "all"; vertical Tabs
+  that fold; DataTable sorting, hideable columns and row links; a `toast()`
+  function for client code; a clickable Card that is a real button; smaller
+  additions to Banner, Alert, Combobox and FileChip), was reviewed and approved
+  by the maintainer, who chose to build it on `next-release` and push when its
+  final checks pass. It was built and pushed on 2026-12-11 (18 tasks, reviewed,
+  seven fix commits); its Status section says what is still to be shown and what
+  was left open. Two follow-on plans remain: new components and the optional
+  packages; plus a theme controller outside any one framework. Each needs the
+  maintainer's approval before it is built, and its own go-ahead before a push.
+- One question from that build waits for the maintainer:
+  [[combobox-submits-its-label-and-its-value]].
 - The maintainer has not yet looked at the stronger focus ring.
 
 ## Next
 
 The proposed work, in rough order. Items 1, 2, 4 and 8 are done (plan
-[[branded-consumer-theming-and-links]]). The rest are five follow-on plans, to
-be written and built on `next-release` in this order unless a plan's discovery
-says otherwise: sizes and density (item 3, with the first plan's loose ends),
-behaviour on existing components (item 5), new components (item 6), a theme
-controller outside any one framework, and the optional packages (item 7).
+[[branded-consumer-theming-and-links]]), item 3 is done (plan
+[[size-tokens-and-density-scope]]) and item 5 is done (plan
+[[component-behaviour-additions]]). What is left, to be written and built on
+`next-release` in this order unless a plan's discovery says otherwise: new
+components (item 6), a theme controller outside any one framework, and the
+optional packages (item 7).
 
 1. Move `tailwindcss` off `4.0.0-beta.3` in `packages/ui` and `apps/docs-site`
    (the engine installed beside it is 4.3.3).
@@ -102,6 +117,7 @@ base role.
 ## Related
 
 - [[branded-consumer-theming-and-links]]: the approved first plan
+- [[size-tokens-and-density-scope]] and [[component-behaviour-additions]]: the second and third, both built
 - [[primary-role-split-from-accent]], [[nested-theme-scopes-over-inverse-tokens]], [[link-provider-over-aschild]]: its decisions
 - [[tailwind-theme-key-without-namespace-is-silent]]: why style changes need a compile test
 - [[theme-tokens-resolution-chain]]: how a token becomes a utility class
