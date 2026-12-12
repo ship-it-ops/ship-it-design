@@ -35,6 +35,12 @@ export interface DataTableColumn<T> {
   align?: 'left' | 'right' | 'center';
   /** CSS width — string or number (px). */
   width?: number | string;
+  /**
+   * Hides the column's header cell and every body cell below this breakpoint,
+   * with CSS only. A hidden header cannot be clicked to sort, so give a
+   * sortable column a `DataTableSortSelect` beside the table on small screens.
+   */
+  hideBelow?: 'sm' | 'md' | 'lg' | 'xl';
 }
 
 export interface DataTableSort {
@@ -70,6 +76,14 @@ const alignClass = {
   left: 'text-left',
   right: 'text-right',
   center: 'text-center',
+} as const;
+
+/** A `hideBelow` column's classes, written out in full so Tailwind generates them. */
+const hideBelowClass = {
+  sm: 'hidden sm:table-cell',
+  md: 'hidden md:table-cell',
+  lg: 'hidden lg:table-cell',
+  xl: 'hidden xl:table-cell',
 } as const;
 
 /**
@@ -262,6 +276,7 @@ export function DataTable<T>(props: DataTableProps<T> & { ref?: Ref<HTMLTableEle
                   alignClass[align],
                   sortable && 'cursor-pointer',
                   isSorted ? 'text-accent-text' : 'text-text-dim',
+                  col.hideBelow && hideBelowClass[col.hideBelow],
                 )}
               >
                 {sortable ? (
@@ -316,7 +331,14 @@ export function DataTable<T>(props: DataTableProps<T> & { ref?: Ref<HTMLTableEle
                 </td>
               )}
               {columns.map((col) => (
-                <td key={col.key} className={cn('px-3 py-[10px]', alignClass[col.align ?? 'left'])}>
+                <td
+                  key={col.key}
+                  className={cn(
+                    'px-3 py-[10px]',
+                    alignClass[col.align ?? 'left'],
+                    col.hideBelow && hideBelowClass[col.hideBelow],
+                  )}
+                >
                   {col.cell
                     ? col.cell(row)
                     : col.accessor
