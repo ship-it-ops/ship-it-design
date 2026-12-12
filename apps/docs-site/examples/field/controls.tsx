@@ -34,7 +34,7 @@ export default function Example() {
           hint="Services and their owners."
           error={error('Type at least two letters.')}
         >
-          <SearchInput placeholder="Search…" />
+          <SearchInput placeholder="Search…" width="100%" />
         </Field>
         <Field label="Replicas" hint="From 1 to 10." error={error('At most 10 replicas.')}>
           <NumberInput defaultValue={3} min={1} max={10} />

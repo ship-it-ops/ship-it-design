@@ -46,9 +46,19 @@ export function FieldBoundary({ children }: { children?: ReactNode }) {
 FieldBoundary.displayName = 'FieldBoundary';
 
 /**
- * How the control is named: `input` by the field's `<label for>`; `button`
- * (a trigger such as a select's) and `group` (such as a radio group) by
- * `aria-labelledby` pointing at the label.
+ * How the control is named.
+ *
+ * - `'input'` is named by the field's `<label for>`. A select-like trigger
+ *   with `role="combobox"` binds as `'input'`.
+ * - `'button'` is for a button that shows its own value and is not otherwise
+ *   a form control, such as a date picker's trigger. It is named by the label
+ *   followed by its own content (the field gives `aria-labelledby` the label's
+ *   id; append the id of what shows the value), and never given
+ *   `aria-required`, which a button does not allow.
+ * - `'group'` is for a group whose role allows `aria-required`, such as a
+ *   `radiogroup`, named by `aria-labelledby` pointing at the label. In a
+ *   required field it is given `aria-required`; for a plain `role="group"`,
+ *   leave `aria-required` off the element.
  */
 export type FieldControlKind = 'input' | 'button' | 'group';
 
@@ -143,6 +153,8 @@ export function useFieldControl(
     return register();
   }, [register]);
 
+  // A `button` is named through `aria-labelledby` in either kind of field, so
+  // only an `input` in a `group` field and a `group` outside one are wrong.
   const fieldGroup = bound ? field.group : null;
   const warnedKindRef = useRef(false);
   useEffect(() => {
@@ -150,7 +162,7 @@ export function useFieldControl(
       return;
     }
     const groupKind = kind === 'group';
-    if (groupKind === fieldGroup) return;
+    if (kind === 'button' || groupKind === fieldGroup) return;
     warnedKindRef.current = true;
     console.warn(
       groupKind

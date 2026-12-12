@@ -1,7 +1,10 @@
 import { render, screen } from '@testing-library/react';
-import { forwardRef, type InputHTMLAttributes } from 'react';
+import userEvent from '@testing-library/user-event';
+import { forwardRef, useState, type InputHTMLAttributes } from 'react';
 import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { Input } from '../Input/Input';
 
 import { Field } from './Field';
 import { FieldBoundary, useFieldControl, type FieldControlKind } from './field-context';
@@ -55,6 +58,10 @@ const control = (testId = 'control') => screen.getByTestId(testId);
 
 /** The element that holds the field's label text. */
 const labelElement = (text: string) => screen.getByText(text).closest('label, span')!;
+
+/** The messages of the calls to a `console.warn` spy that contain `text`. */
+const warnings = (warn: { mock: { calls: unknown[][] } }, text: string) =>
+  warn.mock.calls.map((args) => args.map(String).join(' ')).filter((m) => m.includes(text));
 
 describe('useFieldControl', () => {
   // A few of these renders log a development warning on purpose; the spies
@@ -222,6 +229,25 @@ describe('useFieldControl', () => {
       expect(control()).toHaveAccessibleName('Pick one');
     });
 
+    it.each([
+      { kind: 'button' as const, group: false },
+      { kind: 'group' as const, group: true },
+    ])(
+      'a control of kind $kind keeps an aria-labelledby of its own (group=$group)',
+      ({ kind, group }) => {
+        render(
+          <Field label="Environment" group={group}>
+            <>
+              <span id="own">Target</span>
+              <TestControl data-testid="control" kind={kind} aria-labelledby="own" />
+            </>
+          </Field>,
+        );
+        expect(control()).toHaveAttribute('aria-labelledby', 'own');
+        expect(control()).toHaveAccessibleName('Target');
+      },
+    );
+
     it('a group takes no id from the field and is labelled by the label', () => {
       render(
         <Field label="Channels" group>
@@ -260,6 +286,18 @@ describe('useFieldControl', () => {
       expect(warn).toHaveBeenCalledTimes(1);
     });
 
+    it('warns once when three controls bind to one field', () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      render(
+        <Field label="Email">
+          <TestControl />
+          <TestControl />
+          <TestControl />
+        </Field>,
+      );
+      expect(warnings(warn, 'Two controls claim one field')).toHaveLength(1);
+    });
+
     it('does not warn for one bound control', () => {
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
       render(
@@ -278,6 +316,48 @@ describe('useFieldControl', () => {
         </Field>,
       );
       expect(warn).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not warn while a control that binds has not mounted yet', async () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      function LateControl() {
+        const [loaded, setLoaded] = useState(false);
+        return (
+          <>
+            <button type="button" onClick={() => setLoaded(true)}>
+              Load
+            </button>
+            <Field label="Environment">{loaded ? <Input /> : <div />}</Field>
+          </>
+        );
+      }
+      render(<LateControl />);
+      expect(warnings(warn, 'No control bound')).toEqual([]);
+      await userEvent.click(screen.getByRole('button', { name: 'Load' }));
+      expect(warnings(warn, 'No control bound')).toEqual([]);
+      expect(screen.getByRole('textbox', { name: 'Environment' })).toBeInTheDocument();
+    });
+
+    it('warns once when a control that does not bind replaces a placeholder', () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const { rerender } = render(
+        <Field label="Email">
+          <div />
+        </Field>,
+      );
+      expect(warnings(warn, 'No control bound')).toEqual([]);
+      rerender(
+        <Field label="Email">
+          <input />
+        </Field>,
+      );
+      expect(warnings(warn, 'No control bound')).toHaveLength(1);
+      rerender(
+        <Field label="Email" hint="Work address">
+          <input />
+        </Field>,
+      );
+      expect(warnings(warn, 'No control bound')).toHaveLength(1);
     });
 
     it('does not warn for the same field with a render prop', () => {
@@ -315,6 +395,20 @@ describe('useFieldControl', () => {
         expect(warn).not.toHaveBeenCalled();
       },
     );
+
+    it('does not warn for a control of kind button in a field with group, which the label names', () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      render(
+        <Field label="Starts" group>
+          <TestControl data-testid="control" kind="button" />
+        </Field>,
+      );
+      expect(warn).not.toHaveBeenCalled();
+      expect(control().getAttribute('aria-labelledby')!.split(' ')).toContain(
+        labelElement('Starts').id,
+      );
+      expect(control()).toHaveAccessibleName('Starts');
+    });
   });
 
   it('hydrates server markup without a mismatch', () => {

@@ -50,6 +50,17 @@ describe('Field', () => {
     expect(input).toHaveAccessibleDescription('We never share it Invalid email');
   });
 
+  it('shows the error after the hint', () => {
+    render(
+      <Field label="Email" hint="We never share it" error="Invalid email">
+        {(p) => <input {...p} />}
+      </Field>,
+    );
+    const hint = screen.getByText('We never share it');
+    const error = screen.getByText('Invalid email');
+    expect(hint.compareDocumentPosition(error) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it('renders a plain child, and a control that binds takes the label', () => {
     render(
       <Field label="Email">

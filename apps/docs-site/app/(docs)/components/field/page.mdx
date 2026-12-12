@@ -64,7 +64,7 @@ function ColorInput(props: InputHTMLAttributes<HTMLInputElement>) {
 }
 ```
 
-A control that is a button, or a group, passes `'button'` or `'group'` as the second argument, so the field's label names it through `aria-labelledby`.
+A control that is a button, or a group, passes `'button'` or `'group'` as the second argument, so the field's label names it through `aria-labelledby`. `'button'` is for a button that shows its own value and is not otherwise a form control, such as a date picker's trigger: it is named by the label followed by its own content, and never given `aria-required`, which a button does not allow; a select-like trigger with `role="combobox"` binds as `'input'`. In a required field a `'group'` control is given `aria-required`, which a `radiogroup` allows and a plain `role="group"` does not, so leave `aria-required` off a plain group.
 
 ## Props
 

@@ -14,6 +14,13 @@ import { cn } from '../../utils/cn';
 
 import { FieldContext, type FieldContextValue } from './field-context';
 
+/**
+ * The elements a field's control can be. A field that holds none of them has
+ * nothing to bind yet, such as a placeholder shown while options load.
+ */
+const FORM_CONTROL_SELECTOR =
+  'input, select, textarea, button, [role="combobox"], [role="radiogroup"], [role="listbox"], [role="slider"], [role="spinbutton"], [contenteditable="true"]';
+
 /** What a field records about the controls bound to it, for its development warnings. */
 interface FieldRegistry {
   /** Bound controls currently mounted. */
@@ -98,6 +105,7 @@ export function Field({
   const invalid = Boolean(error);
   const explicit = typeof children === 'function';
 
+  const rootRef = useRef<HTMLDivElement>(null);
   const registry = useRef<FieldRegistry>({ count: 0, warnedMany: false, warnedNone: false });
   const register = useCallback(() => {
     const state = registry.current;
@@ -127,16 +135,18 @@ export function Field({
   );
 
   // Runs after the children's effects, so every control that binds has
-  // registered by now.
+  // registered by now. Runs after every render until it has warned, so a
+  // control that mounts late, after a placeholder, is checked when it does.
   useEffect(() => {
     const state = registry.current;
     if (process.env.NODE_ENV === 'production' || state.warnedNone) return;
     if (!hasLabel || explicit || state.count > 0) return;
+    if (!rootRef.current?.querySelector(FORM_CONTROL_SELECTOR)) return;
     state.warnedNone = true;
     console.warn(
       "[Field] No control bound to this field, so its label and messages reach no control. Use a control that binds, the render prop, or `useFieldControl` in a custom control, and check the control was not given an `id` of its own other than the field's `controlId`.",
     );
-  }, [hasLabel, explicit]);
+  });
 
   const labelClassName = 'text-text-muted text-caption font-medium';
   const labelContent = (
@@ -147,7 +157,7 @@ export function Field({
   );
 
   return (
-    <div className={cn('flex flex-col gap-[6px]', className)} {...props}>
+    <div ref={rootRef} className={cn('flex flex-col gap-[6px]', className)} {...props}>
       {label &&
         (group ? (
           <span id={labelId} className={labelClassName}>
