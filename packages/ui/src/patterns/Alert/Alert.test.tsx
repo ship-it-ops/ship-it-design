@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 
 import { Alert, type AlertTone } from './Alert';
@@ -29,10 +30,12 @@ describe('Alert', () => {
     expect(alert).toHaveAttribute('aria-live', 'assertive');
   });
 
-  it('omits aria-live entirely when live="off"', () => {
+  it('sets aria-live="off" when live="off" to override role="status"\'s implicit polite region', () => {
     render(<Alert tone="ok" live="off" title="Synced" />);
     const alert = screen.getByRole('status');
-    expect(alert).not.toHaveAttribute('aria-live');
+    // role="status" implies aria-live="polite"; an explicit "off" is required
+    // to actually suppress announcements (omitting the attribute would not).
+    expect(alert).toHaveAttribute('aria-live', 'off');
   });
 
   it('has no a11y violations', async () => {
@@ -71,5 +74,60 @@ describe('Alert', () => {
       <Alert tone="info" title="New version available" description="Reload to update." />,
     );
     expect(await axe(container)).toHaveNoViolations();
+  });
+
+  describe('dismiss', () => {
+    it('renders a "Dismiss" button that calls onDismiss when clicked', async () => {
+      const onDismiss = vi.fn();
+      render(<Alert title="Token expires soon" onDismiss={onDismiss} />);
+      await userEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
+      expect(onDismiss).toHaveBeenCalledTimes(1);
+    });
+
+    it('names the button with dismissLabel', async () => {
+      const onDismiss = vi.fn();
+      render(
+        <Alert title="Token expires soon" onDismiss={onDismiss} dismissLabel="Hide warning" />,
+      );
+      expect(screen.queryByRole('button', { name: 'Dismiss' })).not.toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: 'Hide warning' }));
+      expect(onDismiss).toHaveBeenCalledTimes(1);
+    });
+
+    it('renders no dismiss button without onDismiss', () => {
+      render(<Alert title="Token expires soon" />);
+      expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    });
+
+    it('places the dismiss button after the action', () => {
+      render(
+        <Alert
+          title="Token expires soon"
+          onDismiss={() => {}}
+          action={<button type="button">Renew</button>}
+        />,
+      );
+      const [first, second] = screen.getAllByRole('button');
+      expect(first).toHaveAccessibleName('Renew');
+      expect(second).toHaveAccessibleName('Dismiss');
+    });
+
+    it('has no a11y violations when dismissible', async () => {
+      const { container } = render(
+        <Alert
+          tone="warn"
+          title="Token expires soon"
+          description="Renew before Friday."
+          onDismiss={() => {}}
+          action={
+            <>
+              <button type="button">Renew</button>
+              <button type="button">Remind me later</button>
+            </>
+          }
+        />,
+      );
+      expect(await axe(container)).toHaveNoViolations();
+    });
   });
 });

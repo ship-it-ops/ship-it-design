@@ -46,8 +46,19 @@ export interface BannerProps
   extends HTMLAttributes<HTMLDivElement>, VariantProps<typeof bannerStyles> {
   /** Override the leading glyph. */
   icon?: ReactNode;
-  /** Optional trailing action (e.g., a link). Rendered with `ml-auto`. */
+  /**
+   * Optional trailing action (e.g., a link). Rendered with `ml-auto`. Takes any
+   * node, so two actions go in a fragment.
+   */
   action?: ReactNode;
+  /**
+   * Called when the dismiss button is pressed. When set, a dismiss button is
+   * rendered after `action`. The banner does not hide itself: remove it from
+   * the tree in this handler.
+   */
+  onDismiss?: () => void;
+  /** Accessible name of the dismiss button. Default `'Dismiss'`. */
+  dismissLabel?: string;
   /**
    * Aria-live behavior for the banner. Default `'polite'`.
    *
@@ -61,7 +72,18 @@ export interface BannerProps
 }
 
 export const Banner = forwardRef<HTMLDivElement, BannerProps>(function Banner(
-  { tone = 'accent', sticky, icon, action, live = 'polite', className, children, ...props },
+  {
+    tone = 'accent',
+    sticky,
+    icon,
+    action,
+    onDismiss,
+    dismissLabel = 'Dismiss',
+    live = 'polite',
+    className,
+    children,
+    ...props
+  },
   ref,
 ) {
   const t = (tone ?? 'accent') as BannerTone;
@@ -81,6 +103,16 @@ export const Banner = forwardRef<HTMLDivElement, BannerProps>(function Banner(
       </span>
       <div className="min-w-0 flex-1">{children}</div>
       {action && <div className="ml-auto">{action}</div>}
+      {onDismiss && (
+        <button
+          type="button"
+          aria-label={dismissLabel}
+          onClick={() => onDismiss()}
+          className="text-text-dim hover:text-text focus-visible:ring-focus-ring grid h-[24px] w-[24px] shrink-0 place-items-center rounded-sm outline-none focus-visible:ring-[3px]"
+        >
+          <IconGlyph name="close" size={14} />
+        </button>
+      )}
     </div>
   );
 });

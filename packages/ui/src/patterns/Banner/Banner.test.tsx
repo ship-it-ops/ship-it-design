@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 
 import { Banner, type BannerTone } from './Banner';
@@ -81,5 +82,60 @@ describe('Banner', () => {
   it('has no a11y violations (info tone)', async () => {
     const { container } = render(<Banner tone="info">Maintenance on Sunday.</Banner>);
     expect(await axe(container)).toHaveNoViolations();
+  });
+
+  describe('dismiss', () => {
+    it('renders a "Dismiss" button that calls onDismiss when clicked', async () => {
+      const onDismiss = vi.fn();
+      render(<Banner onDismiss={onDismiss}>Trial expires in 4 days.</Banner>);
+      await userEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
+      expect(onDismiss).toHaveBeenCalledTimes(1);
+    });
+
+    it('names the button with dismissLabel', async () => {
+      const onDismiss = vi.fn();
+      render(
+        <Banner onDismiss={onDismiss} dismissLabel="Hide notice">
+          Trial expires in 4 days.
+        </Banner>,
+      );
+      expect(screen.queryByRole('button', { name: 'Dismiss' })).not.toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: 'Hide notice' }));
+      expect(onDismiss).toHaveBeenCalledTimes(1);
+    });
+
+    it('renders no dismiss button without onDismiss', () => {
+      render(<Banner>Trial expires in 4 days.</Banner>);
+      expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    });
+
+    it('places the dismiss button after the action', () => {
+      render(
+        <Banner onDismiss={() => {}} action={<button type="button">Upgrade</button>}>
+          Trial
+        </Banner>,
+      );
+      const [first, second] = screen.getAllByRole('button');
+      expect(first).toHaveAccessibleName('Upgrade');
+      expect(second).toHaveAccessibleName('Dismiss');
+    });
+
+    it('has no a11y violations when dismissible', async () => {
+      const { container } = render(
+        <Banner
+          tone="warn"
+          onDismiss={() => {}}
+          action={
+            <>
+              <button type="button">Upgrade</button>
+              <button type="button">Remind me later</button>
+            </>
+          }
+        >
+          Trial expires in 4 days.
+        </Banner>,
+      );
+      expect(await axe(container)).toHaveNoViolations();
+    });
   });
 });

@@ -57,8 +57,19 @@ export interface AlertProps
   description?: ReactNode;
   /** Icon override; defaults to a glyph matched to the tone. */
   icon?: ReactNode;
-  /** Optional trailing actions (rendered to the right of the description). */
+  /**
+   * Optional trailing actions (rendered to the right of the description). Takes
+   * any node, so two actions go in a fragment.
+   */
   action?: ReactNode;
+  /**
+   * Called when the dismiss button is pressed. When set, a dismiss button is
+   * rendered after `action`. The alert does not hide itself: remove it from
+   * the tree in this handler.
+   */
+  onDismiss?: () => void;
+  /** Accessible name of the dismiss button. Default `'Dismiss'`. */
+  dismissLabel?: string;
   /**
    * Aria-live behavior for the alert. Default `'polite'`.
    *
@@ -78,6 +89,8 @@ export const Alert = forwardRef<HTMLDivElement, AlertProps>(function Alert(
     description,
     icon,
     action,
+    onDismiss,
+    dismissLabel = 'Dismiss',
     live = 'polite',
     className,
     children,
@@ -90,7 +103,10 @@ export const Alert = forwardRef<HTMLDivElement, AlertProps>(function Alert(
     <div
       ref={ref}
       role={live === 'assertive' ? 'alert' : 'status'}
-      aria-live={live === 'off' ? undefined : live}
+      // `role="status"` carries an implicit `aria-live="polite"`, so to truly
+      // suppress announcements we must set an explicit `aria-live="off"` —
+      // omitting the attribute would leave the polite live region active.
+      aria-live={live}
       className={cn(alertStyles({ tone }), className)}
       {...props}
     >
@@ -103,6 +119,16 @@ export const Alert = forwardRef<HTMLDivElement, AlertProps>(function Alert(
         {children}
       </div>
       {action && <div className="ml-1 shrink-0">{action}</div>}
+      {onDismiss && (
+        <button
+          type="button"
+          aria-label={dismissLabel}
+          onClick={() => onDismiss()}
+          className="text-text-dim hover:text-text focus-visible:ring-focus-ring grid h-[24px] w-[24px] shrink-0 place-items-center rounded-sm outline-none focus-visible:ring-[3px]"
+        >
+          <IconGlyph name="close" size={14} />
+        </button>
+      )}
     </div>
   );
 });
