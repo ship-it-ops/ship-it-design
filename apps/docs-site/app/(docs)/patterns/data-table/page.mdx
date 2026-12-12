@@ -106,6 +106,49 @@ breakpoint to see it in the preview.
 - **`className?: string`** — class for the row that holds the select
   and the direction button.
 
+## Row links
+
+A table of records usually leads to each record. Pass `rowHref`, which
+returns the address of a row's record, or `undefined` for a row that
+leads nowhere. A row with an address gets two things:
+
+- **A real link.** The content of one cell is wrapped in a link to the
+  address, rendered with `Anchor`: the app's router link for an
+  internal address, a plain `<a>` otherwise. Keyboard and screen reader
+  users reach it with Tab like any other link. The row stays a plain
+  table row, with no role and no tab stop of its own.
+- **A clickable row.** A mouse click anywhere else in the row follows
+  that link, through the link's own click, so the router handles it
+  exactly as it handles a click on the link. A click on the selection
+  checkbox or anywhere in its cell, on a button, an input or another
+  control in a cell, or on something a cell renders in a portal (a
+  menu, a popover) does not. Neither does a click with a modifier key
+  or another mouse button, which the user can make on the link itself
+  to open it in a new tab, nor a click that ends a text selection.
+
+The link's text is the content of the cell it wraps, and that text is
+the link's accessible name, so the column must show text. The column
+must not render a link of its own: a link inside a link is invalid.
+
+`rowLinkColumn` names the column, by its `key`. Without it, the link
+goes in the first column without `hideBelow`, because a column that is
+hidden on a small screen would take the only link with it; when every
+column has `hideBelow`, it goes in the first column. A table whose
+first column is an avatar, an icon or a status dot, as in the preview,
+should name a text column. A `rowLinkColumn` that names no column falls
+back to that default. In development, the table warns once on the
+console when every column has `hideBelow`, when `rowLinkColumn` names
+no column or a column with `hideBelow`, and when a row's link contains
+another link.
+
+An app with a client-side router sets up `LinkProvider` once, at its
+root, and every row link then navigates without reloading the page; see
+[Routing](/get-started/routing). Without a provider, a row link is a
+plain `<a>`. The preview's provider shows the address a row opens
+instead of leaving the page.
+
+<LivePreview example="data-table/row-links" />
+
 ## Column definition (`DataTableColumn<T>`)
 
 Each column is an object describing one column of the table.

@@ -1,9 +1,13 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { forwardRef } from 'react';
+import { createPortal } from 'react-dom';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 
-import { DataTable, type DataTableColumn } from './DataTable';
+import { Anchor, LinkProvider, type LinkComponentProps } from '../../components/LinkProvider';
+
+import { DataTable, type DataTableColumn, type DataTableProps } from './DataTable';
 import { DataTableSortSelect } from './DataTableSortSelect';
 
 interface Row {
@@ -63,6 +67,55 @@ function getValueRows() {
 
 function getValueTexts() {
   return getValueRows().map(([, value]) => value);
+}
+
+/** Records the address of every link followed. */
+const navigate = vi.fn<(href: string) => void>();
+
+/** A router link that records the navigation and, like a router, stops the page load. */
+const RecordingLink = forwardRef<HTMLAnchorElement, LinkComponentProps>(function RecordingLink(
+  { href, onClick, children, ...props },
+  ref,
+) {
+  return (
+    <a
+      ref={ref}
+      href={href}
+      {...props}
+      onClick={(event) => {
+        onClick?.(event);
+        event.preventDefault();
+        navigate(href);
+      }}
+    >
+      {children}
+    </a>
+  );
+});
+
+/** Renders the services table with a link to `/services/<id>` on each row. */
+function renderLinked(props: Partial<DataTableProps<Row>> = {}) {
+  return render(
+    <LinkProvider component={RecordingLink}>
+      <DataTable
+        data={rows}
+        columns={columns}
+        rowKey={(r) => r.id}
+        rowHref={(r) => `/services/${r.id}`}
+        {...props}
+      />
+    </LinkProvider>,
+  );
+}
+
+/** The body row at `index`, counted from 0 below the header. */
+function bodyRow(index: number) {
+  return screen.getAllByRole('row')[index + 1]!;
+}
+
+/** The cells of the body row at `index`. */
+function bodyCells(index: number) {
+  return within(bodyRow(index)).getAllByRole('cell');
 }
 
 describe('DataTable', () => {
@@ -274,6 +327,249 @@ describe('DataTable', () => {
         expect(cell).not.toHaveClass('hidden');
         expect(cell).not.toHaveClass('md:table-cell');
       }
+    });
+  });
+
+  describe('row links', () => {
+    afterEach(() => {
+      navigate.mockClear();
+      vi.restoreAllMocks();
+    });
+
+    it("puts a link to the row's address in the first cell of each row, and nowhere else", () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      renderLinked();
+      rows.forEach((row, index) => {
+        const [nameCell] = bodyCells(index);
+        expect(within(nameCell!).getByRole('link', { name: row.name })).toHaveAttribute(
+          'href',
+          `/services/${row.id}`,
+        );
+        expect(within(bodyRow(index)).getAllByRole('link')).toHaveLength(1);
+      });
+      expect(warn).not.toHaveBeenCalled();
+    });
+
+    it('keeps the row a plain table row, reached by its link with Tab', () => {
+      renderLinked();
+      const row = bodyRow(0);
+      expect(row).toHaveClass('cursor-pointer');
+      expect(row).not.toHaveAttribute('role');
+      expect(row).not.toHaveAttribute('tabindex');
+    });
+
+    it('puts the link in the first column without hideBelow', () => {
+      renderLinked({ columns: [{ ...columns[0]!, hideBelow: 'md' }, ...columns.slice(1)] });
+      const [nameCell, ownerCell] = bodyCells(0);
+      expect(within(nameCell!).queryByRole('link')).toBeNull();
+      expect(within(ownerCell!).getByRole('link', { name: 'Payments' })).toHaveAttribute(
+        'href',
+        '/services/1',
+      );
+    });
+
+    it('puts the link in the column rowLinkColumn names', () => {
+      renderLinked({ rowLinkColumn: 'deploys' });
+      const [nameCell, , deploysCell] = bodyCells(0);
+      expect(within(nameCell!).queryByRole('link')).toBeNull();
+      expect(within(deploysCell!).getByRole('link', { name: '2.3' })).toHaveAttribute(
+        'href',
+        '/services/1',
+      );
+    });
+
+    it('follows the link once when another cell of the row is clicked', async () => {
+      const user = userEvent.setup();
+      renderLinked();
+      await user.click(within(bodyRow(1)).getByText('Payments'));
+      expect(navigate.mock.calls).toEqual([['/services/2']]);
+    });
+
+    it('follows the link once, not twice, when the link itself is clicked', async () => {
+      const user = userEvent.setup();
+      renderLinked();
+      await user.click(screen.getByRole('link', { name: 'ledger-core' }));
+      expect(navigate.mock.calls).toEqual([['/services/2']]);
+    });
+
+    it('leaves a row whose rowHref returns undefined as an ordinary row', async () => {
+      const user = userEvent.setup();
+      renderLinked({ rowHref: (r) => (r.id === '2' ? undefined : `/services/${r.id}`) });
+      expect(within(bodyRow(0)).getByRole('link')).toHaveAttribute('href', '/services/1');
+      const plainRow = bodyRow(1);
+      expect(within(plainRow).queryByRole('link')).toBeNull();
+      expect(plainRow).not.toHaveClass('cursor-pointer');
+      await user.click(within(plainRow).getByText('ledger-core'));
+      expect(navigate).not.toHaveBeenCalled();
+    });
+
+    it('adds no link, class or attribute to a table without rowHref', () => {
+      const { container } = render(
+        <DataTable data={rows} columns={columns} rowKey={(r) => r.id} selectable />,
+      );
+      expect(screen.queryByRole('link')).toBeNull();
+      expect(container.querySelector('[data-row-link], [data-row-select]')).toBeNull();
+      for (const row of screen.getAllByRole('row')) expect(row).not.toHaveClass('cursor-pointer');
+    });
+
+    describe('does not follow the link', () => {
+      /** Renders a selectable linked table; returns its selection spy. */
+      function renderSelectable(props: Partial<DataTableProps<Row>> = {}) {
+        const onSelectionChange = vi.fn();
+        renderLinked({ selectable: true, onSelectionChange, ...props });
+        // The row does have a link, so a missing navigation below is the handler's doing.
+        expect(within(bodyRow(0)).getByRole('link')).toBeInTheDocument();
+        return onSelectionChange;
+      }
+
+      it("for a click on the row's selection checkbox, which selects only that row", async () => {
+        const user = userEvent.setup();
+        const onSelectionChange = renderSelectable();
+        await user.click(screen.getByRole('checkbox', { name: 'Select row 1' }));
+        expect(navigate).not.toHaveBeenCalled();
+        expect(onSelectionChange.mock.calls).toEqual([[new Set(['1'])]]);
+      });
+
+      it('for a click on the selection cell beside the checkbox', async () => {
+        const user = userEvent.setup();
+        const onSelectionChange = renderSelectable();
+        const selectCell = screen.getByRole('checkbox', { name: 'Select row 1' }).closest('td')!;
+        await user.click(selectCell);
+        expect(navigate).not.toHaveBeenCalled();
+        expect(onSelectionChange).not.toHaveBeenCalled();
+      });
+
+      it('for a click on a button in a cell', async () => {
+        const user = userEvent.setup();
+        const onRestart = vi.fn();
+        const withButton: DataTableColumn<Row>[] = [
+          ...columns,
+          {
+            key: 'actions',
+            header: 'Actions',
+            cell: (r) => (
+              <button type="button" onClick={() => onRestart(r.id)}>
+                {`Restart ${r.name}`}
+              </button>
+            ),
+          },
+        ];
+        const onSelectionChange = renderSelectable({ columns: withButton });
+        await user.click(screen.getByRole('button', { name: 'Restart payment-webhook-v2' }));
+        expect(onRestart.mock.calls).toEqual([['1']]);
+        expect(navigate).not.toHaveBeenCalled();
+        expect(onSelectionChange).not.toHaveBeenCalled();
+      });
+
+      it('for a click on an element portalled out of a cell', async () => {
+        const user = userEvent.setup();
+        const withPortal: DataTableColumn<Row>[] = [
+          ...columns,
+          {
+            key: 'menu',
+            header: 'Menu',
+            cell: (r) => createPortal(<div>{`Menu for ${r.name}`}</div>, document.body),
+          },
+        ];
+        const onSelectionChange = renderSelectable({ columns: withPortal });
+        const portalled = screen.getByText('Menu for payment-webhook-v2');
+        expect(bodyRow(0)).not.toContainElement(portalled);
+        await user.click(portalled);
+        expect(navigate).not.toHaveBeenCalled();
+        expect(onSelectionChange).not.toHaveBeenCalled();
+      });
+
+      it('for a click with a modifier key held', async () => {
+        const user = userEvent.setup();
+        const onSelectionChange = renderSelectable();
+        await user.keyboard('{Meta>}');
+        await user.click(within(bodyRow(0)).getByText('Payments'));
+        await user.keyboard('{/Meta}');
+        expect(navigate).not.toHaveBeenCalled();
+        expect(onSelectionChange).not.toHaveBeenCalled();
+      });
+
+      it('for a click while text is selected', async () => {
+        const user = userEvent.setup();
+        const onSelectionChange = renderSelectable();
+        vi.spyOn(window, 'getSelection').mockReturnValue({
+          toString: () => 'payment-webhook',
+        } as Selection);
+        await user.click(within(bodyRow(0)).getByText('Payments'));
+        expect(navigate).not.toHaveBeenCalled();
+        expect(onSelectionChange).not.toHaveBeenCalled();
+      });
+    });
+
+    describe('development warnings', () => {
+      function spyOnWarn() {
+        return vi.spyOn(console, 'warn').mockImplementation(() => {});
+      }
+
+      it('warns once when every column has hideBelow, and links the first column', () => {
+        const warn = spyOnWarn();
+        const allHidden = columns.map((col) => ({ ...col, hideBelow: 'md' as const }));
+        const { rerender } = renderLinked({ columns: allHidden });
+        rerender(
+          <LinkProvider component={RecordingLink}>
+            <DataTable
+              data={rows}
+              columns={allHidden}
+              rowKey={(r) => r.id}
+              rowHref={(r) => `/services/${r.id}`}
+            />
+          </LinkProvider>,
+        );
+        expect(warn).toHaveBeenCalledTimes(1);
+        expect(warn.mock.calls[0]![0]).toMatch(/hideBelow/);
+        const [nameCell] = bodyCells(0);
+        expect(within(nameCell!).getByRole('link')).toHaveAttribute('href', '/services/1');
+      });
+
+      it('warns once when rowLinkColumn names no column, and links the default cell', () => {
+        const warn = spyOnWarn();
+        renderLinked({ rowLinkColumn: 'missing' });
+        expect(warn).toHaveBeenCalledTimes(1);
+        expect(warn.mock.calls[0]![0]).toMatch(/"missing"/);
+        const [nameCell] = bodyCells(0);
+        expect(within(nameCell!).getByRole('link')).toHaveAttribute('href', '/services/1');
+      });
+
+      it('warns once when rowLinkColumn names a column with hideBelow, and still links it', () => {
+        const warn = spyOnWarn();
+        renderLinked({
+          columns: [columns[0]!, { ...columns[1]!, hideBelow: 'md' }, columns[2]!],
+          rowLinkColumn: 'owner',
+        });
+        expect(warn).toHaveBeenCalledTimes(1);
+        expect(warn.mock.calls[0]![0]).toMatch(/"owner"/);
+        const [, ownerCell] = bodyCells(0);
+        expect(within(ownerCell!).getByRole('link', { name: 'Payments' })).toBeInTheDocument();
+      });
+
+      it("warns once when the link column's cell renders a link of its own", () => {
+        const warn = spyOnWarn();
+        // React reports the invalid nesting on console.error as well; this test checks the table's warning.
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        renderLinked({
+          columns: [
+            {
+              key: 'name',
+              header: 'Name',
+              cell: (r) => <Anchor href={`/owners/${r.owner}`}>{r.name}</Anchor>,
+            },
+            ...columns.slice(1),
+          ],
+        });
+        expect(warn).toHaveBeenCalledTimes(1);
+        expect(warn.mock.calls[0]![0]).toMatch(/link inside a link/);
+      });
+    });
+
+    it('has no a11y violations in a selectable table with row links', async () => {
+      const { container } = renderLinked({ selectable: true, defaultSelected: ['2'] });
+      expect(screen.getAllByRole('link')).toHaveLength(rows.length);
+      expect(await axe(container)).toHaveNoViolations();
     });
   });
 });

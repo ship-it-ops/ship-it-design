@@ -1,9 +1,11 @@
 'use client';
 
-import { type Ref, useEffect, useMemo, useRef, type ReactNode } from 'react';
+import { type MouseEvent, type Ref, useEffect, useMemo, useRef, type ReactNode } from 'react';
 
+import { Anchor } from '../../components/LinkProvider';
 import { useControllableState } from '../../hooks/useControllableState';
 import { cn } from '../../utils/cn';
+import { clickStartedOnInteractive } from '../../utils/interactive-target';
 
 /**
  * DataTable — generic, sortable, selectable table. The component is a
@@ -13,7 +15,8 @@ import { cn } from '../../utils/cn';
  *
  * Sort: if a column declares an `accessor`, clicking its header toggles the
  * direction. Selection: pass `selectable` to render a checkbox column with a
- * select-all in the header.
+ * select-all in the header. Row links: pass `rowHref` to make one cell of each
+ * row a link to the row's record and a click on the row follow it.
  */
 
 export interface DataTableColumn<T> {
@@ -70,6 +73,36 @@ export interface DataTableProps<T> {
   /** Caption for screen readers. */
   caption?: ReactNode;
   className?: string;
+  /**
+   * Returns the address of `row`'s record, or `undefined` for a row that
+   * leads nowhere. For a row with an address, the content of one cell (see
+   * `rowLinkColumn`) becomes a real link to it, rendered with `Anchor` so an
+   * app's `LinkProvider` routes it, and a mouse click elsewhere in the row
+   * follows that link. A click on the selection cell or on a control in a
+   * cell, a click with a modifier key and a click that ends a text selection
+   * do not. Keyboard users reach the link with Tab; the row stays a plain
+   * table row.
+   *
+   * The link's text is the cell's content and gives the link its accessible
+   * name, so the column must show text: a table whose first column is an
+   * avatar or an icon should name a text column with `rowLinkColumn`. The
+   * column must not render a link of its own, since a link inside a link is
+   * invalid.
+   */
+  rowHref?: (row: T) => string | undefined;
+  /**
+   * The `key` of the column whose cells hold the `rowHref` links. By default,
+   * the first column without `hideBelow`, since a column that can be hidden
+   * takes the only link with it on a small screen; the first column when
+   * every column has `hideBelow`. A key that names no column falls back to
+   * that default.
+   *
+   * The column must show text, which becomes the link's accessible name: a
+   * table whose first column is an avatar or an icon should name a text
+   * column here. It must not render a link of its own, since a link inside a
+   * link is invalid.
+   */
+  rowLinkColumn?: string;
 }
 
 const alignClass = {
@@ -143,6 +176,84 @@ function defaultCellText(value: SortValue): string | null {
   return isBlank(value) ? null : String(value);
 }
 
+/** A row link keeps the row's text colour and shows the focus ring. */
+const rowLinkClass =
+  'text-inherit no-underline hover:underline focus-visible:ring-focus-ring rounded-xs outline-none focus-visible:ring-[3px]';
+
+/**
+ * The key of the column whose cells hold the row links: `rowLinkColumn` when
+ * it names a column; otherwise the first column without `hideBelow`, or the
+ * first column when every column has one.
+ */
+function linkColumnKey<T>(
+  columns: ReadonlyArray<DataTableColumn<T>>,
+  rowLinkColumn: string | undefined,
+): string | undefined {
+  if (rowLinkColumn !== undefined && columns.some((col) => col.key === rowLinkColumn)) {
+    return rowLinkColumn;
+  }
+  return (columns.find((col) => !col.hideBelow) ?? columns[0])?.key;
+}
+
+/** What is wrong with where the row links go, as `[id, message]` pairs. */
+function rowLinkColumnProblems<T>(
+  columns: ReadonlyArray<DataTableColumn<T>>,
+  rowLinkColumn: string | undefined,
+): Array<[id: string, message: string]> {
+  if (rowLinkColumn === undefined) {
+    if (columns.length === 0 || !columns.every((col) => col.hideBelow)) return [];
+    return [
+      [
+        'every-column-hidden',
+        '[DataTable] Every column has `hideBelow`, so the row links go in the first column and disappear with it on a small screen. Leave one text column without `hideBelow`.',
+      ],
+    ];
+  }
+  const named = columns.find((col) => col.key === rowLinkColumn);
+  if (!named) {
+    return [
+      [
+        'unknown-link-column',
+        `[DataTable] \`rowLinkColumn\` is "${rowLinkColumn}", which names no column, so the row links go in the default column.`,
+      ],
+    ];
+  }
+  if (!named.hideBelow) return [];
+  return [
+    [
+      'hidden-link-column',
+      `[DataTable] \`rowLinkColumn\` names "${rowLinkColumn}", a column with \`hideBelow\`, so the row links disappear with it on a small screen.`,
+    ],
+  ];
+}
+
+const NESTED_LINK_WARNING =
+  '[DataTable] A row link contains another link, and a link inside a link is invalid. The column that holds the row links must not render a link of its own.';
+
+/**
+ * Follows the row's link for a plain primary click anywhere else in the row,
+ * through the link's own `click()` so an app's router handles it as it
+ * handles a click on the link.
+ */
+function followRowLink(event: MouseEvent<HTMLTableRowElement>) {
+  const row = event.currentTarget;
+  const link = row.querySelector<HTMLElement>('[data-row-link]');
+  if (!link) return;
+  // A click on the link itself (whose own click bubbles back here), on a
+  // control in a cell, or on anything portalled in from outside the row
+  // belongs to that element.
+  if (clickStartedOnInteractive(event, row)) return;
+  // A near miss on the selection checkbox must not navigate.
+  if (event.target instanceof Element && event.target.closest('[data-row-select]')) return;
+  // A modified or non-primary click is the user's to make on the link itself.
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
+    return;
+  }
+  // The click ended a text selection.
+  if (window.getSelection()?.toString()) return;
+  link.click();
+}
+
 // Note: this is a generic component. The forwardRef helper loses the generic
 // type, so we keep it as a plain function and accept an optional ref via props.
 export function DataTable<T>(props: DataTableProps<T> & { ref?: Ref<HTMLTableElement> }) {
@@ -161,6 +272,8 @@ export function DataTable<T>(props: DataTableProps<T> & { ref?: Ref<HTMLTableEle
     stickyHeader,
     caption,
     className,
+    rowHref,
+    rowLinkColumn,
     ref,
   } = props;
 
@@ -200,6 +313,28 @@ export function DataTable<T>(props: DataTableProps<T> & { ref?: Ref<HTMLTableEle
   useEffect(() => {
     if (headerCheckRef.current) headerCheckRef.current.indeterminate = someSelected;
   }, [someSelected]);
+
+  const linkKey = rowHref ? linkColumnKey(columns, rowLinkColumn) : undefined;
+
+  // Development warnings about the row links, each logged once per table.
+  // The nested-link check reads the DOM, where a cell's own link ends up
+  // however the cell renders it. It runs after every render, as rows change.
+  const bodyRef = useRef<HTMLTableSectionElement>(null);
+  const warnedRef = useRef(new Set<string>());
+  const hasRowHref = rowHref !== undefined;
+  useEffect(() => {
+    if (process.env.NODE_ENV === 'production' || !hasRowHref) return;
+    const warned = warnedRef.current;
+    const problems = rowLinkColumnProblems(columns, rowLinkColumn);
+    if (bodyRef.current?.querySelector('[data-row-link] a')) {
+      problems.push(['nested-link', NESTED_LINK_WARNING]);
+    }
+    for (const [id, message] of problems) {
+      if (warned.has(id)) continue;
+      warned.add(id);
+      console.warn(message);
+    }
+  });
 
   const toggleSort = (key: string) => {
     const col = sortableMap.get(key);
@@ -296,7 +431,7 @@ export function DataTable<T>(props: DataTableProps<T> & { ref?: Ref<HTMLTableEle
           })}
         </tr>
       </thead>
-      <tbody>
+      <tbody ref={bodyRef}>
         {sortedData.length === 0 && (
           <tr>
             <td
@@ -310,17 +445,23 @@ export function DataTable<T>(props: DataTableProps<T> & { ref?: Ref<HTMLTableEle
         {sortedData.map((row) => {
           const id = rowKey(row);
           const isSelected = selectedSet.has(id);
+          const href = rowHref?.(row);
+          const linked = href !== undefined;
           return (
+            // A mouse click anywhere in a linked row follows its link; keyboard
+            // users and assistive technology use the link itself.
             <tr
               key={id}
               data-state={isSelected ? 'selected' : undefined}
+              onClick={linked ? followRowLink : undefined}
               className={cn(
                 'border-border border-b transition-colors duration-(--duration-micro) last:border-0',
                 isSelected ? 'bg-accent-dim/50' : 'hover:bg-panel-2',
+                linked && 'cursor-pointer',
               )}
             >
               {selectable && (
-                <td className="px-3 py-[10px]">
+                <td data-row-select={hasRowHref ? '' : undefined} className="px-3 py-[10px]">
                   <input
                     type="checkbox"
                     aria-label={`Select row ${id}`}
@@ -330,22 +471,31 @@ export function DataTable<T>(props: DataTableProps<T> & { ref?: Ref<HTMLTableEle
                   />
                 </td>
               )}
-              {columns.map((col) => (
-                <td
-                  key={col.key}
-                  className={cn(
-                    'px-3 py-[10px]',
-                    alignClass[col.align ?? 'left'],
-                    col.hideBelow && hideBelowClass[col.hideBelow],
-                  )}
-                >
-                  {col.cell
-                    ? col.cell(row)
-                    : col.accessor
-                      ? defaultCellText(col.accessor(row))
-                      : null}
-                </td>
-              ))}
+              {columns.map((col) => {
+                const content = col.cell
+                  ? col.cell(row)
+                  : col.accessor
+                    ? defaultCellText(col.accessor(row))
+                    : null;
+                return (
+                  <td
+                    key={col.key}
+                    className={cn(
+                      'px-3 py-[10px]',
+                      alignClass[col.align ?? 'left'],
+                      col.hideBelow && hideBelowClass[col.hideBelow],
+                    )}
+                  >
+                    {linked && col.key === linkKey ? (
+                      <Anchor href={href} data-row-link="" className={rowLinkClass}>
+                        {content}
+                      </Anchor>
+                    ) : (
+                      content
+                    )}
+                  </td>
+                );
+              })}
             </tr>
           );
         })}
