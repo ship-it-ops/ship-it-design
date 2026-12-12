@@ -55,6 +55,20 @@ describe('IconGlyph', () => {
     expect(connector.querySelector('text')).toBeNull();
     expect(connector.innerHTML).toBe(logo.innerHTML);
   });
+
+  // An inline `color` would beat a colour class on the icon, so the icon sets
+  // none and inherits the text colour unless a class or style says otherwise.
+  it('sets no inline colour, so a colour class on the icon takes effect', () => {
+    render(<IconGlyph name="ask" className="text-rating" data-testid="icon" />);
+    const svg = screen.getByTestId('icon');
+    expect(svg.style.color).toBe('');
+    expect(svg).toHaveClass('text-rating');
+  });
+
+  it("applies a caller's own inline colour", () => {
+    render(<IconGlyph name="ask" style={{ color: 'red' }} data-testid="icon" />);
+    expect(screen.getByTestId('icon').style.color).toBe('red');
+  });
 });
 
 // Compile-time regression for the kind/name discriminated union (audit finding
@@ -91,5 +105,27 @@ describe('DynamicIconGlyph', () => {
     render(<DynamicIconGlyph name="totally-not-real-glyph" data-testid="icon" />);
     const svg = screen.getByTestId('icon');
     expect(svg.querySelector('text')?.textContent).toBe('totally-not-real-glyph');
+  });
+
+  it('sets no inline colour on the fallback for an unknown name', () => {
+    render(
+      <DynamicIconGlyph name="totally-not-real-glyph" className="text-rating" data-testid="icon" />,
+    );
+    const svg = screen.getByTestId('icon');
+    // Guard that this really is the fallback branch, not a registered icon.
+    expect(svg.querySelector('text')).not.toBeNull();
+    expect(svg.style.color).toBe('');
+    expect(svg).toHaveClass('text-rating');
+  });
+
+  it("applies a caller's own inline colour on the fallback", () => {
+    render(
+      <DynamicIconGlyph
+        name="totally-not-real-glyph"
+        style={{ color: 'red' }}
+        data-testid="icon"
+      />,
+    );
+    expect(screen.getByTestId('icon').style.color).toBe('red');
   });
 });
