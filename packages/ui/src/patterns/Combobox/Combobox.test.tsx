@@ -1,9 +1,10 @@
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { FormEvent } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 
+import { Drawer } from '../../components/Dialog';
 import { Field } from '../../components/Field/Field';
 
 import { Combobox } from './Combobox';
@@ -59,6 +60,51 @@ describe('Combobox', () => {
     const input = screen.getByRole('combobox');
     await userEvent.click(input);
     expect(screen.getByRole('listbox')).toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+  });
+
+  describe('Escape inside a drawer', () => {
+    it('closes the list and leaves the drawer open, and a second Escape closes the drawer', async () => {
+      const onOpenChange = vi.fn();
+      render(
+        <Drawer open onOpenChange={onOpenChange} title="Edit">
+          <Combobox options={repos} aria-label="Repos" />
+        </Drawer>,
+      );
+      await userEvent.click(screen.getByRole('combobox', { name: 'Repos' }));
+      expect(screen.getByRole('listbox')).toBeInTheDocument();
+
+      await userEvent.keyboard('{Escape}');
+      expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+      expect(onOpenChange).not.toHaveBeenCalled();
+      expect(screen.getByRole('dialog', { name: 'Edit' })).toBeInTheDocument();
+
+      await userEvent.keyboard('{Escape}');
+      expect(onOpenChange).toHaveBeenCalledWith(false);
+    });
+  });
+
+  it('Escape in one of two Comboboxes closes only its own list', async () => {
+    render(
+      <>
+        <Combobox options={repos} aria-label="Source" />
+        <Combobox options={repos} aria-label="Target" />
+      </>,
+    );
+    await userEvent.click(screen.getByRole('combobox', { name: 'Source' }));
+    expect(screen.getByRole('listbox', { name: 'Source' })).toBeInTheDocument();
+
+    // Focusing one Combobox closes the other's list, so no user action sends
+    // a key to one while the other's list is open. The key is dispatched at
+    // the other input directly to reach that case.
+    const escape = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+    act(() => {
+      screen.getByRole('combobox', { name: 'Target' }).dispatchEvent(escape);
+    });
+    expect(escape.defaultPrevented).toBe(false);
+    expect(screen.getByRole('listbox', { name: 'Source' })).toBeInTheDocument();
+
     await userEvent.keyboard('{Escape}');
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
   });

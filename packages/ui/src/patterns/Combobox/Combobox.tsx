@@ -196,6 +196,23 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
 
   useOutsideClick(wrapperRef, () => setOpen(false));
 
+  // A Dialog or Drawer closes on an Escape it catches on `document` in the
+  // capture phase, before the input's own key handler runs, unless the key is
+  // already handled. While the list is open, Escape is caught first on
+  // `window`: it closes the list and is marked handled, so the overlay stays.
+  useEffect(() => {
+    if (!open) return;
+    const closeOnEscape = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      const wrapper = wrapperRef.current;
+      if (!wrapper || !(event.target instanceof Node) || !wrapper.contains(event.target)) return;
+      event.preventDefault();
+      setOpen(false);
+    };
+    window.addEventListener('keydown', closeOnEscape, { capture: true });
+    return () => window.removeEventListener('keydown', closeOnEscape, { capture: true });
+  }, [open]);
+
   const filtered = useMemo(
     () => (query ? normalized.filter((o) => filter(o, query)) : normalized),
     [normalized, query, filter],
