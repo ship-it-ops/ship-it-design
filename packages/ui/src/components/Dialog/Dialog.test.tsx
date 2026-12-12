@@ -5,6 +5,8 @@ import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 
+import { Select } from '../Select';
+
 import { Dialog, DialogContent, DialogRoot } from './Dialog';
 
 function Stateful({ initial = true }: { initial?: boolean }) {
@@ -141,6 +143,39 @@ describe('Dialog', () => {
       );
       await userEvent.keyboard('{Escape}');
       expect(onEscapeKeyDown).toHaveBeenCalledOnce();
+      expect(onOpenChange).not.toHaveBeenCalled();
+    });
+  });
+
+  // The Select opens a layer of its own on top of the dialog's. These fail
+  // (the focus traps pull focus back and forth until the stack overflows) when
+  // the Select carries its own copy of Radix's focus and layer internals
+  // instead of the copy the dialog uses.
+  describe('with a Select inside', () => {
+    function renderWithSelect() {
+      const onOpenChange = vi.fn();
+      render(
+        <Dialog open onOpenChange={onOpenChange} title="Edit">
+          <Select aria-label="Env" options={['A', 'B']} />
+        </Dialog>,
+      );
+      return { onOpenChange, trigger: screen.getByRole('combobox', { name: 'Env' }) };
+    }
+
+    it('shows the options when its trigger is clicked', async () => {
+      const { trigger } = renderWithSelect();
+      await userEvent.click(trigger);
+      expect(await screen.findByRole('listbox')).toBeInTheDocument();
+      expect(screen.getByRole('option', { name: 'A' })).toBeInTheDocument();
+      expect(screen.getByRole('option', { name: 'B' })).toBeInTheDocument();
+    });
+
+    it('closes the list on a choice and shows the choice in the trigger', async () => {
+      const { onOpenChange, trigger } = renderWithSelect();
+      await userEvent.click(trigger);
+      await userEvent.click(await screen.findByRole('option', { name: 'B' }));
+      expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+      expect(trigger).toHaveTextContent('B');
       expect(onOpenChange).not.toHaveBeenCalled();
     });
   });

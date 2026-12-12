@@ -4,6 +4,14 @@ import { useState, type ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 
+import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuTrigger,
+} from '../ContextMenu';
+import { Select } from '../Select';
+
 import { Drawer } from './Drawer';
 
 function Stateful({ initial = true }: { initial?: boolean }) {
@@ -418,6 +426,104 @@ describe('Drawer', () => {
       rerender(drawer(<button>Done</button>));
       rerender(drawer());
       expect(warn).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  // The Select and the context menu open a layer of their own on top of the
+  // drawer's. These fail (the focus traps pull focus back and forth until the
+  // stack overflows) when either one carries its own copy of Radix's focus
+  // and layer internals instead of the copy the drawer uses.
+  describe('with a Select inside', () => {
+    function renderWithSelect() {
+      const onOpenChange = vi.fn();
+      render(
+        <Drawer open onOpenChange={onOpenChange} title="Edit">
+          <Select aria-label="Env" options={['A', 'B']} />
+        </Drawer>,
+      );
+      return { onOpenChange, trigger: screen.getByRole('combobox', { name: 'Env' }) };
+    }
+
+    it('shows the options when its trigger is clicked', async () => {
+      const { trigger } = renderWithSelect();
+      await userEvent.click(trigger);
+      expect(await screen.findByRole('listbox')).toBeInTheDocument();
+      expect(screen.getByRole('option', { name: 'A' })).toBeInTheDocument();
+      expect(screen.getByRole('option', { name: 'B' })).toBeInTheDocument();
+    });
+
+    it('closes the list on a choice and shows the choice in the trigger', async () => {
+      const { onOpenChange, trigger } = renderWithSelect();
+      await userEvent.click(trigger);
+      await userEvent.click(await screen.findByRole('option', { name: 'B' }));
+      expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+      expect(trigger).toHaveTextContent('B');
+      expect(onOpenChange).not.toHaveBeenCalled();
+    });
+
+    it('closes the list on Escape and leaves the drawer open, and a second Escape closes the drawer', async () => {
+      const { onOpenChange, trigger } = renderWithSelect();
+      await userEvent.click(trigger);
+      await userEvent.click(await screen.findByRole('option', { name: 'B' }));
+
+      await userEvent.click(trigger);
+      expect(await screen.findByRole('listbox')).toBeInTheDocument();
+      await userEvent.keyboard('{Escape}');
+      expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+      expect(onOpenChange).not.toHaveBeenCalled();
+
+      await userEvent.keyboard('{Escape}');
+      expect(onOpenChange).toHaveBeenCalledWith(false);
+    });
+  });
+
+  describe('with a context menu inside', () => {
+    function renderWithContextMenu() {
+      const onOpenChange = vi.fn();
+      const onSelect = vi.fn();
+      render(
+        <Drawer open onOpenChange={onOpenChange} title="Edit">
+          <ContextMenu>
+            <ContextMenuTrigger>
+              <div>target</div>
+            </ContextMenuTrigger>
+            <ContextMenuContent>
+              <ContextMenuItem onSelect={onSelect}>Rename</ContextMenuItem>
+            </ContextMenuContent>
+          </ContextMenu>
+        </Drawer>,
+      );
+      return { onOpenChange, onSelect, target: screen.getByText('target') };
+    }
+
+    it('shows its item on a right-click on its target', async () => {
+      const { target } = renderWithContextMenu();
+      await userEvent.pointer({ keys: '[MouseRight]', target });
+      expect(await screen.findByRole('menuitem', { name: 'Rename' })).toBeInTheDocument();
+    });
+
+    it('closes the menu on a choice and leaves the drawer open', async () => {
+      const { onOpenChange, onSelect, target } = renderWithContextMenu();
+      await userEvent.pointer({ keys: '[MouseRight]', target });
+      await userEvent.click(await screen.findByRole('menuitem', { name: 'Rename' }));
+      expect(onSelect).toHaveBeenCalledOnce();
+      expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+      expect(onOpenChange).not.toHaveBeenCalled();
+    });
+
+    it('closes the menu on Escape and leaves the drawer open, and a second Escape closes the drawer', async () => {
+      const { onOpenChange, target } = renderWithContextMenu();
+      await userEvent.pointer({ keys: '[MouseRight]', target });
+      await userEvent.click(await screen.findByRole('menuitem', { name: 'Rename' }));
+
+      await userEvent.pointer({ keys: '[MouseRight]', target });
+      expect(await screen.findByRole('menu')).toBeInTheDocument();
+      await userEvent.keyboard('{Escape}');
+      expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+      expect(onOpenChange).not.toHaveBeenCalled();
+
+      await userEvent.keyboard('{Escape}');
+      expect(onOpenChange).toHaveBeenCalledWith(false);
     });
   });
 
