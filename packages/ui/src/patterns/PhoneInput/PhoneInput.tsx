@@ -3,6 +3,7 @@
 import { forwardRef, useEffect, useMemo, useRef, useState } from 'react';
 
 import { useFieldControl } from '../../components/Field';
+import { FieldBoundary } from '../../components/Field/field-context';
 import { Select } from '../../components/Select';
 import { useControllableState } from '../../hooks/useControllableState';
 import { cn } from '../../utils/cn';
@@ -169,13 +170,16 @@ export const PhoneInput = forwardRef<HTMLInputElement, PhoneInputProps>(function
         disabled && 'opacity-50',
       )}
     >
-      <Select
-        options={selectOptions}
-        value={country.code}
-        onValueChange={handleCountry}
-        disabled={disabled}
-        aria-label="Country"
-      />
+      {/* The field around a PhoneInput binds the number input, not the country trigger. */}
+      <FieldBoundary>
+        <Select
+          options={selectOptions}
+          value={country.code}
+          onValueChange={handleCountry}
+          disabled={disabled}
+          aria-label="Country"
+        />
+      </FieldBoundary>
       <input
         ref={ref}
         type="tel"

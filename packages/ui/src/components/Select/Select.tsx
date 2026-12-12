@@ -5,6 +5,7 @@ import { forwardRef, type AriaAttributes, type ReactNode } from 'react';
 
 import { useControllableState } from '../../hooks/useControllableState';
 import { cn } from '../../utils/cn';
+import { useFieldControl } from '../Field';
 
 /* ───── Atomic Radix wrappers (advanced API) ───── */
 
@@ -19,23 +20,58 @@ const triggerClasses = {
   lg: 'h-[var(--field-h-lg)] px-[var(--field-px-lg)] text-[length:var(--field-text-lg)]',
 } as const;
 
+/**
+ * The select's focusable element. As a plain child of a `Field`, directly or
+ * inside a `SelectRoot`, it binds to the field: it takes the field's id, so the
+ * label names it, is described by the hint and error, and is marked invalid
+ * and required from the field. Its own `id` and ARIA props win. It shows the
+ * error colour whenever it is `aria-invalid`, open or closed.
+ */
 export const SelectTrigger = forwardRef<
   HTMLButtonElement,
   RadixSelect.SelectTriggerProps & { size?: keyof typeof triggerClasses }
->(function SelectTrigger({ size = 'md', className, children, ...props }, ref) {
+>(function SelectTrigger(
+  {
+    size = 'md',
+    className,
+    children,
+    id,
+    'aria-describedby': ariaDescribedBy,
+    'aria-invalid': ariaInvalid,
+    'aria-required': ariaRequired,
+    'aria-label': ariaLabel,
+    'aria-labelledby': ariaLabelledBy,
+    ...props
+  },
+  ref,
+) {
+  // Radix writes `aria-required` from the root's `required`; `controlProps`
+  // holds no undefined value, so spreading it leaves that attribute alone.
+  const { controlProps, invalid } = useFieldControl({
+    id,
+    'aria-describedby': ariaDescribedBy,
+    'aria-invalid': ariaInvalid,
+    'aria-required': ariaRequired,
+    'aria-label': ariaLabel,
+    'aria-labelledby': ariaLabelledBy,
+  });
   return (
     <RadixSelect.Trigger
       ref={ref}
       className={cn(
-        'text-text bg-panel border-border inline-flex items-center justify-between gap-2 rounded-[var(--field-radius)] border font-sans',
-        'data-[state=open]:border-focus-ring',
-        'focus-visible:ring-focus-ring outline-none focus-visible:ring-[3px]',
+        'text-text bg-panel inline-flex items-center justify-between gap-2 rounded-[var(--field-radius)] border font-sans',
+        // The open state sets its own border colour, so an invalid trigger keeps the error colour there too.
+        invalid
+          ? 'border-err focus-visible:ring-err/30 data-[state=open]:border-err'
+          : 'border-border focus-visible:ring-focus-ring data-[state=open]:border-focus-ring',
+        'outline-none focus-visible:ring-[3px]',
         'data-[disabled]:bg-panel-2 data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50',
         'transition-[border-color,box-shadow] duration-(--duration-micro)',
         triggerClasses[size],
         className,
       )}
       {...props}
+      {...controlProps}
     >
       {children}
       <RadixSelect.Icon className="text-text-dim text-[11px] leading-none">▾</RadixSelect.Icon>
@@ -120,7 +156,10 @@ export interface SelectProps extends Omit<RadixSelect.SelectProps, 'children'> {
   'aria-labelledby'?: string;
   /** IDs of the elements describing the trigger, such as a `Field`'s hint or error. */
   'aria-describedby'?: string;
-  /** Marks the trigger's value as invalid, as a `Field` with an error does. */
+  /**
+   * Marks the trigger's value as invalid, as a `Field` with an error does, and
+   * draws its border in the error colour.
+   */
   'aria-invalid'?: AriaAttributes['aria-invalid'];
 }
 
@@ -143,6 +182,9 @@ function optionValue(opt: SelectOption): string {
  * `SelectRoot/Trigger/Content/Item` exports directly. Those pass values to
  * Radix as they are, so a `SelectItem` with `value=""` still throws: use this
  * component for a choice whose value is `''`.
+ *
+ * As a plain child of a `Field`, its trigger binds to the field:
+ * `<Field label="Status" error="Choose one"><Select options={…} /></Field>`.
  */
 export function Select({
   options,

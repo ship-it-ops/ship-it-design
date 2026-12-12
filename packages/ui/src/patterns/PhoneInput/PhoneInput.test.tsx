@@ -129,6 +129,21 @@ describe('PhoneInput in a Field', () => {
     expect(frame()).toHaveClass('border-err');
   });
 
+  it('leaves the country trigger out of the field: still named "Country", with an id of its own', () => {
+    render(
+      <Field label="Mobile">
+        <PhoneInput />
+      </Field>,
+    );
+    const fieldId = screen.getByText('Mobile').closest('label')!.htmlFor;
+    expect(fieldId).not.toBe('');
+    expect(nationalInput()).toHaveAttribute('id', fieldId);
+    const trigger = screen.getByRole('combobox');
+    expect(trigger).toHaveAccessibleName('Country');
+    expect(trigger.id).not.toBe(nationalInput().id);
+    expect(trigger.id.startsWith(fieldId)).toBe(false);
+  });
+
   it('keeps "Phone number" as its name in a field without a label', () => {
     render(
       <Field hint="We text the code here">

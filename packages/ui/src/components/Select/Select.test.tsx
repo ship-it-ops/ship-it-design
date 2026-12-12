@@ -6,7 +6,22 @@ import { axe } from 'vitest-axe';
 
 import { Field } from '../Field/Field';
 
-import { Select } from './Select';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectRoot,
+  SelectTrigger,
+  SelectValue,
+} from './Select';
+
+/** The trigger a `Field` with `label="Status"` and `error="Choose one"` binds. */
+function expectBoundWithError(trigger: HTMLElement) {
+  expect(trigger).toHaveAccessibleName(/Status/);
+  expect(trigger).toHaveAccessibleDescription('Choose one');
+  expect(trigger).toHaveAttribute('aria-invalid', 'true');
+  expect(trigger).toHaveClass('border-err');
+}
 
 const statusOptions = [
   { value: '', label: 'All' },
@@ -220,6 +235,145 @@ describe('Select', () => {
       const trigger = screen.getByRole('combobox', { name: 'Environment' });
       expect(trigger).toHaveAttribute('aria-invalid', 'true');
       expect(trigger).toHaveAccessibleDescription('Pick an environment');
+    });
+  });
+
+  describe('as a plain child of a Field', () => {
+    it('is named by the label, described by the error, invalid, and in its error tone', () => {
+      render(
+        <Field label="Status" error="Choose one">
+          <Select options={['Active', 'Paused']} />
+        </Field>,
+      );
+      expectBoundWithError(screen.getByRole('combobox'));
+    });
+
+    it('keeps its error tone while open', async () => {
+      render(
+        <Field label="Status" error="Choose one">
+          <Select options={['Active', 'Paused']} />
+        </Field>,
+      );
+      const trigger = screen.getByRole('combobox');
+      await userEvent.click(trigger);
+      expect(await screen.findByRole('listbox')).toBeInTheDocument();
+      expect(trigger).toHaveAttribute('data-state', 'open');
+      // jsdom applies no styles, so the class that colours the open trigger is asserted.
+      expect(trigger).toHaveClass('data-[state=open]:border-err');
+      expect(trigger).not.toHaveClass('data-[state=open]:border-focus-ring');
+    });
+
+    it('is announced as required in a required field', () => {
+      render(
+        <Field label="Status" required>
+          <Select options={['Active', 'Paused']} />
+        </Field>,
+      );
+      expect(screen.getByRole('combobox', { name: /Status/ })).toHaveAttribute(
+        'aria-required',
+        'true',
+      );
+    });
+
+    it('is described by the hint and not invalid when the field has a hint and no error', () => {
+      render(
+        <Field label="Status" hint="Shown on the card">
+          <Select options={['Active', 'Paused']} />
+        </Field>,
+      );
+      const trigger = screen.getByRole('combobox', { name: /Status/ });
+      expect(trigger).toHaveAccessibleDescription('Shown on the card');
+      expect(trigger).not.toHaveAttribute('aria-invalid');
+      expect(trigger).not.toHaveClass('border-err');
+    });
+
+    it('keeps aria-required from its own required in a field that is not required', () => {
+      render(
+        <Field label="Status">
+          <Select options={['Active', 'Paused']} required />
+        </Field>,
+      );
+      expect(screen.getByRole('combobox', { name: /Status/ })).toHaveAttribute(
+        'aria-required',
+        'true',
+      );
+    });
+
+    it('binds a hand-composed SelectRoot and SelectTrigger', () => {
+      render(
+        <Field label="Status" error="Choose one">
+          <SelectRoot>
+            <SelectTrigger>
+              <SelectValue placeholder="Choose" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="active">Active</SelectItem>
+              <SelectItem value="paused">Paused</SelectItem>
+            </SelectContent>
+          </SelectRoot>
+        </Field>,
+      );
+      expectBoundWithError(screen.getByRole('combobox'));
+    });
+
+    it('has no a11y violations', async () => {
+      const { container } = render(
+        <Field label="Status" hint="Shown on the card" error="Choose one" required>
+          <Select options={['Active', 'Paused']} />
+        </Field>,
+      );
+      expect(await axe(container)).toHaveNoViolations();
+    });
+
+    it('has no a11y violations while open', async () => {
+      render(
+        <Field label="Status" hint="Shown on the card" error="Choose one" required>
+          <Select options={['Active', 'Paused']} />
+        </Field>,
+      );
+      await userEvent.click(screen.getByRole('combobox'));
+      expect(await screen.findByRole('listbox')).toBeInTheDocument();
+      // The content is portalled out of `container`, so scan the body. The
+      // `region` rule judges whether a page puts its content in landmarks; that
+      // is the page's job, not a component's.
+      expect(
+        await axe(document.body, { rules: { region: { enabled: false } } }),
+      ).toHaveNoViolations();
+    });
+  });
+
+  describe('outside a Field', () => {
+    it('shows the error tone when given aria-invalid', () => {
+      render(<Select aria-label="Status" options={['Active', 'Paused']} aria-invalid />);
+      const trigger = screen.getByRole('combobox', { name: 'Status' });
+      expect(trigger).toHaveClass('border-err');
+      expect(trigger).not.toHaveClass('border-border');
+    });
+
+    it('does not show the error tone without aria-invalid', () => {
+      render(<Select aria-label="Status" options={['Active', 'Paused']} />);
+      const trigger = screen.getByRole('combobox', { name: 'Status' });
+      expect(trigger).not.toHaveClass('border-err');
+      expect(trigger).toHaveClass('border-border');
+    });
+
+    it('shows the error tone on a hand-composed SelectTrigger given aria-invalid', () => {
+      render(
+        <SelectRoot>
+          <SelectTrigger aria-label="Status" aria-invalid>
+            <SelectValue placeholder="Choose" />
+          </SelectTrigger>
+        </SelectRoot>,
+      );
+      expect(screen.getByRole('combobox', { name: 'Status' })).toHaveClass('border-err');
+    });
+
+    it('marks the trigger aria-required when required', () => {
+      render(<Select aria-label="Status" options={['Active', 'Paused']} required />);
+      expect(screen.getByRole('combobox', { name: 'Status' })).toHaveAttribute(
+        'aria-required',
+        'true',
+      );
     });
   });
 });

@@ -116,6 +116,83 @@ describe('Combobox', () => {
     });
   });
 
+  describe('as a plain child of a Field', () => {
+    it('is named by the label, described by the error, invalid, and in its error tone', () => {
+      render(
+        <Field label="Status" error="Choose one">
+          <Combobox options={repos} />
+        </Field>,
+      );
+      const input = screen.getByRole('combobox');
+      expect(input).toHaveAccessibleName(/Status/);
+      expect(input).toHaveAccessibleDescription('Choose one');
+      expect(input).toHaveAttribute('aria-invalid', 'true');
+      expect(input).toHaveClass('border-err');
+      expect(input).not.toHaveClass('border-border');
+    });
+
+    it('is announced as required in a required field', () => {
+      render(
+        <Field label="Status" required>
+          <Combobox options={repos} />
+        </Field>,
+      );
+      expect(screen.getByRole('combobox', { name: /Status/ })).toHaveAttribute(
+        'aria-required',
+        'true',
+      );
+    });
+
+    it('is described by the hint and not invalid when the field has a hint and no error', () => {
+      render(
+        <Field label="Status" hint="Where the service lives">
+          <Combobox options={repos} />
+        </Field>,
+      );
+      const input = screen.getByRole('combobox', { name: /Status/ });
+      expect(input).toHaveAccessibleDescription('Where the service lives');
+      expect(input).not.toHaveAttribute('aria-invalid');
+      expect(input).not.toHaveClass('border-err');
+    });
+
+    it('has no a11y violations, with the list closed and open', async () => {
+      const { container } = render(
+        <Field label="Status" hint="Where the service lives" error="Choose one" required>
+          <Combobox options={repos} />
+        </Field>,
+      );
+      expect(await axe(container)).toHaveNoViolations();
+      await userEvent.click(screen.getByRole('combobox'));
+      expect(screen.getByRole('listbox')).toBeInTheDocument();
+      expect(await axe(container)).toHaveNoViolations();
+    });
+  });
+
+  describe('outside a Field', () => {
+    it('shows the error tone when given aria-invalid', () => {
+      render(<Combobox options={repos} aria-label="Repos" aria-invalid />);
+      const input = screen.getByRole('combobox', { name: 'Repos' });
+      expect(input).toHaveClass('border-err');
+      expect(input).not.toHaveClass('border-border');
+    });
+
+    it('does not show the error tone without aria-invalid', () => {
+      render(<Combobox options={repos} aria-label="Repos" />);
+      expect(screen.getByRole('combobox', { name: 'Repos' })).not.toHaveClass('border-err');
+    });
+
+    it('still gives its input an id, and points the input at its list', async () => {
+      render(<Combobox options={repos} aria-label="Repos" />);
+      const input = screen.getByRole('combobox', { name: 'Repos' });
+      expect(input.id).not.toBe('');
+      await userEvent.click(input);
+      const listbox = screen.getByRole('listbox');
+      expect(listbox.id).not.toBe('');
+      expect(input).toHaveAttribute('aria-controls', listbox.id);
+      expect(document.getElementById(input.id)).toBe(input);
+    });
+  });
+
   describe('loading', () => {
     it('mounts an empty status element when not loading', () => {
       render(<Combobox options={repos} aria-label="Repos" />);

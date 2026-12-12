@@ -13,6 +13,7 @@ import {
   type ReactNode,
 } from 'react';
 
+import { useFieldControl } from '../../components/Field';
 import { useControllableState } from '../../hooks/useControllableState';
 import { useKeyboardList } from '../../hooks/useKeyboardList';
 import { useOutsideClick } from '../../hooks/useOutsideClick';
@@ -32,6 +33,10 @@ import { cn } from '../../utils/cn';
  * it on the first option and ArrowUp on the last, and every other key keeps its
  * native behaviour in the input (Home/End move the caret, Enter submits an
  * enclosing form).
+ *
+ * As a plain child of a `Field`, the input binds to it: the field's label
+ * names it, its hint and error describe it, and it is marked invalid and
+ * required from the field. Its own `id` and ARIA props win.
  */
 
 export type ComboboxOption =
@@ -77,7 +82,10 @@ export interface ComboboxProps {
   'aria-labelledby'?: string;
   /** IDs of the elements describing the input, such as a `Field`'s hint or error. */
   'aria-describedby'?: string;
-  /** Marks the input's value as invalid, as a `Field` with an error does. */
+  /**
+   * Marks the input's value as invalid, as a `Field` with an error does, and
+   * draws its border in the error colour.
+   */
   'aria-invalid'?: AriaAttributes['aria-invalid'];
   /**
    * Options are still arriving, for example from a request. While the list is
@@ -151,7 +159,14 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
 ) {
   const reactId = useId();
   const listboxId = `${id ?? reactId}-listbox`;
-  const inputId = id ?? `${reactId}-input`;
+  const { controlProps, invalid } = useFieldControl({
+    id,
+    'aria-describedby': ariaDescribedBy,
+    'aria-invalid': ariaInvalid,
+    'aria-label': ariaLabel,
+    'aria-labelledby': ariaLabelledBy,
+  });
+  const inputId = controlProps.id ?? `${reactId}-input`;
 
   const normalized = useMemo(() => options.map(normalize), [options]);
 
@@ -238,6 +253,7 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
     <div ref={wrapperRef} className="relative" style={{ width }}>
       <input
         ref={ref}
+        {...controlProps}
         id={inputId}
         name={name}
         type="text"
@@ -249,10 +265,6 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
         aria-activedescendant={
           open && filtered.length > 0 ? `${listboxId}-option-${cursor}` : undefined
         }
-        aria-label={ariaLabel}
-        aria-labelledby={ariaLabelledBy}
-        aria-describedby={ariaDescribedBy}
-        aria-invalid={ariaInvalid}
         disabled={disabled}
         placeholder={placeholder}
         value={query ?? ''}
@@ -265,10 +277,13 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
         onBlur={handleBlur}
         onKeyDown={handleKey}
         className={cn(
-          'border-border bg-panel text-text text-body block w-full rounded-md border px-3 py-2 outline-none',
+          'bg-panel text-text text-body block w-full rounded-md border px-3 py-2 outline-none',
           'transition-[border,box-shadow] duration-(--duration-micro)',
           'placeholder:text-text-dim',
-          'focus-visible:border-focus-ring focus-visible:ring-accent-dim focus-visible:ring-[3px]',
+          'focus-visible:ring-[3px]',
+          invalid
+            ? 'border-err focus-visible:border-err focus-visible:ring-err/30'
+            : 'border-border focus-visible:border-focus-ring focus-visible:ring-accent-dim',
           'disabled:cursor-not-allowed disabled:opacity-40',
         )}
       />
