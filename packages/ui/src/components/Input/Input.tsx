@@ -4,6 +4,7 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import { forwardRef, type InputHTMLAttributes, type ReactNode } from 'react';
 
 import { cn } from '../../utils/cn';
+import { useFieldControl } from '../Field';
 
 const inputWrapperStyles = cva(
   [
@@ -40,17 +41,47 @@ export interface InputProps
   icon?: ReactNode;
   /** Element rendered to the right (a unit suffix, kbd hint, clear button). */
   trailing?: ReactNode;
-  /** When true, swaps the wrapper border to error tone (independent of `aria-invalid`). */
+  /**
+   * When true, sets `aria-invalid` and swaps the wrapper border to the error
+   * tone. `aria-invalid` alone, set by the caller or by a `Field` with an
+   * error, also shows the error tone.
+   */
   error?: boolean;
   /** Pixel width override; otherwise the wrapper grows to fill its container. */
   width?: number | string;
 }
 
 export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
-  { size, tone, density, icon, trailing, error, width, className, style, disabled, ...props },
+  {
+    size,
+    tone,
+    density,
+    icon,
+    trailing,
+    error,
+    width,
+    className,
+    style,
+    disabled,
+    id,
+    'aria-describedby': ariaDescribedBy,
+    'aria-invalid': ariaInvalid,
+    'aria-required': ariaRequired,
+    'aria-label': ariaLabel,
+    'aria-labelledby': ariaLabelledBy,
+    ...props
+  },
   ref,
 ) {
-  const computedTone = error ? 'err' : tone;
+  const { controlProps, invalid } = useFieldControl({
+    id,
+    'aria-describedby': ariaDescribedBy,
+    'aria-invalid': ariaInvalid,
+    'aria-required': ariaRequired,
+    'aria-label': ariaLabel,
+    'aria-labelledby': ariaLabelledBy,
+  });
+  const computedTone = error || invalid ? 'err' : tone;
   return (
     <div
       className={cn(inputWrapperStyles({ size, tone: computedTone, density }), className)}
@@ -61,13 +92,15 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
       <input
         ref={ref}
         disabled={disabled}
-        aria-invalid={error || undefined}
         className={cn(
           'text-text min-w-0 flex-1 border-none bg-transparent font-sans outline-none',
           'placeholder:text-text-dim',
           'disabled:cursor-not-allowed',
         )}
         {...props}
+        {...controlProps}
+        // After the spreads, so nothing spread can wipe what `error` sets.
+        aria-invalid={error ? true : controlProps['aria-invalid']}
       />
       {trailing && <span className="text-text-dim text-caption">{trailing}</span>}
     </div>
