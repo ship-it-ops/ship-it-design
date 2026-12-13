@@ -63,6 +63,33 @@ describe('TextLink', () => {
     expect(link).not.toHaveClass('text-accent-text');
   });
 
+  it('gives the muted variant its hover colour and underline', () => {
+    render(
+      <TextLink href="/settings" variant="muted">
+        Settings
+      </TextLink>,
+    );
+    expect(screen.getByRole('link', { name: 'Settings' })).toHaveClass(
+      'hover:text-text',
+      'hover:underline',
+    );
+  });
+
+  it('does not give the default or the plain variant the hover colour of the muted one', () => {
+    render(
+      <>
+        <TextLink href="/projects" variant="default">
+          Projects
+        </TextLink>
+        <TextLink href="/projects/alpha" variant="plain">
+          Alpha
+        </TextLink>
+      </>,
+    );
+    expect(screen.getByRole('link', { name: 'Projects' })).not.toHaveClass('hover:text-text');
+    expect(screen.getByRole('link', { name: 'Alpha' })).not.toHaveClass('hover:text-text');
+  });
+
   it("renders the provider's link component for an internal href", () => {
     render(
       <LinkProvider component={StubLink}>
@@ -107,6 +134,29 @@ describe('TextLink', () => {
     const mark = screen.getByRole('link').querySelector('svg');
     expect(mark).not.toBeNull();
     expect(mark).toHaveAttribute('aria-hidden', 'true');
+  });
+
+  it('keeps an external link inline, so it wraps like the text around it, with the mark after its text', () => {
+    render(
+      <TextLink href="https://example.com" external>
+        Example
+      </TextLink>,
+    );
+    const link = screen.getByRole('link', { name: 'Example (opens in a new tab)' });
+    expect(link).toHaveClass('inline');
+    expect(link).not.toHaveClass('inline-flex');
+    const mark = link.querySelector('svg');
+    expect(mark).toHaveAttribute('aria-hidden', 'true');
+    expect(mark?.previousSibling?.textContent).toBe('Example');
+  });
+
+  it('hides the words about the new tab from view', () => {
+    render(
+      <TextLink href="https://example.com" external>
+        Example
+      </TextLink>,
+    );
+    expect(screen.getByText('(opens in a new tab)')).toHaveStyle({ position: 'absolute' });
   });
 
   it('without external, is named by its children alone, has no target and no mark', () => {

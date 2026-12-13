@@ -41,7 +41,9 @@ export interface LoadingStateProps extends HTMLAttributes<HTMLDivElement> {
   /**
    * `'block'` (default) stacks the spinner over the label and centres both in
    * the area it is given. `'inline'` puts them in a row, for use beside text or
-   * in a table cell.
+   * in a table cell. The root is a `div` in both layouts, so put an inline one
+   * in a row beside the text (a flex row, as the docs example does), not inside
+   * a `<p>` or a `<span>`.
    */
   layout?: 'block' | 'inline';
   /**

@@ -504,6 +504,13 @@ describe('Card', () => {
       expect(heading.tagName).toBe('H3');
     });
 
+    it('with titleAs="h2", renders a level-2 heading and no level-3 heading', () => {
+      render(<Card title="Billing" titleAs="h2" />);
+      const heading = screen.getByRole('heading', { level: 2, name: 'Billing' });
+      expect(heading.tagName).toBe('H2');
+      expect(screen.queryByRole('heading', { level: 3 })).toBeNull();
+    });
+
     it('without titleAs, renders no heading and still shows the title', () => {
       render(<Card title="Billing" />);
       expect(screen.queryByRole('heading')).toBeNull();
@@ -544,6 +551,15 @@ describe('CardLink titleAs', () => {
     const link = screen.getByRole('link', { name: 'Docs' });
     const heading = screen.getByRole('heading', { level: 3, name: 'Docs' });
     expect(link).toContainElement(heading);
+  });
+
+  it('with titleAs="h2", renders a level-2 heading inside the link and no level-3 heading', () => {
+    render(<CardLink href="/x" title="Docs" titleAs="h2" />);
+    const link = screen.getByRole('link', { name: 'Docs' });
+    const heading = screen.getByRole('heading', { level: 2, name: 'Docs' });
+    expect(heading.tagName).toBe('H2');
+    expect(link).toContainElement(heading);
+    expect(screen.queryByRole('heading', { level: 3 })).toBeNull();
   });
 
   it('without titleAs, renders no heading and still shows the title in the link', () => {

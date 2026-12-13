@@ -79,7 +79,7 @@ describe('EmptyState live', () => {
 
   it('keeps the column layout inside the live region', () => {
     renderLive('assertive');
-    expect(screen.getByRole('alert')).toHaveClass('flex', 'flex-col', 'items-center');
+    expect(screen.getByRole('alert')).toHaveClass('flex', 'flex-col', 'items-center', 'gap-[10px]');
   });
 
   it('has no a11y violations with live="assertive"', async () => {

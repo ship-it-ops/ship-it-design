@@ -16,6 +16,11 @@ describe('BackLink', () => {
     expect(link).toHaveClass('text-text-muted');
   });
 
+  it('sets its words in the small body size', () => {
+    render(<BackLink href="/projects">Back to projects</BackLink>);
+    expect(screen.getByRole('link', { name: 'Back to projects' })).toHaveClass('text-body-sm');
+  });
+
   it('shows a default icon inside an element hidden from assistive technology', () => {
     render(<BackLink href="/projects">Back to projects</BackLink>);
     const icon = screen.getByRole('link').querySelector('svg');

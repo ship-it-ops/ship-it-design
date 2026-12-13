@@ -12,9 +12,10 @@ area it is given, here a box 200px tall.
 ## Inline
 
 `layout="inline"` puts the spinner and the label in a row, for use beside text or
-in a table cell. The second one is `delayed`: it stays invisible for its first
-400ms and then fades in, so a fetch that returns at once does not flash a
-spinner.
+in a table cell. Its root is still a `div`, so put it in a row beside the text, a
+flex row as the example does, not inside a `<p>` or a `<span>`. The second one is
+`delayed`: it stays invisible for its first 400ms and then fades in, so a fetch
+that returns at once does not flash a spinner.
 
 <LivePreview example="loading-state/inline" />
 
