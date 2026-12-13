@@ -38,7 +38,7 @@ export function LivePreview({ example }: Props) {
           </TabsList>
         </div>
         <TabsContent value="preview">
-          <div className="bg-bg flex min-h-[140px] items-center justify-center p-6">
+          <div className="docs-preview bg-bg flex min-h-[140px] items-center justify-center p-6">
             <Suspense fallback={<div className="text-text-dim text-[12px]">Loading…</div>}>
               <Component />
             </Suspense>
