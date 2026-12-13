@@ -56,7 +56,7 @@ describe('Chip', () => {
     expect(await resolvedSizes(chip)).toMatchObject(root);
     expect(await resolvedSizes(firstChild(chip))).toMatchObject({ 'font-size': iconFontSize });
 
-    const removeSizes = await resolvedSizes(screen.getByRole('button', { name: 'Remove' }));
+    const removeSizes = await resolvedSizes(screen.getByRole('button', { name: 'Remove Owner' }));
     expect(removeSizes).toMatchObject(remove);
     expect(removeSizes).not.toHaveProperty('line-height');
   });
@@ -122,7 +122,7 @@ describe('Chip in a touch scope', () => {
     });
     expect(await resolvedSizes(firstChild(chip))).toMatchObject({ 'font-size': '12px' });
 
-    const removeSizes = await resolvedSizes(screen.getByRole('button', { name: 'Remove' }));
+    const removeSizes = await resolvedSizes(screen.getByRole('button', { name: 'Remove Owner' }));
     expect(removeSizes).toMatchObject({ height: '22px', width: '22px', 'font-size': '12px' });
     expect(removeSizes).not.toHaveProperty('line-height');
   });
@@ -144,7 +144,7 @@ describe('Chip in a touch scope', () => {
     });
     expect(await resolvedSizes(firstChild(chip))).toMatchObject({ 'font-size': '10px' });
 
-    const removeSizes = await resolvedSizes(screen.getByRole('button', { name: 'Remove' }));
+    const removeSizes = await resolvedSizes(screen.getByRole('button', { name: 'Remove Owner' }));
     expect(removeSizes).toMatchObject({ height: '18px', width: '18px', 'font-size': '10px' });
     expect(removeSizes).not.toHaveProperty('line-height');
   });

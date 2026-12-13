@@ -1,6 +1,6 @@
 'use client';
 
-import { forwardRef, type HTMLAttributes, type ReactNode } from 'react';
+import { Children, forwardRef, type HTMLAttributes, type ReactNode } from 'react';
 
 import { cn } from '../../utils/cn';
 import { tintStyle, warnIfInvalidColor } from '../../utils/color-override';
@@ -14,6 +14,15 @@ export interface ChipProps extends Omit<HTMLAttributes<HTMLSpanElement>, 'color'
    */
   onRemove?: () => void;
   /**
+   * The accessible name of the remove button, the whole of it. When it is not
+   * given, the name is "Remove" followed by the chip's content if that content
+   * is text, or text with values in it (`Remove Status: Active`), and "Remove"
+   * otherwise, since a name cannot be read out of an element. Give it for a chip
+   * whose content is not plain text, or to put the words in another order or
+   * language. It must not be empty.
+   */
+  removeLabel?: string;
+  /**
    * Sets the density of the chip by rendering `data-density` on it. When
    * omitted, the chip follows the nearest `data-density` scope. `'comfortable'`
    * is 26px tall and `'touch'` is 32px.
@@ -25,10 +34,14 @@ export interface ChipProps extends Omit<HTMLAttributes<HTMLSpanElement>, 'color'
 }
 
 export const Chip = forwardRef<HTMLSpanElement, ChipProps>(function Chip(
-  { icon, onRemove, density, color, className, children, style, ...props },
+  { icon, onRemove, removeLabel, density, color, className, children, style, ...props },
   ref,
 ) {
   const useColor = color && warnIfInvalidColor(color, 'Chip');
+  const parts = Children.toArray(children);
+  const text = parts.every((part) => typeof part === 'string' || typeof part === 'number')
+    ? parts.join('')
+    : '';
   const structural = cn(
     'inline-flex items-center gap-[6px] font-sans rounded-full border',
     'h-[var(--chip-h)] py-[var(--chip-py)] pr-[var(--chip-pr)] pl-[var(--chip-pl)] text-[length:var(--chip-text)]',
@@ -56,9 +69,10 @@ export const Chip = forwardRef<HTMLSpanElement, ChipProps>(function Chip(
         <button
           type="button"
           onClick={onRemove}
-          aria-label="Remove"
+          aria-label={removeLabel ?? (text ? `Remove ${text}` : 'Remove')}
           className={cn(
             'bg-panel text-text-dim hover:text-text grid place-items-center rounded-full leading-none',
+            'focus-visible:ring-focus-ring outline-none focus-visible:ring-[3px]',
             'h-[var(--chip-remove-size)] w-[var(--chip-remove-size)] text-[length:var(--chip-remove-text)]',
           )}
         >
