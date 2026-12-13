@@ -1,0 +1,43 @@
+# TextLink
+
+A link in running text: a sentence, a table cell, a card's title. It renders through the app's
+`LinkProvider`, so an internal path is handled by the router, and adds only a look. For a whole card
+that links somewhere use `CardLink`; for a button that navigates use `Button asChild`.
+
+## Default
+
+<LivePreview example="text-link/default" />
+
+The default link is accent-coloured and underlined, so it does not rely on colour alone to stand
+out from the text around it.
+
+## Variants
+
+<LivePreview example="text-link/variants" />
+
+`muted` is quiet until hovered, for secondary links. `plain` takes the colour of the text around it
+and is underlined on hover, for a link that should look like its surroundings, such as a title.
+`external` opens the link in a new tab with `rel="noopener noreferrer"`, shows a mark after the
+text and adds "(opens in a new tab)" to the link's name for screen readers; change those words with
+`externalLabel`. A `target` or `rel` you pass is kept, and a link kept in the same tab with
+`target="_self"` shows the mark without the words.
+
+## Back link
+
+<LivePreview example="text-link/back-link" />
+
+`BackLink` is a muted link with a leading arrow, for the way back to a parent page. Its children are
+the words, such as "Back to projects", and the link is named by them alone; the arrow is hidden from
+assistive technology. Replace it with `icon`.
+
+## Props
+
+### TextLink
+
+<PropsTable component="TextLink" />
+
+### BackLink
+
+<PropsTable component="BackLink" />
+
+<EditOnGithub source="apps/docs-site/app/(docs)/components/text-link/page.mdx" />

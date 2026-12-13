@@ -1,2 +1,1 @@
-// TextLink is added by a later commit.
-export {};
+export * from './TextLink';
