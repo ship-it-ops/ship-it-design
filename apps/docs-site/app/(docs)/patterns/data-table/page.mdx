@@ -160,6 +160,24 @@ instead of leaving the page.
 
 <LivePreview example="data-table/row-links" />
 
+## Loading
+
+Pass `loading` while the rows are on their way, on the first load or on
+a reload that has cleared them: the table keeps its header and shows
+placeholder rows under it (`loadingRows`, 5 by default) in place of its
+rows and its empty state, and disables its select-all checkbox. Set it
+only while there is nothing to show, because it replaces the rows: a
+refresh that keeps the old rows on screen leaves it off.
+
+The table itself announces nothing when it starts or stops loading
+(its first placeholder row holds `loadingLabel`, read to a screen reader
+user who moves into the table), so for a list page that announces it,
+put the table inside a `DataState`, as the
+[DataState](/patterns/data-state) page shows. A load that fails is
+shown with an error state in place of the table, not with `loading`.
+
+<LivePreview example="data-table/loading" />
+
 ## Column definition (`DataTableColumn<T>`)
 
 Each column is an object describing one column of the table.

@@ -3,6 +3,8 @@
 import { type MouseEvent, type Ref, useEffect, useMemo, useRef, type ReactNode } from 'react';
 
 import { Anchor } from '../../components/LinkProvider';
+import { Skeleton } from '../../components/Skeleton';
+import { VisuallyHidden } from '../../components/VisuallyHidden';
 import { useControllableState } from '../../hooks/useControllableState';
 import { cn } from '../../utils/cn';
 import { clickStartedOnInteractive } from '../../utils/interactive-target';
@@ -16,7 +18,8 @@ import { clickStartedOnInteractive } from '../../utils/interactive-target';
  * Sort: if a column declares an `accessor`, clicking its header toggles the
  * direction. Selection: pass `selectable` to render a checkbox column with a
  * select-all in the header. Row links: pass `rowHref` to make one cell of each
- * row a link to the row's record and a click on the row follow it.
+ * row a link to the row's record and a click on the row follow it. Loading:
+ * pass `loading` to keep the header and show placeholder rows.
  */
 
 export interface DataTableColumn<T> {
@@ -103,6 +106,24 @@ export interface DataTableProps<T> {
    * link is invalid.
    */
   rowLinkColumn?: string;
+  /**
+   * The rows are not here yet: the table keeps its header and shows
+   * placeholder rows in place of its rows and its empty state, and its
+   * select-all checkbox is disabled. Set it only while there is nothing to
+   * show, because it replaces the rows. The table does not announce it: for a
+   * screen reader to be told, put the table inside a `DataState`, whose docs
+   * page shows how.
+   */
+  loading?: boolean;
+  /** How many placeholder rows show while `loading`. Default `5`. */
+  loadingRows?: number;
+  /**
+   * Read by assistive technology in the first placeholder row while
+   * `loading`, so a screen-reader user who moves into the table hears why it
+   * has no data. Default `'Reading your world.'`, the voice guide's line for
+   * loading.
+   */
+  loadingLabel?: string;
 }
 
 const alignClass = {
@@ -118,6 +139,29 @@ const hideBelowClass = {
   lg: 'hidden lg:table-cell',
   xl: 'hidden xl:table-cell',
 } as const;
+
+/** The classes of a body cell of `col`, shared by its data cells and its placeholder cells. */
+function bodyCellClass<T>(col: DataTableColumn<T>): string {
+  return cn(
+    'px-3 py-[10px]',
+    alignClass[col.align ?? 'left'],
+    col.hideBelow && hideBelowClass[col.hideBelow],
+  );
+}
+
+/** Puts a placeholder bar on the side of the cell its column aligns to. */
+const placeholderAlignClass = {
+  left: undefined,
+  right: 'ml-auto',
+  center: 'mx-auto',
+} as const;
+
+/**
+ * Widths the placeholder bars take in turn, so the rows do not look like
+ * bars. Picked from the row and column indexes, never at random, so the
+ * server and the client render the same.
+ */
+const PLACEHOLDER_WIDTHS = ['60%', '80%', '70%'] as const;
 
 /**
  * Stable empty-set fallback for unset controlled `selected`. Using a single
@@ -192,6 +236,14 @@ const rowLinkClass =
   'text-inherit no-underline hover:underline focus-visible:ring-focus-ring rounded-xs outline-none focus-visible:ring-[3px]';
 
 /**
+ * The key of the first column without `hideBelow`, which shows at every
+ * width, or of the first column when every column has one.
+ */
+function firstShownColumnKey<T>(columns: ReadonlyArray<DataTableColumn<T>>): string | undefined {
+  return (columns.find((col) => !col.hideBelow) ?? columns[0])?.key;
+}
+
+/**
  * The key of the column whose cells hold the row links: `rowLinkColumn` when
  * it names a column; otherwise the first column without `hideBelow`, or the
  * first column when every column has one.
@@ -203,7 +255,7 @@ function linkColumnKey<T>(
   if (rowLinkColumn !== undefined && columns.some((col) => col.key === rowLinkColumn)) {
     return rowLinkColumn;
   }
-  return (columns.find((col) => !col.hideBelow) ?? columns[0])?.key;
+  return firstShownColumnKey(columns);
 }
 
 /** What is wrong with where the row links go, as `[id, message]` pairs. */
@@ -300,6 +352,9 @@ export function DataTable<T>(props: DataTableProps<T> & { ref?: Ref<HTMLTableEle
     className,
     rowHref,
     rowLinkColumn,
+    loading = false,
+    loadingRows = 5,
+    loadingLabel = 'Reading your world.',
     ref,
   } = props;
 
@@ -330,7 +385,13 @@ export function DataTable<T>(props: DataTableProps<T> & { ref?: Ref<HTMLTableEle
     );
   }, [data, sort, sortableMap]);
 
-  const allIds = useMemo(() => sortedData.map(rowKey), [sortedData, rowKey]);
+  // The ids the select-all checkbox works over. While loading, the rows in
+  // `data` are not on screen, so it works over none: it is unchecked, not
+  // indeterminate, and cannot select or clear rows the user cannot see.
+  const allIds = useMemo(
+    () => (loading ? [] : sortedData.map(rowKey)),
+    [loading, sortedData, rowKey],
+  );
   const selectedSet = selected ?? EMPTY_SET;
   const allSelected = allIds.length > 0 && allIds.every((id) => selectedSet.has(id));
   const someSelected = !allSelected && allIds.some((id) => selectedSet.has(id));
@@ -344,6 +405,11 @@ export function DataTable<T>(props: DataTableProps<T> & { ref?: Ref<HTMLTableEle
   // `rowHref` or without columns, which leaves every row unlinked.
   const linkKey = rowHref ? linkColumnKey(columns, rowLinkColumn) : undefined;
   const linkIndex = columns.findIndex((col) => col.key === linkKey);
+
+  // The cell of the first placeholder row that holds the loading label: one
+  // that is never hidden, so the label is read at every width. The selection
+  // cell when there is one; otherwise the first column without `hideBelow`.
+  const loadingLabelKey = selectable ? undefined : firstShownColumnKey(columns);
 
   // Development warnings about the row links, each logged once per table.
   // The nested-link and unnamed-link checks read the DOM, where a cell's own
@@ -402,7 +468,11 @@ export function DataTable<T>(props: DataTableProps<T> & { ref?: Ref<HTMLTableEle
   };
 
   return (
-    <table ref={ref} className={cn('text-body-sm relative w-full border-collapse', className)}>
+    <table
+      ref={ref}
+      aria-busy={loading || undefined}
+      className={cn('text-body-sm relative w-full border-collapse', className)}
+    >
       {caption && <caption className="sr-only">{caption}</caption>}
       <thead className={cn('bg-panel-2', stickyHeader && 'z-raised sticky top-0')}>
         <tr>
@@ -413,6 +483,7 @@ export function DataTable<T>(props: DataTableProps<T> & { ref?: Ref<HTMLTableEle
                 type="checkbox"
                 aria-label="Select all rows"
                 checked={allSelected}
+                disabled={loading}
                 onChange={toggleAll}
                 className="cursor-pointer accent-[var(--color-primary)]"
               />
@@ -466,7 +537,29 @@ export function DataTable<T>(props: DataTableProps<T> & { ref?: Ref<HTMLTableEle
         </tr>
       </thead>
       <tbody ref={bodyRef}>
-        {sortedData.length === 0 && (
+        {loading &&
+          Array.from({ length: loadingRows }, (_, rowIndex) => (
+            <tr key={rowIndex} className="border-border border-b last:border-0">
+              {selectable && (
+                <td className="px-3 py-[10px]">
+                  {rowIndex === 0 && <VisuallyHidden>{loadingLabel}</VisuallyHidden>}
+                </td>
+              )}
+              {columns.map((col, colIndex) => (
+                <td key={col.key} className={bodyCellClass(col)}>
+                  <Skeleton
+                    shape="line"
+                    width={PLACEHOLDER_WIDTHS[(rowIndex + colIndex) % PLACEHOLDER_WIDTHS.length]}
+                    className={placeholderAlignClass[col.align ?? 'left']}
+                  />
+                  {rowIndex === 0 && col.key === loadingLabelKey && (
+                    <VisuallyHidden>{loadingLabel}</VisuallyHidden>
+                  )}
+                </td>
+              ))}
+            </tr>
+          ))}
+        {!loading && sortedData.length === 0 && (
           <tr>
             <td
               colSpan={columns.length + (selectable ? 1 : 0)}
@@ -476,62 +569,56 @@ export function DataTable<T>(props: DataTableProps<T> & { ref?: Ref<HTMLTableEle
             </td>
           </tr>
         )}
-        {sortedData.map((row) => {
-          const id = rowKey(row);
-          const isSelected = selectedSet.has(id);
-          const href = rowHref?.(row);
-          const contents = columns.map((col) => cellContent(col, row));
-          // A blank link cell would hold an empty link with no name, so its
-          // row is treated as one without an address.
-          const linked = href !== undefined && !isEmptyContent(contents[linkIndex]);
-          return (
-            // A mouse click anywhere in a linked row follows its link; keyboard
-            // users and assistive technology use the link itself.
-            <tr
-              key={id}
-              data-state={isSelected ? 'selected' : undefined}
-              onClick={linked ? followRowLink : undefined}
-              className={cn(
-                'border-border border-b transition-colors duration-(--duration-micro) last:border-0',
-                isSelected ? 'bg-accent-dim/50' : 'hover:bg-panel-2',
-                linked && 'cursor-pointer',
-              )}
-            >
-              {selectable && (
-                <td data-row-select={hasRowHref ? '' : undefined} className="px-3 py-[10px]">
-                  <input
-                    type="checkbox"
-                    aria-label={`Select row ${id}`}
-                    checked={isSelected}
-                    onChange={() => toggleRow(id)}
-                    className="cursor-pointer accent-[var(--color-primary)]"
-                  />
-                </td>
-              )}
-              {columns.map((col, index) => {
-                const content = contents[index];
-                return (
-                  <td
-                    key={col.key}
-                    className={cn(
-                      'px-3 py-[10px]',
-                      alignClass[col.align ?? 'left'],
-                      col.hideBelow && hideBelowClass[col.hideBelow],
-                    )}
-                  >
-                    {linked && index === linkIndex ? (
-                      <Anchor href={href} data-row-link="" className={rowLinkClass}>
-                        {content}
-                      </Anchor>
-                    ) : (
-                      content
-                    )}
+        {!loading &&
+          sortedData.map((row) => {
+            const id = rowKey(row);
+            const isSelected = selectedSet.has(id);
+            const href = rowHref?.(row);
+            const contents = columns.map((col) => cellContent(col, row));
+            // A blank link cell would hold an empty link with no name, so its
+            // row is treated as one without an address.
+            const linked = href !== undefined && !isEmptyContent(contents[linkIndex]);
+            return (
+              // A mouse click anywhere in a linked row follows its link; keyboard
+              // users and assistive technology use the link itself.
+              <tr
+                key={id}
+                data-state={isSelected ? 'selected' : undefined}
+                onClick={linked ? followRowLink : undefined}
+                className={cn(
+                  'border-border border-b transition-colors duration-(--duration-micro) last:border-0',
+                  isSelected ? 'bg-accent-dim/50' : 'hover:bg-panel-2',
+                  linked && 'cursor-pointer',
+                )}
+              >
+                {selectable && (
+                  <td data-row-select={hasRowHref ? '' : undefined} className="px-3 py-[10px]">
+                    <input
+                      type="checkbox"
+                      aria-label={`Select row ${id}`}
+                      checked={isSelected}
+                      onChange={() => toggleRow(id)}
+                      className="cursor-pointer accent-[var(--color-primary)]"
+                    />
                   </td>
-                );
-              })}
-            </tr>
-          );
-        })}
+                )}
+                {columns.map((col, index) => {
+                  const content = contents[index];
+                  return (
+                    <td key={col.key} className={bodyCellClass(col)}>
+                      {linked && index === linkIndex ? (
+                        <Anchor href={href} data-row-link="" className={rowLinkClass}>
+                          {content}
+                        </Anchor>
+                      ) : (
+                        content
+                      )}
+                    </td>
+                  );
+                })}
+              </tr>
+            );
+          })}
       </tbody>
     </table>
   );

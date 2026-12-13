@@ -683,6 +683,187 @@ describe('DataTable', () => {
       expect(await axe(container)).toHaveNoViolations();
     });
   });
+
+  describe('loading', () => {
+    afterEach(() => vi.restoreAllMocks());
+
+    /** Two real rows, which a loading table must not show. */
+    const twoRows = rows.slice(0, 2);
+
+    /** The body rows, below the header row. */
+    function bodyRows() {
+      return screen.getAllByRole('row').slice(1);
+    }
+
+    it('keeps the header and shows five placeholder rows in place of the rows and the empty state', () => {
+      render(<DataTable data={twoRows} columns={columns} rowKey={(r) => r.id} loading />);
+      for (const name of ['Name', 'Owner', 'Deploys/d']) {
+        expect(screen.getByRole('columnheader', { name })).toBeInTheDocument();
+      }
+      const placeholders = bodyRows();
+      expect(placeholders).toHaveLength(5);
+      for (const row of placeholders) expect(within(row).getAllByRole('cell')).toHaveLength(3);
+      for (const text of ['payment-webhook-v2', 'ledger-core', 'Payments', '2.3', '0.8']) {
+        expect(screen.queryByText(text)).toBeNull();
+      }
+      expect(screen.queryByText('No data')).toBeNull();
+      expect(screen.getByRole('table')).toHaveAttribute('aria-busy', 'true');
+    });
+
+    it('shows as many placeholder rows as loadingRows, and none for 0, under the header', () => {
+      const { rerender } = render(
+        <DataTable data={twoRows} columns={columns} rowKey={(r) => r.id} loading loadingRows={2} />,
+      );
+      expect(bodyRows()).toHaveLength(2);
+      rerender(
+        <DataTable data={twoRows} columns={columns} rowKey={(r) => r.id} loading loadingRows={0} />,
+      );
+      expect(screen.getAllByRole('row')).toHaveLength(1);
+      expect(screen.getByRole('columnheader', { name: 'Name' })).toBeInTheDocument();
+    });
+
+    it('gives each placeholder row an empty selection cell, with the loading label in the first', () => {
+      render(
+        <DataTable data={twoRows} columns={columns} rowKey={(r) => r.id} selectable loading />,
+      );
+      const placeholders = bodyRows();
+      expect(placeholders).toHaveLength(5);
+      for (const row of placeholders) {
+        expect(within(row).getAllByRole('cell')).toHaveLength(4);
+        expect(within(row).queryByRole('checkbox')).toBeNull();
+      }
+      const [selectCell, nameCell] = within(placeholders[0]!).getAllByRole('cell');
+      expect(within(selectCell!).getByText('Reading your world.')).toBeInTheDocument();
+      expect(within(nameCell!).queryByText('Reading your world.')).toBeNull();
+      expect(screen.getAllByText('Reading your world.')).toHaveLength(1);
+    });
+
+    it('disables the select-all checkbox, unchecked and not indeterminate, while rows are selected', async () => {
+      const user = userEvent.setup();
+      const onSelectionChange = vi.fn();
+      const table = (loading: boolean) => (
+        <DataTable
+          data={twoRows}
+          columns={columns}
+          rowKey={(r) => r.id}
+          selectable
+          selected={new Set(['1'])}
+          onSelectionChange={onSelectionChange}
+          loading={loading}
+        />
+      );
+      const { rerender } = render(table(true));
+      const selectAll = screen.getByRole('checkbox', {
+        name: 'Select all rows',
+      }) as HTMLInputElement;
+      expect(selectAll).toBeDisabled();
+      expect(selectAll).not.toBeChecked();
+      expect(selectAll.indeterminate).toBe(false);
+      await user.click(selectAll);
+      expect(onSelectionChange).not.toHaveBeenCalled();
+
+      rerender(table(false));
+      expect(selectAll).toBeEnabled();
+      expect(selectAll.indeterminate).toBe(true);
+    });
+
+    it("keeps a hideBelow column's class on its placeholder cells", () => {
+      const responsive: DataTableColumn<Row>[] = [
+        columns[0]!,
+        { ...columns[1]!, hideBelow: 'md' },
+        columns[2]!,
+      ];
+      render(<DataTable data={twoRows} columns={responsive} rowKey={(r) => r.id} loading />);
+      // Five placeholder rows, not the two data rows, which have the same classes.
+      const placeholders = bodyRows();
+      expect(placeholders).toHaveLength(5);
+      expect(screen.queryByText('Payments')).toBeNull();
+      for (const row of placeholders) {
+        const [nameCell, ownerCell, deploysCell] = within(row).getAllByRole('cell');
+        expect(ownerCell).toHaveClass('px-3', 'py-[10px]', 'text-left', 'hidden', 'md:table-cell');
+        expect(nameCell).not.toHaveClass('hidden');
+        expect(deploysCell).toHaveClass('text-right');
+      }
+    });
+
+    it('puts the loading label in the first column without hideBelow', () => {
+      const firstHidden: DataTableColumn<Row>[] = [
+        { ...columns[0]!, hideBelow: 'md' },
+        ...columns.slice(1),
+      ];
+      render(<DataTable data={twoRows} columns={firstHidden} rowKey={(r) => r.id} loading />);
+      const [nameCell, ownerCell] = within(bodyRows()[0]!).getAllByRole('cell');
+      expect(within(ownerCell!).getByText('Reading your world.')).toBeInTheDocument();
+      expect(within(nameCell!).queryByText('Reading your world.')).toBeNull();
+    });
+
+    it('puts the loading label in the first column when none has hideBelow', () => {
+      render(<DataTable data={twoRows} columns={columns} rowKey={(r) => r.id} loading />);
+      const [nameCell] = within(bodyRows()[0]!).getAllByRole('cell');
+      expect(within(nameCell!).getByText('Reading your world.')).toBeInTheDocument();
+      expect(screen.getAllByText('Reading your world.')).toHaveLength(1);
+    });
+
+    it('reads loadingLabel in place of the default', () => {
+      render(
+        <DataTable
+          data={twoRows}
+          columns={columns}
+          rowKey={(r) => r.id}
+          loading
+          loadingLabel="Fetching services"
+        />,
+      );
+      expect(screen.getByText('Fetching services')).toBeInTheDocument();
+      expect(screen.queryByText('Reading your world.')).toBeNull();
+    });
+
+    it('shows the empty state only once loading turns false', () => {
+      const { rerender } = render(
+        <DataTable
+          data={[]}
+          columns={columns}
+          rowKey={(r: Row) => r.id}
+          emptyState="No services"
+          loading
+        />,
+      );
+      expect(screen.queryByText('No services')).toBeNull();
+      rerender(
+        <DataTable
+          data={[]}
+          columns={columns}
+          rowKey={(r: Row) => r.id}
+          emptyState="No services"
+          loading={false}
+        />,
+      );
+      expect(screen.getByText('No services')).toBeInTheDocument();
+    });
+
+    it('renders its rows with no aria-busy without loading', () => {
+      render(<DataTable data={twoRows} columns={columns} rowKey={(r) => r.id} />);
+      expect(screen.getByRole('table')).not.toHaveAttribute('aria-busy');
+      expect(bodyRows()).toHaveLength(2);
+      expect(screen.getByText('payment-webhook-v2')).toBeInTheDocument();
+      expect(screen.getByText('ledger-core')).toBeInTheDocument();
+    });
+
+    it('has no a11y violations while loading', async () => {
+      const { container } = render(
+        <DataTable
+          data={twoRows}
+          columns={columns}
+          rowKey={(r) => r.id}
+          selectable
+          selected={new Set(['1'])}
+          loading
+        />,
+      );
+      expect(screen.getByRole('table')).toHaveAttribute('aria-busy', 'true');
+      expect(await axe(container)).toHaveNoViolations();
+    });
+  });
 });
 
 describe('DataTableSortSelect', () => {
