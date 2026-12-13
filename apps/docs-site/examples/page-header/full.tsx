@@ -12,6 +12,8 @@ export default function Example() {
         </Breadcrumbs>
       }
       eyebrow="Service"
+      // A real page keeps the default h1; this docs page already has its own.
+      titleAs="h3"
       title="payment-webhook"
       description="Receives payment events from the provider and records them against an order."
       meta={

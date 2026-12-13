@@ -15,7 +15,7 @@ export default function Example() {
           Service details
         </Button>
       </PopoverTrigger>
-      <PopoverContent>
+      <PopoverContent className="w-[24rem]">
         <div className="p-2">
           <DescriptionList columns={2}>
             <DescriptionItem term="Status">Active</DescriptionItem>

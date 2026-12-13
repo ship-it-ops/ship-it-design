@@ -62,7 +62,10 @@ export interface PageHeaderProps extends Omit<HTMLAttributes<HTMLDivElement>, 't
    * badges or a date.
    */
   meta?: ReactNode;
-  /** Draws a line under the header. */
+  /**
+   * Draws a line under the header. Default `false`.
+   * @default false
+   */
   divider?: boolean;
   /** Rendered last, at full width, for tabs or filters. */
   children?: ReactNode;

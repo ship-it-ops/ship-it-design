@@ -47,8 +47,9 @@ export interface DescriptionListProps extends HTMLAttributes<HTMLDListElement> {
   layout?: DescriptionListLayout;
   /**
    * A CSS length: the narrowest a column may be before the list drops to
-   * fewer columns. Defaults to `'10rem'` for the stacked layout and `'18rem'`
-   * for the inline one.
+   * fewer columns, unless the list itself is narrower, in which case there is
+   * one column the width of the list. Defaults to `'10rem'` for the stacked
+   * layout and `'18rem'` for the inline one.
    */
   minItemWidth?: string;
   /**
@@ -71,8 +72,8 @@ export interface DescriptionListProps extends HTMLAttributes<HTMLDListElement> {
  *
  * The list is a grid of up to `columns` columns that follows its own width,
  * with no media or container query, so it keeps a usable width wherever it
- * sits: a column is never narrower than `minItemWidth` nor wider than the
- * list, and a narrow list has one column.
+ * sits: a column is no narrower than `minItemWidth` unless the list itself is
+ * narrower, in which case there is one column the width of the list.
  */
 export const DescriptionList = forwardRef<HTMLDListElement, DescriptionListProps>(
   function DescriptionList(

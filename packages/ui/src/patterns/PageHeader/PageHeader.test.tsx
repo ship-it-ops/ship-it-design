@@ -122,6 +122,28 @@ describe('PageHeader', () => {
     expect(actions).toContainElement(screen.getByRole('button', { name: 'New service' }));
   });
 
+  it('lets the actions wrap under the title, and among themselves, when the row is narrow', () => {
+    render(
+      <PageHeader
+        title="Services"
+        actions={
+          <>
+            <Button variant="secondary">Edit</Button>
+            <Button>New service</Button>
+          </>
+        }
+      />,
+    );
+    const titleBlock = screen.getByRole('heading', { name: 'Services' }).parentElement!;
+    const row = titleBlock.parentElement!;
+    const actions = screen.getByRole('button', { name: 'Edit' }).parentElement!;
+    expect(screen.getByRole('button', { name: 'New service' }).parentElement).toBe(actions);
+    expect(actions.parentElement).toBe(row);
+    expect(row).toHaveClass('flex-wrap');
+    expect(titleBlock).toHaveClass('grow', 'basis-[20rem]', 'min-w-0');
+    expect(actions).toHaveClass('flex-wrap', 'max-w-full', 'shrink-0');
+  });
+
   it('divider adds a bottom border', () => {
     const { container } = render(<PageHeader title="Services" divider />);
     expect(container.firstElementChild).toHaveClass('border-b');
