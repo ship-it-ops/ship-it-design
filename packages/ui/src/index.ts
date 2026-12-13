@@ -38,6 +38,7 @@ export * from './components/Avatar';
 export * from './components/Badge';
 export * from './components/Card';
 export * from './components/Chip';
+export * from './components/DescriptionList';
 export * from './components/Kbd';
 export * from './components/Rating';
 export * from './components/ScrollArea';
@@ -47,7 +48,9 @@ export * from './components/Tag';
 export * from './components/VisuallyHidden';
 
 // Components — navigation
+export * from './components/BackLink';
 export * from './components/LinkProvider';
+export * from './components/TextLink';
 
 // Components — overlays
 export * from './components/ContextMenu';
@@ -66,6 +69,7 @@ export * from './patterns/Carousel';
 export * from './patterns/Combobox';
 export * from './patterns/CommandPalette';
 export * from './patterns/ComparisonTable';
+export * from './patterns/DataState';
 export * from './patterns/DataTable';
 export * from './patterns/DatePicker';
 export * from './patterns/DateRangePicker';
@@ -78,15 +82,19 @@ export * from './patterns/ReviewCard';
 export * from './patterns/Dots';
 export * from './patterns/Dropzone';
 export * from './patterns/EmptyState';
+export * from './patterns/ErrorState';
 export * from './patterns/FieldBundles';
 export * from './patterns/FileChip';
 export * from './patterns/FilterPanel';
 export * from './patterns/FormDrawer';
 export * from './patterns/HealthScore';
 export * from './patterns/LargeTitle';
+export * from './patterns/LoadingState';
 export * from './patterns/Menubar';
 export * from './patterns/NavBar';
 export * from './patterns/OnboardingChecklist';
+export * from './patterns/PageContainer';
+export * from './patterns/PageHeader';
 export * from './patterns/Pagination';
 export * from './patterns/Progress';
 export * from './patterns/PullToRefresh';
