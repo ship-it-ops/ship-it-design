@@ -31,6 +31,15 @@ describe('Menubar', () => {
     expect(await screen.findByText('Save')).toBeInTheDocument();
   });
 
+  it('names an item by its label alone and describes it by its shortcut', async () => {
+    render(<Sample />);
+    await userEvent.click(screen.getByRole('menuitem', { name: 'File' }));
+    const item = await screen.findByRole('menuitem', { name: 'Save' });
+    expect(item).toHaveAccessibleName('Save');
+    expect(item).toHaveAccessibleDescription('⌘S');
+    expect(screen.getByText('⌘S')).toHaveAttribute('aria-hidden', 'true');
+  });
+
   it('has no a11y violations (closed)', async () => {
     const { container } = render(<Sample />);
     expect(await axe(container)).toHaveNoViolations();

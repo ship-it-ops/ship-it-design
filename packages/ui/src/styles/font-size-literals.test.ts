@@ -33,10 +33,7 @@ const ALLOWED: Record<string, { literal: string; reason: Reason }[]> = {
     { literal: 'text-[26px]', reason: 'off the scale' },
   ],
   'components/ContextMenu/ContextMenu.tsx': [{ literal: 'text-[12px]', reason: 'icon slot' }],
-  'components/DropdownMenu/DropdownMenu.tsx': [
-    { literal: 'text-[12px]', reason: 'icon slot' },
-    { literal: 'text-[10px]', reason: 'icon glyph' },
-  ],
+  'components/DropdownMenu/DropdownMenu.tsx': [{ literal: 'text-[12px]', reason: 'icon slot' }],
   'components/OTP/OTP.tsx': [{ literal: 'text-[20px]', reason: 'off the scale' }],
   'components/Select/Select.tsx': [{ literal: 'text-[11px]', reason: 'icon glyph' }],
   'patterns/Alert/Alert.tsx': [{ literal: 'text-[14px]', reason: 'icon slot' }],

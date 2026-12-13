@@ -1,9 +1,23 @@
 'use client';
 
 import * as RadixMenu from '@radix-ui/react-dropdown-menu';
-import { forwardRef, type ReactNode } from 'react';
+import { IconGlyph } from '@ship-it-ui/icons';
+import { Children, forwardRef, useId, type ReactNode } from 'react';
 
 import { cn } from '../../utils/cn';
+
+/**
+ * The label as the text Radix matches a typed letter against, when it is all
+ * text (`Copy {name}` arrives as an array). Otherwise `undefined`, and Radix
+ * reads the item's whole text content.
+ */
+function labelText(children: ReactNode): string | undefined {
+  const parts = Children.toArray(children);
+  return parts.length > 0 &&
+    parts.every((part) => typeof part === 'string' || typeof part === 'number')
+    ? parts.join('')
+    : undefined;
+}
 
 export const DropdownMenuRoot = RadixMenu.Root;
 export const DropdownMenuTrigger = RadixMenu.Trigger;
@@ -50,18 +64,40 @@ const itemBase = cn(
 );
 
 export const MenuItem = forwardRef<HTMLDivElement, MenuItemProps>(function MenuItem(
-  { icon, trailing, destructive, className, children, ...props },
+  {
+    icon,
+    trailing,
+    destructive,
+    className,
+    children,
+    textValue,
+    'aria-describedby': ariaDescribedBy,
+    ...props
+  },
   ref,
 ) {
+  const trailingId = useId();
   return (
     <RadixMenu.Item
       ref={ref}
       className={cn(itemBase, destructive ? 'text-err-text' : 'text-text', className)}
+      textValue={textValue ?? labelText(children)}
+      aria-describedby={
+        trailing ? [ariaDescribedBy, trailingId].filter(Boolean).join(' ') : ariaDescribedBy
+      }
       {...props}
     >
-      {icon && <span className="w-[14px] text-[12px] opacity-70">{icon}</span>}
+      {icon && (
+        <span aria-hidden="true" className="w-[14px] text-[12px] opacity-70">
+          {icon}
+        </span>
+      )}
       <span className="flex-1">{children}</span>
-      {trailing && <span className="text-text-dim text-eyebrow font-mono">{trailing}</span>}
+      {trailing && (
+        <span id={trailingId} aria-hidden="true" className="text-text-dim text-eyebrow font-mono">
+          {trailing}
+        </span>
+      )}
     </RadixMenu.Item>
   );
 });
@@ -69,15 +105,16 @@ export const MenuItem = forwardRef<HTMLDivElement, MenuItemProps>(function MenuI
 MenuItem.displayName = 'MenuItem';
 
 export const MenuCheckboxItem = forwardRef<HTMLDivElement, RadixMenu.DropdownMenuCheckboxItemProps>(
-  function MenuCheckboxItem({ className, children, ...props }, ref) {
+  function MenuCheckboxItem({ className, children, textValue, ...props }, ref) {
     return (
       <RadixMenu.CheckboxItem
         ref={ref}
         className={cn(itemBase, 'text-text relative pl-[26px]', className)}
+        textValue={textValue ?? labelText(children)}
         {...props}
       >
-        <RadixMenu.ItemIndicator className="text-accent-text absolute top-1/2 left-2 -translate-y-1/2 text-[10px]">
-          ✓
+        <RadixMenu.ItemIndicator className="text-accent-text absolute top-1/2 left-2 flex -translate-y-1/2">
+          <IconGlyph name="check" size={12} />
         </RadixMenu.ItemIndicator>
         {children}
       </RadixMenu.CheckboxItem>

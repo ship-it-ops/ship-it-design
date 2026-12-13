@@ -1,9 +1,22 @@
 'use client';
 
 import * as RadixMenubar from '@radix-ui/react-menubar';
-import { forwardRef, type FC, type ReactNode } from 'react';
+import { Children, forwardRef, useId, type FC, type ReactNode } from 'react';
 
 import { cn } from '../../utils/cn';
+
+/**
+ * The label as the text Radix matches a typed letter against, when it is all
+ * text (`Copy {name}` arrives as an array). Otherwise `undefined`, and Radix
+ * reads the item's whole text content.
+ */
+function labelText(children: ReactNode): string | undefined {
+  const parts = Children.toArray(children);
+  return parts.length > 0 &&
+    parts.every((part) => typeof part === 'string' || typeof part === 'number')
+    ? parts.join('')
+    : undefined;
+}
 
 /**
  * Menubar — desktop-style horizontal menu strip (File, Edit, View, …) built on
@@ -90,17 +103,34 @@ export interface MenubarItemProps extends RadixMenubar.MenubarItemProps {
 }
 
 export const MenubarItem = forwardRef<HTMLDivElement, MenubarItemProps>(function MenubarItem(
-  { trailing, destructive, className, children, ...props },
+  {
+    trailing,
+    destructive,
+    className,
+    children,
+    textValue,
+    'aria-describedby': ariaDescribedBy,
+    ...props
+  },
   ref,
 ) {
+  const trailingId = useId();
   return (
     <RadixMenubar.Item
       ref={ref}
       className={cn(itemBase, destructive ? 'text-err-text' : 'text-text', className)}
+      textValue={textValue ?? labelText(children)}
+      aria-describedby={
+        trailing ? [ariaDescribedBy, trailingId].filter(Boolean).join(' ') : ariaDescribedBy
+      }
       {...props}
     >
       <span className="flex-1">{children}</span>
-      {trailing && <span className="text-text-dim text-eyebrow font-mono">{trailing}</span>}
+      {trailing && (
+        <span id={trailingId} aria-hidden="true" className="text-text-dim text-eyebrow font-mono">
+          {trailing}
+        </span>
+      )}
     </RadixMenubar.Item>
   );
 });

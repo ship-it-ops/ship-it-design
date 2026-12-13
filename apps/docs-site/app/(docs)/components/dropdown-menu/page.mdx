@@ -6,6 +6,15 @@ Each example below is a real component instance — flip the theme toggle to see
 
 <LivePreview example="dropdown-menu/basic" />
 
+## Checkbox items
+
+A `MenuCheckboxItem` holds a checked state and shows a tick while it is checked. Like any
+item, it closes the menu when it is chosen. To let people toggle several in one visit, call
+`event.preventDefault()` in the item's `onSelect`, as this example does: the menu then stays
+open until they press Escape or click outside it.
+
+<LivePreview example="dropdown-menu/checkbox-items" />
+
 ## Props
 
 <PropsTable component="DropdownMenu" />

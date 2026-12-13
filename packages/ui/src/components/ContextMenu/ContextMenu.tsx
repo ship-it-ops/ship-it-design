@@ -1,9 +1,22 @@
 'use client';
 
 import * as RadixContext from '@radix-ui/react-context-menu';
-import { forwardRef, type ReactNode } from 'react';
+import { Children, forwardRef, useId, type ReactNode } from 'react';
 
 import { cn } from '../../utils/cn';
+
+/**
+ * The label as the text Radix matches a typed letter against, when it is all
+ * text (`Copy {name}` arrives as an array). Otherwise `undefined`, and Radix
+ * reads the item's whole text content.
+ */
+function labelText(children: ReactNode): string | undefined {
+  const parts = Children.toArray(children);
+  return parts.length > 0 &&
+    parts.every((part) => typeof part === 'string' || typeof part === 'number')
+    ? parts.join('')
+    : undefined;
+}
 
 export const ContextMenuRoot = RadixContext.Root;
 export const ContextMenuTrigger = RadixContext.Trigger;
@@ -42,16 +55,41 @@ export interface ContextMenuItemProps extends RadixContext.ContextMenuItemProps 
 }
 
 export const ContextMenuItem = forwardRef<HTMLDivElement, ContextMenuItemProps>(
-  function ContextMenuItem({ icon, trailing, destructive, className, children, ...props }, ref) {
+  function ContextMenuItem(
+    {
+      icon,
+      trailing,
+      destructive,
+      className,
+      children,
+      textValue,
+      'aria-describedby': ariaDescribedBy,
+      ...props
+    },
+    ref,
+  ) {
+    const trailingId = useId();
     return (
       <RadixContext.Item
         ref={ref}
         className={cn(itemBase, destructive ? 'text-err-text' : 'text-text', className)}
+        textValue={textValue ?? labelText(children)}
+        aria-describedby={
+          trailing ? [ariaDescribedBy, trailingId].filter(Boolean).join(' ') : ariaDescribedBy
+        }
         {...props}
       >
-        {icon && <span className="w-[14px] text-[12px] opacity-70">{icon}</span>}
+        {icon && (
+          <span aria-hidden="true" className="w-[14px] text-[12px] opacity-70">
+            {icon}
+          </span>
+        )}
         <span className="flex-1">{children}</span>
-        {trailing && <span className="text-text-dim text-eyebrow font-mono">{trailing}</span>}
+        {trailing && (
+          <span id={trailingId} aria-hidden="true" className="text-text-dim text-eyebrow font-mono">
+            {trailing}
+          </span>
+        )}
       </RadixContext.Item>
     );
   },
