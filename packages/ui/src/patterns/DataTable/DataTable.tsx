@@ -7,7 +7,7 @@ import { Skeleton } from '../../components/Skeleton';
 import { VisuallyHidden } from '../../components/VisuallyHidden';
 import { useControllableState } from '../../hooks/useControllableState';
 import { cn } from '../../utils/cn';
-import { clickStartedOnInteractive } from '../../utils/interactive-target';
+import { forwardClickToControl } from '../../utils/forward-click';
 
 /**
  * DataTable — generic, sortable, selectable table. The component is a
@@ -311,25 +311,11 @@ function hasNoName(link: Element): boolean {
 /**
  * Follows the row's link for a plain primary click anywhere else in the row,
  * through the link's own `click()` so an app's router handles it as it
- * handles a click on the link.
+ * handles a click on the link. A near miss on the selection checkbox, in the
+ * `[data-row-select]` cell, must not navigate.
  */
 function followRowLink(event: MouseEvent<HTMLTableRowElement>) {
-  const row = event.currentTarget;
-  const link = row.querySelector<HTMLElement>('[data-row-link]');
-  if (!link) return;
-  // A click on the link itself (whose own click bubbles back here), on a
-  // control in a cell, or on anything portalled in from outside the row
-  // belongs to that element.
-  if (clickStartedOnInteractive(event, row)) return;
-  // A near miss on the selection checkbox must not navigate.
-  if (event.target instanceof Element && event.target.closest('[data-row-select]')) return;
-  // A modified or non-primary click is the user's to make on the link itself.
-  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
-    return;
-  }
-  // The click ended a text selection.
-  if (window.getSelection()?.toString()) return;
-  link.click();
+  forwardClickToControl(event, { control: '[data-row-link]', skip: '[data-row-select]' });
 }
 
 // Note: this is a generic component. The forwardRef helper loses the generic
