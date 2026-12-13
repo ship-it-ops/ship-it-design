@@ -10,12 +10,15 @@ conditions around every fetch. It takes `error` (any value other than `null`,
 `EmptyState` (title `emptyLabel`, default `'Nothing to show'`) by default;
 `errorState`, `loadingState` and `emptyState` replace them, a slot given `null`
 shows nothing for that state, and a function `errorState` is called with the
-error. `onRetry` and `retrying` reach the default error state's retry button.
-Children written as a function are called only when the content shows.
+error. A `null` `loadingState` or `emptyState` is still announced, but a `null`
+`errorState` is not, since the default error state is what announces a failure,
+so use it only when the failure is reported some other way. `onRetry` and
+`retrying` reach the default error state's retry button. Children written as a
+function are called only when the content shows.
 
-It keeps one visually hidden status region mounted in every state, empty on the
-first render, and announces `loadingLabel` while loading and `emptyLabel` while
-empty, also when a custom or `null` slot replaces the default; the region takes
-its text a tenth of a second after the state changes, so a screen reader reads
-it as a change. It renders no element of its own, so it takes no ref and no
-`className`.
+It keeps one visually hidden status region mounted in every state, and announces
+`loadingLabel` while loading and `emptyLabel` while empty, also when a custom or
+`null` slot replaces the default. The region is in the page, empty, when the
+component mounts, so a screen reader reads its text as a change; it takes its
+text a tenth of a second later, and after that follows the state at once. It
+renders no element of its own, so it takes no ref and no `className`.

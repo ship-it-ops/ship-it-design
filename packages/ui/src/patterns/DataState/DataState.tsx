@@ -15,11 +15,11 @@ import { LoadingState } from '../LoadingState';
  * It renders no element of its own, so it takes no ref and no `className`: a
  * wrapper would become the single item of a flex or grid parent. What it
  * renders is a visually hidden status region followed by the state it chose.
- * The status region announces loading and empty. It is in the page, empty, from
- * the first render, and takes its text a tenth of a second after the state
- * changes, because a status region that is inserted already holding its text
- * is often not read. The error state announces itself, and content needs no
- * announcement.
+ * The status region announces loading and empty. It is in the page, empty, when
+ * the component mounts, because a status region that is inserted already
+ * holding its text is often not read; it takes its text a tenth of a second
+ * later, and after that follows the state at once. The error state announces
+ * itself, and content needs no announcement.
  *
  * Pass `error` only while there is nothing to show. For a refresh that fails
  * while data is on screen, keep the content and show an `Alert` above it. The
@@ -109,31 +109,32 @@ export interface DataStateProps {
 }
 
 /**
- * How long the status region waits before it takes a new message. A screen
- * reader announces a status region reliably only when the region is already in
- * the page and its text changes later; text that arrives in the same moment as
- * the region can be read as part of a new region and not announced. React
- * Aria's live announcer waits 100ms for the same reason.
+ * How long the status region stays empty after it mounts. A screen reader
+ * announces a status region reliably only when the region is already in the
+ * page and its text changes later; text that arrives in the same moment as the
+ * region can be read as part of a new region and not announced. The wait is
+ * needed once, after mount: React Aria's live announcer likewise waits 100ms
+ * before the first message after its region is inserted, and sends later
+ * messages at once.
  */
 const ANNOUNCE_DELAY_MS = 100;
 
 /**
  * A status region that is empty on the first render, on the server and in the
- * browser alike, and takes each message `ANNOUNCE_DELAY_MS` after it is given,
- * so that a screen reader reads the message as a change to a region already in
- * the page.
+ * browser alike, takes the current message `ANNOUNCE_DELAY_MS` after it mounts,
+ * and from then on shows each new message in the same render as the change.
  */
 function StatusRegion({ message }: { message: string }) {
-  // The shown text lives here and not in DataState, so setting it does not
-  // render DataState again and call a function child twice.
-  const [shown, setShown] = useState('');
+  // The flag lives here and not in DataState, so setting it does not render
+  // DataState again and call a function child a second time.
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    const timer = setTimeout(() => setShown(message), ANNOUNCE_DELAY_MS);
+    const timer = setTimeout(() => setReady(true), ANNOUNCE_DELAY_MS);
     return () => clearTimeout(timer);
-  }, [message]);
+  }, []);
 
-  return <VisuallyHidden role="status">{shown}</VisuallyHidden>;
+  return <VisuallyHidden role="status">{ready ? message : ''}</VisuallyHidden>;
 }
 
 export function DataState({

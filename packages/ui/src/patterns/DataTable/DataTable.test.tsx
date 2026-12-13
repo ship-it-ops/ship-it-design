@@ -788,6 +788,7 @@ describe('DataTable', () => {
         name: 'Select all rows',
       }) as HTMLInputElement;
       expect(selectAll).toBeDisabled();
+      expect(selectAll).toHaveClass('disabled:cursor-not-allowed');
       expect(selectAll).not.toBeChecked();
       expect(selectAll.indeterminate).toBe(false);
       await user.click(selectAll);

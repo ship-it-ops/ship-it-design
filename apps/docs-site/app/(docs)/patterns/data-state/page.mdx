@@ -25,7 +25,9 @@ Each state has a default you can replace: `errorState`, `loadingState` and
 `emptyState` take any node, and `errorState` can also be a function that is
 called with the error. `loadingLabel` and `emptyLabel` change the words of the
 default loading and empty states. A slot given `null` shows nothing for that
-state; the loading and empty labels are still announced. Leave a slot out to
+state. A `null` `loadingState` or `emptyState` is still announced, but a `null`
+`errorState` is not, since the default error state is what announces a failure,
+so use it only when the failure is reported some other way. Leave a slot out to
 keep its default.
 
 ## A function child
@@ -52,8 +54,9 @@ It reads `loadingLabel` while the loading state shows and `emptyLabel` while
 the empty state shows, and is empty otherwise: the error state announces itself,
 and content needs no announcement. A screen reader reads a status region
 reliably only when its text changes while it is already in the page, so the
-region is in the page, empty, from the first render (and in the server's HTML),
-and takes its words a tenth of a second after the state changes.
+region is in the page, empty, when `DataState` mounts (and in the server's
+HTML), takes its words a tenth of a second later, and after that follows the
+state at once.
 
 `emptyLabel` is announced even when you pass your own `emptyState`, so keep the
 two saying the same thing. A `loadingState` that is itself a status region, such

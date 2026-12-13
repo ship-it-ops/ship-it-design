@@ -22,7 +22,7 @@ function Panel({ label }: { label: string }) {
 
 /**
  * Moves fake time on by `ms` and lets React apply what the timers set. The
- * status region takes a new message 100ms after the state changes.
+ * status region takes its first message 100ms after it mounts.
  */
 function advance(ms: number) {
   act(() => {
@@ -136,6 +136,22 @@ describe('DataState', () => {
       expect(child).not.toHaveBeenCalled();
       expect(screen.queryByText('Rows')).toBeNull();
     });
+
+    describe('while the status region gets ready', () => {
+      beforeEach(() => vi.useFakeTimers());
+      afterEach(() => vi.useRealTimers());
+
+      it('is not called again when the status region takes its text', () => {
+        const child = vi.fn(() => <p>Rows</p>);
+        const { rerender } = render(<DataState loading>{child}</DataState>);
+        expect(child).not.toHaveBeenCalled();
+        rerender(<DataState>{child}</DataState>);
+        expect(child).toHaveBeenCalledTimes(1);
+        advance(100);
+        expect(child).toHaveBeenCalledTimes(1);
+        expect(screen.getByText('Rows')).toBeInTheDocument();
+      });
+    });
   });
 
   describe('what it announces', () => {
@@ -179,27 +195,23 @@ describe('DataState', () => {
       expect(region.textContent).toBe(LOADING);
     });
 
-    it('keeps the old text when the state changes, and takes the new text 100ms later', () => {
+    it('once ready, takes each new text in the same render as the state change', () => {
       const { rerender } = render(<DataState loading />);
       advance(100);
       const region = screen.getByRole('status');
       expect(region.textContent).toBe(LOADING);
       rerender(<DataState empty />);
-      expect(region.textContent).toBe(LOADING);
-      advance(99);
-      expect(region.textContent).toBe(LOADING);
-      advance(1);
       expect(region.textContent).toBe(EMPTY);
+      rerender(<DataState />);
+      expect(region.textContent).toBe('');
+      expect(vi.getTimerCount()).toBe(0);
     });
 
-    it('clears its timer and logs no error when unmounted before the delay ends', () => {
-      const consoleError = vi.spyOn(console, 'error');
+    it('clears its timer when unmounted before the delay ends', () => {
       const { unmount } = render(<DataState loading />);
       expect(vi.getTimerCount()).toBe(1);
       unmount();
       expect(vi.getTimerCount()).toBe(0);
-      advance(100);
-      expect(consoleError).not.toHaveBeenCalled();
     });
 
     it('is visually hidden', () => {
