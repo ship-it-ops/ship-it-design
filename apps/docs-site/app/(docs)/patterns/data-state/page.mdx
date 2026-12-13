@@ -1,0 +1,88 @@
+# DataState
+
+Each example below is a real component instance — flip the theme toggle to see how it adapts.
+
+`DataState` shows a region's loading state, its error state, its empty state or
+its content, so a page does not write that chain of conditions around every
+fetch. It draws nothing of its own: the states are `LoadingState`, `ErrorState`
+and `EmptyState`, and the content is whatever you pass as its children.
+
+## Default
+
+Pick a state above the list. In the error state, Retry keeps the error on
+screen and the button busy for a second, then the list arrives.
+
+<LivePreview example="data-state/default" />
+
+## Order of precedence
+
+An error comes first, then loading, then empty, then the content. With an
+`error`, the error state shows even when `loading` or `empty` is also set; with
+`loading`, the loading state shows even when `empty` is set. `error` counts as
+an error for any value other than `null`, `undefined` and `false`.
+
+Each state has a default you can replace: `errorState`, `loadingState` and
+`emptyState` take any node, and `errorState` can also be a function that is
+called with the error. `loadingLabel` and `emptyLabel` change the words of the
+default loading and empty states.
+
+## A function child
+
+Children written as a function are called only when the content shows:
+
+```tsx
+<DataState loading={!rows} empty={rows?.length === 0}>
+  {() => <ul>{rows.map(renderRow)}</ul>}
+</DataState>
+```
+
+Written without the function, `rows.map(...)` would run before `DataState` does,
+and fail while `rows` is still undefined. A function cannot be passed from a
+server component to a client one, so the function forms of `children` and
+`errorState` work only from a client component. From a server component, pass
+elements.
+
+## What is announced, and when
+
+`DataState` keeps one visually hidden status region in the page in every state.
+It reads `loadingLabel` while the loading state shows and `emptyLabel` while
+the empty state shows, and is empty otherwise: the error state announces itself,
+and content needs no announcement. A screen reader reads a status region
+reliably only when its text changes while it is already in the page, so the
+region is empty in the server's HTML and on the first render, and takes its
+words just after.
+
+`emptyLabel` is announced even when you pass your own `emptyState`, so keep the
+two saying the same thing. A `loadingState` that is itself a status region, such
+as a `SkeletonGroup` or a `Spinner`, would be announced twice, so pass one that
+is not.
+
+## Retrying
+
+`onRetry` and `retrying` go to the default error state's Retry button. While a
+retry runs, keep passing the same `error` together with `retrying`. The error
+comes before `loading`, so the error state stays in place, and the Retry button
+keeps the user's focus, until the retry settles. If you clear `error` to show
+the loading state instead, the focused button is removed. A data library that
+clears its error when it fetches again needs you to keep the last one.
+
+## A failed refresh
+
+Pass `error` only while there is nothing to show. When a refresh fails while
+data is already on screen, keep the content and show an `Alert` above it rather
+than replacing the content with the error state.
+
+## Where it goes
+
+Put `DataState` around a list or a table, never directly inside a `ul`, `ol`,
+`dl`, `table`, `tbody` or `tr`. It adds a status `span`, and its states are
+`div`s, which are not valid children of those elements. That is why the
+example's function returns the whole `ul`. It renders no wrapper element of its
+own, so in a flex or grid parent its state is laid out as a direct item; for the
+same reason it takes no `className` and no ref.
+
+## Props
+
+<PropsTable component="DataState" />
+
+<EditOnGithub source="apps/docs-site/app/(docs)/patterns/data-state/page.mdx" />
