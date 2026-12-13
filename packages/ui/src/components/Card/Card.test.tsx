@@ -496,6 +496,70 @@ describe('Card', () => {
     );
     expect(await axe(container)).toHaveNoViolations();
   });
+
+  describe('titleAs', () => {
+    it('renders the title as a heading of that level', () => {
+      render(<Card title="Billing" titleAs="h3" />);
+      const heading = screen.getByRole('heading', { level: 3, name: 'Billing' });
+      expect(heading.tagName).toBe('H3');
+    });
+
+    it('without titleAs, renders no heading and still shows the title', () => {
+      render(<Card title="Billing" />);
+      expect(screen.queryByRole('heading')).toBeNull();
+      expect(screen.getByText('Billing')).toBeInTheDocument();
+    });
+
+    it("names a clickable card's button by the heading, as it does without titleAs", () => {
+      const { unmount } = render(<Card title="Billing" onClick={() => {}} />);
+      expect(screen.getByRole('button')).toHaveAccessibleName('Billing');
+      unmount();
+
+      render(<Card title="Billing" titleAs="h3" onClick={() => {}} />);
+      const heading = screen.getByRole('heading', { level: 3, name: 'Billing' });
+      const button = screen.getByRole('button');
+      expect(button).toHaveAccessibleName('Billing');
+      expect(button.getAttribute('aria-labelledby')).toBe(heading.id);
+    });
+
+    it('has no a11y violations', async () => {
+      const { container } = render(
+        <>
+          <Card title="Billing" titleAs="h3" description="Invoices and payment methods">
+            body
+          </Card>
+          <Card title="Usage" titleAs="h3" description="Seats and storage" onClick={() => {}}>
+            body
+          </Card>
+        </>,
+      );
+      expect(await axe(container)).toHaveNoViolations();
+    });
+  });
+});
+
+describe('CardLink titleAs', () => {
+  it('renders the title as a heading of that level inside the link', () => {
+    render(<CardLink href="/x" title="Docs" titleAs="h3" />);
+    const link = screen.getByRole('link', { name: 'Docs' });
+    const heading = screen.getByRole('heading', { level: 3, name: 'Docs' });
+    expect(link).toContainElement(heading);
+  });
+
+  it('without titleAs, renders no heading and still shows the title in the link', () => {
+    render(<CardLink href="/x" title="Docs" />);
+    expect(screen.queryByRole('heading')).toBeNull();
+    expect(screen.getByRole('link', { name: 'Docs' })).toHaveTextContent('Docs');
+  });
+
+  it('has no a11y violations', async () => {
+    const { container } = render(
+      <CardLink href="/x" title="Docs" titleAs="h3" description="Guides and reference">
+        body
+      </CardLink>,
+    );
+    expect(await axe(container)).toHaveNoViolations();
+  });
 });
 
 describe('CardLink', () => {

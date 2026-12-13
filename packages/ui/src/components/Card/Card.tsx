@@ -13,6 +13,7 @@ import {
 } from 'react';
 
 import { cn } from '../../utils/cn';
+import { Heading, type HeadingLevel } from '../../utils/Heading';
 import { clickStartedOnInteractive } from '../../utils/interactive-target';
 import { Anchor } from '../LinkProvider';
 
@@ -42,6 +43,15 @@ export interface CardProps
   extends Omit<HTMLAttributes<HTMLDivElement>, 'title'>, VariantProps<typeof cardStyles> {
   /** Render a header row with this title (and optional `actions`). */
   title?: ReactNode;
+  /**
+   * Heading level for the title, which then renders as that heading and looks
+   * the same. A grid of cards under a page's `h1` usually wants `'h2'` or
+   * `'h3'`. No default: without it the title stays a plain `div`, because
+   * making every existing card's title a heading would change the document
+   * outline of every application that uses `Card`, so the level is the
+   * caller's to choose. A clickable card's button is still named by the title.
+   */
+  titleAs?: HeadingLevel;
   /** Description shown under the title (or above children when no title). */
   description?: ReactNode;
   /**
@@ -153,6 +163,7 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
     interactive,
     density,
     title,
+    titleAs,
     description,
     actions,
     footer,
@@ -273,11 +284,20 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
       )}
       {(title || actions) && (
         <div className={cn('flex items-start gap-3', (description || children) && 'mb-[10px]')}>
-          {title && (
-            <div id={titleId} className="font-heading text-title-sm flex-1 font-medium">
-              {title}
-            </div>
-          )}
+          {title &&
+            (titleAs ? (
+              <Heading
+                as={titleAs}
+                id={titleId}
+                className="font-heading text-title-sm m-0 flex-1 font-medium"
+              >
+                {title}
+              </Heading>
+            ) : (
+              <div id={titleId} className="font-heading text-title-sm flex-1 font-medium">
+                {title}
+              </div>
+            ))}
           {actions && <div className="flex gap-1">{actions}</div>}
         </div>
       )}
@@ -307,6 +327,15 @@ export interface CardLinkProps
   href: string;
   /** Render a header row with this title. */
   title?: ReactNode;
+  /**
+   * Heading level for the title, which then renders as that heading inside
+   * the link and looks the same. A grid of cards under a page's `h1` usually
+   * wants `'h2'` or `'h3'`. No default: without it the title stays a plain
+   * `div`, because making every existing card's title a heading would change
+   * the document outline of every application that uses `CardLink`, so the
+   * level is the caller's to choose.
+   */
+  titleAs?: HeadingLevel;
   /** Description shown under the title (or above children when no title). */
   description?: ReactNode;
   /** Footer slot rendered with a top divider beneath children. */
@@ -324,7 +353,7 @@ export interface CardLinkProps
  * instead, or use the plain `<Card>` for non-link cards.
  */
 export const CardLink = forwardRef<HTMLAnchorElement, CardLinkProps>(function CardLink(
-  { variant, density, title, description, footer, className, children, href, ...props },
+  { variant, density, title, titleAs, description, footer, className, children, href, ...props },
   ref,
 ) {
   return (
@@ -342,7 +371,13 @@ export const CardLink = forwardRef<HTMLAnchorElement, CardLinkProps>(function Ca
     >
       {title && (
         <div className={cn('flex items-start', (description || children) && 'mb-[10px]')}>
-          <div className="font-heading text-title-sm flex-1 font-medium">{title}</div>
+          {titleAs ? (
+            <Heading as={titleAs} className="font-heading text-title-sm m-0 flex-1 font-medium">
+              {title}
+            </Heading>
+          ) : (
+            <div className="font-heading text-title-sm flex-1 font-medium">{title}</div>
+          )}
         </div>
       )}
       {description && (
