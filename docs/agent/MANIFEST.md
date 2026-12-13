@@ -5,7 +5,7 @@
 
 ## Unfinished work
 
-- [branded-consumer-support-handoff](status/branded-consumer-support-handoff.md) — Hand-off. A branded consumer is to be rebuilt on these packages. Three plans are built and pushed on `next-release`: theming and router links; sizes and density; behaviour on existing components (2026-12-11). Left: new…
+- [branded-consumer-support-handoff](status/branded-consumer-support-handoff.md) — Hand-off. A branded consumer is to be rebuilt on these packages. Four plans are built and pushed on `next-release`: theming and router links; sizes and density; behaviour on existing components; fields and forms (2026-1…
 
 ## Instructions
 
@@ -16,7 +16,7 @@
 - [branded-consumer-theming-and-links](plans/branded-consumer-theming-and-links.md) — Let a branded app adopt the design system through config alone: Tailwind stable, a `primary` action role split from `accent`, `info`, a heading font, radius and shadow keys, nested theme scopes, a contrast check in the… _(approved, completed)_
 - [component-behaviour-additions](plans/component-behaviour-additions.md) — Behaviour that existing components lack for a real app: Drawer and Dialog that can carry a footer and refuse to close, a Select option that means "all", vertical Tabs that fold, DataTable sorting that puts blanks last p… _(approved, completed)_
 - [ds-upstream-gaps-roadmap](plans/ds-upstream-gaps-roadmap.md) — Ship-It DS — upstream-gaps roadmap (JP Euro feedback)
-- [field-binding-and-form-drawer](plans/field-binding-and-form-drawer.md) — Field binds its control through context, so a label, hint and error reach any form control without a render prop; twelve controls take the binding and show an invalid state; seven thin field bundles, a password input an… _(approved)_
+- [field-binding-and-form-drawer](plans/field-binding-and-form-drawer.md) — Field binds its control through context, so a label, hint and error reach any form control without a render prop; twelve controls take the binding and show an invalid state; seven thin field bundles, a password input an… _(approved, completed)_
 - [size-tokens-and-density-scope](plans/size-tokens-and-density-scope.md) — Make sizes reachable from config and density a setting: four new type-scale steps and every component text size on the scale, control sizes as tokens with a comfortable and a touch value switched by `data-density` on an… _(approved, completed)_
 
 ## Decisions
@@ -42,6 +42,7 @@
 
 ## Patterns
 
+- [a-form-control-binds-to-its-field-with-usefieldcontrol](patterns/a-form-control-binds-to-its-field-with-usefieldcontrol.md) — A new form control takes its label, hint, error and required state from the Field around it by calling useFieldControl(props, kind) and spreading controlProps last; pick the kind by how the element is named, and wrap an…
 - [component-authoring-shape](patterns/component-authoring-shape.md) — Component authoring shape
 - [datetime-wrapper-pattern](patterns/datetime-wrapper-pattern.md) — `<time dateTime>` opt-in via `dateTime?: string | Date`
 - [derive-during-render-stale-clear](patterns/derive-during-render-stale-clear.md) — Clear stale state during render, not in an effect
@@ -67,6 +68,7 @@
 - [ds-css-publishing-approach](open-questions/ds-css-publishing-approach.md) — #2 — Which CSS-publishing approach for npm consumers: documented `@source` (C) or precompiled CSS entry (A)? _(answered)_
 - [ds-display-font-choice](open-questions/ds-display-font-choice.md) — #1 — Which sanctioned display/heading font family to add? _(answered)_
 - [ds-vehicle-logo-licensing](open-questions/ds-vehicle-logo-licensing.md) — #16 — Source & self-host 7 trademark make SVGs, or accept text fallback? _(answered)_
+- [form-drawer-says-nothing-while-saving](open-questions/form-drawer-says-nothing-while-saving.md) — While FormDrawer is submitting, a screen reader hears nothing: Save becomes disabled and busy, with no live region. Announcing it needs a new prop for the status text; the maintainer decides whether to add one
 - [spacing-step-sizes-to-audit](open-questions/spacing-step-sizes-to-audit.md) — Eleven components size themselves with `h-5`, `h-6`, `h-8` or `w-8`, which are 22, 28 and 40px here. Some look unintended (touch Chip 40px, documented 32px). The maintainer decides which to change; nothing was changed
 - [variant-tone-callback-vocabulary-consolidation](open-questions/variant-tone-callback-vocabulary-consolidation.md) — Should `variant`/`tone`/`info`/`danger`/`muted`/`onSelect`/`onChange` be migrated to one consolidated vocabulary before 1.0?
 
@@ -88,7 +90,8 @@
 - [jsdom-has-no-matchmedia](scars/jsdom-has-no-matchmedia.md) — Adding a media query to a component? jsdom has no window.matchMedia, and this repository's tests hide that behind a stub in the test setup. Guard for a missing function and never call it for a component that did not ask…
 - [math-round-midpoint-fires-onscroll-edge-mid-animation](scars/math-round-midpoint-fires-onscroll-edge-mid-animation.md) — if onScroll computes a slide index via Math.round(scrollLeft / width) and runs special edge-index work, the edge work fires HALFWAY through a programmatic smooth scroll (at scrollLeft = (target ± 0.5) \* width) — gate th…
 - [numeric-spacing-steps-are-not-tailwind-defaults](scars/numeric-spacing-steps-are-not-tailwind-defaults.md) — Writing `h-5`, `h-6`, `h-8` (or `w-`, `p-`, `gap-`, `translate-x-` with 5, 6 or 8)? They resolve to 22, 28 and 40px from the token scale, not Tailwind’s 20, 24 and 32. For a fixed size use a bracket value or a step with…
-- [radix-select-needs-an-undefined-value-to-submit-blank](scars/radix-select-needs-an-undefined-value-to-submit-blank.md) — Wrapping Radix Select and tempted to always pass a controlled value, with "" for "nothing chosen"? Its hidden form field has a blank option only while the value is undefined; with "" a named Select submits its first opt…
+- [radix-dialog-takes-escape-before-a-controls-own-handler](scars/radix-dialog-takes-escape-before-a-controls-own-handler.md) — A control that closes its own popup on Escape in a React onKeyDown also closes the Dialog or Drawer around it: Radix listens on document in the capture phase. Prevent the default from a window capture listener while the…
+- [radix-select-needs-an-undefined-value-to-submit-blank](scars/radix-select-needs-an-undefined-value-to-submit-blank.md) — How the Select wrapper drives Radix depends on the Radix release. On 2.2.6 a value of "" made a named Select submit its first option; on 2.4.4 (in use since 2026-12-12) "" is safe, a form reset restores the mounted valu…
 - [react-hooks-v7-set-state-in-effect-false-positives](scars/react-hooks-v7-set-state-in-effect-false-positives.md) — when a new component needs an SSR mounted-flag or a post-mount DOM read, expect react-hooks/set-state-in-effect to fire; reach for a targeted eslint-disable with a Why-comment rather than restructuring into useSyncExter…
 - [rebase-instant-scroll-fires-edge-snap](scars/rebase-instant-scroll-fires-edge-snap.md) — If you call scrollIntoView({behavior:'instant'}) to deliberately park scrollLeft at a position your scroll-listener treats as significant, arm an explicit consume-ref BEFORE the call — the resulting scroll event will fi…
 - [reduced-motion-token-bypass](scars/reduced-motion-token-bypass.md) — if you see animate-[ship-*_220ms_…] with a literal millisecond value, stop — the token override won't reach it
@@ -101,5 +104,6 @@
 - [token-doc-drift-bg-brand](scars/token-doc-drift-bg-brand.md) — if a README or example uses bg-brand / text-brand / background — stop, those aren't real Tailwind classes in this system
 - [turbo-build-order-ignores-peer-dependencies](scars/turbo-build-order-ignores-peer-dependencies.md) — A package whose tests or typecheck need another workspace package built must list it in devDependencies too: turbo `^build` follows dependencies and devDependencies, not peers. `ui` tests failed in every fresh checkout…
 - [turbopack-mdx-plugin-serialization](scars/turbopack-mdx-plugin-serialization.md) — if you see `loader @next/mdx/mdx-js-loader.js does not have serializable options`, the rehype/remark plugins are being passed as imported function refs — swap them to string module names
+- [two-copies-of-radix-focus-internals-loop-forever](scars/two-copies-of-radix-focus-internals-loop-forever.md) — A Select or menu inside an open Dialog or Drawer that hangs or overflows the stack means two copies of @radix-ui/react-focus-scope or react-dismissable-layer are installed; keep every Radix package on releases that shar…
 - [usecontrollable-undefined-crash](scars/usecontrollable-undefined-crash.md) — if you see selected!.has(id) or value!.method() guarded by `!` in code consuming useControllableState, stop — find the EMPTY_SET (or empty default) and use it instead
 - [vitest4-v8-ignore-next-n-dropped](scars/vitest4-v8-ignore-next-n-dropped.md) — Coverage threshold drops after a vitest major bump while tests pass? Old `v8 ignore next N` hints no longer exclude anything; use `/* v8 ignore start */ … /* v8 ignore stop */`

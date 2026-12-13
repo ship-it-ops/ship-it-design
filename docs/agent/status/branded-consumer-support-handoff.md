@@ -2,8 +2,8 @@
 type: status
 status: active
 created: 2026-12-09
-updated: 2026-12-11
-summary: Hand-off. A branded consumer is to be rebuilt on these packages. Three plans are built and pushed on `next-release`: theming and router links; sizes and density; behaviour on existing components (2026-12-11). Left: new components, the optional packages, a theme controller. The maintainer wants all of it on that branch before one pull request.
+updated: 2026-12-12
+summary: Hand-off. A branded consumer is to be rebuilt on these packages. Four plans are built and pushed on `next-release`: theming and router links; sizes and density; behaviour on existing components; fields and forms (2026-12-12). Left: the rest of the new components (states, page scaffolding, filter bar, record card; then the app shell), the optional packages, a theme controller. The maintainer wants all of it on that branch before one pull request.
 branch: next-release
 done_when: manual
 paths: [packages/tokens/src/*, packages/ui/src/styles/*]
@@ -69,8 +69,24 @@ When written, on branch `next-release` (pushed):
   was left open. Two follow-on plans remain: new components and the optional
   packages; plus a theme controller outside any one framework. Each needs the
   maintainer's approval before it is built, and its own go-ahead before a push.
-- One question from that build waits for the maintainer:
-  [[combobox-submits-its-label-and-its-value]].
+- Updated 2026-12-12: item 6 (new components) was split into three plans. The
+  first, [[field-binding-and-form-drawer]] (a `Field` that binds its control
+  through context, twelve controls that take the binding and show an invalid
+  state, seven field bundles, `PasswordInput`, `FormDrawer`, and a Radix
+  upgrade that fixes a `Select` inside an open `Drawer`), was reviewed and
+  approved by the maintainer, who chose to build it on `next-release` and push
+  when its final checks pass. It was built and pushed on 2026-12-12 (10 tasks,
+  reviewed, six fix commits); its Status section says what is still to be shown
+  and what was left open. Still to be planned, each needing the maintainer's
+  approval before it is built and its own go-ahead before a push: the second
+  part of item 6 (a loading, error and empty state; a description list; text
+  and back links; a page and page header; section navigation; a filter bar and
+  a column picker; a generic record card and row), the third part (an assembled
+  app shell and a sidebar rail), the optional packages, and a theme controller
+  outside any one framework.
+- Two questions wait for the maintainer:
+  [[combobox-submits-its-label-and-its-value]] and
+  [[form-drawer-says-nothing-while-saving]].
 - The maintainer has not yet looked at the stronger focus ring.
 
 ## Next
@@ -79,9 +95,11 @@ The proposed work, in rough order. Items 1, 2, 4 and 8 are done (plan
 [[branded-consumer-theming-and-links]]), item 3 is done (plan
 [[size-tokens-and-density-scope]]) and item 5 is done (plan
 [[component-behaviour-additions]]). What is left, to be written and built on
-`next-release` in this order unless a plan's discovery says otherwise: new
-components (item 6), a theme controller outside any one framework, and the
-optional packages (item 7).
+`next-release` in this order unless a plan's discovery says otherwise: the rest
+of the new components (item 6; its forms part is done, plan
+[[field-binding-and-form-drawer]]), a theme controller outside any one
+framework, and the optional packages (item 7). New form controls bind to
+`Field` as [[a-form-control-binds-to-its-field-with-usefieldcontrol]] says.
 
 1. Move `tailwindcss` off `4.0.0-beta.3` in `packages/ui` and `apps/docs-site`
    (the engine installed beside it is 4.3.3).
@@ -117,7 +135,7 @@ base role.
 ## Related
 
 - [[branded-consumer-theming-and-links]]: the approved first plan
-- [[size-tokens-and-density-scope]] and [[component-behaviour-additions]]: the second and third, both built
+- [[size-tokens-and-density-scope]], [[component-behaviour-additions]] and [[field-binding-and-form-drawer]]: the second, third and fourth, all built
 - [[primary-role-split-from-accent]], [[nested-theme-scopes-over-inverse-tokens]], [[link-provider-over-aschild]]: its decisions
 - [[tailwind-theme-key-without-namespace-is-silent]]: why style changes need a compile test
 - [[theme-tokens-resolution-chain]]: how a token becomes a utility class

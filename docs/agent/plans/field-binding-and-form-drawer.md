@@ -1,6 +1,6 @@
 ---
 type: plan
-status: active
+status: completed
 approval: approved
 created: 2026-12-11
 updated: 2026-12-12
@@ -492,6 +492,50 @@ Not covered: how any of this looks in a browser (the Final check); screen-reader
 
 ## Status
 
+2026-12-12, built: 10 of 10 tasks done on `next-release` (commits `fe1e8af` to `7a4b843`, then this record), and pushed on the go-ahead the maintainer gave at approval. No pull request is open.
+
+Still to be shown, and by whom:
+
+- **Screen readers:** no test can hear one. The maintainer listens to a date picker inside a labelled `Field` (the label, then the date or placeholder), a required field, an invalid date picker (WAI-ARIA 1.2 no longer supports `aria-invalid` on a button, so it may not be announced; the error text is the button's description either way), and `FormDrawer` while it saves, where nothing is announced: see [[form-drawer-says-nothing-while-saving]].
+- **CI:** it runs on pull requests and on `main`, so it first sees this work on the pull request from `next-release`.
+- **Escape in a Combobox inside an overlay, in a browser:** covered by tests in jsdom only, because no docs example puts a `Combobox` in a drawer. The same holds for its handling of text composition and shadow roots.
+
+Tasks and their commits (each `Verify` was run by the executor on the branch before the task counted): T9 `0145bef` · T1 `1d3b44c` · T2 `72e19dd` · T4 `189ba51` · T5 `e291f45` · T3 `b4cead9` · T6 `8fcbc45` · T7 `a5f274c` · T10 `ea3fe1e` · T8 `1e3b67e`. Fix commits after the review: `fe63501`, `3ed515c`, `8966f3b`, `71c544f`, `5897a09`, `7a4b843`.
+
+Checks on `7a4b843`: `pnpm test:force` 18 of 18 tasks, 2,219 tests (baseline 1,963; `@ship-it-ui/ui` went from 1,280 to 1,536); `pnpm typecheck:force` 19 of 19; `pnpm lint` 19 of 19; a forced `pnpm build` 10 of 10; the format check passes on every tracked file the range changed; `pnpm changeset status` lists patch bumps only. After a reinstall from an empty `node_modules`, one copy each of `@radix-ui/react-focus-scope` and `@radix-ui/react-dismissable-layer` is installed (three each before), and the old versions are gone from the lockfile. The only existing test removed is the one the plan names, "replaces hint with error" in `Field.test.tsx`; every other removed test line is an import.
+
+In a browser, on the built docs site. On the Field page a hint and an error show together; with every field given an error, Input, Textarea, SearchInput, NumberInput, PasswordInput, Select, Combobox, DatePicker and PhoneInput each show a red border, a focused one a red focus ring, and the Select keeps its red border while open; with no error they look as before. The date picker is named by its label and then its placeholder, its calendar is a dialog named by the label, the radio group is named by the field's label, the phone input's country select takes nothing from the field, no id is duplicated, and loading the page logs nothing. All seven bundles render, the required one announced as required with its native `required` unset. The password toggle sits inside the input and reveals the value without moving focus or the caret. In `FormDrawer` the footer stays pinned while the body scrolls, Enter in a field submits, a Select inside it opens and Escape closes only its list, and while it submits Save is busy, Cancel is disabled, the close button is gone and Escape and a click outside do nothing; it closes when the submit ends. The Select and Context menu pages open, move with the arrow keys, choose and close as before the upgrade.
+
+Reviews. T9 changes dependencies and should have had its own review before later tasks were built on it; the executor verified it and went on, and it was reviewed with the whole change. Three independent reviewers read the whole change (code and fit; tests, by 75 mutations of which 69 were caught; accessibility and the dependency change): one finding blocked, a submit lock with no test that could fail, and it and the others below were fixed in four commits. One reviewer then read those fixes, removed each to see its tests fail, and found nothing blocking; its smaller points are in `7a4b843`, which the executor verified and no other agent has read.
+
+Deviations from the cards, and what the build added:
+
+- The run worked directly on `next-release`, which it did not create, as the maintainer chose at approval.
+- T4 also gives a date picker's calendar popover, a dialog, an accessible name: the field's label, or else the trigger's own name. An accessibility scan of the open calendar failed without it. It is an audible change the plan did not list.
+- T6: a mouse press on the password toggle leaves focus in the input.
+- T1 carries a `register()` callback on the context for its development warnings where the card described a ref; the lint rules forbid writing to a value read from context.
+- Fixes: a `Drawer`'s form keeps its submit event inside the drawer, so no bubble-phase submit handler outside it receives the event; `formProps` no longer accepts `onSubmitCapture`; the "no control bound" warning is logged only once the field holds a form control; a `'button'` control in a `group` field no longer warns.
+- Fixes outside the plan's scope, taken because the new components make them easy to meet: Escape in an open `Combobox` list inside a `Dialog`, `Drawer` or `Popover` closes the list and leaves the overlay open (it closed the overlay before, a defect older than this plan); that Escape is now default-prevented, and an Escape typed during text composition leaves the list open.
+- The fix briefing for `Field` carried a check that could not pass (it counted a string that already appeared twice); its agent stopped, and the check was corrected.
+
+Corrections to the plan that the run revealed:
+
+- V-7 said `Select`'s own behaviour would not change with the Radix release. It does: a form reset now puts a `Select` back to the value it mounted with (the wrapper reports `''` where Radix passed `undefined`); and the hidden native select fires a bubbling `change` only for a choice the user makes. The changesets list both. See [[radix-select-needs-an-undefined-value-to-submit-blank]].
+- The changeset for T9 said an application resolves one matching set of Radix packages. Under npm, an application with Radix packages of its own can still get several copies of the internals; the changeset now says how to check and how `overrides` fixes it. See [[two-copies-of-radix-focus-internals-loop-forever]].
+- A-1's `'group'` kind gives `aria-required`, which a plain `role="group"` does not allow; the JSDoc and the Field page say how to drop it.
+
+Left open, none blocking:
+
+- `FormDrawer` announces nothing while it saves, and a caller that never clears `submitting` locks the user in; the docs and JSDoc now say to clear it when the request ends. See [[form-drawer-says-nothing-while-saving]].
+- A `required` `Select` with an empty-valued option that mounted with nothing chosen lets its form through after a form reset, because the reset selects that option. Pinned by a test and said in the changeset.
+- Other controls that act on Escape in a React handler, such as `InlineEdit`, were not checked inside an overlay. See [[radix-dialog-takes-escape-before-a-controls-own-handler]].
+- The "no control bound" development warning misses a control rendered through a portal out of the field, and a child that swaps in a control from its own state without the `Field` re-rendering.
+- If the Radix packages fall out of step again, the tests that cover a `Select` or a context menu inside a `Drawer` hang instead of failing.
+- `<TextField error />` compiles, since `error` is a `ReactNode`; the control is then invalid with an empty message. `Field` behaves the same way.
+- The red focus ring of an invalid control is asserted by no test (the red border is); it was checked in the browser.
+- A named `Combobox` still submits two form entries: [[combobox-submits-its-label-and-its-value]], older than this plan and still the maintainer's to decide.
+- Not built, by plan: a colour input, a discard-changes confirmation, native validation, and binding for Checkbox, Switch, a single Radio, Slider, Rating, OTP and Dropzone.
+
 2026-12-12, approved by the maintainer, who was shown the plan once and chose: "Approve, build and push (Recommended)" (build on `next-release`, one commit per task, push when the final checks pass, no pull request); for the Radix upgrade, "Include the fix (Recommended)" (SC-4, V-7, A-4); for the invalid look, "Red whenever invalid (Recommended)" (V-5, A-5); and for the bundles, "Add more", with no list. The planner added `NumberField`, `DateField` and `PasswordField`, the three it had named as examples, making seven, and told him so before T10 runs; T10, FR-11, AC-11 and SC-3 were edited for that after the recheck and were linted but not independently read. His approval covers the success criteria, the seven visible changes and assumptions A-1 to A-3. The plan was written, linted, reviewed in full, revised, rechecked once and revised again; the last revision was not independently read. No task has run yet.
 
 ## Related
@@ -503,4 +547,7 @@ Not covered: how any of this looks in a browser (the Final check); screen-reader
 - [drawer-sheet-axe-gap](../scars/drawer-sheet-axe-gap.md): how an overlay is tested
 - [git-stash-is-shared-by-every-worktree](../scars/git-stash-is-shared-by-every-worktree.md) and [docs-props-data-is-stale-after-a-cached-build](../scars/docs-props-data-is-stale-after-a-cached-build.md): two rules for task agents
 - [combobox-submits-its-label-and-its-value](../open-questions/combobox-submits-its-label-and-its-value.md): a forms defect this plan leaves to the maintainer
+- [a-form-control-binds-to-its-field-with-usefieldcontrol](../patterns/a-form-control-binds-to-its-field-with-usefieldcontrol.md): how a new control binds, written from this build
+- [two-copies-of-radix-focus-internals-loop-forever](../scars/two-copies-of-radix-focus-internals-loop-forever.md), [radix-dialog-takes-escape-before-a-controls-own-handler](../scars/radix-dialog-takes-escape-before-a-controls-own-handler.md) and [radix-select-needs-an-undefined-value-to-submit-blank](../scars/radix-select-needs-an-undefined-value-to-submit-blank.md): three traps this build met
+- [form-drawer-says-nothing-while-saving](../open-questions/form-drawer-says-nothing-while-saving.md): left for the maintainer
 - [variant-tone-callback-vocabulary-consolidation](../open-questions/variant-tone-callback-vocabulary-consolidation.md): the naming question this plan does not settle
