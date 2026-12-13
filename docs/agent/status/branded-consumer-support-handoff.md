@@ -3,7 +3,7 @@ type: status
 status: active
 created: 2026-12-09
 updated: 2026-12-12
-summary: Hand-off. A branded consumer is to be rebuilt on these packages. Four plans are built and pushed on `next-release`: theming and router links; sizes and density; behaviour on existing components; fields and forms (2026-12-12). Left: the rest of the new components (states, page scaffolding, filter bar, record card; then the app shell), the optional packages, a theme controller. The maintainer wants all of it on that branch before one pull request.
+summary: Hand-off. A branded consumer is to be rebuilt on these packages. Five plans are built and pushed on `next-release` (theming and links; sizes and density; behaviour additions; fields and forms; page states, links and page header, 2026-12-12). Left: filters and records, the app shell, optional packages, a theme controller. One pull request at the end.
 branch: next-release
 done_when: manual
 paths: [packages/tokens/src/*, packages/ui/src/styles/*]
@@ -84,9 +84,30 @@ When written, on branch `next-release` (pushed):
   a column picker; a generic record card and row), the third part (an assembled
   app shell and a sidebar rail), the optional packages, and a theme controller
   outside any one framework.
-- Two questions wait for the maintainer:
-  [[combobox-submits-its-label-and-its-value]] and
-  [[form-drawer-says-nothing-while-saving]].
+- Updated 2026-12-12, later: the second plan of item 6,
+  [[page-states-links-and-page-header]] (a loading state, an error state with
+  retry, a `DataState` switch that announces loading and empty, text and back
+  links, a description list, a page container and header, a loading mode for
+  `DataTable`, a heading level for `Card` titles), was reviewed and approved by
+  the maintainer, who chose to build it on `next-release` and push when its
+  final checks pass. It was built and pushed on 2026-12-12 (12 tasks, reviewed,
+  five fix commits); its Status section says what is still to be shown and
+  what was left open. A design challenge before it was written split the rest
+  of item 6 again. Still to be planned, each needing the maintainer's approval
+  before it is built and its own go-ahead before a push: filters and records
+  (a filter bar with a separate "more filters" popover, a column-visibility
+  example, labelled remove buttons on `Tag` and `Chip`, a record card, a record
+  row and list, after `Card`'s click handling is shared); the app shell with
+  section navigation; the optional packages; and a theme controller outside
+  any one framework.
+- The maintainer decided on 2026-12-12 that the default labels of new
+  components follow the docs voice guide:
+  [[new-components-default-labels-follow-the-voice-guide]]. It applies to the
+  plans still to come.
+- Three questions wait for the maintainer:
+  [[combobox-submits-its-label-and-its-value]],
+  [[form-drawer-says-nothing-while-saving]] and
+  [[data-state-focus-and-repeated-announcements]].
 - The maintainer has not yet looked at the stronger focus ring.
 
 ## Next
@@ -97,9 +118,14 @@ The proposed work, in rough order. Items 1, 2, 4 and 8 are done (plan
 [[component-behaviour-additions]]). What is left, to be written and built on
 `next-release` in this order unless a plan's discovery says otherwise: the rest
 of the new components (item 6; its forms part is done, plan
-[[field-binding-and-form-drawer]]), a theme controller outside any one
+[[field-binding-and-form-drawer]], and its states, links and page header, plan
+[[page-states-links-and-page-header]]), a theme controller outside any one
 framework, and the optional packages (item 7). New form controls bind to
-`Field` as [[a-form-control-binds-to-its-field-with-usefieldcontrol]] says.
+`Field` as [[a-form-control-binds-to-its-field-with-usefieldcontrol]] says; a
+component that announces a change follows
+[[a-live-region-filled-as-it-mounts-is-not-announced]]; and a docs task checks
+the built site as [[docs-page-styles-and-broken-examples-pass-the-build]]
+says.
 
 1. Move `tailwindcss` off `4.0.0-beta.3` in `packages/ui` and `apps/docs-site`
    (the engine installed beside it is 4.3.3).
@@ -135,7 +161,7 @@ base role.
 ## Related
 
 - [[branded-consumer-theming-and-links]]: the approved first plan
-- [[size-tokens-and-density-scope]], [[component-behaviour-additions]] and [[field-binding-and-form-drawer]]: the second, third and fourth, all built
+- [[size-tokens-and-density-scope]], [[component-behaviour-additions]], [[field-binding-and-form-drawer]] and [[page-states-links-and-page-header]]: the second to fifth, all built
 - [[primary-role-split-from-accent]], [[nested-theme-scopes-over-inverse-tokens]], [[link-provider-over-aschild]]: its decisions
 - [[tailwind-theme-key-without-namespace-is-silent]]: why style changes need a compile test
 - [[theme-tokens-resolution-chain]]: how a token becomes a utility class

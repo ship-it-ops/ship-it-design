@@ -5,7 +5,7 @@
 
 ## Unfinished work
 
-- [branded-consumer-support-handoff](status/branded-consumer-support-handoff.md) — Hand-off. A branded consumer is to be rebuilt on these packages. Four plans are built and pushed on `next-release`: theming and router links; sizes and density; behaviour on existing components; fields and forms (2026-1…
+- [branded-consumer-support-handoff](status/branded-consumer-support-handoff.md) — Hand-off. A branded consumer is to be rebuilt on these packages. Five plans are built and pushed on `next-release` (theming and links; sizes and density; behaviour additions; fields and forms; page states, links and pag…
 
 ## Instructions
 
@@ -17,7 +17,7 @@
 - [component-behaviour-additions](plans/component-behaviour-additions.md) — Behaviour that existing components lack for a real app: Drawer and Dialog that can carry a footer and refuse to close, a Select option that means "all", vertical Tabs that fold, DataTable sorting that puts blanks last p… _(approved, completed)_
 - [ds-upstream-gaps-roadmap](plans/ds-upstream-gaps-roadmap.md) — Ship-It DS — upstream-gaps roadmap (JP Euro feedback)
 - [field-binding-and-form-drawer](plans/field-binding-and-form-drawer.md) — Field binds its control through context, so a label, hint and error reach any form control without a render prop; twelve controls take the binding and show an invalid state; seven thin field bundles, a password input an… _(approved, completed)_
-- [page-states-links-and-page-header](plans/page-states-links-and-page-header.md) — The pieces a data page is built from. A loading state, an error state with retry, and one switch that shows loading, error, empty or content and tells a screen reader which; text and back links; a description list whose… _(approved)_
+- [page-states-links-and-page-header](plans/page-states-links-and-page-header.md) — The pieces a data page is built from. A loading state, an error state with retry, and one switch that shows loading, error, empty or content and tells a screen reader which; text and back links; a description list whose… _(approved, completed)_
 - [size-tokens-and-density-scope](plans/size-tokens-and-density-scope.md) — Make sizes reachable from config and density a setting: four new type-scale steps and every component text size on the scale, control sizes as tokens with a comfortable and a touch value switched by `data-density` on an… _(approved, completed)_
 
 ## Decisions
@@ -32,6 +32,7 @@
 - [link-provider-over-aschild](decisions/link-provider-over-aschild.md) — Every link a component renders uses `Anchor`, which renders the app link component from `LinkProvider` for internal hrefs. Never write a raw `<a>` in ui or shipit; do not add `asChild` to nav components
 - [monorepo-package-split](decisions/monorepo-package-split.md) — Why the design system is split across many `@ship-it-ui/*` packages
 - [nested-theme-scopes-over-inverse-tokens](decisions/nested-theme-scopes-over-inverse-tokens.md) — `data-theme` works on any element; dark tokens emit under `:root, [data-theme=dark]`, consumer dark overrides under `:root:not([data-theme=light]), [data-theme=dark]`. Do not add inverse-surface tokens
+- [new-components-default-labels-follow-the-voice-guide](decisions/new-components-default-labels-follow-the-voice-guide.md) — New components take their default labels from the docs voice guide where it has a line ("Reading your world.", "We lost the thread.", "Retry"); the maintainer chose this over neutral placeholders on 2026-12-12
 - [next-16-react-19-baseline](decisions/next-16-react-19-baseline.md) — Next.js 16 + React 19.2 is the design system's new baseline
 - [no-storybook-migration](decisions/no-storybook-migration.md) — Storybook removed; docs-site MDX/TSX examples are the canonical demo surface
 - [primary-role-split-from-accent](decisions/primary-role-split-from-accent.md) — Filled actions and control on-states read `primary`/`on-primary`; `accent` is never a CSS color (text uses `accent-text`, focus uses `focus-ring`); `info` is its own role
@@ -44,6 +45,7 @@
 ## Patterns
 
 - [a-form-control-binds-to-its-field-with-usefieldcontrol](patterns/a-form-control-binds-to-its-field-with-usefieldcontrol.md) — A new form control takes its label, hint, error and required state from the Field around it by calling useFieldControl(props, kind) and spreading controlProps last; pick the kind by how the element is named, and wrap an…
+- [columns-that-follow-an-elements-own-width](patterns/columns-that-follow-an-elements-own-width.md) — For one to N columns by an element's own width, use an auto-fill grid with a min() and max() floor on the element itself; a container query needs a wrapper that collapses in a popover or a centred column
 - [component-authoring-shape](patterns/component-authoring-shape.md) — Component authoring shape
 - [datetime-wrapper-pattern](patterns/datetime-wrapper-pattern.md) — `<time dateTime>` opt-in via `dateTime?: string | Date`
 - [derive-during-render-stale-clear](patterns/derive-during-render-stale-clear.md) — Clear stale state during render, not in an effect
@@ -66,6 +68,7 @@
 
 - [1-0-stability-promise](open-questions/1-0-stability-promise.md) — When does the system cut 1.0, and what's the stability/deprecation promise?
 - [combobox-submits-its-label-and-its-value](open-questions/combobox-submits-its-label-and-its-value.md) — A Combobox with `name` submits two form entries under that name: the typed label (its text input) and the chosen value (a hidden input), so FormData.get() returns the label. Fixing it changes what forms receive; the mai…
+- [data-state-focus-and-repeated-announcements](open-questions/data-state-focus-and-repeated-announcements.md) — Open for the maintainer on DataState and ErrorState: focus falls to the page body after a retry succeeds, a second failure is not announced again, and the loading label is met twice when reading line by line
 - [ds-css-publishing-approach](open-questions/ds-css-publishing-approach.md) — #2 — Which CSS-publishing approach for npm consumers: documented `@source` (C) or precompiled CSS entry (A)? _(answered)_
 - [ds-display-font-choice](open-questions/ds-display-font-choice.md) — #1 — Which sanctioned display/heading font family to add? _(answered)_
 - [ds-vehicle-logo-licensing](open-questions/ds-vehicle-logo-licensing.md) — #16 — Source & self-host 7 trademark make SVGs, or accept text fallback? _(answered)_
@@ -75,11 +78,13 @@
 
 ## Scars
 
+- [a-live-region-filled-as-it-mounts-is-not-announced](scars/a-live-region-filled-as-it-mounts-is-not-announced.md) — A status region must be in the page, empty, before its text changes; text set in a mount effect lands in the same instant and is likely missed. Leave the region empty for about 100ms after mount, then let it follow the…
 - [a-scroller-clips-what-overhangs-it](scars/a-scroller-clips-what-overhangs-it.md) — Adding overflow-x-auto or overflow-hidden to something that holds focusable things? A focus ring is a shadow outside its box and gets clipped, a 1px overlap becomes a scrollbar, and a flex or grid item holding a scrolle…
 - [blanket-override-crosses-major-breaks-consumers](scars/blanket-override-crosses-major-breaks-consumers.md) — adding a pnpm override whose range spans a major boundary? check every consumer's expected major first
 - [cbi-noncommercial-license](scars/cbi-noncommercial-license.md) — if reaching for the `cbi` (Custom Brand Icons) Iconify set, STOP — it is CC BY-NC-SA NonCommercial
 - [ci-strict-resolution-masks](scars/ci-strict-resolution-masks.md) — if a new component imports from @ship-it-ui/<pkg> that isn't already declared as a peer or dep of THIS package, stop — CI's strict resolution will fail even though pnpm's workspace symlink hides it locally
 - [class-merger-must-know-token-named-utilities](scars/class-merger-must-know-token-named-utilities.md) — Adding a `--text-*`, `--radius-*` or `--spacing-*` theme key? Add its name to the `extendTailwindMerge` config in `packages/ui/src/utils/cn.ts`, or `cn()` drops a colour beside it or keeps two conflicting classes. `cn.t…
+- [docs-page-styles-and-broken-examples-pass-the-build](scars/docs-page-styles-and-broken-examples-pass-the-build.md) — A docs page with a mistyped example or component name still builds (grep the built site for the two error messages), and the unlayered .docs-prose rules beat component styles inside live examples
 - [docs-props-data-is-stale-after-a-cached-build](scars/docs-props-data-is-stale-after-a-cached-build.md) — Checking apps/docs-site/.generated/ (docgen.json, examples.ts) after `turbo run build`? If the build came from cache those files are stale. Run `pnpm --filter docs-site run generate` first.
 - [docs-site-stale-ui-dist](scars/docs-site-stale-ui-dist.md) — if a behavioural change to packages/ui/src/\* doesn't appear in apps/docs-site after the user 'restarts the dev server', packages/ui/dist/ is stale — `pnpm --filter @ship-it-ui/ui build && rm -rf apps/docs-site/.next` an…
 - [drawer-sheet-axe-gap](scars/drawer-sheet-axe-gap.md) — if a new overlay test renders without firing a userEvent on the trigger, stop and add the open-then-axe assertion

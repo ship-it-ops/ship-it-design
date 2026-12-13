@@ -1,6 +1,6 @@
 ---
 type: plan
-status: active
+status: completed
 approval: approved
 created: 2026-12-12
 updated: 2026-12-12
@@ -500,6 +500,48 @@ The changes made for this recheck were made by the planner and have not been rea
 
 ## Status
 
+2026-12-12, built: 12 of 12 tasks done on `next-release` (commits `6e21c51` to `57f973f`, then this record), and pushed on the go-ahead the maintainer gave at approval. No pull request is open.
+
+Still to be shown, and by whom:
+
+- **Screen readers:** no test can hear one. The maintainer listens to a `DataState` that mounts while already loading, one that goes from loading to empty and to an error, the docs' list page with its table, and an `ErrorState` used alone (A-1). The status region is empty when it mounts and takes its text a tenth of a second later; whether that is enough for each screen reader is unknown. Three related points are left to him in [[data-state-focus-and-repeated-announcements]].
+- **CI:** it runs on pull requests and on `main`, so it first sees this work on the pull request from `next-release`.
+
+Tasks and their commits (each `Verify` was run by the executor on the branch before the task counted): T1 `12f46ed` · T4 `7ba8a79` · T9 `3d40396` · T10 `82a2b3b` · T2 `3d1cd15` · T3 `2eb079b` · T7 `0a0b5c6` · T8 `9f7c39a` · T5 `202cb3e` · T12 `4ad4e07` · T6 `c6c0e5a` · T11 `5ca8050`. Fix commits after the review: `503cf3f`, `da8ec8a`, `c1608e6`, `b7c4c3f`, `57f973f`.
+
+Checks on `57f973f`: `pnpm test:force` 18 of 18 tasks, 2,422 tests (baseline 2,219; `@ship-it-ui/ui` went from 1,536 to 1,739); `pnpm typecheck:force` 19 of 19; `pnpm lint` 19 of 19; a forced `pnpm build` 10 of 10; the format check passes on every tracked file the range changed; `pnpm changeset status` lists patch bumps only. In the built docs site no page holds "Unknown example", the same seven pages as before hold "No props metadata", and the seven new pages hold the nine props tables. No test line was removed other than imports.
+
+In a browser, on the built docs site. `TextLink`'s three looks differ as designed, an external link wraps across lines, and links inside examples no longer take the page's accent colour and bottom border. The description list shows four, three, two and one column as it narrows from 610px to 200px and never overflows; the inline layout drops the value under its term when narrow; inside a popover it is one column unless the popover has a width, and two with the example's width. The page header's actions sit beside the title when there is room and under it when not, with no overflow at 320px with four actions; the container caps at 1080px. The loading state is centred and its delayed variant waits 0.4s. The error state's title is in the alert and its retry button outside it, and the button stays focusable and busy while retrying. On the list page the same table stays mounted from ready to loading to empty and back, a row selection survives, the header never disappears and select-all is disabled while loading. A `DataState` mounted afresh has an empty status region for the first 72ms and "Reading your world." by 204ms, and once ready follows the state at once. A table's loading rows line up with its header. A `Card` with `titleAs` looks the same as one without. On existing pages, breadcrumb links, `EmptyState` titles and the `Topbar` title now show the components' own styles, and the page's own headings and links are unchanged.
+
+Reviews. Three independent reviewers read the whole change (code and fit; tests, by 172 mutations of which 155 were caught; accessibility and docs, with axe on every component in every state and no violation). Five findings blocked, all tests that could not fail for behaviour the plan names, and they and the others below were fixed in four commits. One reviewer then read those fixes, mutated the code behind every new assertion, and found nothing blocking; its smaller points are in `57f973f`, which the executor verified and no other agent has read.
+
+Deviations from the cards, and what the build added:
+
+- The run worked directly on `next-release`, which it did not create, as the maintainer chose at approval.
+- The default labels follow the docs voice guide, as the maintainer chose at approval after the plan was reviewed: "Reading your world.", "We lost the thread." and "Retry" ([[new-components-default-labels-follow-the-voice-guide]]).
+- T10 pulled two helpers out inside `DataTable.tsx` so that data cells and placeholder cells, and the row link and the loading label, share one rule; a reviewer compared them line by line with the old code. Placeholder bars follow their column's alignment.
+- T8 wraps the header's back link, breadcrumbs and children each in a `div`.
+- T2: with `external` and a caller's own `rel`, only the caller's `rel` is used.
+- Fixes: `DataState`'s status region waits a tenth of a second before its first text and follows the state after that (the card had it take its text in a mount effect, which lands in the same instant); a slot given `null` shows nothing; an external `TextLink` stays inline so it wraps like text; a loading table's disabled select-all shows a disabled cursor; the examples' headings start at `h3`, since a docs page has its own `h1`.
+- The fix briefing for `TextLink` asked for a wrapper around the external mark; its agent left the mark directly after the words, because the wrapper cost the link's accessible name its space in the test environment, and showed in headless Chromium that the look and the name are the same either way.
+
+Corrections to the plan that the run revealed:
+
+- T6's status region, as carded, was filled in the same instant it mounted (measured by a reviewer). See [[a-live-region-filled-as-it-mounts-is-not-announced]].
+- The Final check's popover case: a list inside a popover that has no width is one column as wide as its longest value, so `columns` has no effect there. The docs say so and the example gives the popover a width.
+- A table's columns shift when placeholder rows replace its data, because columns size to their content. The docs say to give columns a `width`.
+
+Left open, none blocking:
+
+- After a retry succeeds, focus is on the page body and nothing is announced; a second failure is not announced again; the loading label is met twice when reading line by line. See [[data-state-focus-and-repeated-announcements]].
+- An external `TextLink`'s mark can wrap onto the next line by itself at some widths (seen in headless Chromium by the reviewer of the fixes). Cosmetic.
+- An error unmounts whatever `DataState` was showing, so a table's own sort and selection start again afterwards; the docs say to control them if they must survive.
+- `DataState` has no prop for the heading level of its default error and empty states; a page that needs another level passes its own.
+- `TextLink`'s `muted` and `plain` looks are not underlined at rest; the docs say to use `default` inside a sentence.
+- A `DescriptionList`'s default placeholder for an empty value is a dash, which a screen reader reads as "dash" or skips; the docs show a spoken alternative.
+- Older than this plan and seen by its reviewers: a clickable `Card`'s button comes before its heading in reading order; focus rings are drawn with a shadow that forced-colours mode hides, across the package; `DataTable` keeps selected ids for rows no longer in its data; the docs page's list, table and paragraph styles still reach into live examples, and its list-marker colour rule compiles to nothing ([[docs-page-styles-and-broken-examples-pass-the-build]]); `PricingCard` in `@ship-it-ui/shipit` puts a container query on its own container.
+- Not built, by plan: a filter bar, a column picker, record cards and rows, labelled tag remove buttons (the next plan); section navigation and an app shell (the plan after it).
+
 2026-12-12, approved by the maintainer, who was shown the plan once and chose: "Approve, build and push (Recommended)" (build on `next-release`, one commit per task, push when the final checks pass, no pull request); for the default labels, "The voice guide's wording" (A-3: the new loading labels say "Reading your world.", `ErrorState` says "We lost the thread." with a "Retry" button; the planner mapped the guide's one line onto the title and the button, and kept "Nothing to show", "Reference" and "opens in a new tab", for which the guide has no line); for the three additions the review brought (the loading mode of `DataTable`, `titleAs` on `Card`, the docs-preview fix), "Keep all three (Recommended)" (SC-4, T12); and for the names, "Keep both (Recommended)" (OQ-1, A-5). His approval covers the success criteria and A-4. The plan was written, linted, reviewed in full, revised, rechecked once and revised again; the last revision, and the rewording of the defaults after approval, were linted and not independently read. No task has run yet.
 
 ## Related
@@ -512,5 +554,9 @@ The changes made for this recheck were made by the planner and have not been rea
 - [component-authoring-shape](../patterns/component-authoring-shape.md): the shape of a component folder
 - [layout-that-changes-at-a-breakpoint](../patterns/layout-that-changes-at-a-breakpoint.md): why the two layouts here use no media query
 - [form-drawer-says-nothing-while-saving](../open-questions/form-drawer-says-nothing-while-saving.md): the open question `ErrorState`'s retry button sidesteps
+- [new-components-default-labels-follow-the-voice-guide](../decisions/new-components-default-labels-follow-the-voice-guide.md): the maintainer's choice of default labels
+- [a-live-region-filled-as-it-mounts-is-not-announced](../scars/a-live-region-filled-as-it-mounts-is-not-announced.md) and [docs-page-styles-and-broken-examples-pass-the-build](../scars/docs-page-styles-and-broken-examples-pass-the-build.md): two traps this build met
+- [columns-that-follow-an-elements-own-width](../patterns/columns-that-follow-an-elements-own-width.md): how the description list sizes its columns
+- [data-state-focus-and-repeated-announcements](../open-questions/data-state-focus-and-repeated-announcements.md): left for the maintainer
 - [git-stash-is-shared-by-every-worktree](../scars/git-stash-is-shared-by-every-worktree.md) and [docs-props-data-is-stale-after-a-cached-build](../scars/docs-props-data-is-stale-after-a-cached-build.md): two rules for task agents
 - [tailwind-theme-key-without-namespace-is-silent](../scars/tailwind-theme-key-without-namespace-is-silent.md): why a class that should produce CSS is checked in a browser
