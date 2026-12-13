@@ -64,7 +64,11 @@ function ColorInput(props: InputHTMLAttributes<HTMLInputElement>) {
 }
 ```
 
-A control that is a button, or a group, passes `'button'` or `'group'` as the second argument, so the field's label names it through `aria-labelledby`. `'button'` is for a button that shows its own value and is not otherwise a form control, such as a date picker's trigger: it is named by the label followed by its own content, and never given `aria-required`, which a button does not allow; a select-like trigger with `role="combobox"` binds as `'input'`. In a required field a `'group'` control is given `aria-required`, which a `radiogroup` allows and a plain `role="group"` does not, so leave `aria-required` off a plain group.
+A control that is a button, or a group, passes `'button'` or `'group'` as the second argument, so the field's label names it through `aria-labelledby`. `'button'` is for a button that shows its own value and is not otherwise a form control, such as a date picker's trigger. The hook sets its `aria-labelledby` to the label's id, so the button is named by the label alone; to have its value in the name too, append the id of the element that shows the value, as `DatePicker` does. A `'button'` control is never given `aria-required`, which a button does not allow. A select-like trigger with `role="combobox"` binds as `'input'`. In a required field a `'group'` control is given `aria-required` in `controlProps`, which a `radiogroup` allows and a plain `role="group"` does not, so a plain group sets `aria-required={undefined}` after spreading `controlProps`:
+
+```tsx
+<div role="group" {...controlProps} aria-required={undefined} />
+```
 
 ## Props
 

@@ -27,7 +27,5 @@ Changes in behaviour:
 - A form reset now puts a `Select` back to the value it mounted with, and
   calls `onValueChange` with that value (`''` when nothing was chosen; a
   `Select` with an option whose value is `''` then shows that option).
-- A `required` `Select` that has an option whose value is `''` now blocks its
-  form until something is chosen, that option included.
 - Radix's hidden native select no longer fires a bubbling `change` event when
   the caller changes the value, only when the user chooses.

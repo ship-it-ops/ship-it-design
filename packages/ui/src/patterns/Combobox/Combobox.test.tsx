@@ -1,7 +1,7 @@
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { FormEvent } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 
 import { Drawer } from '../../components/Dialog';
@@ -107,6 +107,59 @@ describe('Combobox', () => {
 
     await userEvent.keyboard('{Escape}');
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+  });
+
+  it('leaves the list open on an Escape typed while text is being composed', async () => {
+    render(<Combobox options={repos} aria-label="Repos" />);
+    const input = screen.getByRole('combobox');
+    await userEvent.click(input);
+    expect(screen.getByRole('listbox')).toBeInTheDocument();
+
+    // `userEvent` cannot type a key during composition, so this one event is
+    // dispatched by hand. An Escape while an input method composes text
+    // cancels the composition; it does not ask to close the list.
+    const escape = new KeyboardEvent('keydown', {
+      key: 'Escape',
+      bubbles: true,
+      cancelable: true,
+      isComposing: true,
+    });
+    act(() => {
+      input.dispatchEvent(escape);
+    });
+    expect(escape.defaultPrevented).toBe(false);
+    expect(screen.getByRole('listbox')).toBeInTheDocument();
+  });
+
+  describe('in a shadow root', () => {
+    let host: HTMLDivElement | undefined;
+    afterEach(() => {
+      host?.remove();
+      host = undefined;
+    });
+
+    it('closes its list on Escape and marks the key handled', async () => {
+      host = document.createElement('div');
+      document.body.appendChild(host);
+      const container = document.createElement('div');
+      host.attachShadow({ mode: 'open' }).appendChild(container);
+      const view = render(<Combobox options={repos} aria-label="Repos" />, { container });
+      const input = view.getByRole('combobox', { name: 'Repos' });
+      await userEvent.click(input);
+      expect(view.getByRole('listbox')).toBeInTheDocument();
+
+      const escape = new KeyboardEvent('keydown', {
+        key: 'Escape',
+        bubbles: true,
+        cancelable: true,
+        composed: true,
+      });
+      act(() => {
+        input.dispatchEvent(escape);
+      });
+      expect(escape.defaultPrevented).toBe(true);
+      expect(view.queryByRole('listbox')).not.toBeInTheDocument();
+    });
   });
 
   it('has no a11y violations', async () => {

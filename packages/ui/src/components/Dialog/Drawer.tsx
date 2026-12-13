@@ -32,9 +32,12 @@ export interface DrawerProps extends RadixDialog.DialogProps {
    * the classes that keep the body scrolling and the footer pinned. Without
    * it, the drawer renders no form.
    *
-   * A submit stops at the drawer: it does not reach a form the drawer is
-   * rendered inside. The native submit is not prevented; call
-   * `event.preventDefault()` in `onSubmit` to stop it.
+   * A submit stops at the drawer: no bubble-phase submit handler outside the
+   * drawer receives the event, whether it is on a form the drawer is rendered
+   * inside or not (an ancestor's `onSubmit`, a listener on `document` or
+   * `window`); a handler that must see it listens in the capture phase. The
+   * native submit is not prevented; call `event.preventDefault()` in
+   * `onSubmit` to stop it.
    */
   form?: FormHTMLAttributes<HTMLFormElement>;
   /**

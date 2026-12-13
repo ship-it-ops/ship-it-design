@@ -132,6 +132,9 @@ function normalize(option: ComboboxOption): NormalizedOption {
 const defaultFilter = (option: NormalizedOption, query: string) =>
   option.searchText.includes(query.toLowerCase());
 
+/** The key is part of text an input method is composing, tested as Radix's layers do. */
+const isComposing = (event: globalThis.KeyboardEvent) => event.isComposing || event.keyCode === 229;
+
 export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Combobox(
   {
     options,
@@ -198,19 +201,23 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
 
   // A Dialog or Drawer closes on an Escape it catches on `document` in the
   // capture phase, before the input's own key handler runs, unless the key is
-  // already handled. While the list is open, Escape is caught first on
-  // `window`: it closes the list and is marked handled, so the overlay stays.
+  // already handled. While the list is open, Escape is caught first on the
+  // wrapper's `window`: it closes the list and is marked handled, so the
+  // overlay stays. The event's path, not its target, says whether it came from
+  // inside: a shadow root retargets the event to its host. An Escape typed
+  // while an input method composes text only cancels the composition.
   useEffect(() => {
-    if (!open) return;
+    const wrapper = wrapperRef.current;
+    if (!open || !wrapper) return;
+    const view = wrapper.ownerDocument.defaultView ?? window;
     const closeOnEscape = (event: globalThis.KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
-      const wrapper = wrapperRef.current;
-      if (!wrapper || !(event.target instanceof Node) || !wrapper.contains(event.target)) return;
+      if (event.key !== 'Escape' || isComposing(event)) return;
+      if (!event.composedPath().includes(wrapper)) return;
       event.preventDefault();
       setOpen(false);
     };
-    window.addEventListener('keydown', closeOnEscape, { capture: true });
-    return () => window.removeEventListener('keydown', closeOnEscape, { capture: true });
+    view.addEventListener('keydown', closeOnEscape, { capture: true });
+    return () => view.removeEventListener('keydown', closeOnEscape, { capture: true });
   }, [open]);
 
   const filtered = useMemo(
@@ -239,7 +246,7 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
 
   const handleKey = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === 'Escape') {
-      setOpen(false);
+      if (!isComposing(event.nativeEvent)) setOpen(false);
       return;
     }
     if (!open) {
