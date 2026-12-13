@@ -6,6 +6,7 @@ import {
   DataState,
   DataTable,
   EmptyState,
+  ErrorState,
   PageContainer,
   PageHeader,
   SegmentedControl,
@@ -77,7 +78,11 @@ export default function Example() {
   // element as its loading state, its empty state and its content, so React
   // keeps the table mounted: its header, sort order and selection stay, and it
   // draws its own placeholder rows and empty state while DataState announces
-  // them.
+  // them. The selected ids stay selected even when the reloaded rows no longer
+  // include them, so an application that reloads different rows controls
+  // `selected` and drops the ids that are gone. An error resets the table: the
+  // error state replaces it, and when it comes back its sort order and
+  // selection start again.
   const table = (
     <DataTable
       caption="Services"
@@ -89,18 +94,23 @@ export default function Example() {
       emptyState={
         <EmptyState
           title="No services yet"
+          titleAs="h4"
           description="A service shows here once it is registered."
         />
       }
     />
   );
 
+  // This example sits under its docs page's own headings, so its headings start
+  // at the third level: `h3` for the page title and `h4` for the error and
+  // empty states. A real page would use `h1` and `h2` there.
   return (
     <div className="border-border bg-bg rounded-base w-full border">
       <PageContainer>
         <PageHeader
           backLink={<BackLink href="#">Back to workspace</BackLink>}
           title="Services"
+          titleAs="h3"
           description="Every service in the workspace, with its owner and its runtime."
           actions={<Button>New service</Button>}
         />
@@ -130,8 +140,9 @@ export default function Example() {
           empty={state === 'empty'}
           emptyLabel="No services yet"
           error={error}
-          onRetry={() => setRetrying(true)}
-          retrying={retrying}
+          errorState={
+            <ErrorState titleAs="h4" onRetry={() => setRetrying(true)} retrying={retrying} />
+          }
           loadingState={table}
           emptyState={table}
         >

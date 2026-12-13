@@ -1,7 +1,7 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderToString } from 'react-dom/server';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 
 import { DataState, type DataStateProps } from './DataState';
@@ -18,6 +18,16 @@ const shown = { ignore: '[role="status"], script, style' };
 /** A small component, so a loading state and a child can share one type. */
 function Panel({ label }: { label: string }) {
   return <div data-testid="panel">{label}</div>;
+}
+
+/**
+ * Moves fake time on by `ms` and lets React apply what the timers set. The
+ * status region takes a new message 100ms after the state changes.
+ */
+function advance(ms: number) {
+  act(() => {
+    vi.advanceTimersByTime(ms);
+  });
 }
 
 afterEach(() => vi.restoreAllMocks());
@@ -77,9 +87,13 @@ describe('DataState', () => {
       expect(screen.getByText('Rows')).toBeInTheDocument();
     });
 
-    it('counts any other error value, such as a string, as an error', () => {
+    it.each([
+      { name: '"timeout"', error: 'timeout' },
+      { name: 'an empty string', error: '' },
+      { name: '0', error: 0 },
+    ])('counts error={$name} as an error', ({ error }) => {
       render(
-        <DataState error="timeout">
+        <DataState error={error}>
           <p>Rows</p>
         </DataState>,
       );
@@ -125,6 +139,9 @@ describe('DataState', () => {
   });
 
   describe('what it announces', () => {
+    beforeEach(() => vi.useFakeTimers());
+    afterEach(() => vi.useRealTimers());
+
     it.each<{ name: string; props: DataStateProps; message: string }>([
       { name: 'loading', props: { loading: true }, message: LOADING },
       { name: 'empty', props: { empty: true }, message: EMPTY },
@@ -136,6 +153,7 @@ describe('DataState', () => {
           <p>Rows</p>
         </DataState>,
       );
+      advance(100);
       const regions = screen.getAllByRole('status');
       expect(regions).toHaveLength(1);
       expect(regions[0]!.textContent).toBe(message);
@@ -150,8 +168,48 @@ describe('DataState', () => {
       expect(host).toHaveTextContent(LOADING);
     });
 
+    it('is in the page and empty straight after render, and takes its text 100ms later', () => {
+      render(<DataState loading />);
+      const region = screen.getByRole('status');
+      expect(region).toBeInTheDocument();
+      expect(region.textContent).toBe('');
+      advance(99);
+      expect(region.textContent).toBe('');
+      advance(1);
+      expect(region.textContent).toBe(LOADING);
+    });
+
+    it('keeps the old text when the state changes, and takes the new text 100ms later', () => {
+      const { rerender } = render(<DataState loading />);
+      advance(100);
+      const region = screen.getByRole('status');
+      expect(region.textContent).toBe(LOADING);
+      rerender(<DataState empty />);
+      expect(region.textContent).toBe(LOADING);
+      advance(99);
+      expect(region.textContent).toBe(LOADING);
+      advance(1);
+      expect(region.textContent).toBe(EMPTY);
+    });
+
+    it('clears its timer and logs no error when unmounted before the delay ends', () => {
+      const consoleError = vi.spyOn(console, 'error');
+      const { unmount } = render(<DataState loading />);
+      expect(vi.getTimerCount()).toBe(1);
+      unmount();
+      expect(vi.getTimerCount()).toBe(0);
+      advance(100);
+      expect(consoleError).not.toHaveBeenCalled();
+    });
+
+    it('is visually hidden', () => {
+      render(<DataState loading />);
+      expect(screen.getByRole('status')).toHaveStyle({ position: 'absolute' });
+    });
+
     it('takes loadingLabel as the visible default and the announced text', () => {
       render(<DataState loading loadingLabel="Fetching deploys" />);
+      advance(100);
       expect(screen.getByText('Fetching deploys', shown)).toBeInTheDocument();
       expect(screen.getByRole('status')).toHaveTextContent('Fetching deploys');
       expect(screen.queryByText(LOADING)).toBeNull();
@@ -159,9 +217,24 @@ describe('DataState', () => {
 
     it('takes emptyLabel as the visible default and the announced text', () => {
       render(<DataState empty emptyLabel="No deploys yet" />);
+      advance(100);
       expect(screen.getByRole('heading', { name: 'No deploys yet' })).toBeInTheDocument();
       expect(screen.getByRole('status')).toHaveTextContent('No deploys yet');
       expect(screen.queryByText(EMPTY)).toBeNull();
+    });
+
+    it('announces loadingLabel when a custom loadingState is shown', () => {
+      render(<DataState loading loadingState={<p>Custom loading</p>} />);
+      advance(100);
+      expect(screen.getByText('Custom loading')).toBeInTheDocument();
+      expect(screen.getByRole('status').textContent).toBe(LOADING);
+    });
+
+    it('announces emptyLabel when a custom emptyState is shown', () => {
+      render(<DataState empty emptyLabel="No orders" emptyState={<p>Custom empty</p>} />);
+      advance(100);
+      expect(screen.getByText('Custom empty')).toBeInTheDocument();
+      expect(screen.getByRole('status').textContent).toBe('No orders');
     });
 
     it('keeps the same status element from loading to content', () => {
@@ -170,6 +243,7 @@ describe('DataState', () => {
           <p>Rows</p>
         </DataState>,
       );
+      advance(100);
       const before = screen.getByRole('status');
       expect(before).toHaveTextContent(LOADING);
       rerender(
@@ -177,6 +251,7 @@ describe('DataState', () => {
           <p>Rows</p>
         </DataState>,
       );
+      advance(100);
       const after = screen.getByRole('status');
       expect(after).toBe(before);
       expect(after.textContent).toBe('');
@@ -260,6 +335,67 @@ describe('DataState', () => {
       expect(errorState).toHaveBeenCalledWith(error);
       expect(screen.getByText('The catalogue timed out')).toBeInTheDocument();
       expect(screen.queryByRole('alert')).toBeNull();
+    });
+
+    describe('given null', () => {
+      beforeEach(() => vi.useFakeTimers());
+      afterEach(() => vi.useRealTimers());
+
+      it('loadingState={null} shows no loading state and still announces loadingLabel', () => {
+        const { rerender } = render(
+          <DataState loading loadingState={null}>
+            <p>Rows</p>
+          </DataState>,
+        );
+        expect(screen.queryByText(LOADING, shown)).toBeNull();
+        expect(screen.queryByText('Rows')).toBeNull();
+        advance(100);
+        expect(screen.getByRole('status').textContent).toBe(LOADING);
+        // Left out, the default shows.
+        rerender(
+          <DataState loading>
+            <p>Rows</p>
+          </DataState>,
+        );
+        expect(screen.getByText(LOADING, shown)).toBeInTheDocument();
+      });
+
+      it('emptyState={null} shows no empty state and still announces emptyLabel', () => {
+        const { rerender } = render(
+          <DataState empty emptyState={null}>
+            <p>Rows</p>
+          </DataState>,
+        );
+        expect(screen.queryByRole('heading')).toBeNull();
+        expect(screen.queryByText('Rows')).toBeNull();
+        advance(100);
+        expect(screen.getByRole('status').textContent).toBe(EMPTY);
+        // Left out, the default shows.
+        rerender(
+          <DataState empty>
+            <p>Rows</p>
+          </DataState>,
+        );
+        expect(screen.getByRole('heading', { name: EMPTY })).toBeInTheDocument();
+      });
+
+      it('errorState={null} shows no error state', () => {
+        const error = new Error('x');
+        const { rerender } = render(
+          <DataState error={error} errorState={null}>
+            <p>Rows</p>
+          </DataState>,
+        );
+        expect(screen.queryByRole('alert')).toBeNull();
+        expect(screen.queryByText('Rows')).toBeNull();
+        // Left out, the default shows.
+        rerender(
+          <DataState error={error}>
+            <p>Rows</p>
+          </DataState>,
+        );
+        expect(screen.getByRole('alert')).toBeInTheDocument();
+      });
     });
   });
 
