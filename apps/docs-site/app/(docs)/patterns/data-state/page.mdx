@@ -81,6 +81,26 @@ example's function returns the whole `ul`. It renders no wrapper element of its
 own, so in a flex or grid parent its state is laid out as a direct item; for the
 same reason it takes no `className` and no ref.
 
+## A list page
+
+The example is a page of services built from `PageContainer`, `PageHeader` and
+`DataTable`; the Simulate switch stands in for a real fetch. A `DataTable` draws its own placeholder rows while it is `loading` and its own
+`emptyState` when it has no rows, but it announces neither. `DataState`
+announces loading and empty through its status region, but its default loading
+and empty states would replace the table and its header. So build the table
+once and give that same element to `DataState` three times: as `loadingState`,
+as `emptyState` and as its child. In every state but the error, `DataState` then
+renders the one table in the same place, and React keeps it mounted: its header,
+sort order and selection stay, the table draws its own loading rows and empty
+state, and the status region announces "Reading your world." and "No services
+yet". Keep `emptyLabel` saying what the table's empty state says. The example
+holds the error in state, so while Retry works the error stays on screen and
+the button keeps the user's focus. For content that is not a table, such as a
+list, a set of cards or a detail view, give `DataState` `loading`, `error` and
+`empty` and let it show its own states.
+
+<LivePreview example="data-state/list-page" />
+
 ## Props
 
 <PropsTable component="DataState" />
