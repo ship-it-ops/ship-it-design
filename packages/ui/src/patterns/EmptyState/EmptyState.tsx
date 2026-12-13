@@ -52,12 +52,48 @@ export interface EmptyStateProps extends Omit<HTMLAttributes<HTMLDivElement>, 't
   chips?: ReadonlyArray<{ label: ReactNode; onClick?: () => void }>;
   /** Semantic tone for the icon plate. Omit for the neutral default. */
   tone?: Exclude<PlateVariantProps['tone'], 'neutral' | null | undefined> | undefined;
+  /**
+   * Whether a screen reader announces the title and the description. Default
+   * `'off'`: no live region. `'polite'` wraps the two in a `role="status"`
+   * region, read once the screen reader is idle; `'assertive'` wraps them in a
+   * `role="alert"` region, announced as soon as the state appears and
+   * interrupting what is being read, so keep it for a failure. The icon, the
+   * chips and the action stay outside the region.
+   *
+   * A `'polite'` region that appears with its text already in it is not
+   * announced by every screen reader. A component that must announce an empty
+   * result reliably keeps its own status region mounted and changes its text.
+   */
+  live?: 'off' | 'polite' | 'assertive';
 }
 
 export const EmptyState = forwardRef<HTMLDivElement, EmptyStateProps>(function EmptyState(
-  { icon, title, titleAs = 'h3', description, action, chips, tone, className, ...props },
+  {
+    icon,
+    title,
+    titleAs = 'h3',
+    description,
+    action,
+    chips,
+    tone,
+    live = 'off',
+    className,
+    ...props
+  },
   ref,
 ) {
+  const text = (
+    <>
+      <Heading as={titleAs} className="text-title-sm font-medium">
+        {title}
+      </Heading>
+      {description && (
+        <div className="text-text-muted text-body-sm max-w-[260px] leading-[1.5]">
+          {description}
+        </div>
+      )}
+    </>
+  );
   return (
     <div
       ref={ref}
@@ -72,12 +108,14 @@ export const EmptyState = forwardRef<HTMLDivElement, EmptyStateProps>(function E
           {icon}
         </span>
       )}
-      <Heading as={titleAs} className="text-title-sm font-medium">
-        {title}
-      </Heading>
-      {description && (
-        <div className="text-text-muted text-body-sm max-w-[260px] leading-[1.5]">
-          {description}
+      {live === 'off' ? (
+        text
+      ) : (
+        <div
+          role={live === 'assertive' ? 'alert' : 'status'}
+          className="flex flex-col items-center gap-[10px]"
+        >
+          {text}
         </div>
       )}
       {chips && chips.length > 0 && (
