@@ -738,6 +738,37 @@ describe('DataTable', () => {
       expect(screen.getAllByText('Reading your world.')).toHaveLength(1);
     });
 
+    it('hides every placeholder bar from assistive technology, with no status in the table', () => {
+      render(
+        <DataTable data={twoRows} columns={columns} rowKey={(r) => r.id} selectable loading />,
+      );
+      const table = screen.getByRole('table');
+      expect(within(table).queryAllByRole('status', { hidden: true })).toHaveLength(0);
+      for (const row of bodyRows()) {
+        // The first cell is the selection cell, which belongs to no column.
+        const [, ...columnCells] = within(row).getAllByRole('cell');
+        expect(columnCells).toHaveLength(columns.length);
+        for (const cell of columnCells) {
+          expect(cell.querySelector('[aria-hidden="true"]')).not.toBeNull();
+        }
+      }
+    });
+
+    it('hides the loading label visually', () => {
+      render(<DataTable data={twoRows} columns={columns} rowKey={(r) => r.id} loading />);
+      expect(screen.getByText('Reading your world.')).toHaveStyle({ position: 'absolute' });
+    });
+
+    it('pushes the placeholder bar to the right in a right-aligned column only', () => {
+      render(<DataTable data={twoRows} columns={columns} rowKey={(r) => r.id} loading />);
+      for (const row of bodyRows()) {
+        // `name` is left-aligned by default and `deploys` is right-aligned.
+        const [nameCell, , deploysCell] = within(row).getAllByRole('cell');
+        expect(nameCell!.querySelector('[aria-hidden="true"]')).not.toHaveClass('ml-auto');
+        expect(deploysCell!.querySelector('[aria-hidden="true"]')).toHaveClass('ml-auto');
+      }
+    });
+
     it('disables the select-all checkbox, unchecked and not indeterminate, while rows are selected', async () => {
       const user = userEvent.setup();
       const onSelectionChange = vi.fn();

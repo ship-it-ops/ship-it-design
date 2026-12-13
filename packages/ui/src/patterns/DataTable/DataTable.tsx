@@ -112,7 +112,7 @@ export interface DataTableProps<T> {
    * select-all checkbox is disabled. Set it only while there is nothing to
    * show, because it replaces the rows. The table does not announce it: for a
    * screen reader to be told, put the table inside a `DataState`, whose docs
-   * page shows how.
+   * page shows how. Default `false`.
    */
   loading?: boolean;
   /** How many placeholder rows show while `loading`. Default `5`. */
@@ -406,9 +406,10 @@ export function DataTable<T>(props: DataTableProps<T> & { ref?: Ref<HTMLTableEle
   const linkKey = rowHref ? linkColumnKey(columns, rowLinkColumn) : undefined;
   const linkIndex = columns.findIndex((col) => col.key === linkKey);
 
-  // The cell of the first placeholder row that holds the loading label: one
-  // that is never hidden, so the label is read at every width. The selection
-  // cell when there is one; otherwise the first column without `hideBelow`.
+  // The cell of the first placeholder row that holds the loading label: the
+  // selection cell when there is one; otherwise the first column without
+  // `hideBelow`, which shows at every width, or the first column when every
+  // column has one.
   const loadingLabelKey = selectable ? undefined : firstShownColumnKey(columns);
 
   // Development warnings about the row links, each logged once per table.
@@ -485,7 +486,7 @@ export function DataTable<T>(props: DataTableProps<T> & { ref?: Ref<HTMLTableEle
                 checked={allSelected}
                 disabled={loading}
                 onChange={toggleAll}
-                className="cursor-pointer accent-[var(--color-primary)]"
+                className="cursor-pointer accent-[var(--color-primary)] disabled:cursor-not-allowed"
               />
             </th>
           )}

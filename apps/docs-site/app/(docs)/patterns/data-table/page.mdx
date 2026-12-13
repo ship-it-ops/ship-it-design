@@ -167,7 +167,10 @@ a reload that has cleared them: the table keeps its header and shows
 placeholder rows under it (`loadingRows`, 5 by default) in place of its
 rows and its empty state, and disables its select-all checkbox. Set it
 only while there is nothing to show, because it replaces the rows: a
-refresh that keeps the old rows on screen leaves it off.
+refresh that keeps the old rows on screen leaves it off. A table's
+columns take their widths from their content, so they shift when
+placeholder rows replace the data; give the columns a `width` to hold
+them still.
 
 The table itself announces nothing when it starts or stops loading
 (its first placeholder row holds `loadingLabel`, read to a screen reader

@@ -75,22 +75,32 @@ const columns: DataTableColumn<Service>[] = [
 ];
 
 export default function Example() {
+  const [rows, setRows] = useState<Service[]>(services);
   const [loading, setLoading] = useState(false);
 
   // Stand-in for a request: the rows come back a second and a half after Reload.
   useEffect(() => {
     if (!loading) return;
-    const timer = window.setTimeout(() => setLoading(false), 1500);
+    const timer = window.setTimeout(() => {
+      setRows(services);
+      setLoading(false);
+    }, 1500);
     return () => window.clearTimeout(timer);
   }, [loading]);
 
+  // A reload that clears the rows: `loading` is on only while there is nothing to show.
+  const reload = () => {
+    setRows([]);
+    setLoading(true);
+  };
+
   return (
     <div className="flex w-full flex-col items-start gap-3">
-      <Button variant="secondary" size="sm" onClick={() => setLoading(true)}>
+      <Button variant="secondary" size="sm" onClick={reload}>
         Reload
       </Button>
       <div className="rounded-base border-border bg-panel w-full overflow-hidden border">
-        <DataTable data={services} columns={columns} rowKey={(r) => r.id} loading={loading} />
+        <DataTable data={rows} columns={columns} rowKey={(r) => r.id} loading={loading} />
       </div>
     </div>
   );
