@@ -1,0 +1,139 @@
+'use client';
+
+import { IconGlyph } from '@ship-it-ui/icons';
+import { forwardRef, type HTMLAttributes, type ReactNode } from 'react';
+
+import { Button } from '../../components/Button';
+import { type HeadingLevel } from '../../utils/Heading';
+import { EmptyState } from '../EmptyState';
+import { Spinner } from '../Spinner';
+
+/**
+ * ErrorState — what a region shows when its data could not be loaded: an icon
+ * plate in the error tone, a title, a description, an optional reference a user
+ * can quote to support, and a retry button. Built on `EmptyState`.
+ *
+ * It announces itself: by default the title, the description and the reference
+ * are a `role="alert"` region, read as soon as the state appears. It does not
+ * move focus. The retry button sits outside the region, so its change while
+ * `retrying` does not announce the error a second time. A retry that fails again
+ * changes no text, so it is not announced again unless the caller changes the
+ * `description`.
+ *
+ * While `retrying` the button keeps its focus: it is `aria-disabled` and
+ * `aria-busy` rather than natively disabled, and a click on it does nothing.
+ */
+
+export interface ErrorStateProps extends Omit<HTMLAttributes<HTMLDivElement>, 'title'> {
+  /**
+   * Title heading. Default `'We lost the thread.'`, the voice guide's line for a
+   * failure. An application with its own voice replaces it here.
+   */
+  title?: ReactNode;
+  /** Heading level for the title. Default `'h3'`, as `EmptyState`. */
+  titleAs?: HeadingLevel;
+  /**
+   * What happened and what the user can do, in the caller's words. Write it for
+   * the reader: do not show a raw exception message.
+   */
+  description?: ReactNode;
+  /**
+   * An error or request id a user can quote to support. Shown under the
+   * description in a monospace face, inside the live region, so it is read with
+   * the error.
+   */
+  reference?: ReactNode;
+  /** Word shown before the reference. Default `'Reference'`. */
+  referenceLabel?: ReactNode;
+  /** Glyph or icon node shown in the plate. Default the `warn` glyph. */
+  icon?: ReactNode;
+  /** Called when the retry button is clicked. The button is shown only when this is given. */
+  onRetry?: () => void;
+  /** Label of the retry button. Default `'Retry'`. */
+  retryLabel?: ReactNode;
+  /**
+   * Whether a retry is under way. The retry button shows a spinner, is
+   * `aria-disabled` and `aria-busy`, keeps its focus and ignores a click. Clear
+   * it when the request ends, whether it succeeded or failed.
+   */
+  retrying?: boolean;
+  /** One more control, shown after the retry button and outside the live region. */
+  action?: ReactNode;
+  /**
+   * Whether a screen reader announces the title, the description and the
+   * reference. Default `'assertive'`: a `role="alert"` region, announced as soon
+   * as the error appears. `'polite'` makes it a `role="status"` region; `'off'`
+   * renders no live region.
+   */
+  live?: 'off' | 'polite' | 'assertive';
+}
+
+export const ErrorState = forwardRef<HTMLDivElement, ErrorStateProps>(function ErrorState(
+  {
+    title = 'We lost the thread.',
+    titleAs = 'h3',
+    description,
+    reference,
+    referenceLabel = 'Reference',
+    icon = <IconGlyph name="warn" />,
+    onRetry,
+    retryLabel = 'Retry',
+    retrying = false,
+    action,
+    live = 'assertive',
+    ...props
+  },
+  ref,
+) {
+  const body =
+    reference != null ? (
+      <>
+        {description}
+        <span className="text-text-dim text-caption mt-1 block">
+          {referenceLabel}: <span className="font-mono">{reference}</span>
+        </span>
+      </>
+    ) : (
+      description
+    );
+
+  const actions =
+    onRetry || action ? (
+      <div className="flex flex-wrap items-center justify-center gap-2">
+        {onRetry && (
+          <Button
+            variant="secondary"
+            size="sm"
+            icon={retrying ? <Spinner decorative size="sm" /> : <IconGlyph name="refresh" />}
+            // Not `loading` or `disabled`: a button that becomes natively
+            // disabled while it has focus drops the keyboard user's focus.
+            aria-disabled={retrying || undefined}
+            aria-busy={retrying || undefined}
+            onClick={() => {
+              if (!retrying) onRetry();
+            }}
+            className="aria-disabled:cursor-not-allowed aria-disabled:opacity-40"
+          >
+            {retryLabel}
+          </Button>
+        )}
+        {action}
+      </div>
+    ) : undefined;
+
+  return (
+    <EmptyState
+      ref={ref}
+      tone="err"
+      live={live}
+      icon={icon}
+      title={title}
+      titleAs={titleAs}
+      description={body}
+      action={actions}
+      {...props}
+    />
+  );
+});
+
+ErrorState.displayName = 'ErrorState';
