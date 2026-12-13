@@ -1,0 +1,43 @@
+# Description List
+
+Each example below is a real component instance — flip the theme toggle to see how it adapts.
+
+`DescriptionList` shows label and value pairs, such as the facts about a record. It renders a
+`<dl>`, and each `DescriptionItem` is a `<div>` holding one `<dt>` for the term and one `<dd>` for
+the value, so a screen reader announces each term with its value.
+
+## Default
+
+<LivePreview example="description-list/default" />
+
+## Columns
+
+`columns` is the most columns the list may use, not a number it always uses. The list follows its
+own width, not the window's: a column is never narrower than `minItemWidth` (`10rem` for the
+stacked layout, `18rem` for the inline one) and never wider than the list, so the list drops to
+fewer columns, down to one, when it is too narrow for them. It works the same in a page, a card, a
+drawer or a popover, with no breakpoint to choose. `span="full"` makes an item take the whole row,
+and a value that is `null`, `undefined`, `false` or `''` shows `empty`, a dash by default.
+
+<LivePreview example="description-list/columns" />
+
+## Inline
+
+`layout="inline"` puts each term beside its value. In a narrow column the value wraps under its
+term.
+
+<LivePreview example="description-list/inline" />
+
+## In a popover
+
+A popover sizes to its content, and the list still keeps a usable width inside it.
+
+<LivePreview example="description-list/in-popover" />
+
+## Props
+
+<PropsTable component="DescriptionList" />
+
+<PropsTable component="DescriptionItem" />
+
+<EditOnGithub source="apps/docs-site/app/(docs)/components/description-list/page.mdx" />

@@ -1,2 +1,1 @@
-// DescriptionList is added by a later commit.
-export {};
+export * from './DescriptionList';
