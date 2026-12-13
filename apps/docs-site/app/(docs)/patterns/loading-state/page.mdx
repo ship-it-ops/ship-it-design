@@ -1,0 +1,35 @@
+# LoadingState
+
+Each example below is a real component instance — flip the theme toggle to see how it adapts.
+
+## Default
+
+The block layout stacks a spinner over its label and centres both in whatever
+area it is given, here a box 200px tall.
+
+<LivePreview example="loading-state/default" />
+
+## Inline
+
+`layout="inline"` puts the spinner and the label in a row, for use beside text or
+in a table cell. The second one is `delayed`: it stays invisible for its first
+400ms and then fades in, so a fetch that returns at once does not flash a
+spinner.
+
+<LivePreview example="loading-state/inline" />
+
+## Announcing it
+
+A loading state is one `role="status"` region: the label is what a screen reader
+reads, and the spinner inside it is hidden from assistive technology, so the
+state is not announced twice. A status region that is inserted with its text
+already in it is not announced by every screen reader, though. A component that
+needs the announcement to be reliable keeps its own status region mounted,
+changes the text inside it, and passes `announce={false}` so the loading state
+is not a second region.
+
+## Props
+
+<PropsTable component="LoadingState" />
+
+<EditOnGithub source="apps/docs-site/app/(docs)/patterns/loading-state/page.mdx" />
