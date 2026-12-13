@@ -24,7 +24,7 @@ wrong:
   `git stash pop` that follows takes whatever is on top. At the time the
   maintainer's checkout held two entries (`WIP on main` and a lint-staged
   backup); a pop in a throwaway worktree would have applied one and dropped it
-  from his list.
+  from their list.
 
 It was caught in review, before any agent ran.
 

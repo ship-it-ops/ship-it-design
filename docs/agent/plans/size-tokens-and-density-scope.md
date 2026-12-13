@@ -72,7 +72,7 @@ Everything a person could see change. Anything else that changes is a defect.
 - The repository is public. Nothing in tracked files, commit messages, changesets or pull requests names a private consumer; say "a branded consumer".
 - Every changeset is `patch` while packages are at 0.0.x ([v0-changeset-patch-policy](../decisions/v0-changeset-patch-policy.md)).
 - No agent signature in commit messages ([no-signature-in-commits](../instructions/no-signature-in-commits.md)).
-- Tasks commit locally on `next-release`. The maintainer chose "Approve, build and push (Recommended)" on 2026-12-11: `next-release` is pushed once the final checks pass. No pull request is opened until he says the branch is ready.
+- Tasks commit locally on `next-release`. The maintainer chose "Approve, build and push (Recommended)" on 2026-12-11: `next-release` is pushed once the final checks pass. No pull request is opened until the maintainer says the branch is ready.
 - A class Tailwind does not know generates nothing and throws nothing ([tailwind-theme-key-without-namespace-is-silent](../scars/tailwind-theme-key-without-namespace-is-silent.md)); a token-named utility the class merger does not know is merged wrongly ([class-merger-must-know-token-named-utilities](../scars/class-merger-must-know-token-named-utilities.md)).
 - A pixel size is measured by compiling the class, never read off its name ([numeric-spacing-steps-are-not-tailwind-defaults](../scars/numeric-spacing-steps-are-not-tailwind-defaults.md)).
 - Tokens that do not depend on the theme stay out of the theme blocks ([nested-theme-scopes-over-inverse-tokens](../decisions/nested-theme-scopes-over-inverse-tokens.md)).

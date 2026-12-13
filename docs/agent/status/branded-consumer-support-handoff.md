@@ -42,12 +42,12 @@ When written, on branch `next-release` (pushed):
 - Updated 2026-12-10, later: `next-release` was fast-forwarded to that work and
   pushed (`917f629`). The maintainer then said: "we want 1 PR with everything on
   it so complete everything on this one branch before being ready to PR". Asked
-  what that covers, he chose all five follow-on plans plus the first plan's loose
+  what that covers, the maintainer chose all five follow-on plans plus the first plan's loose
   ends, to be shown each finished plan once for approval before it is built, with
   a full review where a plan is risky and a light one where it is mechanical. He
   also said "Now you can commit and push" for this work. That was said to the
   agent in that session: a later session should confirm it still holds before
-  pushing. No pull request is to be opened until he says the branch is ready.
+  pushing. No pull request is to be opened until the maintainer says the branch is ready.
 - Updated 2026-12-11: the second plan,
   [[size-tokens-and-density-scope]] (type and control sizes as tokens, density
   as a `data-density` scope, and the first plan's open items), was reviewed and

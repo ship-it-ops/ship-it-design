@@ -75,7 +75,7 @@ Everything a user of an existing app could see or hear change without touching t
 - The repository is public. Nothing in tracked files, commit messages, changesets or pull requests names a private consumer; say "a branded consumer".
 - Every changeset is `patch` while packages are at 0.0.x ([v0-changeset-patch-policy](../decisions/v0-changeset-patch-policy.md)). A change in behaviour is stated in the changeset body.
 - No agent signature in commit messages ([no-signature-in-commits](../instructions/no-signature-in-commits.md)).
-- Tasks commit locally on `next-release`. Nothing is pushed until the maintainer gives the go-ahead for this batch. No pull request is opened until he says the branch is ready.
+- Tasks commit locally on `next-release`. Nothing is pushed until the maintainer gives the go-ahead for this batch. No pull request is opened until the maintainer says the branch is ready.
 - Every link a component renders goes through `Anchor` ([link-provider-over-aschild](../decisions/link-provider-over-aschild.md)); a guard test fails on a raw anchor.
 - An overlay's accessibility test opens it and scans `document.body` ([drawer-sheet-axe-gap](../scars/drawer-sheet-axe-gap.md), [test-setup-portal-axe](../patterns/test-setup-portal-axe.md)).
 - No reading of `window` or `matchMedia` while rendering ([hydration-theme-mismatch](../scars/hydration-theme-mismatch.md)).

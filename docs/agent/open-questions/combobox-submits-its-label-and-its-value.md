@@ -35,5 +35,5 @@ the label.
 
 ## Answer
 
-None yet. It is the maintainer's call; it was reported to him with the plan's
+None yet. It is the maintainer's call; it was reported to the maintainer with the plan's
 outcome.

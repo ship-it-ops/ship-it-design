@@ -64,7 +64,7 @@ None for an application that changes nothing. Each change to an existing compone
 - The repository is public. Nothing in tracked files, commit messages, changesets or pull requests names a private consumer; say "a branded consumer".
 - Every changeset is `patch` while packages are at 0.0.x ([v0-changeset-patch-policy](../decisions/v0-changeset-patch-policy.md)).
 - No agent signature in commit messages ([no-signature-in-commits](../instructions/no-signature-in-commits.md)).
-- Tasks commit locally on `next-release`. Nothing is pushed until the maintainer gives the go-ahead for this batch. No pull request is opened until he says the branch is ready.
+- Tasks commit locally on `next-release`. Nothing is pushed until the maintainer gives the go-ahead for this batch. No pull request is opened until the maintainer says the branch is ready.
 - Every link goes through `Anchor`; a guard test fails on a raw `<a` anywhere else ([link-provider-over-aschild](../decisions/link-provider-over-aschild.md)).
 - A visible title is rendered with `Heading` and takes `titleAs` ([heading-level-configurability](../decisions/heading-level-configurability.md)).
 - No reading of `window`, `document` or storage while rendering ([hydration-theme-mismatch](../scars/hydration-theme-mismatch.md)); ids come from `useId`.
@@ -504,7 +504,7 @@ The changes made for this recheck were made by the planner and have not been rea
 
 Still to be shown, and by whom:
 
-- **Screen readers:** no test can hear one. The maintainer listens to a `DataState` that mounts while already loading, one that goes from loading to empty and to an error, the docs' list page with its table, and an `ErrorState` used alone (A-1). The status region is empty when it mounts and takes its text a tenth of a second later; whether that is enough for each screen reader is unknown. Three related points are left to him in [[data-state-focus-and-repeated-announcements]].
+- **Screen readers:** no test can hear one. The maintainer listens to a `DataState` that mounts while already loading, one that goes from loading to empty and to an error, the docs' list page with its table, and an `ErrorState` used alone (A-1). The status region is empty when it mounts and takes its text a tenth of a second later; whether that is enough for each screen reader is unknown. Three related points are left to the maintainer in [[data-state-focus-and-repeated-announcements]].
 - **CI:** it runs on pull requests and on `main`, so it first sees this work on the pull request from `next-release`.
 
 Tasks and their commits (each `Verify` was run by the executor on the branch before the task counted): T1 `12f46ed` · T4 `7ba8a79` · T9 `3d40396` · T10 `82a2b3b` · T2 `3d1cd15` · T3 `2eb079b` · T7 `0a0b5c6` · T8 `9f7c39a` · T5 `202cb3e` · T12 `4ad4e07` · T6 `c6c0e5a` · T11 `5ca8050`. Fix commits after the review: `503cf3f`, `da8ec8a`, `c1608e6`, `b7c4c3f`, `57f973f`.

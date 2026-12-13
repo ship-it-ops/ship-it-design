@@ -22,7 +22,7 @@ Forms are the most repeated thing an application builds, and today each field is
 
 - **Problem:** a field's label, hint, error and required mark only reach the control if the caller spreads a render prop's props onto it, at every field. Four controls then discard the label for a built-in one, the date pickers cannot be described or marked invalid at all, and only `Input` and `Textarea` can look invalid, through a second prop the caller must also set. A hint and an error cannot show together. There is no password input, and a form in a side panel has to be assembled from a Drawer, a form and two buttons each time. And a `Select` placed in a `Drawer` or `Dialog` cannot be opened at all (F-16).
 - **Why now:** a branded consumer is to be rebuilt on these packages. An audit of it on 2026-12-09 counted its field wrapper as its most used form piece, nearly always around a single control, and named exactly these gaps; a form in a drawer is a pattern it repeats on dozens of screens. This is the fourth plan of that work; the maintainer wants all of it on `next-release` before one pull request.
-- **Request:** the hand-off note [branded-consumer-support-handoff](../status/branded-consumer-support-handoff.md), item 6: "New components: a field family, one loading/error/empty component, FormDrawer, Page and PageHeader, DescriptionList, a filter bar, a generic record card and row, an assembled app shell." This plan takes the forms part of that item. In an earlier conversation the maintainer agreed to bundle repeated combinations, naming a field family and a form drawer. On 2026-12-10 he chose to be shown each finished plan once for approval, with a full review where a plan is risky.
+- **Request:** the hand-off note [branded-consumer-support-handoff](../status/branded-consumer-support-handoff.md), item 6: "New components: a field family, one loading/error/empty component, FormDrawer, Page and PageHeader, DescriptionList, a filter bar, a generic record card and row, an assembled app shell." This plan takes the forms part of that item. In an earlier conversation the maintainer agreed to bundle repeated combinations, naming a field family and a form drawer. On 2026-12-10 the maintainer chose to be shown each finished plan once for approval, with a full review where a plan is risky.
 
 ## Success criteria
 
@@ -67,7 +67,7 @@ Everything a user of an existing app could see or hear change without touching t
 - The repository is public. Nothing in tracked files, commit messages, changesets or pull requests names a private consumer; say "a branded consumer".
 - Every changeset is `patch` while packages are at 0.0.x ([v0-changeset-patch-policy](../decisions/v0-changeset-patch-policy.md)). A change in behaviour is stated in the changeset body.
 - No agent signature in commit messages ([no-signature-in-commits](../instructions/no-signature-in-commits.md)).
-- Tasks commit locally on `next-release`. Nothing is pushed until the maintainer gives the go-ahead for this batch. No pull request is opened until he says the branch is ready.
+- Tasks commit locally on `next-release`. Nothing is pushed until the maintainer gives the go-ahead for this batch. No pull request is opened until the maintainer says the branch is ready.
 - No reading of `window`, `document` or storage while rendering ([hydration-theme-mismatch](../scars/hydration-theme-mismatch.md)); ids come from `useId`.
 - A `defaultX` prop backs into local state, never into a controlled attribute ([ssr-controlled-vs-default-attrs](../scars/ssr-controlled-vs-default-attrs.md)).
 - An overlay's accessibility test opens it and scans `document.body` ([drawer-sheet-axe-gap](../scars/drawer-sheet-axe-gap.md)); a test that an overlay does not close asserts on an `onOpenChange` spy.
@@ -434,7 +434,7 @@ T9 changes the installed packages and stands alone: accept it first, and reinsta
 
 ## Open questions
 
-- OQ-1 (answered 2026-12-12): are four bundles the right set? The maintainer chose "Add more" without naming them; the planner added the three it had offered as examples, `NumberField`, `DateField` and `PasswordField`, for seven, and told him so before T10 runs — default if unanswered: these seven.
+- OQ-1 (answered 2026-12-12): are four bundles the right set? The maintainer chose "Add more" without naming them; the planner added the three it had offered as examples, `NumberField`, `DateField` and `PasswordField`, for seven, and told the maintainer so before T10 runs — default if unanswered: these seven.
 - OQ-2 (non-blocking): should `FormDrawer` ask before discarding a changed form? Owner: a follow-on, if a use appears — default if unanswered: no; it can be added later as props without changing what is built here.
 - OQ-3 (non-blocking): should `Checkbox`, `Switch`, `Slider`, `Rating`, `SwatchGroup`, `OTP` and `InlineEdit` bind to a `Field` too? Owner: a follow-on — default if unanswered: no.
 - OQ-4 (non-blocking): should a `Field`'s `required` also set the native `required` attribute, so forms validate natively? — default if unanswered: no; it would start blocking submission in existing forms.
@@ -467,7 +467,7 @@ Serious, checked by the planner against the code or the maintainer's recorded de
 - `formProps` accepted a form `action` that could never run. The type leaves it out, and the docs say why.
 - The colour input contradicted the maintainer's decision of 2026-12-09 that the screens needing one are not rebuilt. Removed (Non-goals).
 - The discard confirmation was not asked for and its justification was unsupported. Removed; `FormDrawer` is the form, the footer and the submitting lock (OQ-2).
-- The draft presented the field family unfairly: it was the maintainer's agreed direction, and after the binding a bundle is a few lines. Four bundles are built (T10, FR-11) and the choice of set is put to him (OQ-1).
+- The draft presented the field family unfairly: it was the maintainer's agreed direction, and after the binding a bundle is a few lines. Four bundles are built (T10, FR-11) and the choice of set is put to the maintainer (OQ-1).
 - Nothing warned when a plain-child field bound no control. T1 adds the warning.
 - `PhoneInput`'s new name was tested with a query that passes on today's code (F-20). Names are asserted with `toHaveAccessibleName` (Conventions, T4).
 
@@ -536,7 +536,7 @@ Left open, none blocking:
 - A named `Combobox` still submits two form entries: [[combobox-submits-its-label-and-its-value]], older than this plan and still the maintainer's to decide.
 - Not built, by plan: a colour input, a discard-changes confirmation, native validation, and binding for Checkbox, Switch, a single Radio, Slider, Rating, OTP and Dropzone.
 
-2026-12-12, approved by the maintainer, who was shown the plan once and chose: "Approve, build and push (Recommended)" (build on `next-release`, one commit per task, push when the final checks pass, no pull request); for the Radix upgrade, "Include the fix (Recommended)" (SC-4, V-7, A-4); for the invalid look, "Red whenever invalid (Recommended)" (V-5, A-5); and for the bundles, "Add more", with no list. The planner added `NumberField`, `DateField` and `PasswordField`, the three it had named as examples, making seven, and told him so before T10 runs; T10, FR-11, AC-11 and SC-3 were edited for that after the recheck and were linted but not independently read. His approval covers the success criteria, the seven visible changes and assumptions A-1 to A-3. The plan was written, linted, reviewed in full, revised, rechecked once and revised again; the last revision was not independently read. No task has run yet.
+2026-12-12, approved by the maintainer, who was shown the plan once and chose: "Approve, build and push (Recommended)" (build on `next-release`, one commit per task, push when the final checks pass, no pull request); for the Radix upgrade, "Include the fix (Recommended)" (SC-4, V-7, A-4); for the invalid look, "Red whenever invalid (Recommended)" (V-5, A-5); and for the bundles, "Add more", with no list. The planner added `NumberField`, `DateField` and `PasswordField`, the three it had named as examples, making seven, and told the maintainer so before T10 runs; T10, FR-11, AC-11 and SC-3 were edited for that after the recheck and were linted but not independently read. His approval covers the success criteria, the seven visible changes and assumptions A-1 to A-3. The plan was written, linted, reviewed in full, revised, rechecked once and revised again; the last revision was not independently read. No task has run yet.
 
 ## Related
 
