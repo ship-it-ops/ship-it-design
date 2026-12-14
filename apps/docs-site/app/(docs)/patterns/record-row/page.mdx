@@ -61,7 +61,7 @@ system text color. A screen reader hears it on the title: `aria-current="page"` 
 
 Put rows in a `ul`, with an `li` around each row, so a screen reader announces a list and how many
 items it holds, and the user can move from item to item. Safari's VoiceOver may not announce a list
-whose bullets are removed by CSS, and this repository's lint rejects `role="list"` on a `ul`. The
+whose bullets are removed by CSS; if that matters in your app, add `role="list"` to the `ul`. The
 list below draws the border and the dividers, and hides its overflow, so each row's focus ring is
 drawn inside the row. Click a row, or Tab to a service name and press Enter, to open it: the open
 service is the current one. The restart button on each row is a separate control.
