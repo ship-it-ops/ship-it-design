@@ -181,6 +181,25 @@ shown with an error state in place of the table, not with `loading`.
 
 <LivePreview example="data-table/loading" />
 
+## Showing and hiding columns
+
+To let a user choose the columns, pass `columns` only the ones to show;
+the table needs nothing else. Four details make it right. Keep the
+identifying column, here the name, always shown and out of the menu, so
+the table never has zero columns and row links keep their column;
+disabling the last checked item instead would hide it from keyboard
+users, since a disabled menu item cannot take focus. Give each item
+`onSelect={(event) => event.preventDefault()}`, so the menu stays open
+while several columns are toggled. Take the menu's labels from a list
+of `{ key, label }` strings kept beside the columns, since a `header`
+can be any node, and build the shown columns by filtering the full list
+to the checked keys and the pinned one, which keeps their order. Control
+the sort, and set it to `null` when the user hides the sorted column:
+the table keeps a sort whose column is gone and applies it again when
+the column comes back.
+
+<LivePreview example="data-table/column-visibility" />
+
 ## Column definition (`DataTableColumn<T>`)
 
 Each column is an object describing one column of the table.
