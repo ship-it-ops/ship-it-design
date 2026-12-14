@@ -70,6 +70,30 @@ A count that changes on every keystroke is read on every keystroke. Debounce
 the search: the default example filters by the search a third of a second after
 typing stops, so the count, and what is read out, changes once.
 
+## More filters
+
+`MoreFilters` holds the filters a page uses less often behind one button in the
+bar, so the row keeps to the few that most people reach for. The button opens a
+popover named by `label` (default "More filters"). It is as wide and as tall as
+the screen allows, and scrolls when its filters do not fit.
+
+<LivePreview example="filter-bar/more-filters" />
+
+The popover's content is removed from the page while it is closed. Keep the
+value of each filter inside it in the page's state, as the example does: a
+filter that keeps its own value starts empty again every time the popover
+closes.
+
+Put a `Combobox` in the bar itself, not here. Its list opens inside the
+popover, and the popover scrolls, so the list is cut off at the popover's edge.
+A `Select` or a `DatePicker` opens its list above the page, and works here.
+
+`count` is how many of the filters inside are set. Above zero, the button shows
+the number in a badge, which a screen reader skips, and ends its name with the
+same count in words, so a screen reader reads "More filters, 2 active".
+`countLabel` changes those words. Count these filters in the bar's
+`activeCount` too, so Reset clears them.
+
 ## When to use FilterPanel instead
 
 `FilterBar` suits a few filters with one value each, above the content. When
@@ -81,5 +105,7 @@ table and facets in a `FilterPanel` beside it.
 ## Props
 
 <PropsTable component="FilterBar" />
+
+<PropsTable component="MoreFilters" />
 
 <EditOnGithub source="apps/docs-site/app/(docs)/patterns/filter-bar/page.mdx" />
