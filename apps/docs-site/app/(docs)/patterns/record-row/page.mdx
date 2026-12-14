@@ -68,6 +68,15 @@ service is the current one. The restart button on each row is a separate control
 
 <LivePreview example="record-row/list" />
 
+## Long titles
+
+A title takes one line by default and is cut off with an ellipsis, so every row is the same height.
+In a narrow column the status, meta and actions keep their width, and a one-line title can shrink to
+a few characters. `titleLines` lets it take `2` or `3` lines before it is cut, or `'all'` to never
+cut it; a long name without spaces then breaks rather than overflow.
+
+<LivePreview example="record-row/long-titles" />
+
 ## While the list loads
 
 Wrap the list in `DataState`. While `loading` is set, it shows `loadingState` in place of the list

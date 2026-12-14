@@ -12,3 +12,6 @@ or a button handles its own click inside a `RecordCard`, a clickable `Card` or a
 row. The title is a heading only when `titleAs` gives it a level.
 `current` marks the record the user is looking at, with `aria-current` on the title, or on the row
 when it has no control, the selected-row background and an accent bar at the row's start.
+
+`titleLines` (`1` by default, `2`, `3` or `'all'`) sets how many lines the title may take before it
+is cut off with an ellipsis.

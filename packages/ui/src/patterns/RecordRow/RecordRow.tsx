@@ -5,7 +5,7 @@ import { forwardRef, type HTMLAttributes, type MouseEventHandler, type ReactNode
 import { cn } from '../../utils/cn';
 import { forwardClickToControl } from '../../utils/forward-click';
 import type { HeadingLevel } from '../../utils/Heading';
-import { RecordTitle } from '../RecordCard/RecordTitle';
+import { RecordTitle, type RecordTitleLines } from '../RecordCard/RecordTitle';
 
 interface RecordRowOwnProps extends Omit<
   HTMLAttributes<HTMLDivElement>,
@@ -19,6 +19,13 @@ interface RecordRowOwnProps extends Omit<
    * this is given.
    */
   titleAs?: HeadingLevel;
+  /**
+   * How many lines the title may take before it is cut off with an ellipsis.
+   * Default `1`, which keeps every record the same height. Give `2` or `3` where
+   * names must stay readable on a narrow screen, or `'all'` to never cut the
+   * title; a long name without spaces then breaks rather than overflow.
+   */
+  titleLines?: RecordTitleLines;
   /** One line under the title, such as the record's owner or kind. */
   subtitle?: ReactNode;
   /** A leading avatar or icon, before the title. */
@@ -84,6 +91,7 @@ export const RecordRow = forwardRef<HTMLDivElement, RecordRowProps>(function Rec
   {
     title,
     titleAs,
+    titleLines = 1,
     subtitle,
     media,
     status,
@@ -151,7 +159,8 @@ export const RecordRow = forwardRef<HTMLDivElement, RecordRowProps>(function Rec
           current={current}
           // One typeface with or without a heading level: `Heading` adds the
           // heading family, and `font-sans` replaces it.
-          className="text-body truncate font-sans font-medium"
+          lines={titleLines}
+          className="text-body font-sans font-medium"
         />
         {subtitle && <div className="text-text-muted text-body-sm truncate">{subtitle}</div>}
       </div>

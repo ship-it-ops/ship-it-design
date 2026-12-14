@@ -129,6 +129,18 @@ describe('RecordRow', () => {
       expect(title).toContainElement(screen.getByRole('link', { name: 'payment-webhook-v2' }));
       expect(title).toHaveClass('truncate');
     });
+
+    it('lets the title take the lines titleLines gives', () => {
+      const { container, rerender } = render(
+        <RecordRow title="payment-webhook-v2" onClick={() => {}} titleLines={3} />,
+      );
+      expect(textBlock(container).firstElementChild).toHaveClass('line-clamp-3');
+      expect(screen.getByRole('button', { name: 'payment-webhook-v2' })).toHaveClass(
+        'line-clamp-3',
+      );
+      rerender(<RecordRow title="payment-webhook-v2" onClick={() => {}} titleLines="all" />);
+      expect(textBlock(container).firstElementChild!.className).not.toMatch(/truncate|line-clamp/);
+    });
   });
 
   describe('parts', () => {

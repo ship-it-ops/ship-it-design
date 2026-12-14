@@ -107,6 +107,17 @@ describe('RecordCard', () => {
         'truncate',
       );
     });
+
+    it('lets the title take the lines titleLines gives', () => {
+      const { rerender } = render(<RecordCard title="payment-webhook-v2" titleLines={2} />);
+      const heading = screen.getByRole('heading', { level: 3, name: 'payment-webhook-v2' });
+      expect(heading).toHaveClass('line-clamp-2');
+      expect(heading).not.toHaveClass('truncate');
+      rerender(<RecordCard title="payment-webhook-v2" titleLines="all" />);
+      expect(screen.getByRole('heading', { level: 3 }).className).not.toMatch(
+        /truncate|line-clamp/,
+      );
+    });
   });
 
   describe('parts', () => {

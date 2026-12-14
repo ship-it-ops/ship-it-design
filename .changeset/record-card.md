@@ -13,3 +13,6 @@ with a link or a button carries `data-interactive`, so a clickable `Card`, a lin
 or another record around it leaves a click on the card to the card. `href` or `onClick` may be
 `undefined`, which leaves a plain card. `current` marks the record the user is looking at, with
 `aria-current` on the title, or on the card when it has no control, and an accent border.
+
+`titleLines` (`1` by default, `2`, `3` or `'all'`) sets how many lines the title may take before it
+is cut off with an ellipsis.

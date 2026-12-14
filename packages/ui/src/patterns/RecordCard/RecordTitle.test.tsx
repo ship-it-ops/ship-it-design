@@ -134,6 +134,37 @@ describe('RecordTitle', () => {
     });
   });
 
+  describe('lines', () => {
+    it('truncates to one line by default, on the outer element and on the button', () => {
+      const { container } = render(<RecordTitle title="payment-webhook-v2" onClick={() => {}} />);
+      expect(container.firstElementChild).toHaveClass('truncate');
+      expect(screen.getByRole('button', { name: 'payment-webhook-v2' })).toHaveClass('truncate');
+    });
+
+    it.each([
+      [2, 'line-clamp-2'],
+      [3, 'line-clamp-3'],
+    ] as const)('clamps to %i lines, and breaks a long name', (lines, clamp) => {
+      const { container } = render(
+        <RecordTitle title="payment-webhook-v2" onClick={() => {}} lines={lines} />,
+      );
+      const button = screen.getByRole('button', { name: 'payment-webhook-v2' });
+      for (const element of [container.firstElementChild, button]) {
+        expect(element).toHaveClass(clamp, 'break-words');
+        expect(element).not.toHaveClass('truncate');
+      }
+    });
+
+    it("never cuts the title with lines='all'", () => {
+      const { container } = render(
+        <RecordTitle title="payment-webhook-v2" href="/services/1" lines="all" />,
+      );
+      const outer = container.firstElementChild!;
+      expect(outer).toHaveClass('break-words');
+      expect(outer.className).not.toMatch(/truncate|line-clamp/);
+    });
+  });
+
   describe('className', () => {
     it('lands on the outer div', () => {
       const { container } = render(

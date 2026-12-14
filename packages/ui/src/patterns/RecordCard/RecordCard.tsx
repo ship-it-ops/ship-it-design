@@ -8,7 +8,9 @@ import { cn } from '../../utils/cn';
 import { forwardClickToControl } from '../../utils/forward-click';
 import type { HeadingLevel } from '../../utils/Heading';
 
-import { RecordTitle } from './RecordTitle';
+import { RecordTitle, type RecordTitleLines } from './RecordTitle';
+
+export type { RecordTitleLines } from './RecordTitle';
 
 type CardVariantProps = VariantProps<typeof cardStyles>;
 
@@ -28,6 +30,13 @@ interface RecordCardOwnProps extends Omit<HTMLAttributes<HTMLDivElement>, 'title
    * level to fit the page.
    */
   titleAs?: HeadingLevel;
+  /**
+   * How many lines the title may take before it is cut off with an ellipsis.
+   * Default `1`, which keeps every record the same height. Give `2` or `3` where
+   * names must stay readable on a narrow screen, or `'all'` to never cut the
+   * title; a long name without spaces then breaks rather than overflow.
+   */
+  titleLines?: RecordTitleLines;
   /** One line under the title, such as the record's owner or kind. */
   subtitle?: ReactNode;
   /** A leading avatar, icon or image, before the title. */
@@ -96,6 +105,7 @@ export const RecordCard = forwardRef<HTMLDivElement, RecordCardProps>(function R
   {
     title,
     titleAs = 'h3',
+    titleLines = 1,
     subtitle,
     media,
     status,
@@ -160,7 +170,8 @@ export const RecordCard = forwardRef<HTMLDivElement, RecordCardProps>(function R
             href={href}
             onClick={onClick}
             current={current}
-            className="font-heading text-title-sm truncate font-medium"
+            lines={titleLines}
+            className="font-heading text-title-sm font-medium"
           />
           {subtitle && <div className="text-text-muted text-body-sm truncate">{subtitle}</div>}
         </div>
