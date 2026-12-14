@@ -45,14 +45,19 @@ function collectErrors() {
   };
 }
 
+const MODIFIER_FLAGS = ['ctrlKey', 'metaKey', 'shiftKey', 'altKey'] as const;
+type ModifierFlag = (typeof MODIFIER_FLAGS)[number];
+
 /**
  * Records whether a click reached the document with its default prevented,
- * then prevents it, since jsdom cannot load another page.
+ * and which modifier keys it carried, then prevents it, since jsdom cannot
+ * load another page.
  */
 function recordClickDefault() {
-  const seen: { defaultPrevented?: boolean } = {};
+  const seen: { defaultPrevented?: boolean } & Partial<Record<ModifierFlag, boolean>> = {};
   const record = (event: MouseEvent) => {
     seen.defaultPrevented = event.defaultPrevented;
+    for (const flag of MODIFIER_FLAGS) seen[flag] = event[flag];
     event.preventDefault();
   };
   document.addEventListener('click', record);
@@ -156,17 +161,24 @@ describe('SkipLink', () => {
     expect(window.location.hash).toBe('');
   });
 
-  it('leaves a click with Control held to the browser', async () => {
+  it.each([
+    { key: 'Control', flag: 'ctrlKey' },
+    { key: 'Meta', flag: 'metaKey' },
+    { key: 'Shift', flag: 'shiftKey' },
+    { key: 'Alt', flag: 'altKey' },
+  ] as const)('leaves a click with $key held ($flag) to the browser', async ({ key, flag }) => {
     const user = userEvent.setup();
     const { link } = renderPage(<SkipLink />);
     const main = screen.getByRole('main');
     const { seen, stop } = recordClickDefault();
 
-    await user.keyboard('{Control>}');
+    await user.keyboard(`{${key}>}`);
     await user.click(link);
-    await user.keyboard('{/Control}');
+    await user.keyboard(`{/${key}}`);
     stop();
 
+    // The click carried the key under test, and only that one.
+    for (const other of MODIFIER_FLAGS) expect(seen[other]).toBe(other === flag);
     expect(seen.defaultPrevented).toBe(false);
     expect(main).not.toHaveFocus();
     expect(main).not.toHaveAttribute('tabindex');

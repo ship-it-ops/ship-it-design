@@ -19,7 +19,15 @@ interface DemoFrameProps {
  */
 export function DemoFrame({ title, width, height = 560 }: DemoFrameProps) {
   return (
-    <div className="my-4 overflow-x-auto">
+    <div
+      // A scrollable region must be focusable, so a keyboard user can scroll it
+      // sideways with the arrow keys (WCAG 2.1.1).
+      // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+      tabIndex={0}
+      role="region"
+      aria-label={title}
+      className="focus-visible:ring-focus-ring my-4 overflow-x-auto outline-none focus-visible:ring-[3px] focus-visible:outline-hidden"
+    >
       <iframe
         src={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ''}/demo/app-shell/`}
         title={title}

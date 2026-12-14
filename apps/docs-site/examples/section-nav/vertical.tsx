@@ -79,7 +79,7 @@ export default function Example() {
         {/* Stacks below `md`, the width at which the column folds to a row. */}
         <div className="flex w-full flex-col gap-4 md:flex-row">
           <SectionNav
-            label="Settings"
+            label="Project settings"
             items={sections}
             value={current.id}
             orientation="vertical"

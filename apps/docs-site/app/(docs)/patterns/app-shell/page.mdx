@@ -72,19 +72,25 @@ let the shell hold it.
 
 An application rendered on a server reads the stored state on the server, for
 example from a cookie, so the rail is drawn collapsed on the first paint without
-a flash, and writes the cookie when the state changes:
+a flash, and writes the cookie when the state changes. It takes two files.
+
+`app/layout.tsx` is rendered on the server. It reads the cookie and passes the
+state to a client component:
 
 ```tsx
-// app/layout.tsx, rendered on the server
 import { cookies } from 'next/headers';
 
 export default async function Layout({ children }: { children: ReactNode }) {
   const collapsed = (await cookies()).get('rail')?.value === 'collapsed';
   return <Shell defaultCollapsed={collapsed}>{children}</Shell>;
 }
+```
 
-// app/shell.tsx
-('use client');
+`app/shell.tsx` is a client component, so it can pass a function to `AppShell`.
+`'use client';` must be its first statement:
+
+```tsx
+'use client';
 
 export function Shell({ defaultCollapsed, children }: ShellProps) {
   return (
@@ -151,7 +157,8 @@ const [open, setOpen] = useState({ workspace: true, admin: true });
 In a collapsed rail, a `NavItem` shows only its icon and names itself in a
 tooltip, so give every item an icon. An item without one shows the first letter
 of its label. A `NavSection` shows a thin line in place of its heading and
-always shows its items.
+always shows its items. A collapsed item's tooltip repeats its name, and a
+screen reader hears it as the item's description as well as its name.
 
 ## Adapting the brand and the account slot
 
@@ -192,10 +199,27 @@ of the page, out of the rail's theme. Give its content the theme too:
 
 The shell picks the rail or the bar with CSS alone, and no script watches the
 width of the window. So a drawer left open while the window widens past 768px
-stays open, beside the rail, until it is closed with Escape, its close button or
-a link. If your application should close it, control it with `navOpen` and
-`onNavOpenChange`, and close it when a `matchMedia('(min-width: 48rem)')` query
-starts to match.
+stays open, covering the rail, since both start at the page's edge, until it is
+closed with Escape, its close button or a link. Closed at that width, it leaves
+focus on the page rather than on the menu button, because the bar and its menu
+button are hidden there. If your application should close it, control it with
+`navOpen` and `onNavOpenChange`, and close it when a
+`matchMedia('(min-width: 48rem)')` query starts to match.
+
+## Keeping focus clear of the bar
+
+Below 768px the shell's bar is sticky and 52px tall. When a keyboard user tabs
+backwards, the browser scrolls the focused element only just into view, and can
+leave a link under the bar. Give the document a scroll padding as tall as the
+bar below that width, so the browser keeps focus clear of it:
+
+```css
+@media (width < 48rem) {
+  html {
+    scroll-padding-top: 52px;
+  }
+}
+```
 
 ## Props
 
