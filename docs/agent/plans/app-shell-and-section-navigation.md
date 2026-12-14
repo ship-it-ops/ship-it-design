@@ -1,6 +1,6 @@
 ---
 type: plan
-status: active
+status: completed
 approval: approved
 created: 2026-12-13
 updated: 2026-12-14
@@ -65,11 +65,12 @@ The first version of this plan did that. The maintainer chose at approval to fol
 
 What an application that changes nothing will see or hear differently:
 
-| #   | Change                                                                                                                                                                                                                                                   | Requirement |
-| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
-| V-1 | A disabled `NavItem` that has an `href` no longer navigates when clicked or activated with Enter; before, only the pointer was blocked, by `pointer-events-none`. The caller's own `onClick` is not called while it is disabled.                         | FR-4        |
-| V-2 | A focused `NavItem` shows a system-colour outline inside its edge in forced-colours mode (Windows High Contrast), where before it showed nothing; elsewhere it looks the same. `NavBar`'s vertical and drawer items are `NavItem`s, so they gain it too. | FR-4        |
-| V-3 | On the docs site only: a skip link is the first thing Tab reaches, and the page's `<main>` has the id `main-content`; the docs shell moves from the root layout to the pages' layouts, which changes nothing visible.                                    | FR-7        |
+| #   | Change                                                                                                                                                                                                                                                                                                | Requirement     |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- |
+| V-1 | A disabled `NavItem` that has an `href` no longer navigates when clicked or activated with Enter; before, only the pointer was blocked, by `pointer-events-none`. The caller's own `onClick` is not called while it is disabled.                                                                      | FR-4            |
+| V-2 | A focused `NavItem` shows a system-colour outline inside its edge in forced-colours mode (Windows High Contrast), where before it showed nothing; elsewhere it looks the same. `NavBar`'s vertical and drawer items are `NavItem`s, so they gain it too.                                              | FR-4            |
+| V-3 | On the docs site only: a skip link is the first thing Tab reaches, and the page's `<main>` has the id `main-content`; the docs shell moves from the root layout to the pages' layouts, which changes nothing visible.                                                                                 | FR-7            |
+| V-4 | Added during the build, outside the plan's original scope: in a collapsible `NavSection`, `action` is rendered beside the toggle button, not inside it. A click on the action no longer opens or closes the section, the chevron comes before the action, and the toggle is named by the label alone. | (fix `df41249`) |
 
 ## Non-goals
 
@@ -965,6 +966,7 @@ T1 comes first because the skip link, the section nav and the shell need their f
 - OQ-3 (non-blocking): should `SectionNav` take a `pill` look like `Tabs`? Owner: a follow-on — default if unanswered: no, until a use appears.
 - OQ-4 (non-blocking): should link items come to `ContextMenu` and the menubar? Owner: a follow-on — default if unanswered: no.
 - OQ-6 (non-blocking): should the shell close its drawer when the window widens past `md`? Owner: a follow-on — default if unanswered: no; it needs a media query in script, which the shell avoids.
+- OQ-7 (non-blocking): should `SectionNav` items take `badgeLabel`, as `NavItem` does, so a count is read with its meaning? Today a badge is read as a bare number ("Billing 2"). Owner: a follow-on — default if unanswered: no; a caller can pass a badge node with its own hidden words, as `Tab` documents.
 - OQ-5 (non-blocking): `NavBar`'s horizontal links still lose their focus ring in forced colours, and its disabled links are focusable though its docs say keyboard navigation passes over them. Owner: a follow-on — default if unanswered: left as they are, like `Button`.
 
 ## Audit
@@ -1028,7 +1030,90 @@ Not covered by the review: how a screen reader announces the current link and th
 
 ## Status
 
-2026-12-14, approved by the maintainer, who was shown the combined plan once and chose: "Approve, build and push (Recommended)" (build on `next-release`, one commit per task, push when the final checks pass, with the two earlier local commits `65fa0cd` and `801dcb3`; no pull request), and capitalised default labels (OQ-1). The maintainer had chosen on 2026-12-13 to fold the shell into this plan (OQ-2). Approval accepts A-6 and A-7 as written. Not yet built.
+2026-12-14, built: 12 of 12 tasks done on `next-release` (commits `16cb255` to `76caa9f`, then this record), and pushed on the go-ahead the maintainer gave at approval, together with the two earlier local commits `65fa0cd` and `801dcb3`. No pull request is open.
+
+Still to be shown, and by whom:
+
+- **Screen readers:** no test can hear one. The maintainer listens to:
+  - the skip link, in the demo and on the docs site;
+  - a collapsed rail item: its name, then the same words again as the tooltip's description (A-5);
+  - a count read with its words ("Inbox, 3 unread");
+  - the phone drawer: its name, its navigation, and focus returning to the menu button;
+  - `SectionNav`'s current link, as `"page"` and as `"true"` (A-3).
+- **CI:** it runs on pull requests and on `main`, so it first sees this work on the pull request from `next-release`.
+
+Tasks and their commits (each `Verify` was run by the executor on the branch before the task counted): T1 `cf7e750` · T2 `01aa0ed` · T4 `564700b` · T5 `5c818f5` · T9 `dd2f432` · T3 `52ecb94` · T8 `9dbd521` · T6 `2760d12` · T7 `364feac` · T10 `277922d` · T11 `6aec35b` · T12 `79ece1a`. Fix commits after the review: `a2d954e`, `bad80bb`, `534f7bc`, `df41249`, and `76caa9f` after the review of the fixes.
+
+Checks:
+
+- **On `79ece1a`, all twelve tasks:**
+  - `pnpm test:force` 18 of 18 tasks, 2,749 tests (`@ship-it-ui/ui` went from 1,929 to 2,066);
+  - `pnpm typecheck:force` 19 of 19, `pnpm lint` 19 of 19, a forced `pnpm build` 10 of 10, `pnpm format:check` passes;
+  - `pnpm changeset status` lists patch bumps only;
+  - the test-diff check of AC-8 prints only import lines;
+  - `Tabs.test.tsx` is unchanged since `801dcb3`, and every line taken out of `Tabs.tsx` is in `tab-styles.tsx`.
+- **On `df41249`, after the fixes** (then `76caa9f` changed four files; the ui tests, 2,100, with typecheck and lint, the docs build, lint and typecheck, and the format check were run again and pass):
+  - `pnpm test:force` 18 of 18 tasks, 2,782 tests (`@ship-it-ui/ui` 2,099);
+  - the forced typecheck, lint, the forced build and the format check pass;
+  - no page of the built docs holds "Unknown example", the same seven hold "No props metadata", and React's button-in-button warning is gone from the test run.
+
+In a browser, on the built docs site:
+
+- **The shell on a wide window (`/demo/app-shell/`):**
+  - the rail is dark beside a light page, with one navigation landmark;
+  - the skip link is a 1px box until focused, then shows at the top start with its padding; Enter moves focus to `<main>` with no outline and no change of address;
+  - the collapse button keeps focus, changes its name, and the rail goes from 240px to 56px;
+  - collapsed items keep their names, show tooltips (with the count's words after the fix) and a dot for a count.
+- **The shell on a phone (the 375px frame on `/patterns/app-shell/`):**
+  - the bar shows and the rail does not;
+  - the menu button opens a dark drawer named "Navigation" holding the navigation and the account menu;
+  - following a link closes it, and Escape closes it and returns focus to the menu button.
+- **`SectionNav`:** the row's underline spans the row; the column's links all end on the list's edge. In a row narrowed to 240px, with the nav 611px from the page's edge, choosing a far section scrolls it into view and the window does not move.
+- **Elsewhere:** the account menu's link items follow with Enter and close the menu; the 404 page is in the docs frame; the z-index table lists the nine layers.
+
+The executor's browser would not resize its window, so it saw the phone layout only in the docs frame. The accessibility reviewer tested real widths from 1280px to 320px in headless Chromium.
+
+Reviews:
+
+- **First round:** three independent reviewers read the whole change.
+  - Code and fit: nothing blocking; five findings.
+  - Tests: 191 mutations, 165 caught. Four gaps blocked: a collapsed item's icon, a plain section's eyebrow in a collapsed rail, the classes that switch bar and rail at `md`, and drawer links followed with Meta, Shift or Alt.
+  - Accessibility and docs, in headless Chromium with axe, keyboard and forced colours: nothing blocking; four findings to fix and five smaller ones.
+- **Fix round:** four commits fixed all of these.
+- **Review of the fixes:** one reviewer read the four fix commits, broke the code behind each new test (about 40 breaks, all caught), and checked the side effects in headless Chromium: nothing blocks. Its four small points were fixed by the executor in `76caa9f` and verified by the executor only: the collapsible toggle's click area and focus ring had shrunk to the text line and reach into the row's padding again (checked in a browser: 203 by 25px, the label unmoved); a changeset sentence; and two sentences on the `AppShell` page.
+
+Deviations from the cards, and what the build added:
+
+- The run worked directly on `next-release`, which it did not create, as the maintainer chose at approval. The shell was folded into this plan at the maintainer's choice (OQ-2).
+- **An older fault fixed in its own commit (`df41249`).** A collapsible `NavSection` rendered its `action` inside its toggle button: invalid HTML, and a click on the action also toggled the section. The action now sits beside the toggle. This is a visible change outside the plan's list: the chevron comes before the action, and the toggle is named by the label alone. It has its own changeset.
+- **Fixes after the review:**
+  - `AppShell`'s tooltip provider no longer wraps `<main>`, where it replaced the application's own tooltip delay.
+  - A link with a `target` other than `_self`, or with `download`, leaves the drawer open.
+  - A collapsed item's tooltip shows its count's words; an empty badge (`false` or `''`) draws no dot; the dot shows in forced colours.
+  - An expanded rail item no longer runs Radix's tooltip "open" path ([[radix-overlays-opened-without-their-own-trigger]]).
+  - The docs' server example no longer shows a bracketed `'use client'`; the demo frames are focusable named regions; the page says how to keep focus clear of the phone bar.
+- **Choices by the task agents:**
+  - T10: the collapse button is 32px, since a 56px rail leaves 35px inside its padding.
+  - T8: `NavItem` resets a stale tooltip state while rendering; a reviewer judged it safe, and a test covers the case that needs it.
+  - T11: the demo uses placeholder names, and its "Sign out" shows a toast.
+
+Corrections to the plan that the run revealed:
+
+- **The plan's reviews caught three faults that tests could not have:** the skip link's classes ([[focus-not-sr-only-unpositions-a-fixed-element]]), the scroll measured from the page ([[offsetleft-is-measured-from-the-offsetparent]]), and the drawer that would never have closed for a router's link ([[a-router-link-has-already-prevented-the-click]]).
+- **A wide frame on a docs page cannot be full width:** the docs column is narrower than `md` ([[a-page-level-component-is-documented-in-a-framed-demo-route]]).
+- **A real browser never shows the navigation, the banner and `<main>` together:** the rail's `nav` is hidden below `md` and the bar's `header` above it. The jsdom tests count all three only because CSS is not applied there.
+
+Left open, none blocking:
+
+- A collapsed item's name is heard twice while its tooltip is open (A-5); Radix ties a tooltip to its trigger as a description.
+- The phone bar can cover a focused element unless the application sets `scroll-padding-top`; the shell cannot set it, and the docs say how.
+- A drawer left open while the window widens covers the rail, and closing it then leaves focus on the page (OQ-6).
+- `SectionNav`'s counts are read as bare numbers, while `NavItem` takes `badgeLabel` (OQ-7).
+- Most class strings in `tab-styles.tsx` are pinned by no test (8 of 14 changed strings survived); a drift in `Tabs`' base look would go unseen, as before the move.
+- Forced colours, all older than this change: menu items show no focus, `NavItem`'s current page and the current `Tabs` or `SectionNav` link are told apart by weight alone, and `NavSection`'s toggle had no outline (the toggle now has one).
+- The non-blocking open questions of this plan, OQ-3 to OQ-7.
+
+Approval: 2026-12-14, approved by the maintainer, who was shown the combined plan once and chose: "Approve, build and push (Recommended)" (build on `next-release`, one commit per task, push when the final checks pass, with the two earlier local commits `65fa0cd` and `801dcb3`; no pull request), and capitalised default labels (OQ-1). The maintainer had chosen on 2026-12-13 to fold the shell into this plan (OQ-2). Approval accepts A-6 and A-7 as written.
 
 ## Related
 
@@ -1041,4 +1126,5 @@ Not covered by the review: how a screen reader announces the current link and th
 - [nested-theme-scopes-over-inverse-tokens](../decisions/nested-theme-scopes-over-inverse-tokens.md): why a menu opened from a dark region needs `data-theme` on its content
 - [hydration-theme-mismatch](../scars/hydration-theme-mismatch.md): why the shell never reads storage while rendering
 - [a-clickable-container-marks-itself-interactive](../patterns/a-clickable-container-marks-itself-interactive.md): how a container passes clicks on, which the drawer's close-on-navigation follows in spirit
+- [focus-not-sr-only-unpositions-a-fixed-element](../scars/focus-not-sr-only-unpositions-a-fixed-element.md), [offsetleft-is-measured-from-the-offsetparent](../scars/offsetleft-is-measured-from-the-offsetparent.md), [a-router-link-has-already-prevented-the-click](../scars/a-router-link-has-already-prevented-the-click.md), [radix-overlays-opened-without-their-own-trigger](../scars/radix-overlays-opened-without-their-own-trigger.md) and [a-page-level-component-is-documented-in-a-framed-demo-route](../patterns/a-page-level-component-is-documented-in-a-framed-demo-route.md): what the plan's reviews and the build taught
 - [git-stash-is-shared-by-every-worktree](../scars/git-stash-is-shared-by-every-worktree.md) and [docs-page-styles-and-broken-examples-pass-the-build](../scars/docs-page-styles-and-broken-examples-pass-the-build.md): rules for the task agents

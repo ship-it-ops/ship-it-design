@@ -2,8 +2,8 @@
 type: status
 status: active
 created: 2026-12-09
-updated: 2026-12-13
-summary: Hand-off. A branded consumer is to be rebuilt on these packages. Six plans are built and pushed on `next-release`, the last on 2026-12-13 (filters and records). Left: the app shell, optional packages, a theme controller. One pull request at the end.
+updated: 2026-12-14
+summary: Hand-off. A branded consumer is to be rebuilt on these packages. Seven plans are built and pushed on `next-release`, the last on 2026-12-14 (app shell and section navigation). Left: optional packages, a theme controller. One pull request at the end.
 branch: next-release
 done_when: manual
 paths: [packages/tokens/src/*, packages/ui/src/styles/*]
@@ -112,6 +112,19 @@ When written, on branch `next-release` (pushed):
   needing the maintainer's approval before it is built and its own go-ahead
   before a push: the app shell with section navigation; the optional packages;
   and a theme controller outside any one framework.
+- Updated 2026-12-14: the last plan of item 6,
+  [[app-shell-and-section-navigation]] (`AppShell` with a rail that collapses to
+  icons, a phone drawer, a skip link and the `<main>` landmark; `NavItem` and
+  `NavSection` drawn for a collapsed rail, with `badgeLabel` and `useNavRail`;
+  `SectionNav`, links styled as `Tabs`; `MenuLinkItem`; `SkipLink`; a theme and
+  a focus-return hook on `Drawer`; a full-page docs demo), was reviewed and
+  approved by the maintainer, who chose to fold the shell into it and to build
+  it on `next-release` and push when its final checks pass. It was built and
+  pushed on 2026-12-14 (12 tasks, reviewed, five fix commits); its Status
+  section says what is still to be shown and what was left open. Item 6 is
+  done. Still to be planned, each needing the maintainer's approval before it
+  is built and its own go-ahead before a push: the optional packages (item 7)
+  and a theme controller outside any one framework.
 - The maintainer decided on 2026-12-12 that the default labels of new
   components follow the docs voice guide:
   [[new-components-default-labels-follow-the-voice-guide]]. It applies to the
@@ -124,23 +137,33 @@ When written, on branch `next-release` (pushed):
 
 ## Next
 
-The proposed work, in rough order. Items 1, 2, 4 and 8 are done (plan
-[[branded-consumer-theming-and-links]]), item 3 is done (plan
-[[size-tokens-and-density-scope]]) and item 5 is done (plan
-[[component-behaviour-additions]]). What is left, to be written and built on
-`next-release` in this order unless a plan's discovery says otherwise: the rest
-of the new components (item 6; its forms part is done, plan
-[[field-binding-and-form-drawer]], its states, links and page header, plan
-[[page-states-links-and-page-header]], and its filters and records, plan
-[[filters-and-record-displays]]; the app shell is left), a theme controller
-outside any one framework, and the optional packages (item 7). New form controls bind to
+The proposed work, in rough order. Done so far:
+
+- items 1, 2, 4 and 8: plan [[branded-consumer-theming-and-links]];
+- item 3: plan [[size-tokens-and-density-scope]];
+- item 5: plan [[component-behaviour-additions]];
+- item 6, the new components, in four plans: forms
+  ([[field-binding-and-form-drawer]]); states, links and a page header
+  ([[page-states-links-and-page-header]]); filters and records
+  ([[filters-and-record-displays]]); and the app shell and section navigation
+  ([[app-shell-and-section-navigation]]).
+
+What is left, to be written and built on `next-release` unless a plan's
+discovery says otherwise: a theme controller outside any one framework, and the
+optional packages (item 7).
+
+Notes that bear on the plans still to come. New form controls bind to
 `Field` as [[a-form-control-binds-to-its-field-with-usefieldcontrol]] says; a
 component that announces a change follows
 [[a-live-region-filled-as-it-mounts-is-not-announced]]; and a docs task checks
 the built site as [[docs-page-styles-and-broken-examples-pass-the-build]]
 says. A container that passes clicks to a control inside it follows
 [[a-clickable-container-marks-itself-interactive]], and a focus ring drawn
-with a shadow follows [[a-shadow-focus-ring-vanishes-in-forced-colours]].
+with a shadow follows [[a-shadow-focus-ring-vanishes-in-forced-colours]]. A
+parent that reacts to a followed link follows
+[[a-router-link-has-already-prevented-the-click]]; a component that is a whole
+page is documented as
+[[a-page-level-component-is-documented-in-a-framed-demo-route]] says.
 
 1. Move `tailwindcss` off `4.0.0-beta.3` in `packages/ui` and `apps/docs-site`
    (the engine installed beside it is 4.3.3).
