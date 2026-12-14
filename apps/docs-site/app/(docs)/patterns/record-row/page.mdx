@@ -1,0 +1,87 @@
+# RecordRow
+
+Each example below is a real component instance — flip the theme toggle to see how it adapts.
+
+`RecordRow` shows one record, such as a service, an invoice or a person, as a row in a list. It is
+the row counterpart of [`RecordCard`](/patterns/record-card). From start to end it holds `media` (an
+avatar or an icon), the `title` with a `subtitle` under it, a `status` (normally a `Badge`), `meta`
+(small trailing text, such as a date or an amount) and `actions`. Each part is rendered only when it
+is given. The title is not a heading unless `titleAs` gives it a level: a row in a list is usually
+not a section of the page.
+
+## Default
+
+A record with no link and no click handler is a plain row: its title is text.
+
+<LivePreview example="record-row/default" />
+
+## The title is the control
+
+A record row has at most one control of its own, its title, in one of three modes:
+
+- **A link**, with `href`. The title is rendered with `Anchor`, so an app's `LinkProvider` routes
+  it like any other link.
+- **A button**, with `onClick`. The title is a button that calls the handler.
+- **Plain text**, with neither. The row is not clickable.
+
+`href` and `onClick` cannot be given together. Either may be `undefined`: a record the user may not
+open passes `href={canOpen ? url : undefined}` and gets a plain title and a row that is not
+clickable. Keyboard and screen reader users reach the record by its title, with Tab, like any other
+link or button, and the row draws a focus ring inside its edges while the title has keyboard focus.
+The row itself has no role and no tab stop.
+
+## What a click on the row does
+
+A row with a link or a button shows a pointer cursor and a background on hover. A mouse click
+anywhere on it is passed to the title, through the title's own click, so an app's router handles it
+exactly as it handles a click on the title. These clicks are not passed on:
+
+- A click on another control: a button or a menu in `actions`, or something a control renders in a
+  portal, such as a menu's items. Each stays a separate control. A custom control that is neither a
+  native control nor a standard ARIA widget should carry the attribute `data-interactive`, so a
+  click on it stays its own.
+- A click with a modifier key or with a mouse button other than the primary one, which the user can
+  make on the title itself to open a link in a new tab.
+- A click that ends a text selection, so the user can select and copy the row's text.
+
+A row in the body of a `RecordCard` handles its own clicks: a click on the row reaches the row's
+title, not the card's.
+
+## Current
+
+`current` marks the record the user is looking at, such as the one open in a detail pane beside the
+list. The row takes the background a selected `DataTable` row has, and a screen reader hears it on
+the title: `aria-current="page"` on a link, `aria-current="true"` on a button. A row with neither
+carries `aria-current="true"` itself.
+
+## A list of rows
+
+Put rows in a `ul`, with an `li` around each row, so a screen reader announces a list and how many
+items it holds, and the user can move from item to item. The list below draws the border and the
+dividers, and hides its overflow, so each row's focus ring is drawn inside the row. Click a row, or
+Tab to a service name and press Enter, to open it: the open service is the current one. The restart
+button on each row is a separate control.
+
+<LivePreview example="record-row/list" />
+
+## While the list loads
+
+Wrap the list in `DataState`. While `loading` is set, it shows `loadingState` in place of the list
+and announces `loadingLabel` once. Here the loading state is three placeholder rows built from
+`Skeleton`, a circle for the media and two lines, in the same kind of list. The placeholder list is
+marked `aria-hidden="true"`, since `DataState` already says that the list is loading.
+
+<LivePreview example="record-row/loading" />
+
+## RecordRow or DataTable
+
+- **`RecordRow`** suits a list a user scans and opens one record from: a name, a line about it, a
+  status and a date.
+- **[`DataTable`](/patterns/data-table)** suits rows a user compares column by column, sorts or
+  selects. It gives each value its own column header, which a screen reader reads with the value.
+
+## Props
+
+<PropsTable component="RecordRow" />
+
+<EditOnGithub source="apps/docs-site/app/(docs)/patterns/record-row/page.mdx" />
