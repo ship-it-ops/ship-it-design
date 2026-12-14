@@ -12,8 +12,9 @@ shell.
   read as it is shown, as before.
 - Inside an application shell whose rail is collapsed, a `NavItem` shows only
   its icon, or the first letter of a text label when it has none, keeps its
-  label as its name, shows the label in a tooltip on hover or focus, and draws
-  its badge as a dot (none for `0`) while a screen reader still hears the count.
+  label as its name, shows the label and its count in a tooltip on hover or
+  focus, such as "Inbox, 3 unread", and draws its badge as a dot (none for `0`)
+  while a screen reader still hears the count.
   A `NavSection` there draws a thin divider in place of its eyebrow, keeps its
   label for screen readers, renders no icon, `action` or toggle, drops its
   indent, and always shows its items, leaving its open state as it was for when

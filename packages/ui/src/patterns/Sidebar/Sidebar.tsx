@@ -9,6 +9,7 @@ import {
   type MouseEvent,
   type ReactElement,
   type ReactNode,
+  type SyntheticEvent,
 } from 'react';
 
 import { Anchor } from '../../components/LinkProvider';
@@ -59,7 +60,11 @@ type NavItemBaseProps = {
   label: ReactNode;
   /** Highlights the row in the accent palette. */
   active?: boolean;
-  /** Optional trailing badge text. A collapsed rail draws it as a dot, and draws no dot for `0`. */
+  /**
+   * Optional trailing badge text. A collapsed rail draws it as a dot (none for
+   * `0`), shows its words in the item's tooltip, and treats `false` and `''`
+   * as no badge.
+   */
   badge?: ReactNode;
   /**
    * The words a screen reader hears for the badge, such as "3 unread". Without
@@ -89,13 +94,22 @@ function isZero(badge: ReactNode): boolean {
 }
 
 /**
+ * Cancels a tooltip trigger's event so Radix skips its own handler, which runs
+ * only when the default was left alone.
+ */
+function stopTooltipOpen(event: SyntheticEvent) {
+  event.preventDefault();
+}
+
+/**
  * NavItem — one row of a `Sidebar` or `NavBar`: a link when it has an `href`,
  * a button otherwise.
  *
  * Inside an application shell whose rail is collapsed, the row shows only its
  * icon (or the first letter of a text label), keeps its label as its name,
- * shows the label in a tooltip on hover or focus, and draws its badge as a
- * dot while a screen reader still hears the count. Give rail items an icon.
+ * shows the label and the words of its badge in a tooltip on hover or focus,
+ * and draws its badge as a dot while a screen reader still hears the count.
+ * Give rail items an icon.
  */
 export const NavItem = forwardRef<HTMLAnchorElement | HTMLButtonElement, NavItemProps>(
   function NavItem(
@@ -106,13 +120,17 @@ export const NavItem = forwardRef<HTMLAnchorElement | HTMLButtonElement, NavItem
     const rail = useNavRailContext();
     const [tipOpen, setTipOpen] = useState(false);
     const collapsed = rail?.collapsed === true;
-    // An expanded item never shows its tooltip, but Radix still reports the
-    // hover or focus that would open it, and never reports the close to a
-    // tooltip it was told is closed. Drop that stale `true`, or collapsing the
-    // rail later would open the tooltip over an item nobody points at.
+    // A tooltip that was open when the rail expanded is never told it closed:
+    // Radix reports no close to a tooltip it was told is already closed. Drop
+    // that stale `true`, or collapsing the rail later would open the tooltip
+    // over an item nobody points at.
     if (!collapsed && tipOpen) setTipOpen(false);
 
     const hasBadge = badge != null;
+    // A collapsed rail treats an empty badge, such as the `false` of
+    // `badge={count > 0 && count}`, as no badge: no dot and no words.
+    const hasRailBadge = hasBadge && badge !== false && badge !== '';
+    const railBadgeWords = badgeLabel || badge;
     let inner: ReactNode;
     if (collapsed) {
       const letter = icon ? undefined : firstLetter(label);
@@ -128,11 +146,13 @@ export const NavItem = forwardRef<HTMLAnchorElement | HTMLButtonElement, NavItem
             </span>
           ) : null}
           <VisuallyHidden>{label}</VisuallyHidden>
-          {hasBadge && <VisuallyHidden>, {badgeLabel || badge}</VisuallyHidden>}
-          {hasBadge && !isZero(badge) && (
+          {hasRailBadge && <VisuallyHidden>, {railBadgeWords}</VisuallyHidden>}
+          {hasRailBadge && !isZero(badge) && (
+            // Forced colours drop the background, so the dot is repainted in
+            // the text colour there.
             <span
               aria-hidden
-              className="bg-accent absolute end-[4px] top-[4px] size-[6px] rounded-full"
+              className="bg-accent absolute end-[4px] top-[4px] size-[6px] rounded-full forced-colors:bg-[CanvasText]"
             />
           )}
         </>
@@ -221,13 +241,26 @@ export const NavItem = forwardRef<HTMLAnchorElement | HTMLButtonElement, NavItem
     // states: moving between `open={undefined}` and `open={false}` would make
     // Radix warn on every toggle.
     //
-    // While the tooltip is open, Radix adds its text to the item's description
-    // (`aria-describedby`), so a screen reader hears the label twice: once as
-    // the item's name and once as its description.
+    // While the rail is expanded the tooltip never shows, so the trigger
+    // reports no hover or focus either: Radix would still treat it as an
+    // opening, closing any other open tooltip in the page and opening the next
+    // one with no delay. The caller's own handlers sit on the item and still
+    // run.
+    //
+    // The tooltip shows the item's name: its label and the words of its badge.
+    // While it is open, Radix adds its text to the item's description
+    // (`aria-describedby`), so a screen reader hears those words twice: once
+    // as the item's name and once as its description.
+    const stopOpen = collapsed ? undefined : stopTooltipOpen;
     return (
       <Tooltip open={collapsed && tipOpen} onOpenChange={setTipOpen}>
-        <TooltipTrigger asChild>{item}</TooltipTrigger>
-        <TooltipContent side="right">{label}</TooltipContent>
+        <TooltipTrigger asChild onPointerMove={stopOpen} onFocus={stopOpen}>
+          {item}
+        </TooltipTrigger>
+        <TooltipContent side="right">
+          {label}
+          {hasRailBadge && <>, {railBadgeWords}</>}
+        </TooltipContent>
       </Tooltip>
     );
   },

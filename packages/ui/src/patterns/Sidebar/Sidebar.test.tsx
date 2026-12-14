@@ -482,6 +482,150 @@ describe('NavItem in a collapsed rail', () => {
     await settle();
     expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
   });
+
+  it('opens no tooltip on collapse for an item whose tooltip was open when the rail expanded', async () => {
+    const item = <NavItem icon="⌂" label="Home" href="/home" />;
+    const { rerender } = render(inRail(item, COLLAPSED));
+    await userEvent.hover(screen.getByRole('link'));
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('Home');
+    rerender(inRail(item, EXPANDED));
+    await userEvent.unhover(screen.getByRole('link'));
+    await settle();
+    rerender(inRail(item, COLLAPSED));
+    await settle();
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+  });
+
+  it('renders its icon, hidden from assistive technology, inside the link', () => {
+    render(inRail(<NavItem icon={<span data-testid="glyph">⌂</span>} label="Home" href="/home" />));
+    const link = screen.getByRole('link');
+    const slot = within(link).getByTestId('glyph').closest('[aria-hidden="true"]');
+    expect(slot).not.toBeNull();
+    expect(link).toContainElement(slot as HTMLElement);
+    expect(link).toHaveAccessibleName('Home');
+  });
+
+  it('upper-cases the first letter of a text label', () => {
+    render(inRail(<NavItem label="billing" href="/billing" />));
+    const link = screen.getByRole('link');
+    expect(link).toHaveAccessibleName('billing');
+    expect(within(link).getByText('B')).toHaveAttribute('aria-hidden', 'true');
+  });
+
+  it('draws no dot and says no words for an empty badge', () => {
+    const item = (badge: ReactNode) =>
+      inRail(<NavItem icon="✉" label="Inbox" href="/inbox" badge={badge} />);
+    const { rerender } = render(item(false));
+    expect(screen.getByRole('link')).toHaveAccessibleName('Inbox');
+    expect(screen.getByRole('link').querySelector('.rounded-full')).toBeNull();
+
+    rerender(item(''));
+    expect(screen.getByRole('link')).toHaveAccessibleName('Inbox');
+    expect(screen.getByRole('link').querySelector('.rounded-full')).toBeNull();
+
+    rerender(item(3));
+    expect(screen.getByRole('link')).toHaveAccessibleName('Inbox, 3');
+    expect(screen.getByRole('link').querySelector('.rounded-full')).not.toBeNull();
+  });
+
+  it('draws no dot for a badge of the string "0" but keeps its words', () => {
+    const item = (badge: string) =>
+      inRail(<NavItem icon="✉" label="Inbox" href="/inbox" badge={badge} />);
+    const { rerender } = render(item('0'));
+    expect(screen.getByRole('link')).toHaveAccessibleName('Inbox, 0');
+    expect(screen.getByRole('link').querySelector('.rounded-full')).toBeNull();
+
+    rerender(item('3'));
+    expect(screen.getByRole('link').querySelector('.rounded-full')).not.toBeNull();
+  });
+
+  it('keeps its badge dot in forced colours', () => {
+    render(inRail(<NavItem icon="✉" label="Inbox" href="/inbox" badge={3} />));
+    expect(screen.getByRole('link').querySelector('.rounded-full')).toHaveClass(
+      'forced-colors:bg-[CanvasText]',
+    );
+  });
+
+  it('shows its label and the words of its badge in its tooltip', async () => {
+    render(
+      inRail(<NavItem icon="✉" label="Inbox" href="/inbox" badge={3} badgeLabel="3 unread" />),
+    );
+    await userEvent.hover(screen.getByRole('link'));
+    expect((await screen.findByRole('tooltip')).textContent).toBe('Inbox, 3 unread');
+  });
+
+  it('shows its label and the badge itself in its tooltip without badgeLabel', async () => {
+    render(inRail(<NavItem icon="✉" label="Inbox" href="/inbox" badge={3} />));
+    await userEvent.hover(screen.getByRole('link'));
+    expect((await screen.findByRole('tooltip')).textContent).toBe('Inbox, 3');
+  });
+
+  it('shows only its label in its tooltip without a badge', async () => {
+    render(inRail(<NavItem icon="✉" label="Inbox" href="/inbox" />));
+    await userEvent.hover(screen.getByRole('link'));
+    expect((await screen.findByRole('tooltip')).textContent).toBe('Inbox');
+  });
+});
+
+describe('NavItem and the tooltips of the page', () => {
+  // Radix dispatches this on `document` when a tooltip opens, and every other
+  // open tooltip in the page closes on it.
+  const onTooltipOpen = vi.fn();
+  beforeEach(() => {
+    onTooltipOpen.mockReset();
+    document.addEventListener('tooltip.open', onTooltipOpen);
+  });
+  afterEach(() => {
+    document.removeEventListener('tooltip.open', onTooltipOpen);
+    vi.restoreAllMocks();
+  });
+
+  it('reports no hover or focus while the rail is expanded', async () => {
+    render(inRail(<NavItem icon="⌂" label="Home" href="/home" />, EXPANDED));
+    const link = screen.getByRole('link');
+    await userEvent.hover(link);
+    await settle();
+    await userEvent.tab();
+    expect(link).toHaveFocus();
+    await settle();
+    expect(onTooltipOpen).not.toHaveBeenCalled();
+  });
+
+  it('reports a hover while the rail is collapsed', async () => {
+    render(inRail(<NavItem icon="⌂" label="Home" href="/home" />, COLLAPSED));
+    await userEvent.hover(screen.getByRole('link'));
+    await settle();
+    expect(onTooltipOpen).toHaveBeenCalled();
+  });
+
+  it('reports a focus while the rail is collapsed', async () => {
+    render(inRail(<NavItem icon="⌂" label="Home" href="/home" />, COLLAPSED));
+    await userEvent.tab();
+    expect(screen.getByRole('link')).toHaveFocus();
+    await settle();
+    expect(onTooltipOpen).toHaveBeenCalled();
+  });
+
+  it("still runs the caller's onFocus and onPointerMove while the rail is expanded", async () => {
+    const onFocus = vi.fn();
+    const onPointerMove = vi.fn();
+    render(
+      inRail(
+        <NavItem
+          icon="⌂"
+          label="Home"
+          href="/home"
+          onFocus={onFocus}
+          onPointerMove={onPointerMove}
+        />,
+        EXPANDED,
+      ),
+    );
+    await userEvent.hover(screen.getByRole('link'));
+    await userEvent.tab();
+    expect(onPointerMove).toHaveBeenCalled();
+    expect(onFocus).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('NavItem expanded inside an application shell', () => {
@@ -539,6 +683,30 @@ describe('NavSection in a collapsed rail', () => {
     expect(screen.getByRole('button', { name: 'Add' })).toBeInTheDocument();
     expect(screen.getByTestId('glyph')).toBeInTheDocument();
     expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
+  it('hides the eyebrow of a static section and renders no icon or action', () => {
+    const rail = (state: NavRailState) =>
+      inRail(
+        <NavSection
+          label="Workspace"
+          icon={<span data-testid="glyph">⌂</span>}
+          action={<button type="button">Add</button>}
+        >
+          <NavItem icon="⌂" label="Home" href="/home" />
+        </NavSection>,
+        state,
+      );
+    const { rerender } = render(rail(COLLAPSED));
+    expectVisuallyHidden(screen.getByText('Workspace'));
+    expect(screen.queryByTestId('glyph')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Add' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Home' })).toBeInTheDocument();
+
+    rerender(rail(EXPANDED));
+    expect(screen.getByText('Workspace')).not.toHaveStyle({ position: 'absolute' });
+    expect(screen.getByTestId('glyph')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Add' })).toBeInTheDocument();
   });
 
   it('drops its indent and rail and draws a divider above itself', () => {

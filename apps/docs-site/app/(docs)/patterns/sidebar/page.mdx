@@ -59,6 +59,11 @@ first letter of a text label, and nothing for an element label, so give rail
 items an icon. A badge becomes a dot (none for `0`) while a screen reader still
 hears the count, or the `badgeLabel`.
 
+The tooltip shows the item's name and its count, such as "Inbox, 3 unread".
+While the tooltip is open, a screen reader hears those words twice, once as the
+item's name and once as its description, because Radix ties a tooltip to its
+trigger that way.
+
 A collapsed `NavSection` draws a thin divider in place of its eyebrow. Its
 label stays for screen readers, its icon, `action` and toggle are not rendered,
 its indent is dropped, and its items are always shown, whether or not the
