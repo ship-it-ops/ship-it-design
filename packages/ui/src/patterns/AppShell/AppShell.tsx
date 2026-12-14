@@ -98,7 +98,27 @@ const ICON_BUTTON_CLASS =
  * Both layouts are in the page, and `md:` classes choose between them: below
  * `md` the bar with a menu button and the brand, from `md` up the rail. CSS
  * draws the first paint, and no media query runs in script. So a drawer left
- * open while the window widens past `md` stays open beside the rail.
+ * open while the window widens past `md` stays open and covers the rail; it
+ * does not sit beside it. Closing it then leaves focus on the page, since the
+ * menu button it would return focus to is hidden at that width.
+ *
+ * Below `md` the bar is sticky and 52px tall. The document scrolls, not the
+ * shell, so the shell cannot keep the browser from scrolling a focused
+ * element under the bar, as it may when a keyboard user tabs backwards up a
+ * long page. Give the document a scroll padding the height of the bar below
+ * `md` (48rem), so focused elements stay in view:
+ *
+ * ```css
+ * @media (width < 48rem) {
+ *   html {
+ *     scroll-padding-top: 52px;
+ *   }
+ * }
+ * ```
+ *
+ * The shell's `TooltipProvider` covers the bar, the rail and the drawer, not
+ * the page in `<main>`: a `Tooltip` there takes the provider the application
+ * wraps around the shell, and needs one (`SimpleTooltip` brings its own).
  *
  * A menu opened from a dark rail, such as an account menu, is portalled to the
  * end of the page, out of the rail's theme: give its content
@@ -168,13 +188,20 @@ export const AppShell = forwardRef<HTMLDivElement, AppShellProps>(function AppSh
     // account menu opened from the drawer arrives here too, and following it
     // should close the drawer.
     const link = (event.target as Element).closest('a[href]');
-    if (link && link.getAttribute('aria-disabled') !== 'true') setNavOpen(false);
+    if (!link || link.getAttribute('aria-disabled') === 'true') return;
+    // A link that opens another tab or downloads a file leaves this page
+    // where it is, so the drawer stays open too.
+    const target = link.getAttribute('target');
+    if ((target && target.toLowerCase() !== '_self') || link.hasAttribute('download')) return;
+    setNavOpen(false);
   };
 
   return (
     <div ref={ref} className={cn('flex min-h-svh flex-col md:flex-row', className)} {...props}>
       <SkipLink href={`#${mainId}`}>{labels.skipLink}</SkipLink>
-      {/* The tooltips of a collapsed rail's items need this provider. */}
+      {/* The tooltips of a collapsed rail's items need this provider. It ends
+          before <main>, so the page's tooltips keep the application's own
+          provider. Its context reaches the drawer's portalled content. */}
       <TooltipProvider delayDuration={300}>
         {/* The page's banner, so the brand in it is inside a landmark. The
             page's own header sits inside <main> and is not a second banner. */}
@@ -257,17 +284,17 @@ export const AppShell = forwardRef<HTMLDivElement, AppShellProps>(function AppSh
             </div>
           </NavRailProvider>
         </Drawer>
-
-        {/* `scroll-mt` keeps the skip link's target clear of the phone bar;
-            `focus:outline-none` keeps the global outline off the whole page
-            when the skip link focuses it. */}
-        <main
-          id={mainId}
-          className="min-w-0 flex-1 scroll-mt-[52px] focus:outline-none md:scroll-mt-0"
-        >
-          {children}
-        </main>
       </TooltipProvider>
+
+      {/* `scroll-mt` keeps the skip link's target clear of the phone bar;
+          `focus:outline-none` keeps the global outline off the whole page
+          when the skip link focuses it. */}
+      <main
+        id={mainId}
+        className="min-w-0 flex-1 scroll-mt-[52px] focus:outline-none md:scroll-mt-0"
+      >
+        {children}
+      </main>
     </div>
   );
 });

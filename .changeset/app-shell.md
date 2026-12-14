@@ -13,8 +13,8 @@ The rail collapses to icons with the button at its foot (`collapsible={false}` h
 items then name themselves in a tooltip. `collapsed`, `defaultCollapsed` and `onCollapsedChange`
 let the app store the state where it likes; an app rendered on a server reads it on the server, for
 example from a cookie, and passes `collapsed`. `navOpen`, `defaultNavOpen` and `onNavOpenChange`
-control the drawer, which closes when a link in it is followed, including a `MenuLinkItem` in an
-account menu opened from it, and returns focus to the menu button. `navLabel` names the navigation
-landmark (default "Primary"), `mainId` sets the id of `<main>` (default `main-content`), and `labels`
-replaces any of the shell's words. `useNavRail()` lets the brand and the account slot adapt to a
-collapsed rail.
+control the drawer, which closes when a link in it is followed in the same tab, including a
+`MenuLinkItem` in an account menu opened from it, and returns focus to the menu button. `navLabel`
+names the navigation landmark (default "Primary"), `mainId` sets the id of `<main>` (default
+`main-content`), and `labels` replaces any of the shell's words. `useNavRail()` lets the brand and
+the account slot adapt to a collapsed rail.

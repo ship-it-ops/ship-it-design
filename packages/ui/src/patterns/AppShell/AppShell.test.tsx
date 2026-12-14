@@ -10,7 +10,8 @@ import {
   DropdownMenuTrigger,
   MenuLinkItem,
 } from '../../components/DropdownMenu';
-import { LinkProvider, type LinkComponentProps } from '../../components/LinkProvider';
+import { Anchor, LinkProvider, type LinkComponentProps } from '../../components/LinkProvider';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../../components/Tooltip';
 import { NavItem, NavSection, useNavRail } from '../Sidebar';
 
 import { AppShell, type AppShellProps } from './AppShell';
@@ -165,6 +166,47 @@ describe('AppShell', () => {
       expect(main).toContainElement(screen.getByRole('heading', { name: 'Dashboard' }));
       expect(main).toContainElement(screen.getByText('Page content'));
       expect(getRail()).not.toContainElement(screen.getByText('Page content'));
+    });
+  });
+
+  // jsdom runs no media query, so these pin the classes that do the work in a
+  // browser.
+  describe('layout classes', () => {
+    it('shows the phone bar below md and the rail from md up', () => {
+      renderShell();
+      expect(screen.getByRole('banner')).toHaveClass('md:hidden');
+      expect(getRail()).toHaveClass('hidden', 'md:flex');
+    });
+
+    it('keeps the skip link target clear of the phone bar and draws no outline around the page', () => {
+      renderShell();
+      expect(screen.getByRole('main')).toHaveClass(
+        'scroll-mt-[52px]',
+        'md:scroll-mt-0',
+        'focus:outline-none',
+      );
+    });
+  });
+
+  describe('tooltips in the page', () => {
+    it("open with the application's TooltipProvider, not the shell's", async () => {
+      render(
+        <TooltipProvider delayDuration={0}>
+          <AppShell nav={navigation}>
+            <Tooltip>
+              <TooltipTrigger>Details</TooltipTrigger>
+              <TooltipContent>Opens at once</TooltipContent>
+            </Tooltip>
+          </AppShell>
+        </TooltipProvider>,
+      );
+      await userEvent.hover(screen.getByRole('button', { name: 'Details' }));
+      // The shell's own provider waits 300ms before opening a tooltip on
+      // hover, so a tooltip found well before that took the application's
+      // delay of 0.
+      expect(await screen.findByRole('tooltip', {}, { timeout: 150 })).toHaveTextContent(
+        'Opens at once',
+      );
     });
   });
 
@@ -389,6 +431,15 @@ describe('AppShell', () => {
       expect(menu).toHaveAttribute('aria-expanded', 'true');
     });
 
+    it('slides in from the left', async () => {
+      renderShell();
+      const { dialog } = await openDrawer();
+      // `Drawer` pins a left drawer with `left-0`; a right drawer gets
+      // `right-0`, and a bottom sheet both.
+      expect(dialog).toHaveClass('left-0');
+      expect(dialog).not.toHaveClass('right-0');
+    });
+
     it('closes when a navigation link inside is followed', async () => {
       renderShell();
       const { dialog } = await openDrawer();
@@ -426,18 +477,60 @@ describe('AppShell', () => {
       expect(drawerIsOpen()).toBe(true);
     });
 
-    it('stays open on a click with Control held', async () => {
+    it.each([
+      ['Control', 'ctrlKey'],
+      ['Meta', 'metaKey'],
+      ['Shift', 'shiftKey'],
+      ['Alt', 'altKey'],
+    ] as const)('stays open on a click with %s held', async (key, property) => {
       const user = userEvent.setup();
       renderShell();
       await user.click(screen.getByRole('button', { name: 'Open navigation' }));
       const dialog = await screen.findByRole('dialog');
+      const link = within(dialog).getByRole('link', { name: 'Billing' });
+      const held: boolean[] = [];
+      link.addEventListener('click', (event) => held.push(event[property]));
       const stop = cancelPageLoads();
-      await user.keyboard('{Control>}');
-      await user.click(within(dialog).getByRole('link', { name: 'Billing' }));
-      await user.keyboard('{/Control}');
+      await user.keyboard(`{${key}>}`);
+      await user.click(link);
+      await user.keyboard(`{/${key}}`);
       stop();
+      // The click carried the key, so the drawer had it to go by.
+      expect(held).toEqual([true]);
       expect(navigate).not.toHaveBeenCalled();
       expect(drawerIsOpen()).toBe(true);
+    });
+
+    it.each([
+      ['opens in a new tab', { target: '_blank' }],
+      ['downloads a file', { download: '' }],
+    ])('stays open when a link that %s is clicked', async (_, attributes) => {
+      renderShell({
+        account: (
+          <Anchor href="/report" {...attributes}>
+            Report
+          </Anchor>
+        ),
+      });
+      const { dialog } = await openDrawer();
+      const stop = cancelPageLoads();
+      await userEvent.click(within(dialog).getByRole('link', { name: 'Report' }));
+      stop();
+      expect(drawerIsOpen()).toBe(true);
+    });
+
+    it('closes when a link with target="_self" is followed', async () => {
+      renderShell({
+        account: (
+          <Anchor href="/report" target="_self">
+            Report
+          </Anchor>
+        ),
+      });
+      const { dialog } = await openDrawer();
+      await userEvent.click(within(dialog).getByRole('link', { name: 'Report' }));
+      expect(navigate).toHaveBeenCalledWith('/report');
+      await waitFor(() => expect(drawerIsOpen()).toBe(false));
     });
 
     it('closes on Escape and returns focus to the menu button', async () => {
