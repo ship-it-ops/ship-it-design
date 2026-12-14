@@ -39,7 +39,7 @@ navigation in a drawer.
 - **A bar**, below 768px: the page's banner, holding a button that opens the
   navigation and the `brand`.
 - **A drawer**, opened from the bar, holding the `brand`, the `nav` and the
-  `account` slot. Following a link in it closes it.
+  `account` slot. Following a link in it, in the same tab, closes it.
 - **`<main>`**, around the page you pass as `children`.
 
 The `md:` classes choose between the rail and the bar, so the first paint is
@@ -159,6 +159,10 @@ tooltip, so give every item an icon. An item without one shows the first letter
 of its label. A `NavSection` shows a thin line in place of its heading and
 always shows its items. A collapsed item's tooltip repeats its name, and a
 screen reader hears it as the item's description as well as its name.
+
+The shell sets up tooltips for its bar, its rail and its drawer only. A
+`Tooltip` in your page needs your application's own `TooltipProvider` around it,
+as it would without the shell; `SimpleTooltip` brings its own.
 
 ## Adapting the brand and the account slot
 

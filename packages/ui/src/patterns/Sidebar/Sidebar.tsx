@@ -362,6 +362,10 @@ export const NavSection = forwardRef<HTMLDivElement, NavSectionProps>(function N
             onClick={toggle}
             className={cn(
               'flex min-w-0 flex-1 cursor-pointer items-center gap-[6px] rounded-xs text-left outline-none',
+              // The toggle reaches into the row's start and top padding, so its
+              // click area and its focus ring are as large as when the toggle
+              // was the row itself; the text does not move.
+              '-ms-2 -mt-2 ps-2 pt-2',
               // The browser gives a button `text-transform: none`, which
               // Tailwind's preflight does not reset, and its own font, which
               // `font: inherit` replaces even without the preflight.

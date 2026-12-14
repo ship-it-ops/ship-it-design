@@ -259,6 +259,11 @@ describe('NavSection action in a collapsible section', () => {
     expect(toggle).toHaveAccessibleName('Workspace');
   });
 
+  it("extends the toggle's click area into the row's padding", () => {
+    const { toggle } = renderSection();
+    expect(toggle).toHaveClass('-ms-2', '-mt-2', 'ps-2', 'pt-2');
+  });
+
   it('calls its own handler on a click and leaves the section open', async () => {
     const onAdd = vi.fn();
     const onOpenChange = vi.fn();

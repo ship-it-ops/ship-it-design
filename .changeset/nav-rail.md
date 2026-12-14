@@ -24,4 +24,5 @@ shell.
   example by showing a logo mark instead of the full logo. Outside an
   application shell both are `false`.
 
-Outside an application shell, `NavItem` and `NavSection` render as before.
+Outside an application shell, `NavItem` renders as before, and so does `NavSection`, apart from the
+place of a collapsible section's `action`, which has a changeset of its own.
