@@ -40,6 +40,30 @@ describe('Menubar', () => {
     expect(screen.getByText('⌘S')).toHaveAttribute('aria-hidden', 'true');
   });
 
+  it("keeps the caller's aria-describedby beside the shortcut's", async () => {
+    render(
+      <>
+        <span id="save-help">Saves the open file</span>
+        <Menubar>
+          <MenubarMenu>
+            <MenubarTrigger>File</MenubarTrigger>
+            <MenubarContent>
+              <MenubarItem trailing="⌘S" aria-describedby="save-help">
+                Save
+              </MenubarItem>
+            </MenubarContent>
+          </MenubarMenu>
+        </Menubar>
+      </>,
+    );
+    await userEvent.click(screen.getByRole('menuitem', { name: 'File' }));
+    const item = await screen.findByRole('menuitem', { name: 'Save' });
+    const shortcut = screen.getByText('⌘S');
+    expect(shortcut.id).not.toBe('');
+    expect(item).toHaveAttribute('aria-describedby', `save-help ${shortcut.id}`);
+    expect(item).toHaveAccessibleDescription('Saves the open file ⌘S');
+  });
+
   it('has no a11y violations (closed)', async () => {
     const { container } = render(<Sample />);
     expect(await axe(container)).toHaveNoViolations();

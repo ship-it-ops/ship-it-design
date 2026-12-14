@@ -62,7 +62,7 @@ export const Tag = forwardRef<HTMLSpanElement, TagProps>(function Tag(
           type="button"
           onClick={onRemove}
           aria-label={removeLabel ?? (text ? `Remove ${text}` : 'Remove')}
-          className="text-text-dim hover:text-text focus-visible:ring-focus-ring rounded-xs px-[2px] leading-none outline-none focus-visible:ring-[3px]"
+          className="text-text-dim hover:text-text focus-visible:ring-focus-ring rounded-xs px-[2px] leading-none focus-visible:ring-[3px] focus-visible:outline-hidden"
         >
           ×
         </button>

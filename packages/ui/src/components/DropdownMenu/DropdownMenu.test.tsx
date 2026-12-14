@@ -182,6 +182,26 @@ describe('DropdownMenu', () => {
       await waitFor(() => expect(item).toHaveFocus());
     });
 
+    it('reaches an item whose label is text with a value in it by its first letter', async () => {
+      const name = 'ID';
+      render(
+        <DropdownMenu>
+          <DropdownMenuTrigger>Actions</DropdownMenuTrigger>
+          <DropdownMenuContent>
+            <MenuItem>Archive</MenuItem>
+            {/* JSX passes `Copy {name}` as two parts, and the icon's character
+                comes first in the item's text. */}
+            <MenuItem icon={<span>⧉</span>}>Copy {name}</MenuItem>
+            <MenuItem>Open</MenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>,
+      );
+      await openMenu();
+      await userEvent.keyboard('c');
+      const item = screen.getByRole('menuitem', { name: 'Copy ID' });
+      await waitFor(() => expect(item).toHaveFocus());
+    });
+
     it("uses the caller's own textValue", async () => {
       render(<TypeAheadSample />);
       await openMenu();

@@ -22,7 +22,7 @@ export default function Example() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="secondary" trailing="▾">
+        <Button variant="secondary" trailing={<span aria-hidden="true">▾</span>}>
           View
         </Button>
       </DropdownMenuTrigger>

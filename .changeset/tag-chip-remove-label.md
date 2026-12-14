@@ -13,4 +13,6 @@ Changes in behaviour:
   so each button in a row of filter tags says which filter it removes. A tag
   whose content is an element keeps the name "Remove". Code that finds the
   button by the exact name "Remove" must use the new name.
-- The remove button shows a focus ring when it has keyboard focus.
+- The remove button shows a focus ring when it has keyboard focus. The ring
+  also shows in forced-colours mode (such as Windows High Contrast), drawn
+  there as an outline in a system colour.

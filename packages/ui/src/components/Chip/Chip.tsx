@@ -72,7 +72,7 @@ export const Chip = forwardRef<HTMLSpanElement, ChipProps>(function Chip(
           aria-label={removeLabel ?? (text ? `Remove ${text}` : 'Remove')}
           className={cn(
             'bg-panel text-text-dim hover:text-text grid place-items-center rounded-full leading-none',
-            'focus-visible:ring-focus-ring outline-none focus-visible:ring-[3px]',
+            'focus-visible:ring-focus-ring focus-visible:ring-[3px] focus-visible:outline-hidden',
             'h-[var(--chip-remove-size)] w-[var(--chip-remove-size)] text-[length:var(--chip-remove-text)]',
           )}
         >

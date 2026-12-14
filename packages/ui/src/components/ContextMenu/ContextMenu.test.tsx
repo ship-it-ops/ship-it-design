@@ -26,6 +26,28 @@ const DecoratedSample = () => (
   </ContextMenu>
 );
 
+/**
+ * A context menu for type-ahead: each item is reached by a different first
+ * letter, and no label but "Copy ID" starts with "c".
+ */
+const TypeAheadSample = () => {
+  const name = 'ID';
+  return (
+    <ContextMenu>
+      <ContextMenuTrigger>
+        <div>target</div>
+      </ContextMenuTrigger>
+      <ContextMenuContent>
+        <ContextMenuItem>Open</ContextMenuItem>
+        {/* JSX passes `Copy {name}` as two parts, and the icon's character
+            comes first in the item's text. */}
+        <ContextMenuItem icon={<span>⧉</span>}>Copy {name}</ContextMenuItem>
+        <ContextMenuItem textValue="zzz">Rename</ContextMenuItem>
+      </ContextMenuContent>
+    </ContextMenu>
+  );
+};
+
 async function openMenu() {
   await userEvent.pointer({ keys: '[MouseRight]', target: screen.getByText('target') });
   expect(await screen.findByRole('menu')).toBeInTheDocument();
@@ -70,11 +92,53 @@ describe('ContextMenu', () => {
     expect(screen.getByText('⌘C')).toHaveAttribute('aria-hidden', 'true');
   });
 
+  it("keeps the caller's aria-describedby beside the shortcut's", async () => {
+    render(
+      <>
+        <span id="copy-help">Copies the entity ID</span>
+        <ContextMenu>
+          <ContextMenuTrigger>
+            <div>target</div>
+          </ContextMenuTrigger>
+          <ContextMenuContent>
+            <ContextMenuItem trailing="⌘C" aria-describedby="copy-help">
+              Copy
+            </ContextMenuItem>
+          </ContextMenuContent>
+        </ContextMenu>
+      </>,
+    );
+    await openMenu();
+    const item = screen.getByRole('menuitem', { name: 'Copy' });
+    const shortcut = screen.getByText('⌘C');
+    expect(shortcut.id).not.toBe('');
+    expect(item).toHaveAttribute('aria-describedby', `copy-help ${shortcut.id}`);
+    expect(item).toHaveAccessibleDescription('Copies the entity ID ⌘C');
+  });
+
+  // Radix joins the keys typed within one second into one search, so each key
+  // gets its own freshly opened menu.
   it('reaches an item with an icon by the first letter of its label', async () => {
     render(<DecoratedSample />);
     await openMenu();
     await userEvent.keyboard('c');
     const item = screen.getByRole('menuitem', { name: 'Copy' });
+    await waitFor(() => expect(item).toHaveFocus());
+  });
+
+  it('reaches an item whose label is text with a value in it by its first letter', async () => {
+    render(<TypeAheadSample />);
+    await openMenu();
+    await userEvent.keyboard('c');
+    const item = screen.getByRole('menuitem', { name: 'Copy ID' });
+    await waitFor(() => expect(item).toHaveFocus());
+  });
+
+  it("uses the caller's own textValue over the label for type-ahead", async () => {
+    render(<TypeAheadSample />);
+    await openMenu();
+    await userEvent.keyboard('z');
+    const item = screen.getByRole('menuitem', { name: 'Rename' });
     await waitFor(() => expect(item).toHaveFocus());
   });
 });

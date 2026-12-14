@@ -75,11 +75,14 @@ describe('Chip remove button', () => {
     expect(screen.getByRole('button')).toBeInTheDocument();
   });
 
-  it('shows a focus ring', () => {
+  it('shows a focus ring, and an outline in its place in forced colours', () => {
     render(<Chip onRemove={() => {}}>Status</Chip>);
+    // Forced colours drop box-shadows, and so the ring; `outline-hidden` hides
+    // the outline elsewhere and draws it in a system colour there.
     expect(screen.getByRole('button')).toHaveClass(
       'rounded-full',
-      'outline-none',
+      'focus-visible:outline-hidden',
+      'focus-visible:ring-focus-ring',
       'focus-visible:ring-[3px]',
     );
   });
