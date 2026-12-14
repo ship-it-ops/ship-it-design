@@ -13,6 +13,7 @@
 
 ## Plans
 
+- [app-shell-and-section-navigation](plans/app-shell-and-section-navigation.md) — AppShell (skip link, a dark rail that collapses to icons, a mobile drawer, an account slot, the main landmark); SectionNav, tab-styled links sharing Tabs' styles; MenuLinkItem; NavItem counts, disabled links and forced-… _(approved)_
 - [branded-consumer-theming-and-links](plans/branded-consumer-theming-and-links.md) — Let a branded app adopt the design system through config alone: Tailwind stable, a `primary` action role split from `accent`, `info`, a heading font, radius and shadow keys, nested theme scopes, a contrast check in the… _(approved, completed)_
 - [component-behaviour-additions](plans/component-behaviour-additions.md) — Behaviour that existing components lack for a real app: Drawer and Dialog that can carry a footer and refuse to close, a Select option that means "all", vertical Tabs that fold, DataTable sorting that puts blanks last p… _(approved, completed)_
 - [ds-upstream-gaps-roadmap](plans/ds-upstream-gaps-roadmap.md) — Ship-It DS — upstream-gaps roadmap (JP Euro feedback)
