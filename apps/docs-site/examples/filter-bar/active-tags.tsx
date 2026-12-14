@@ -31,7 +31,7 @@ export default function Example() {
   });
   // Where focus goes once a removed tag has left the page.
   const focusNext = useRef<FilterKey | 'reset' | null>(null);
-  const barRef = useRef<HTMLDivElement>(null);
+  const resetRef = useRef<HTMLButtonElement>(null);
   const tagsRef = useRef<HTMLUListElement>(null);
 
   const setValue = (key: FilterKey, value: string) =>
@@ -62,12 +62,9 @@ export default function Example() {
     const next = focusNext.current;
     if (next === null) return;
     focusNext.current = null;
-    // The bar's Reset button is found by its label; the tag's by its filter.
     const target =
       next === 'reset'
-        ? Array.from(barRef.current?.querySelectorAll('button') ?? []).find(
-            (button) => button.textContent === 'Reset',
-          )
+        ? resetRef.current
         : tagsRef.current?.querySelector<HTMLButtonElement>(`[data-filter="${next}"] button`);
     target?.focus();
   });
@@ -75,7 +72,7 @@ export default function Example() {
   return (
     <div className="w-full">
       <FilterBar
-        ref={barRef}
+        resetRef={resetRef}
         activeCount={active.length}
         onReset={() => setValues({ search: '', environment: '', status: '' })}
       >

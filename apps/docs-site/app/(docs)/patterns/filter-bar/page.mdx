@@ -74,8 +74,9 @@ typing stops, so the count, and what is read out, changes once.
 
 `MoreFilters` holds the filters a page uses less often behind one button in the
 bar, so the row keeps to the few that most people reach for. The button opens a
-popover named by `label` (default "More filters"). It is as wide and as tall as
-the screen allows, and scrolls when its filters do not fit.
+popover named by `label` (default "More filters"). It is up to 20rem wide, never
+wider or taller than the screen allows, and scrolls inside itself when its
+filters do not fit.
 
 <LivePreview example="filter-bar/more-filters" />
 
@@ -116,7 +117,9 @@ A list page puts the pieces together: a `FilterBar` with a search, a status
 [`RecordRow`](/patterns/record-row)s, or an `EmptyState` when none matches. The
 page holds every filter value and filters the list itself, and the empty
 state's Clear filters button moves focus to the search field, since the button
-goes away with the empty state.
+goes away with the empty state. When no service matches, the bar's `status` is
+an empty string rather than "0 services": `DataState` already announces the
+empty state, and two status lines changing at once would be read out twice.
 
 <LivePreview example="filter-bar/list-page" />
 

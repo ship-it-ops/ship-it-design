@@ -100,8 +100,9 @@ export const MoreFilters = forwardRef<HTMLButtonElement, MoreFiltersProps>(funct
         className={cn('w-[min(20rem,var(--radix-popover-content-available-width))] p-0', className)}
       >
         {/* The scrolling element has its own padding, so a focus ring on a
-            control at its edge is not clipped. */}
-        <div className="flex max-h-[var(--radix-popover-content-available-height)] flex-col gap-3 overflow-y-auto p-3">
+            control at its edge is not clipped. Its height cap leaves room for
+            the content's 1px border at the top and the bottom. */}
+        <div className="flex max-h-[calc(var(--radix-popover-content-available-height)-2px)] flex-col gap-3 overflow-y-auto p-3">
           {children}
         </div>
       </PopoverContent>

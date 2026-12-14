@@ -125,6 +125,20 @@ describe('FilterBar', () => {
     expect(button).toHaveAttribute('aria-disabled', 'true');
   });
 
+  it('dims only the label of Reset at activeCount 0, so its focus ring keeps its contrast', () => {
+    render(<FilterBar onReset={() => {}} activeCount={0} />);
+    const button = screen.getByRole('button', { name: 'Reset' });
+    expect(button).toHaveAttribute('aria-disabled', 'true');
+    expect(button).toHaveClass('aria-disabled:text-text-dim', 'aria-disabled:cursor-not-allowed');
+    expect(button).not.toHaveClass('aria-disabled:opacity-40');
+  });
+
+  it('points resetRef at the Reset button', () => {
+    const resetRef = createRef<HTMLButtonElement>();
+    render(<FilterBar onReset={() => {}} resetRef={resetRef} />);
+    expect(resetRef.current).toBe(screen.getByRole('button', { name: 'Reset' }));
+  });
+
   it('names the Reset button with resetLabel', () => {
     render(<FilterBar onReset={() => {}} resetLabel="Clear filters" />);
     expect(screen.getByRole('button', { name: 'Clear filters' })).toBeInTheDocument();

@@ -7,12 +7,14 @@ import {
   EmptyState,
   Field,
   FilterBar,
+  LinkProvider,
   MoreFilters,
   RecordRow,
   SearchInput,
   Select,
+  type LinkComponentProps,
 } from '@ship-it-ui/ui';
-import { useEffect, useRef, useState } from 'react';
+import { createContext, forwardRef, useContext, useEffect, useRef, useState } from 'react';
 
 type Status = 'running' | 'paused' | 'failed';
 
@@ -53,6 +55,34 @@ function labelOf(options: { value: string; label: string }[], value: string) {
   return options.find((option) => option.value === value)?.label ?? value;
 }
 
+// Stands in for an app's router link, so the preview shows the record a row
+// opens instead of leaving the page. An app defines its own adapter once, at
+// module scope, and wraps the whole app in `LinkProvider`.
+const OpenContext = createContext<(href: string) => void>(() => {});
+
+const PreviewLink = forwardRef<HTMLAnchorElement, LinkComponentProps>(function PreviewLink(
+  { href, onClick, children, ...props },
+  ref,
+) {
+  const open = useContext(OpenContext);
+  return (
+    <a
+      ref={ref}
+      href={href}
+      {...props}
+      onClick={(event) => {
+        onClick?.(event);
+        // Like a router link, leave a modified click to the browser.
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        open(href);
+      }}
+    >
+      {children}
+    </a>
+  );
+});
+
 export default function Example() {
   const [query, setQuery] = useState('');
   const [search, setSearch] = useState('');
@@ -61,6 +91,8 @@ export default function Example() {
   // the popover is closed, so its value is kept here.
   const [owner, setOwner] = useState('');
   const searchRef = useRef<HTMLInputElement>(null);
+  // The record a row opened, shown as the current one.
+  const [opened, setOpened] = useState<string | null>(null);
 
   // Filter by a copy of the search taken once typing pauses. The status line
   // is announced each time it changes, and a count that changed on every
@@ -78,6 +110,11 @@ export default function Example() {
   );
   const moreCount = owner === '' ? 0 : 1;
   const activeCount = [query, status, owner].filter((value) => value !== '').length;
+  // Empty, not "0 services", when nothing matches: `DataState` announces the
+  // empty state itself, and both changing at once would be read out twice. The
+  // region stays in the page, so the next count is still read.
+  const resultStatus =
+    rows.length === 0 ? '' : rows.length === 1 ? '1 service' : `${rows.length} services`;
 
   function reset() {
     setQuery('');
@@ -88,11 +125,7 @@ export default function Example() {
 
   return (
     <div className="flex w-full flex-col gap-3">
-      <FilterBar
-        activeCount={activeCount}
-        onReset={reset}
-        status={rows.length === 1 ? '1 service' : `${rows.length} services`}
-      >
+      <FilterBar activeCount={activeCount} onReset={reset} status={resultStatus}>
         <SearchInput
           ref={searchRef}
           placeholder="Search services"
@@ -134,23 +167,31 @@ export default function Example() {
           />
         }
       >
-        <ul className="border-border divide-border m-0 list-none divide-y overflow-hidden rounded-[var(--card-radius)] border p-0">
-          {rows.map((service) => (
-            <li key={service.id}>
-              <RecordRow
-                title={service.name}
-                href="#"
-                subtitle={labelOf(owners, service.owner)}
-                status={
-                  <Badge variant={badgeVariant[service.status]} size="sm" dot>
-                    {labelOf(statuses, service.status)}
-                  </Badge>
-                }
-                meta={service.deployed}
-              />
-            </li>
-          ))}
-        </ul>
+        <OpenContext.Provider value={setOpened}>
+          <LinkProvider component={PreviewLink}>
+            <ul className="border-border divide-border m-0 list-none divide-y overflow-hidden rounded-[var(--card-radius)] border p-0">
+              {rows.map((service) => {
+                const href = `/services/${service.id}`;
+                return (
+                  <li key={service.id}>
+                    <RecordRow
+                      title={service.name}
+                      href={href}
+                      current={opened === href}
+                      subtitle={labelOf(owners, service.owner)}
+                      status={
+                        <Badge variant={badgeVariant[service.status]} size="sm" dot>
+                          {labelOf(statuses, service.status)}
+                        </Badge>
+                      }
+                      meta={service.deployed}
+                    />
+                  </li>
+                );
+              })}
+            </ul>
+          </LinkProvider>
+        </OpenContext.Provider>
       </DataState>
     </div>
   );

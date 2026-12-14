@@ -1,6 +1,6 @@
 'use client';
 
-import { forwardRef, type HTMLAttributes, type ReactNode } from 'react';
+import { forwardRef, type HTMLAttributes, type ReactNode, type Ref } from 'react';
 
 import { Button } from '../../components/Button';
 import { cn } from '../../utils/cn';
@@ -35,6 +35,11 @@ export interface FilterBarProps extends Omit<HTMLAttributes<HTMLDivElement>, 'on
   /** Label of the Reset button. Default `'Reset'`. */
   resetLabel?: ReactNode;
   /**
+   * A ref to the Reset button, for a page that moves focus to it, for example
+   * after the last active-filter tag is removed.
+   */
+  resetRef?: Ref<HTMLButtonElement>;
+  /**
    * How many filters are set. At `0` the Reset button is `aria-disabled` and a
    * click on it does nothing, but it keeps its focus, so pressing it does not
    * drop the keyboard user's focus to the page. Left out, the button can
@@ -59,6 +64,7 @@ export const FilterBar = forwardRef<HTMLDivElement, FilterBarProps>(function Fil
     actions,
     onReset,
     resetLabel = 'Reset',
+    resetRef,
     activeCount,
     status,
     className,
@@ -74,6 +80,7 @@ export const FilterBar = forwardRef<HTMLDivElement, FilterBarProps>(function Fil
         {children}
         {onReset && (
           <Button
+            ref={resetRef}
             variant="ghost"
             size="sm"
             // Not `disabled`: pressing Reset brings the count to 0 while the
@@ -82,7 +89,9 @@ export const FilterBar = forwardRef<HTMLDivElement, FilterBarProps>(function Fil
             onClick={() => {
               if (!resetInert) onReset();
             }}
-            className="aria-disabled:cursor-not-allowed aria-disabled:opacity-40"
+            // Dims the label, not the whole button: the button keeps its focus
+            // while it cannot act, and an opacity would dim the focus ring too.
+            className="aria-disabled:text-text-dim aria-disabled:cursor-not-allowed"
           >
             {resetLabel}
           </Button>

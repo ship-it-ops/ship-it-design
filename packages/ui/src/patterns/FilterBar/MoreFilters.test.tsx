@@ -177,6 +177,23 @@ describe('MoreFilters', () => {
       expect(scroller).toContainElement(screen.getByRole('textbox', { name: 'Owner' }));
       expect(scroller).toContainElement(screen.getByRole('textbox', { name: 'Region' }));
     });
+
+    it('caps its width and height at the space the screen leaves around the button', () => {
+      render(
+        <MoreFilters defaultOpen>
+          <input aria-label="Owner" />
+        </MoreFilters>,
+      );
+      const dialog = screen.getByRole('dialog');
+      expect(dialog).toHaveClass('w-[min(20rem,var(--radix-popover-content-available-width))]');
+      // The dialog's 1px border at the top and the bottom sits outside the
+      // scroller, so the scroller's cap leaves room for both.
+      const scroller = screen.getByRole('textbox', { name: 'Owner' }).parentElement;
+      expect(scroller).toHaveClass(
+        'max-h-[calc(var(--radix-popover-content-available-height)-2px)]',
+        'overflow-y-auto',
+      );
+    });
   });
 
   it('forwards its ref to the button', () => {
