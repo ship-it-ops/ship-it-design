@@ -6,6 +6,7 @@ import {
   useState,
   type ButtonHTMLAttributes,
   type HTMLAttributes,
+  type MouseEvent,
   type ReactNode,
 } from 'react';
 
@@ -86,13 +87,23 @@ export const NavItem = forwardRef<HTMLAnchorElement | HTMLButtonElement, NavItem
     const baseClass = cn(
       'flex cursor-pointer items-center gap-[10px] rounded-xs px-2 py-[6px] text-body outline-none',
       'transition-colors duration-(--duration-micro)',
-      'focus-visible:ring-[3px] focus-visible:ring-focus-ring',
+      'focus-visible:ring-[3px] focus-visible:ring-focus-ring focus-visible:outline-hidden focus-visible:-outline-offset-2',
       active ? 'bg-accent-dim text-accent-text' : 'text-text hover:bg-panel-2',
       disabled && 'opacity-50 pointer-events-none',
       className,
     );
     if (href) {
-      const anchorProps = props as HTMLAttributes<HTMLAnchorElement>;
+      const { onClick, ...anchorProps } = props as HTMLAttributes<HTMLAnchorElement>;
+      // A link has no native `disabled`: `pointer-events-none` stops the
+      // mouse but not Enter, so a disabled link cancels its own click and
+      // does not pass it to the caller.
+      const handleClick = (event: MouseEvent<HTMLAnchorElement>) => {
+        if (disabled) {
+          event.preventDefault();
+          return;
+        }
+        onClick?.(event);
+      };
       return (
         <Anchor
           ref={ref as React.Ref<HTMLAnchorElement>}
@@ -101,6 +112,7 @@ export const NavItem = forwardRef<HTMLAnchorElement | HTMLButtonElement, NavItem
           aria-disabled={disabled || undefined}
           className={baseClass}
           {...anchorProps}
+          onClick={handleClick}
         >
           {inner}
         </Anchor>
