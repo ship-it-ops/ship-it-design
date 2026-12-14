@@ -353,28 +353,35 @@ export const NavSection = forwardRef<HTMLDivElement, NavSectionProps>(function N
       {railCollapsed ? (
         <VisuallyHidden>{label}</VisuallyHidden>
       ) : collapsible ? (
-        <button
-          type="button"
-          aria-expanded={isOpen}
-          onClick={toggle}
-          className={cn(
-            eyebrowClass,
-            'cursor-pointer rounded-xs outline-none',
-            'focus-visible:ring-focus-ring focus-visible:ring-[3px]',
-            'hover:text-text-muted',
-          )}
-        >
-          {icon != null && (
-            <span aria-hidden className="opacity-80">
-              {icon}
+        // The action sits beside the toggle, not inside it: a button inside a
+        // button is invalid HTML, and its click would also toggle the section.
+        <div className={eyebrowClass}>
+          <button
+            type="button"
+            aria-expanded={isOpen}
+            onClick={toggle}
+            className={cn(
+              'flex min-w-0 flex-1 cursor-pointer items-center gap-[6px] rounded-xs text-left outline-none',
+              // The browser gives a button `text-transform: none`, which
+              // Tailwind's preflight does not reset, and its own font, which
+              // `font: inherit` replaces even without the preflight.
+              'uppercase [font:inherit]',
+              'hover:text-text-muted',
+              'focus-visible:ring-focus-ring focus-visible:ring-[3px] focus-visible:outline-hidden',
+            )}
+          >
+            {icon != null && (
+              <span aria-hidden className="opacity-80">
+                {icon}
+              </span>
+            )}
+            <span className="flex-1 text-left">{label}</span>
+            <span aria-hidden className="text-[10px] opacity-70">
+              {isOpen ? '▾' : '▸'}
             </span>
-          )}
-          <span className="flex-1 text-left">{label}</span>
+          </button>
           {action}
-          <span aria-hidden className="text-[10px] opacity-70">
-            {isOpen ? '▾' : '▸'}
-          </span>
-        </button>
+        </div>
       ) : (
         <div className={eyebrowClass}>
           {icon != null && (

@@ -19,7 +19,9 @@ Pass `collapsible` to make a `NavSection` fold its children behind an
 expand/collapse button. The eyebrow becomes a `<button>` with
 `aria-expanded`, the body is removed when closed, and a `▾`/`▸` chevron
 mirrors the state. Use `defaultOpen` for uncontrolled, or `open` +
-`onOpenChange` to control state from a parent.
+`onOpenChange` to control state from a parent. A section's `action` sits
+beside the toggle, not inside it, and has its own click, so clicking it does
+not open or close the section.
 
 The optional `icon` slot renders next to the eyebrow — pair it with
 `<IconGlyph />` from `@ship-it-ui/icons` for consistent iconography.

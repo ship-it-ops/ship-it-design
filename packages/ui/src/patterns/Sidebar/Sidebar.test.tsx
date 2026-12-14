@@ -207,6 +207,100 @@ describe('Sidebar', () => {
   });
 });
 
+describe('NavSection action in a collapsible section', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  function renderSection(
+    props: { onAdd?: () => void; onOpenChange?: (open: boolean) => void } = {},
+  ) {
+    const result = render(
+      <Sidebar>
+        <NavSection
+          data-testid="section"
+          label="Workspace"
+          icon={<span aria-hidden>⌂</span>}
+          collapsible
+          onOpenChange={props.onOpenChange}
+          action={
+            <button type="button" onClick={props.onAdd}>
+              Add
+            </button>
+          }
+        >
+          <NavItem label="Home" />
+        </NavSection>
+      </Sidebar>,
+    );
+    return {
+      ...result,
+      section: screen.getByTestId('section'),
+      toggle: screen.getByRole('button', { name: /Workspace/ }),
+      add: screen.getByRole('button', { name: 'Add' }),
+    };
+  }
+
+  // React logs a nesting warning only once per tag pair in a test file, so
+  // this test comes before any other that renders a collapsible section with
+  // an action.
+  it('logs no warning about a button inside a button', () => {
+    const error = vi.spyOn(console, 'error');
+    renderSection();
+    const nesting = error.mock.calls.filter((args) =>
+      args.map(String).join(' ').includes('cannot be a descendant'),
+    );
+    expect(nesting).toEqual([]);
+  });
+
+  it('renders the action beside the toggle, not inside it', () => {
+    const { section, toggle, add } = renderSection();
+    expect(toggle.contains(add)).toBe(false);
+    expect(section).toContainElement(toggle);
+    expect(section).toContainElement(add);
+    expect(toggle).toHaveAccessibleName('Workspace');
+  });
+
+  it('calls its own handler on a click and leaves the section open', async () => {
+    const onAdd = vi.fn();
+    const onOpenChange = vi.fn();
+    const { toggle, add } = renderSection({ onAdd, onOpenChange });
+    await userEvent.click(add);
+    expect(onAdd).toHaveBeenCalledTimes(1);
+    expect(onOpenChange).not.toHaveBeenCalled();
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('button', { name: 'Home' })).toBeInTheDocument();
+  });
+
+  it('calls its own handler on Enter and leaves the section open', async () => {
+    const onAdd = vi.fn();
+    const onOpenChange = vi.fn();
+    const { toggle, add } = renderSection({ onAdd, onOpenChange });
+    await userEvent.tab();
+    expect(toggle).toHaveFocus();
+    await userEvent.tab();
+    expect(add).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    expect(onAdd).toHaveBeenCalledTimes(1);
+    expect(onOpenChange).not.toHaveBeenCalled();
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('button', { name: 'Home' })).toBeInTheDocument();
+  });
+
+  it('still toggles the section from its label', async () => {
+    const onOpenChange = vi.fn();
+    const { toggle } = renderSection({ onOpenChange });
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await userEvent.click(screen.getByText('Workspace'));
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('button', { name: 'Home' })).not.toBeInTheDocument();
+  });
+
+  it('has no a11y violations', async () => {
+    const { container } = renderSection();
+    expect(await axe(container)).toHaveNoViolations();
+  });
+});
+
 describe('NavItem under a LinkProvider', () => {
   it('renders an internal href through the provider component', () => {
     render(
