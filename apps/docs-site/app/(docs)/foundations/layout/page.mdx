@@ -68,14 +68,19 @@ _outside_ the border via `outline` or `box-shadow`.
 
 ## Z-index
 
-The system reserves a tight ladder so consumers can layer reliably:
+The system reserves a tight ladder so consumers can layer reliably. Each layer
+is a token in `@ship-it-ui/tokens` and a utility class of the same name. Use a
+layer class, never a number: an arbitrary `z-[…]` value falls outside the
+ladder and loses to, or covers, the wrong layer.
 
-| Layer                            | z   |
-| -------------------------------- | --- |
-| Sticky banner / topbar           | 30  |
-| Drawer overlay                   | 40  |
-| Popover / DropdownMenu / Tooltip | 40  |
-| Dialog / AlertDialog overlay     | 50  |
-| Dialog content                   | 51  |
-| Tooltip on top of dialog         | 60  |
-| Toast viewport                   | 70  |
+| Class        | Value | Used by                                                                                                              |
+| ------------ | ----- | -------------------------------------------------------------------------------------------------------------------- |
+| `z-base`     | 0     | Nothing in the library; the page's own stacking level                                                                |
+| `z-raised`   | 10    | The sticky header of `DataTable` and `ComparisonTable`                                                               |
+| `z-dropdown` | 1000  | The `Combobox` list                                                                                                  |
+| `z-sticky`   | 1100  | A sticky `Banner`                                                                                                    |
+| `z-overlay`  | 1200  | The `NavBar` bar on small screens                                                                                    |
+| `z-modal`    | 1300  | `Dialog`, `AlertDialog`, `Sheet`, `Drawer`, `CommandPalette`, `Lightbox`, `ListingDetail` (overlay and content)      |
+| `z-popover`  | 1400  | `Popover`, `HoverCard`, `DropdownMenu`, `ContextMenu`, `Select`, `Menubar`, `DatePicker`, the `NavBar` submenu panel |
+| `z-toast`    | 1500  | The `Toast` viewport                                                                                                 |
+| `z-tooltip`  | 1600  | `Tooltip`, `SkipLink`                                                                                                |

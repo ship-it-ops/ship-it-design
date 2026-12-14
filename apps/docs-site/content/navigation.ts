@@ -151,6 +151,8 @@ export const navigation: NavSection[] = [
           { title: 'CommandPalette', slug: 'patterns/command-palette' },
           { title: 'Dots', slug: 'patterns/dots' },
           { title: 'Pagination', slug: 'patterns/pagination' },
+          { title: 'SectionNav', slug: 'patterns/section-nav' },
+          { title: 'SkipLink', slug: 'patterns/skip-link' },
           { title: 'Stepper', slug: 'patterns/stepper' },
           { title: 'Tabs', slug: 'patterns/tabs' },
         ],
