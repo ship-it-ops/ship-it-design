@@ -8,7 +8,9 @@ export {
   DropdownMenuLabel,
   DropdownMenuRadioGroup,
   MenuItem,
+  MenuLinkItem,
   MenuCheckboxItem,
   MenuSeparator,
   type MenuItemProps,
+  type MenuLinkItemProps,
 } from './DropdownMenu';

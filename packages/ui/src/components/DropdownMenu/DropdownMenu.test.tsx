@@ -1,7 +1,10 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { createRef, forwardRef, type ReactNode } from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
+
+import { LinkProvider, type LinkComponentProps } from '../LinkProvider';
 
 import {
   DropdownMenu,
@@ -9,6 +12,7 @@ import {
   DropdownMenuTrigger,
   MenuCheckboxItem,
   MenuItem,
+  MenuLinkItem,
   MenuSeparator,
 } from './DropdownMenu';
 
@@ -57,6 +61,52 @@ const TypeAheadSample = () => (
 async function openMenu() {
   await userEvent.click(screen.getByRole('button', { name: 'Actions' }));
   expect(await screen.findByRole('menu')).toBeInTheDocument();
+}
+
+/** Records each address the stub link below navigates to. */
+const navigate = vi.fn<(href: string) => void>();
+
+/**
+ * Stands in for an app's router link: it leaves a click whose default is
+ * prevented alone, leaves a modified click to the browser, and otherwise
+ * records the address instead of leaving the page.
+ */
+const StubLink = forwardRef<HTMLAnchorElement, LinkComponentProps>(function StubLink(
+  { href, onClick, children, ...props },
+  ref,
+) {
+  return (
+    <a
+      data-router=""
+      ref={ref}
+      href={href}
+      {...props}
+      onClick={(event) => {
+        onClick?.(event);
+        if (event.defaultPrevented) return;
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        navigate(href);
+      }}
+    >
+      {children}
+    </a>
+  );
+});
+
+/** An account menu whose items are given by the test, inside a router. */
+function LinkSample({ children }: { children: ReactNode }) {
+  return (
+    <LinkProvider component={StubLink}>
+      <DropdownMenu>
+        <DropdownMenuTrigger>Actions</DropdownMenuTrigger>
+        <DropdownMenuContent>
+          {children}
+          <MenuItem>Sign out</MenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </LinkProvider>
+  );
 }
 
 describe('DropdownMenu', () => {
@@ -131,6 +181,241 @@ describe('DropdownMenu', () => {
       expect(screen.getByRole('menuitem', { name: 'Copy' })).not.toHaveAttribute(
         'aria-describedby',
       );
+    });
+  });
+
+  describe('MenuLinkItem', () => {
+    beforeEach(() => navigate.mockClear());
+    afterEach(() => vi.restoreAllMocks());
+
+    it("is a menu item that is a link to its href, rendered by the app's link", async () => {
+      render(
+        <LinkSample>
+          <MenuLinkItem href="/profile">Profile</MenuLinkItem>
+        </LinkSample>,
+      );
+      await openMenu();
+      const item = screen.getByRole('menuitem', { name: 'Profile' });
+      expect(item.tagName).toBe('A');
+      expect(item).toHaveAttribute('href', '/profile');
+      expect(item).toHaveAttribute('data-router');
+    });
+
+    it('forwards its ref to the link', async () => {
+      const ref = createRef<HTMLAnchorElement>();
+      render(
+        <LinkSample>
+          <MenuLinkItem ref={ref} href="/profile">
+            Profile
+          </MenuLinkItem>
+        </LinkSample>,
+      );
+      await openMenu();
+      expect(ref.current).toBe(screen.getByRole('menuitem', { name: 'Profile' }));
+    });
+
+    it('follows the link once and closes the menu on Enter', async () => {
+      render(
+        <LinkSample>
+          <MenuLinkItem href="/profile">Profile</MenuLinkItem>
+        </LinkSample>,
+      );
+      await openMenu();
+      const item = screen.getByRole('menuitem', { name: 'Profile' });
+      act(() => item.focus());
+      await waitFor(() => expect(item).toHaveFocus());
+      await userEvent.keyboard('{Enter}');
+      expect(navigate).toHaveBeenCalledTimes(1);
+      expect(navigate).toHaveBeenCalledWith('/profile');
+      await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
+    });
+
+    it('follows the link once and closes the menu on a click', async () => {
+      render(
+        <LinkSample>
+          <MenuLinkItem href="/profile">Profile</MenuLinkItem>
+        </LinkSample>,
+      );
+      await openMenu();
+      await userEvent.click(screen.getByRole('menuitem', { name: 'Profile' }));
+      expect(navigate).toHaveBeenCalledTimes(1);
+      expect(navigate).toHaveBeenCalledWith('/profile');
+      await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
+    });
+
+    it('does not follow the link on a click while disabled', async () => {
+      const onClick = vi.fn();
+      render(
+        <LinkSample>
+          <MenuLinkItem href="/profile" disabled onClick={onClick}>
+            Profile
+          </MenuLinkItem>
+        </LinkSample>,
+      );
+      await openMenu();
+      const item = screen.getByRole('menuitem', { name: 'Profile' });
+      expect(item).toHaveAttribute('href', '/profile');
+      expect(item).toHaveAttribute('aria-disabled', 'true');
+      await userEvent.click(item);
+      expect(navigate).not.toHaveBeenCalled();
+      expect(onClick).not.toHaveBeenCalled();
+      expect(screen.getByRole('menu')).toBeInTheDocument();
+    });
+
+    it("calls the caller's onClick when it can act", async () => {
+      const onClick = vi.fn();
+      render(
+        <LinkSample>
+          <MenuLinkItem href="/profile" onClick={onClick}>
+            Profile
+          </MenuLinkItem>
+        </LinkSample>,
+      );
+      await openMenu();
+      await userEvent.click(screen.getByRole('menuitem', { name: 'Profile' }));
+      expect(onClick).toHaveBeenCalledTimes(1);
+    });
+
+    it('leaves a click with Control held to the browser and closes the menu', async () => {
+      const user = userEvent.setup();
+      render(
+        <LinkSample>
+          <MenuLinkItem href="/profile">Profile</MenuLinkItem>
+        </LinkSample>,
+      );
+      await openMenu();
+      const item = screen.getByRole('menuitem', { name: 'Profile' });
+      // Read whether the click's default was prevented once every handler has
+      // run, then cancel it so jsdom does not try to load the page.
+      const prevented: boolean[] = [];
+      const onWindowClick = (event: MouseEvent) => {
+        prevented.push(event.defaultPrevented);
+        event.preventDefault();
+      };
+      window.addEventListener('click', onWindowClick);
+      try {
+        await user.keyboard('{Control>}');
+        await user.click(item);
+        await user.keyboard('{/Control}');
+      } finally {
+        window.removeEventListener('click', onWindowClick);
+      }
+      expect(prevented).toEqual([false]);
+      expect(navigate).not.toHaveBeenCalled();
+      await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
+    });
+
+    it("merges the caller's className over the item's own padding", async () => {
+      render(
+        <LinkSample>
+          <MenuLinkItem href="/profile">Profile</MenuLinkItem>
+          <MenuLinkItem href="/settings" className="px-4">
+            Settings
+          </MenuLinkItem>
+        </LinkSample>,
+      );
+      await openMenu();
+      expect(screen.getByRole('menuitem', { name: 'Profile' })).toHaveClass('px-[10px]');
+      const item = screen.getByRole('menuitem', { name: 'Settings' });
+      expect(item).toHaveClass('px-4');
+      expect(item).not.toHaveClass('px-[10px]');
+    });
+
+    it('styles a destructive item in the error text colour', async () => {
+      render(
+        <LinkSample>
+          <MenuLinkItem href="/profile">Profile</MenuLinkItem>
+          <MenuLinkItem href="/account/delete" destructive>
+            Delete account
+          </MenuLinkItem>
+        </LinkSample>,
+      );
+      await openMenu();
+      expect(screen.getByRole('menuitem', { name: 'Profile' })).toHaveClass('text-text');
+      const item = screen.getByRole('menuitem', { name: 'Delete account' });
+      expect(item).toHaveClass('text-err-text');
+      expect(item).not.toHaveClass('text-text');
+    });
+
+    it('calls onSelect when chosen, and stays open when it prevents the default', async () => {
+      const onSelect = vi.fn((event: Event) => event.preventDefault());
+      render(
+        <LinkSample>
+          <MenuLinkItem href="/profile" onSelect={onSelect}>
+            Profile
+          </MenuLinkItem>
+        </LinkSample>,
+      );
+      await openMenu();
+      await userEvent.click(screen.getByRole('menuitem', { name: 'Profile' }));
+      expect(onSelect).toHaveBeenCalledTimes(1);
+      expect(navigate).toHaveBeenCalledWith('/profile');
+      expect(screen.getByRole('menu')).toBeInTheDocument();
+    });
+
+    // Radix joins the keys typed within one second into one search, so each
+    // key gets its own freshly opened menu.
+    it('is reached by the first letter of its label, even with an icon', async () => {
+      render(
+        <LinkSample>
+          <MenuLinkItem href="/archive">Archive</MenuLinkItem>
+          <MenuLinkItem href="/profile" icon={<span>★</span>}>
+            Profile
+          </MenuLinkItem>
+        </LinkSample>,
+      );
+      await openMenu();
+      await userEvent.keyboard('p');
+      const item = screen.getByRole('menuitem', { name: 'Profile' });
+      await waitFor(() => expect(item).toHaveFocus());
+    });
+
+    it("uses the caller's own textValue", async () => {
+      render(
+        <LinkSample>
+          <MenuLinkItem href="/archive">Archive</MenuLinkItem>
+          <MenuLinkItem href="/profile" textValue="zzz">
+            Profile
+          </MenuLinkItem>
+        </LinkSample>,
+      );
+      await openMenu();
+      await userEvent.keyboard('z');
+      const item = screen.getByRole('menuitem', { name: 'Profile' });
+      await waitFor(() => expect(item).toHaveFocus());
+    });
+
+    it('is named by its label alone and described by its shortcut', async () => {
+      render(
+        <LinkSample>
+          <MenuLinkItem href="/profile" icon={<span>★</span>} trailing="⌘P">
+            Profile
+          </MenuLinkItem>
+        </LinkSample>,
+      );
+      await openMenu();
+      const item = screen.getByRole('menuitem', { name: 'Profile' });
+      expect(item).toHaveAccessibleName('Profile');
+      expect(item).toHaveAccessibleDescription('⌘P');
+      expect(screen.getByText('★').parentElement).toHaveAttribute('aria-hidden', 'true');
+    });
+
+    it('has no a11y violations while open', async () => {
+      render(
+        <LinkSample>
+          <MenuLinkItem href="/profile" icon={<span>★</span>} trailing="⌘P">
+            Profile
+          </MenuLinkItem>
+          <MenuLinkItem href="/settings" disabled>
+            Settings
+          </MenuLinkItem>
+          <MenuSeparator />
+        </LinkSample>,
+      );
+      await openMenu();
+      expect(
+        await axe(document.body, { rules: { region: { enabled: false } } }),
+      ).toHaveNoViolations();
     });
   });
 

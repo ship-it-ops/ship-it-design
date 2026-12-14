@@ -15,8 +15,26 @@ open until they press Escape or click outside it.
 
 <LivePreview example="dropdown-menu/checkbox-items" />
 
+## Links in a menu
+
+A menu can hold links as well as actions, as an account menu does with "Profile" and "Settings"
+beside "Sign out". A `MenuLinkItem` is a menu item that is a link: it takes an `href` and renders
+through your app's `LinkProvider`, so your router follows it without reloading the page. Pressing
+Enter on it, or clicking it, follows the link and closes the menu. It shows an `icon` and a
+`trailing` hint as `MenuItem` does. A `disabled` one keeps its address but cancels its own click, so
+your link component must do nothing when a click's default is prevented, as a router's link does.
+
+The menu is rendered in a portal at the end of the page, so it takes the document's theme, not the
+theme of the region it was opened from. When the trigger sits in a dark region, such as a dark top
+bar on a light page, pass the same `data-theme` to `DropdownMenuContent` so the menu matches it:
+`<DropdownMenuContent data-theme="dark">`.
+
+<LivePreview example="dropdown-menu/account-menu" />
+
 ## Props
 
 <PropsTable component="DropdownMenu" />
+
+<PropsTable component="MenuLinkItem" />
 
 <EditOnGithub source="apps/docs-site/app/(docs)/components/dropdown-menu/page.mdx" />
