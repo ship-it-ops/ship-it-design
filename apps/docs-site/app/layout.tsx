@@ -2,8 +2,6 @@ import { ToastProvider } from '@ship-it-ui/ui';
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 
-import { AppShell } from '@/components/shell/AppShell';
-
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -31,6 +29,12 @@ export const metadata: Metadata = {
  */
 const themeBootstrap = `(function(){try{var t=localStorage.getItem('theme');if(t==='light'){document.documentElement.setAttribute('data-theme','light');}}catch(e){}})();`;
 
+/**
+ * The document around every route. The docs shell (topbar, sidebar and
+ * `<main>`) is not here: the docs pages' layout, the home page and the
+ * not-found page each wrap themselves in it, so a route such as the AppShell
+ * demo can draw a whole page of its own, with its own `<main>`.
+ */
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
@@ -38,9 +42,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <script dangerouslySetInnerHTML={{ __html: themeBootstrap }} />
       </head>
       <body className="antialiased">
-        <ToastProvider>
-          <AppShell>{children}</AppShell>
-        </ToastProvider>
+        <ToastProvider>{children}</ToastProvider>
       </body>
     </html>
   );

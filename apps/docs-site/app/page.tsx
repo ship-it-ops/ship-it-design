@@ -2,10 +2,19 @@ import { IconGlyph } from '@ship-it-ui/icons';
 import { Badge } from '@ship-it-ui/ui';
 import Link from 'next/link';
 
+import { AppShell } from '@/components/shell/AppShell';
 import { navigation } from '@/content/navigation';
 import { SYSTEM_VERSION } from '@/lib/version';
 
 export default function HomePage() {
+  return (
+    <AppShell>
+      <HomeContent />
+    </AppShell>
+  );
+}
+
+function HomeContent() {
   return (
     <div className="mx-auto max-w-5xl px-8 py-16">
       <div className="mb-3 flex items-center gap-2">

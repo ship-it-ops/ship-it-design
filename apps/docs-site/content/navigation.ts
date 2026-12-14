@@ -201,6 +201,7 @@ export const navigation: NavSection[] = [
       {
         label: 'Layout',
         items: [
+          { title: 'AppShell', slug: 'patterns/app-shell' },
           { title: 'Menubar', slug: 'patterns/menubar' },
           { title: 'NavBar', slug: 'patterns/nav-bar' },
           { title: 'PageContainer', slug: 'patterns/page-container' },
