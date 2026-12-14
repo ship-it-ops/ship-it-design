@@ -1,0 +1,75 @@
+# SectionNav
+
+Each example below is a real component instance — flip the theme toggle to see how it adapts.
+
+`SectionNav` is a row, or a column, of links to the sections of an area such as settings. It is
+drawn exactly like underline [`Tabs`](/patterns/tabs), and the current section is marked. Each item
+has an `id`, a `label` and an `href`, and may have a `badge` or be `disabled`. The links are rendered
+with `Anchor`, so your app's `LinkProvider` follows them without reloading the page. `label` names
+the navigation landmark, for example "Settings".
+
+## Default
+
+<LivePreview example="section-nav/default" />
+
+## Links or tabs
+
+Use `Tabs` when the panels are on the same page: choosing a tab shows its panel, and the address does
+not change. Use `SectionNav` when each section is its own page with its own address: choosing a link
+opens that page, and the browser's back button, bookmarks and shared links work as they do for any
+other page.
+
+## Marking the current section
+
+Pass the `id` of the current section as `value`. Your page decides it from its own route, for
+example from the last part of the address; the package matches no routes. The current link is drawn
+with the underline and is announced as the current page (`aria-current="page"`). With a `value` that
+matches no item, or none, no link is marked.
+
+A `badge` shows a small count after the label, such as the number of unpaid invoices. It is part of
+the link's name, so the link above reads "Billing 2". `false` and `''` show no badge, while `0` shows
+"0".
+
+A `disabled` link stays in the row and can still be reached with Tab, but it is drawn faded, marked
+`aria-disabled` and cancels its own click, from the mouse and from Enter. Your link component must
+do nothing when a click's default is prevented, as a router's link does.
+
+## A row of groups
+
+When the links lead to groups of pages rather than to single pages, pass `ariaCurrent="true"`. The
+current link then marks the group the page is in, not the page itself, and a screen reader announces
+it as current rather than as the current page. Below, a row of groups sits over a column of the
+current group's pages: the row is named "Settings groups" and uses `ariaCurrent="true"`, and the
+column is named after its group and marks the current page.
+
+<LivePreview example="section-nav/settings-layout" />
+
+## A column, and collapseBelow
+
+`orientation="vertical"` draws the links in a column, with the underline on its inline-end edge, for
+a nav that sits beside the page's content. A column takes room a phone does not have: add
+`collapseBelow` (`'sm'`, `'md'` or `'lg'`) and below that breakpoint the column folds to a row.
+`collapseBelow` watches the window's width, not the width of the container, and it does nothing
+without `orientation="vertical"`. The layout is drawn by CSS alone, so the first paint is right at
+any width.
+
+The page's layout around the nav must stack below the same width, or a folded row would sit squeezed
+beside the content. The example below puts the nav and its panel in
+`flex flex-col gap-4 md:flex-row` for `collapseBelow="md"`. Narrow the browser window below the `md`
+breakpoint to see it fold.
+
+<LivePreview example="section-nav/vertical" />
+
+## A long row
+
+A row that does not fit its container scrolls sideways, as a folded column does. The current link is
+brought into view when the nav first renders, when `value` changes and when the list of sections
+changes, so the section you are on is not hidden off the edge. Only the row scrolls, never the
+window. On a right-to-left page the row still scrolls, but the current link is not guaranteed to be
+brought into view.
+
+## Props
+
+<PropsTable component="SectionNav" />
+
+<EditOnGithub source="apps/docs-site/app/(docs)/patterns/section-nav/page.mdx" />
