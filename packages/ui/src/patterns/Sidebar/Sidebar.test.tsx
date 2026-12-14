@@ -1,11 +1,13 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { forwardRef } from 'react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { forwardRef, type ReactNode } from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 
 import { LinkProvider, type LinkComponentProps } from '../../components/LinkProvider';
+import { TooltipProvider } from '../../components/Tooltip';
 
+import { NavRailProvider, useNavRail, type NavRailState } from './rail-context';
 import { NavItem, NavSection, Sidebar } from './Sidebar';
 
 const Stub = forwardRef<HTMLAnchorElement, LinkComponentProps>(function Stub(
@@ -318,5 +320,294 @@ describe('NavItem focus outline', () => {
       'focus-visible:outline-hidden',
       'focus-visible:-outline-offset-2',
     );
+  });
+});
+
+const COLLAPSED: NavRailState = { collapsed: true, inDrawer: false };
+const EXPANDED: NavRailState = { collapsed: false, inDrawer: false };
+
+// The application shell supplies the rail's state and the tooltips' provider.
+function inRail(ui: ReactNode, state: NavRailState = COLLAPSED) {
+  return (
+    <TooltipProvider delayDuration={0}>
+      <NavRailProvider value={state}>{ui}</NavRailProvider>
+    </TooltipProvider>
+  );
+}
+
+// Lets the timer behind a tooltip's open delay run.
+async function settle() {
+  await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+}
+
+function expectVisuallyHidden(element: HTMLElement) {
+  expect(element).toHaveStyle({ position: 'absolute', width: '1px', height: '1px' });
+}
+
+describe('NavItem badgeLabel', () => {
+  it('names the badge with badgeLabel and hides the visible count', () => {
+    render(<NavItem label="Inbox" badge={3} badgeLabel="3 unread" />);
+    expect(screen.getByRole('button')).toHaveAccessibleName('Inbox, 3 unread');
+    expect(screen.getByText('3')).toHaveAttribute('aria-hidden', 'true');
+  });
+
+  it('names a link item with badgeLabel', () => {
+    render(<NavItem label="Inbox" href="/inbox" badge={3} badgeLabel="3 unread" />);
+    expect(screen.getByRole('link')).toHaveAccessibleName('Inbox, 3 unread');
+  });
+
+  it('reads the badge as it is shown without badgeLabel', () => {
+    render(<NavItem label="Inbox" badge={3} />);
+    // The name the item had before badgeLabel existed: jsdom joins the inline
+    // spans with no space.
+    expect(screen.getByRole('button')).toHaveAccessibleName('Inbox3');
+    expect(screen.getByText('3')).not.toHaveAttribute('aria-hidden');
+  });
+});
+
+describe('NavItem in a collapsed rail', () => {
+  beforeEach(() => navigate.mockReset());
+  afterEach(() => vi.restoreAllMocks());
+
+  it('keeps its label as its name and hides it visually', () => {
+    render(inRail(<NavItem icon="⌂" label="Home" href="/home" />));
+    expect(screen.getByRole('link')).toHaveAccessibleName('Home');
+    expectVisuallyHidden(screen.getByText('Home'));
+  });
+
+  it('shows its label outside an application shell', () => {
+    render(<NavItem icon="⌂" label="Home" href="/home" />);
+    expect(screen.getByText('Home')).not.toHaveStyle({ position: 'absolute' });
+  });
+
+  it('centres its mark, and holds its badge dot, only in a collapsed rail', () => {
+    const { rerender } = render(inRail(<NavItem icon="⌂" label="Home" href="/home" />));
+    expect(screen.getByRole('link')).toHaveClass('justify-center', 'relative');
+    rerender(inRail(<NavItem icon="⌂" label="Home" href="/home" />, EXPANDED));
+    expect(screen.getByRole('link')).not.toHaveClass('justify-center');
+    expect(screen.getByRole('link')).not.toHaveClass('relative');
+  });
+
+  it('shows the first letter of a text label when it has no icon', () => {
+    render(inRail(<NavItem label="Billing" href="/billing" />));
+    const link = screen.getByRole('link');
+    expect(link).toHaveAccessibleName('Billing');
+    expect(within(link).getByText('B')).toHaveAttribute('aria-hidden', 'true');
+  });
+
+  it('shows no mark for an element label without an icon', () => {
+    render(inRail(<NavItem label={<b>Billing</b>} href="/billing" />));
+    const link = screen.getByRole('link');
+    expect(link).toHaveAccessibleName('Billing');
+    expect(within(link).queryByText('B')).not.toBeInTheDocument();
+    expect(link.querySelector('[aria-hidden="true"]')).toBeNull();
+  });
+
+  it('draws a badge as a dot and keeps its count in the name', () => {
+    render(inRail(<NavItem icon="✉" label="Inbox" href="/inbox" badge={3} />));
+    const link = screen.getByRole('link');
+    expect(link).toHaveAccessibleName('Inbox, 3');
+    expect(within(link).queryByText('3')).not.toBeInTheDocument();
+    expect(link.querySelector('.rounded-full')).toHaveAttribute('aria-hidden', 'true');
+  });
+
+  it('keeps badgeLabel as the words of a collapsed badge', () => {
+    render(
+      inRail(<NavItem icon="✉" label="Inbox" href="/inbox" badge={3} badgeLabel="3 unread" />),
+    );
+    expect(screen.getByRole('link')).toHaveAccessibleName('Inbox, 3 unread');
+  });
+
+  it('draws no dot for a badge of 0 but keeps its words', () => {
+    render(inRail(<NavItem icon="✉" label="Inbox" href="/inbox" badge={0} />));
+    const link = screen.getByRole('link');
+    expect(link).toHaveAccessibleName('Inbox, 0');
+    expect(link.querySelector('.rounded-full')).toBeNull();
+  });
+
+  it('shows its label in a tooltip on hover', async () => {
+    render(inRail(<NavItem icon="$" label="Billing" href="/billing" />));
+    await userEvent.hover(screen.getByRole('link'));
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('Billing');
+  });
+
+  it('shows its label in a tooltip on focus', async () => {
+    render(inRail(<NavItem icon="$" label="Billing" href="/billing" />));
+    await userEvent.tab();
+    expect(screen.getByRole('link')).toHaveFocus();
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('Billing');
+  });
+
+  it('still follows its href through the app link component', async () => {
+    render(
+      <LinkProvider component={NavigatingStub}>
+        {inRail(<NavItem icon="$" label="Billing" href="/billing" />)}
+      </LinkProvider>,
+    );
+    const link = screen.getByRole('link', { name: 'Billing' });
+    await userEvent.hover(link);
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('Billing');
+    await userEvent.click(link);
+    expect(navigate).toHaveBeenCalledTimes(1);
+    expect(navigate).toHaveBeenCalledWith('/billing');
+  });
+
+  it('keeps the same link, and warns nothing, when the rail toggles', () => {
+    const warn = vi.spyOn(console, 'warn');
+    const error = vi.spyOn(console, 'error');
+    const rail = (state: NavRailState) =>
+      inRail(
+        <NavSection label="Workspace">
+          <NavItem icon="⌂" label="Home" href="/home" />
+        </NavSection>,
+        state,
+      );
+    const { rerender } = render(rail(COLLAPSED));
+    const link = screen.getByRole('link', { name: 'Home' });
+    rerender(rail(EXPANDED));
+    expect(screen.getByRole('link', { name: 'Home' })).toBe(link);
+    rerender(rail(COLLAPSED));
+    expect(screen.getByRole('link', { name: 'Home' })).toBe(link);
+    expect(warn).not.toHaveBeenCalled();
+    expect(error).not.toHaveBeenCalled();
+  });
+
+  it('opens no tooltip on collapse for an item hovered while the rail was expanded', async () => {
+    const item = <NavItem icon="⌂" label="Home" href="/home" />;
+    const { rerender } = render(inRail(item, EXPANDED));
+    await userEvent.hover(screen.getByRole('link'));
+    await settle();
+    await userEvent.unhover(screen.getByRole('link'));
+    rerender(inRail(item, COLLAPSED));
+    await settle();
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+  });
+});
+
+describe('NavItem expanded inside an application shell', () => {
+  it('shows its label and opens no tooltip on hover', async () => {
+    render(inRail(<NavItem icon="⌂" label="Home" href="/home" />, EXPANDED));
+    const link = screen.getByRole('link');
+    expect(link).toHaveAccessibleName('Home');
+    expect(screen.getByText('Home')).not.toHaveStyle({ position: 'absolute' });
+    await userEvent.hover(link);
+    await settle();
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+  });
+
+  it('shows its label in the drawer', () => {
+    render(
+      inRail(<NavItem icon="⌂" label="Home" href="/home" />, { collapsed: false, inDrawer: true }),
+    );
+    expect(screen.getByText('Home')).not.toHaveStyle({ position: 'absolute' });
+  });
+});
+
+describe('NavSection in a collapsed rail', () => {
+  function section(state: NavRailState, onOpenChange: (open: boolean) => void) {
+    return inRail(
+      <NavSection
+        label="Workspace"
+        icon={<span data-testid="glyph">⌂</span>}
+        collapsible
+        open={false}
+        onOpenChange={onOpenChange}
+        action={<button type="button">Add</button>}
+      >
+        <NavItem icon="⌂" label="Home" href="/home" />
+      </NavSection>,
+      state,
+    );
+  }
+
+  it('renders no toggle, action or icon and shows its items although it is stored as closed', () => {
+    const onOpenChange = vi.fn();
+    const { rerender } = render(section(COLLAPSED, onOpenChange));
+    expect(screen.queryByRole('button', { name: /Workspace/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Add' })).not.toBeInTheDocument();
+    expect(screen.queryByTestId('glyph')).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Home' })).toBeInTheDocument();
+    expectVisuallyHidden(screen.getByText('Workspace'));
+    expect(onOpenChange).not.toHaveBeenCalled();
+
+    rerender(section(EXPANDED, onOpenChange));
+    expect(screen.queryByRole('link', { name: 'Home' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Workspace/ })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    );
+    expect(screen.getByRole('button', { name: 'Add' })).toBeInTheDocument();
+    expect(screen.getByTestId('glyph')).toBeInTheDocument();
+    expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
+  it('drops its indent and rail and draws a divider above itself', () => {
+    const rail = (state: NavRailState) =>
+      inRail(
+        <NavSection label="Workspace" indent={12}>
+          <NavItem icon="⌂" label="Home" href="/home" />
+        </NavSection>,
+        state,
+      );
+    const { rerender } = render(rail(COLLAPSED));
+    const body = () => screen.getByRole('link', { name: 'Home' }).parentElement;
+    const root = body()?.parentElement;
+    expect(body()).not.toHaveStyle({ paddingLeft: '12px' });
+    expect(body()?.className).not.toContain('border-l');
+    expect(root?.firstElementChild).toHaveAttribute('aria-hidden', 'true');
+    expect(root?.firstElementChild).toHaveClass('border-t');
+
+    rerender(rail(EXPANDED));
+    expect(body()).toHaveStyle({ paddingLeft: '12px' });
+    expect(body()?.className).toContain('border-l');
+    expect(root?.querySelector('.border-t')).toBeNull();
+  });
+});
+
+describe('useNavRail', () => {
+  function Probe() {
+    return <span data-testid="rail">{JSON.stringify(useNavRail())}</span>;
+  }
+
+  it('reads the rail inside an application shell', () => {
+    render(
+      <NavRailProvider value={COLLAPSED}>
+        <Probe />
+      </NavRailProvider>,
+    );
+    expect(JSON.parse(screen.getByTestId('rail').textContent ?? '')).toEqual({
+      collapsed: true,
+      inDrawer: false,
+    });
+  });
+
+  it('reads an expanded rail outside one', () => {
+    render(<Probe />);
+    expect(JSON.parse(screen.getByTestId('rail').textContent ?? '')).toEqual({
+      collapsed: false,
+      inDrawer: false,
+    });
+  });
+});
+
+describe('a collapsed rail', () => {
+  it('has no a11y violations', async () => {
+    const { container } = render(
+      inRail(
+        <Sidebar>
+          <NavSection label="Workspace">
+            <NavItem icon="⌂" label="Home" href="/home" active />
+            <NavItem icon="✉" label="Inbox" href="/inbox" badge={3} badgeLabel="3 unread" />
+            <NavItem label="Billing" href="/billing" />
+          </NavSection>
+        </Sidebar>,
+      ),
+    );
+    expect(await axe(container)).toHaveNoViolations();
+    await userEvent.tab();
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('Home');
+    expect(
+      await axe(document.body, { rules: { region: { enabled: false } } }),
+    ).toHaveNoViolations();
   });
 });
