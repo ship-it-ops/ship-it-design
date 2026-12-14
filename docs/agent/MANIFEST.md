@@ -75,7 +75,6 @@
 - [ds-display-font-choice](open-questions/ds-display-font-choice.md) — #1 — Which sanctioned display/heading font family to add? _(answered)_
 - [ds-vehicle-logo-licensing](open-questions/ds-vehicle-logo-licensing.md) — #16 — Source & self-host 7 trademark make SVGs, or accept text fallback? _(answered)_
 - [form-drawer-says-nothing-while-saving](open-questions/form-drawer-says-nothing-while-saving.md) — While FormDrawer is submitting, a screen reader hears nothing: Save becomes disabled and busy, with no live region. Announcing it needs a new prop for the status text; the maintainer decides whether to add one
-- [record-titles-truncate-on-narrow-screens](open-questions/record-titles-truncate-on-narrow-screens.md) — At 320px a RecordRow or RecordCard title shows a few characters ("payment-…") because status, meta and actions never shrink. Wrap the title to two lines, or move status and meta under it when narrow? Maintainer decides.
 - [spacing-step-sizes-to-audit](open-questions/spacing-step-sizes-to-audit.md) — Eleven components size themselves with `h-5`, `h-6`, `h-8` or `w-8`, which are 22, 28 and 40px here. Some look unintended (touch Chip 40px, documented 32px). The maintainer decides which to change; nothing was changed
 - [variant-tone-callback-vocabulary-consolidation](open-questions/variant-tone-callback-vocabulary-consolidation.md) — Should `variant`/`tone`/`info`/`danger`/`muted`/`onSelect`/`onChange` be migrated to one consolidated vocabulary before 1.0?
 

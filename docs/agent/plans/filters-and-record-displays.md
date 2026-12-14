@@ -535,7 +535,11 @@ Corrections to the plan that the run revealed:
 
 Left open, none blocking:
 
-- Record titles are cut to a few characters at 320px, because status, meta and actions never shrink ([[record-titles-truncate-on-narrow-screens]]).
+Answered by the maintainer on 2026-12-13, after the build:
+
+- Record titles were cut to a few characters at 320px. "Make it configurable": `RecordCard` and `RecordRow` now take `titleLines` (`1` by default, `2`, `3` or `'all'`), commit `65fa0cd`.
+- A clickable `Card` or a linked `DataTable` inside a clickable record, a current `RecordCard` marked only by its border, and `Button`'s focus in forced colours: "Okay", left as they are (each listed below).
+
 - `Button` and other controls that use `outline-none` with a ring still show no focus in forced colours.
 - A clickable `Card` inside a clickable record still takes both clicks unless the caller gives it `data-interactive` (`Card.tsx` was not to change); the docs say so.
 - A `DataTable` with `rowHref` inside a linked record follows both links on one click (it did before the fix too). Wrapping the table in an element with `data-interactive` should stop it; not tried.
@@ -562,5 +566,5 @@ Approval: 2026-12-13, approved by the maintainer, who was shown the plan once an
 - [a-live-region-filled-as-it-mounts-is-not-announced](../scars/a-live-region-filled-as-it-mounts-is-not-announced.md): why the filter bar's status is mounted before its text changes
 - [a-scroller-clips-what-overhangs-it](../scars/a-scroller-clips-what-overhangs-it.md): why the popover's scrolling element has its own padding
 - [docs-page-styles-and-broken-examples-pass-the-build](../scars/docs-page-styles-and-broken-examples-pass-the-build.md): why T9 exists and why the docs checks count pages
-- [a-clickable-container-marks-itself-interactive](../patterns/a-clickable-container-marks-itself-interactive.md), [a-shadow-focus-ring-vanishes-in-forced-colours](../scars/a-shadow-focus-ring-vanishes-in-forced-colours.md) and [record-titles-truncate-on-narrow-screens](../open-questions/record-titles-truncate-on-narrow-screens.md): what the build taught, and what it left for the maintainer
+- [a-clickable-container-marks-itself-interactive](../patterns/a-clickable-container-marks-itself-interactive.md), [a-shadow-focus-ring-vanishes-in-forced-colours](../scars/a-shadow-focus-ring-vanishes-in-forced-colours.md) and [record-titles-truncate-on-narrow-screens](../archive/record-titles-truncate-on-narrow-screens.md): what the build taught, and what it left for the maintainer
 - [git-stash-is-shared-by-every-worktree](../scars/git-stash-is-shared-by-every-worktree.md) and [docs-props-data-is-stale-after-a-cached-build](../scars/docs-props-data-is-stale-after-a-cached-build.md): rules for the task agents

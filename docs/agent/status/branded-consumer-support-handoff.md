@@ -116,11 +116,10 @@ When written, on branch `next-release` (pushed):
   components follow the docs voice guide:
   [[new-components-default-labels-follow-the-voice-guide]]. It applies to the
   plans still to come.
-- Four questions wait for the maintainer:
+- Three questions wait for the maintainer:
   [[combobox-submits-its-label-and-its-value]],
   [[form-drawer-says-nothing-while-saving]] and
-  [[data-state-focus-and-repeated-announcements]] and
-  [[record-titles-truncate-on-narrow-screens]].
+  [[data-state-focus-and-repeated-announcements]].
 - The maintainer has not yet looked at the stronger focus ring.
 
 ## Next

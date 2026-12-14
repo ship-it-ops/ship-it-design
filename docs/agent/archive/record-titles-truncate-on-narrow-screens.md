@@ -1,6 +1,6 @@
 ---
 type: open-question
-status: active
+status: answered
 created: 2026-12-13
 updated: 2026-12-13
 summary: At 320px a RecordRow or RecordCard title shows a few characters ("payment-…") because status, meta and actions never shrink. Wrap the title to two lines, or move status and meta under it when narrow? Maintainer decides.
@@ -8,6 +8,8 @@ paths: [packages/ui/src/patterns/RecordCard/*, packages/ui/src/patterns/RecordRo
 ---
 
 # Record titles are cut short on narrow screens
+
+> Answered: The maintainer answered on 2026-12-13: "Make it configurable". RecordCard and RecordRow take titleLines (1 by default, 2, 3 or 'all'), commit 65fa0cd.
 
 ## The question
 
