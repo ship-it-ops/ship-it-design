@@ -31,9 +31,9 @@ body {
  * The rules sit in no cascade layer, though, so they beat every Tailwind
  * utility (all in `@layer utilities`) whatever its specificity; only
  * inline styles and other unlayered rules override them. Live examples
- * render inside the article too, so the link and heading rules skip
+ * render inside the article too, so the link, heading and list rules skip
  * anything inside a preview pane (`:not(:where(.docs-preview *))`) and
- * a component's own links and headings keep the component's look.
+ * a component's own links, headings and lists keep the component's look.
  */
 
 .docs-prose {
@@ -133,27 +133,28 @@ body {
   font-size: inherit;
 }
 
-/* Lists */
-.docs-prose :where(ul, ol) {
+/* Lists — a pseudo-element cannot sit inside `:where()`, so the marker
+ * rule puts `::marker` after the exclusion. */
+.docs-prose :where(ul, ol):not(:where(.docs-preview *)) {
   margin: 0 0 var(--space-4);
   padding-left: var(--space-5);
 }
-.docs-prose :where(ul) {
+.docs-prose :where(ul):not(:where(.docs-preview *)) {
   list-style: disc;
 }
-.docs-prose :where(ol) {
+.docs-prose :where(ol):not(:where(.docs-preview *)) {
   list-style: decimal;
 }
-.docs-prose :where(li) {
+.docs-prose :where(li):not(:where(.docs-preview *)) {
   margin: var(--space-1) 0;
 }
-.docs-prose :where(li::marker) {
+.docs-prose :where(li):not(:where(.docs-preview *))::marker {
   color: var(--color-text-dim);
 }
-.docs-prose :where(li > p) {
+.docs-prose :where(li > p):not(:where(.docs-preview *)) {
   margin: 0;
 }
-.docs-prose :where(li ul, li ol) {
+.docs-prose :where(li ul, li ol):not(:where(.docs-preview *)) {
   margin: var(--space-1) 0;
 }
 
