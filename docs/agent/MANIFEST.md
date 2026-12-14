@@ -5,7 +5,7 @@
 
 ## Unfinished work
 
-- [branded-consumer-support-handoff](status/branded-consumer-support-handoff.md) — Hand-off. A branded consumer is to be rebuilt on these packages. Five plans are built and pushed on `next-release` (theming and links; sizes and density; behaviour additions; fields and forms; page states, links and pag…
+- [branded-consumer-support-handoff](status/branded-consumer-support-handoff.md) — Hand-off. A branded consumer is to be rebuilt on these packages. Six plans are built and pushed on `next-release`, the last on 2026-12-13 (filters and records). Left: the app shell, optional packages, a theme controller…
 
 ## Instructions
 
@@ -17,7 +17,7 @@
 - [component-behaviour-additions](plans/component-behaviour-additions.md) — Behaviour that existing components lack for a real app: Drawer and Dialog that can carry a footer and refuse to close, a Select option that means "all", vertical Tabs that fold, DataTable sorting that puts blanks last p… _(approved, completed)_
 - [ds-upstream-gaps-roadmap](plans/ds-upstream-gaps-roadmap.md) — Ship-It DS — upstream-gaps roadmap (JP Euro feedback)
 - [field-binding-and-form-drawer](plans/field-binding-and-form-drawer.md) — Field binds its control through context, so a label, hint and error reach any form control without a render prop; twelve controls take the binding and show an invalid state; seven thin field bundles, a password input an… _(approved, completed)_
-- [filters-and-record-displays](plans/filters-and-record-displays.md) — A filter bar with a "more filters" popover, a Reset that keeps focus and an announced result count; record cards and rows whose title is the link or button; a column-visibility example for DataTable; remove buttons on T… _(approved)_
+- [filters-and-record-displays](plans/filters-and-record-displays.md) — A filter bar with a "more filters" popover, a Reset that keeps focus and an announced result count; record cards and rows whose title is the link or button; a column-visibility example for DataTable; remove buttons on T… _(approved, completed)_
 - [page-states-links-and-page-header](plans/page-states-links-and-page-header.md) — The pieces a data page is built from. A loading state, an error state with retry, and one switch that shows loading, error, empty or content and tells a screen reader which; text and back links; a description list whose… _(approved, completed)_
 - [size-tokens-and-density-scope](plans/size-tokens-and-density-scope.md) — Make sizes reachable from config and density a setting: four new type-scale steps and every component text size on the scale, control sizes as tokens with a comfortable and a touch value switched by `data-density` on an… _(approved, completed)_
 
@@ -45,6 +45,7 @@
 
 ## Patterns
 
+- [a-clickable-container-marks-itself-interactive](patterns/a-clickable-container-marks-itself-interactive.md) — A component whose root passes clicks to a control inside it puts data-interactive on its root when it has a control, so an outer clickable thing leaves its clicks alone and a plain one nested inside still forwards.
 - [a-form-control-binds-to-its-field-with-usefieldcontrol](patterns/a-form-control-binds-to-its-field-with-usefieldcontrol.md) — A new form control takes its label, hint, error and required state from the Field around it by calling useFieldControl(props, kind) and spreading controlProps last; pick the kind by how the element is named, and wrap an…
 - [columns-that-follow-an-elements-own-width](patterns/columns-that-follow-an-elements-own-width.md) — For one to N columns by an element's own width, use an auto-fill grid with a min() and max() floor on the element itself; a container query needs a wrapper that collapses in a popover or a centred column
 - [component-authoring-shape](patterns/component-authoring-shape.md) — Component authoring shape
@@ -74,6 +75,7 @@
 - [ds-display-font-choice](open-questions/ds-display-font-choice.md) — #1 — Which sanctioned display/heading font family to add? _(answered)_
 - [ds-vehicle-logo-licensing](open-questions/ds-vehicle-logo-licensing.md) — #16 — Source & self-host 7 trademark make SVGs, or accept text fallback? _(answered)_
 - [form-drawer-says-nothing-while-saving](open-questions/form-drawer-says-nothing-while-saving.md) — While FormDrawer is submitting, a screen reader hears nothing: Save becomes disabled and busy, with no live region. Announcing it needs a new prop for the status text; the maintainer decides whether to add one
+- [record-titles-truncate-on-narrow-screens](open-questions/record-titles-truncate-on-narrow-screens.md) — At 320px a RecordRow or RecordCard title shows a few characters ("payment-…") because status, meta and actions never shrink. Wrap the title to two lines, or move status and meta under it when narrow? Maintainer decides.
 - [spacing-step-sizes-to-audit](open-questions/spacing-step-sizes-to-audit.md) — Eleven components size themselves with `h-5`, `h-6`, `h-8` or `w-8`, which are 22, 28 and 40px here. Some look unintended (touch Chip 40px, documented 32px). The maintainer decides which to change; nothing was changed
 - [variant-tone-callback-vocabulary-consolidation](open-questions/variant-tone-callback-vocabulary-consolidation.md) — Should `variant`/`tone`/`info`/`danger`/`muted`/`onSelect`/`onChange` be migrated to one consolidated vocabulary before 1.0?
 
@@ -81,6 +83,7 @@
 
 - [a-live-region-filled-as-it-mounts-is-not-announced](scars/a-live-region-filled-as-it-mounts-is-not-announced.md) — A status region must be in the page, empty, before its text changes; text set in a mount effect lands in the same instant and is likely missed. Leave the region empty for about 100ms after mount, then let it follow the…
 - [a-scroller-clips-what-overhangs-it](scars/a-scroller-clips-what-overhangs-it.md) — Adding overflow-x-auto or overflow-hidden to something that holds focusable things? A focus ring is a shadow outside its box and gets clipped, a 1px overlap becomes a scrollbar, and a flex or grid item holding a scrolle…
+- [a-shadow-focus-ring-vanishes-in-forced-colours](scars/a-shadow-focus-ring-vanishes-in-forced-colours.md) — Giving a control outline-none and a ring-[3px] focus ring? Forced colours (Windows High Contrast) drop box-shadows, so it shows no focus. Add focus-visible:outline-hidden; plain outline-hidden draws a permanent outline…
 - [blanket-override-crosses-major-breaks-consumers](scars/blanket-override-crosses-major-breaks-consumers.md) — adding a pnpm override whose range spans a major boundary? check every consumer's expected major first
 - [cbi-noncommercial-license](scars/cbi-noncommercial-license.md) — if reaching for the `cbi` (Custom Brand Icons) Iconify set, STOP — it is CC BY-NC-SA NonCommercial
 - [ci-strict-resolution-masks](scars/ci-strict-resolution-masks.md) — if a new component imports from @ship-it-ui/<pkg> that isn't already declared as a peer or dep of THIS package, stop — CI's strict resolution will fail even though pnpm's workspace symlink hides it locally

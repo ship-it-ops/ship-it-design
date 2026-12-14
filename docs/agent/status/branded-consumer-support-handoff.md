@@ -2,8 +2,8 @@
 type: status
 status: active
 created: 2026-12-09
-updated: 2026-12-12
-summary: Hand-off. A branded consumer is to be rebuilt on these packages. Five plans are built and pushed on `next-release` (theming and links; sizes and density; behaviour additions; fields and forms; page states, links and page header, 2026-12-12). Left: filters and records, the app shell, optional packages, a theme controller. One pull request at the end.
+updated: 2026-12-13
+summary: Hand-off. A branded consumer is to be rebuilt on these packages. Six plans are built and pushed on `next-release`, the last on 2026-12-13 (filters and records). Left: the app shell, optional packages, a theme controller. One pull request at the end.
 branch: next-release
 done_when: manual
 paths: [packages/tokens/src/*, packages/ui/src/styles/*]
@@ -44,8 +44,8 @@ When written, on branch `next-release` (pushed):
   it so complete everything on this one branch before being ready to PR". Asked
   what that covers, the maintainer chose all five follow-on plans plus the first plan's loose
   ends, to be shown each finished plan once for approval before it is built, with
-  a full review where a plan is risky and a light one where it is mechanical. He
-  also said "Now you can commit and push" for this work. That was said to the
+  a full review where a plan is risky and a light one where it is mechanical. The
+  maintainer also said "Now you can commit and push" for this work. That was said to the
   agent in that session: a later session should confirm it still holds before
   pushing. No pull request is to be opened until the maintainer says the branch is ready.
 - Updated 2026-12-11: the second plan,
@@ -100,14 +100,27 @@ When written, on branch `next-release` (pushed):
   row and list, after `Card`'s click handling is shared); the app shell with
   section navigation; the optional packages; and a theme controller outside
   any one framework.
+- Updated 2026-12-13: the third plan of item 6,
+  [[filters-and-record-displays]] (`FilterBar` and `MoreFilters`, `RecordCard`
+  and `RecordRow` whose title is the link or button, a column-visibility
+  example for `DataTable`, tag remove buttons named by their tag, menu items
+  named by their label, and docs previews without the page's list styles), was
+  reviewed and approved by the maintainer, who chose to build it on
+  `next-release` and push when its final checks pass. It was built and pushed on
+  2026-12-13 (11 tasks, reviewed, four fix commits); its Status section says
+  what is still to be shown and what was left open. Still to be planned, each
+  needing the maintainer's approval before it is built and its own go-ahead
+  before a push: the app shell with section navigation; the optional packages;
+  and a theme controller outside any one framework.
 - The maintainer decided on 2026-12-12 that the default labels of new
   components follow the docs voice guide:
   [[new-components-default-labels-follow-the-voice-guide]]. It applies to the
   plans still to come.
-- Three questions wait for the maintainer:
+- Four questions wait for the maintainer:
   [[combobox-submits-its-label-and-its-value]],
   [[form-drawer-says-nothing-while-saving]] and
-  [[data-state-focus-and-repeated-announcements]].
+  [[data-state-focus-and-repeated-announcements]] and
+  [[record-titles-truncate-on-narrow-screens]].
 - The maintainer has not yet looked at the stronger focus ring.
 
 ## Next
@@ -118,14 +131,17 @@ The proposed work, in rough order. Items 1, 2, 4 and 8 are done (plan
 [[component-behaviour-additions]]). What is left, to be written and built on
 `next-release` in this order unless a plan's discovery says otherwise: the rest
 of the new components (item 6; its forms part is done, plan
-[[field-binding-and-form-drawer]], and its states, links and page header, plan
-[[page-states-links-and-page-header]]), a theme controller outside any one
-framework, and the optional packages (item 7). New form controls bind to
+[[field-binding-and-form-drawer]], its states, links and page header, plan
+[[page-states-links-and-page-header]], and its filters and records, plan
+[[filters-and-record-displays]]; the app shell is left), a theme controller
+outside any one framework, and the optional packages (item 7). New form controls bind to
 `Field` as [[a-form-control-binds-to-its-field-with-usefieldcontrol]] says; a
 component that announces a change follows
 [[a-live-region-filled-as-it-mounts-is-not-announced]]; and a docs task checks
 the built site as [[docs-page-styles-and-broken-examples-pass-the-build]]
-says.
+says. A container that passes clicks to a control inside it follows
+[[a-clickable-container-marks-itself-interactive]], and a focus ring drawn
+with a shadow follows [[a-shadow-focus-ring-vanishes-in-forced-colours]].
 
 1. Move `tailwindcss` off `4.0.0-beta.3` in `packages/ui` and `apps/docs-site`
    (the engine installed beside it is 4.3.3).

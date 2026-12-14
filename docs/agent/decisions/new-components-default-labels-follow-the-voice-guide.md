@@ -29,7 +29,7 @@ gives "Reading your world." and "We lost the thread. Retry?" in their place.
 The maintainer was asked at approval, on 2026-12-12, which defaults
 `@ship-it-ui/ui` should ship, with three options: neutral placeholders (the
 planner's recommendation, since another brand will consume the package), the
-voice guide's wording, or no default title. He chose "The voice guide's
+voice guide's wording, or no default title. The maintainer chose "The voice guide's
 wording".
 
 So, as built:

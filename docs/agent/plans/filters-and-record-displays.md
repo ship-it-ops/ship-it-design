@@ -1,6 +1,6 @@
 ---
 type: plan
-status: active
+status: completed
 approval: approved
 created: 2026-12-13
 updated: 2026-12-13
@@ -172,7 +172,7 @@ Deciding factor: SC-4 asks for a record whose title is read once and whose click
 - AC-3 (FR-3): `apps/docs-site/examples/data-table/column-visibility.tsx` exists and is shown on the `DataTable` page; the built site holds no "Unknown example".
 - AC-4 (FR-4): `packages/ui/src/patterns/FilterBar/FilterBar.test.tsx` shows a `search` landmark named "Filters" or by `label`; its children and its `actions`; a Reset button that appears only with `onReset`, calls it when pressed, is `aria-disabled="true"` and inert at `activeCount={0}` while still focusable, keeps focus when pressing it brings `activeCount` to 0, and is enabled when `activeCount` is absent; a `status` rendered in one element with role `status` that is absent when `status` is not given and keeps the same node when its text changes; and no accessibility violation.
 - AC-5 (FR-5): `packages/ui/src/patterns/FilterBar/MoreFilters.test.tsx` shows a button named by `label`; with `count={2}` a name that ends with "2 active", a count element hidden from assistive technology, and `countLabel` replacing the words; no count at zero; pressing the button opening a dialog named by `label` that holds the children, and Escape closing it and returning focus to the button; the children not in the document while it is closed; and no accessibility violation while open.
-- AC-6 (FR-6): `packages/ui/src/utils/forward-click.test.ts` shows the control clicked for a plain primary click elsewhere in the container, and not clicked for a click on the control itself, on another control inside, on an element matching `skip`, inside a nested container matching `within`, with a modifier key or a non-primary button, or while text is selected; `packages/ui/src/patterns/DataTable/DataTable.test.tsx` passes unedited.
+- AC-6 (FR-6): `packages/ui/src/utils/forward-click.test.ts` shows the control clicked for a plain primary click elsewhere in the container, and not clicked for a click on the control itself, on another control inside, on an element matching `skip`, inside a nested container matching `within`, with a modifier key or a non-primary button, or while text is selected; `packages/ui/src/patterns/DataTable/DataTable.test.tsx` passes unedited. (Superseded in the fix round: the `within` option was removed, and a nested record with a control marks its root `data-interactive`; see Status.)
 - AC-7 (FR-7): `packages/ui/src/patterns/RecordCard/RecordTitle.test.tsx` shows plain text with neither `href` nor `onClick`; a link with `href`, through the provider's link component for an internal address; a button with `onClick`; a heading of the given level around each; `aria-current="page"` on the link and `aria-current="true"` on the button when current; and the control marked with `data-record-control`.
 - AC-8 (FR-8): `packages/ui/src/patterns/RecordCard/RecordCard.test.tsx` shows each part rendered when given and absent when not; a level-3 heading by default and the level given otherwise; with `href`, one link named by the title, a click on the card's body following it and a click on an action button not; with `onClick`, one button named by the title and the handler called once for a click on the title and once for a click on the body; with neither, no link and no button of its own; a link in the body takes its own click and the card's control is not clicked; a card nested in another card's body handles a click on its own body without activating the outer card; `current` on the control, or on the root when there is none; `href` or `onClick` whose value may be `undefined` compiles, and both given together is a type error; and no accessibility violation in each mode with actions.
 - AC-9 (FR-9): `packages/ui/src/patterns/RecordRow/RecordRow.test.tsx` shows the same for the row, with `meta`, no heading unless `titleAs` is given, a row nested in a card's body that does not activate the card, and no accessibility violation for three rows inside a `ul`.
@@ -453,7 +453,100 @@ Not covered by the review: how a screen reader actually announces these componen
 
 ## Status
 
-2026-12-13, approved by the maintainer, who was shown the plan once and chose: "Approve, build and push (Recommended)" (build on `next-release`, one commit per task, push when the final checks pass, no pull request); records whose title is the control (OQ-1); keep `current` on records (OQ-8, against the planner's recommendation); and a search landmark for the filter bar (OQ-2). Not yet built.
+2026-12-13, built: 11 of 11 tasks done on `next-release` (commits `b7ab62d` to `0a8b5e0`, then this record), and pushed on the go-ahead the maintainer gave at approval. No pull request is open.
+
+Still to be shown, and by whom:
+
+- **Screen readers:** no test can hear one. The maintainer listens to:
+  - a record's title as a link and as a button, and a current record (A-5);
+  - the filter bar's search landmark and its status line changing as results change;
+  - the "More filters" button with a count ("More filters, 1 active");
+  - a list of record rows in Safari's VoiceOver, which may not announce a list without bullets (OQ-3).
+- **CI:** it runs on pull requests and on `main`, so it first sees this work on the pull request from `next-release`.
+
+Tasks and their commits (each `Verify` was run by the executor on the branch before the task counted): T1 `810420b` · T6 `597470f` · T2 `e15c709` · T3 `d36d91f` · T9 `6161833` · T5 `38b1668` · T7 `73712e4` · T4 `c05af1e` · T8 `47fda20` · T11 `284b923` · T10 `732c70a`. Fix commits after the review: `d955a13`, `1e342e0`, `a125572`, and a docs wording fix, `0a8b5e0`.
+
+Checks:
+
+- **On `732c70a`:**
+  - `pnpm test:force` 18 of 18 tasks, 2,576 tests (baseline 2,422; `@ship-it-ui/ui` went from 1,739 to 1,893);
+  - `pnpm typecheck:force` 19 of 19;
+  - `pnpm lint` 19 of 19;
+  - a forced `pnpm build` 10 of 10;
+  - `pnpm format:check` passes;
+  - `pnpm changeset status` lists patch bumps only;
+  - every task's `Verify` was run again and passed;
+  - the test-diff check of AC-11 prints only import lines and the four queries of F-3.
+- **On `a125572`, after the fixes:**
+  - the ui and shipit tests, typecheck and lint pass (2,136 tests in those two packages);
+  - the docs build, lint and typecheck pass;
+  - no page holds "Unknown example", and exactly the same seven pages hold "No props metadata";
+  - `Card.tsx` and `DataTable.test.tsx` are unchanged since `1ba33c2`.
+
+In a browser, on the built docs site:
+
+- **Filter bar:**
+  - The bar is a search landmark named "Filters". Reset keeps keyboard focus and becomes `aria-disabled` when it clears the filters, and the status line follows the results. Nothing overflows when the preview is 320px wide.
+  - "More filters" opens a 320px dialog named "More filters", focuses its first field, and shows "1" while the button is named "More filters, 1 active". Escape closes an open select first, then the popover, and focus returns to the button.
+  - Removing the last filter tag moves focus to the next tag and then to Reset.
+  - In the list-page example, clearing from the empty state puts focus in the search field, and zero results are announced once.
+- **Records:**
+  - A click on a record's subtitle or empty space reaches its title, and a click on an action does not.
+  - The focus ring shows whole around a card, and inside a row of a bordered list.
+  - A clickable card's long title ends in an ellipsis. A current card has an accent border, and a current row has an accent bar at its start.
+- **Lists:** record-row lists and the lists of the breadcrumbs and data-state examples show no bullets; the page's own lists keep theirs.
+- **Column example:** the menu stays open while toggling, the name column is not in it, and hiding the sorted column clears the sort; the column comes back unsorted, in its place.
+- **Menus and tags:**
+  - Menu items are named by their label, with the shortcut as their description; typing "d" reaches "Delete"; checked items show a 12px tick.
+  - The tag remove button shows its ring on Tab.
+
+Reviews:
+
+- **First round:** three independent reviewers read the whole change.
+  - Code and fit: nothing blocking.
+  - Tests: 149 mutations, 118 caught. Three gaps blocked: type-ahead for labels with values in them, "More filters"' size caps, and a record title's truncation and outline.
+  - Accessibility and docs: in a browser, with axe, keyboard and forced colours. One finding blocked: a current row marked only by a faint tint.
+- **Fix round:** these findings and the others below were fixed in three commits.
+- **Review of the fixes:** one reviewer then read the fixes: nothing blocks; every fix does what it was asked and every new test fails when the code it guards is broken (37 mutations). It checked nine nesting cases in tests, each now going to one place, and the compiled CSS of each new class. Its six small points are under "Left open", except the Safari sentence on the record-row page, reworded in `0a8b5e0`.
+
+Deviations from the cards, and what the build added:
+
+- The run worked directly on `next-release`, which it did not create, as the maintainer chose at approval. The maintainer kept `current` on records against the planner's recommendation (OQ-8).
+- Fixes after the review:
+  - A record with a link or a button now carries `data-interactive` on its root, and the helper's `within` option is gone (AC-6 and the card's `within` no longer apply). So a record nested in a table row, a `Card` or another record takes its own clicks, and a plain record inside a linked one passes them on ([[a-clickable-container-marks-itself-interactive]]).
+  - `RecordRow` omits `children`, and its title keeps one font family with or without a heading.
+  - A current row has an accent bar.
+  - Record titles and the tag remove buttons show focus in forced colours ([[a-shadow-focus-ring-vanishes-in-forced-colours]]).
+  - `FilterBar` takes `resetRef`, and its Reset dims only its label at zero, so its focus ring stays bright.
+  - "More filters"' height leaves room for its border.
+  - The clickable record example opens a record instead of toggling a state its button did not expose. The list-page example's rows go through a preview link provider.
+- Small choices by the task agents:
+  - The column example hides its button's arrow from assistive technology.
+  - `FilterBar` has three tests beyond its card.
+  - The title button uses `[font:inherit]`, because `font-[inherit]` sets only the family.
+  - The checkbox menu example's arrow is hidden too.
+
+Corrections to the plan that the run revealed:
+
+- **`within`:** the helper's `within` rule only knew about records, so a record nested in another kind of clickable container made one click do two things, and a plain nested record could not be clicked. The code reviewer found it; replaced as above.
+- **Focus rings in forced colours:** a box-shadow ring with `outline-none` is invisible there, which the tag task made worse. Plain `outline-hidden` draws a permanent outline in forced colours, so it needs the `focus-visible:` prefix.
+- **`MenuCheckboxItem`'s derived `textValue` is redundant:** once the tick is an svg, Radix's own fallback is already the label. The briefing to the reviewers claimed a test could catch its removal; it cannot.
+- **The T9 check:** counting the exclusion across every compiled stylesheet in `out/` also counted a stale, unreferenced chunk from an earlier build. The stylesheet the pages use holds 17.
+
+Left open, none blocking:
+
+- Record titles are cut to a few characters at 320px, because status, meta and actions never shrink ([[record-titles-truncate-on-narrow-screens]]).
+- `Button` and other controls that use `outline-none` with a ring still show no focus in forced colours.
+- A clickable `Card` inside a clickable record still takes both clicks unless the caller gives it `data-interactive` (`Card.tsx` was not to change); the docs say so.
+- A `DataTable` with `rowHref` inside a linked record follows both links on one click (it did before the fix too). Wrapping the table in an element with `data-interactive` should stop it; not tried.
+- A current `RecordCard` is marked only by its border colour, which forced colours repaint like every other border.
+- `RecordRow`'s title is `font-sans`, so it no longer inherits a container's family (a list set in `font-mono`).
+- A record with `onClick` inside a `<label>` calls it twice per click, because the label clicks its first control, the same title button; `Card` cancels this case and records do not.
+- Four filter bars on the docs page share the name "Filters" (axe's best-practice `landmark-unique`; docs only).
+- The `Badge` "ok" colour at the small size is 4.25–4.41:1 in the light theme (outside this change; seen by the accessibility reviewer).
+- The non-blocking open questions of this plan, OQ-3 to OQ-7.
+
+Approval: 2026-12-13, approved by the maintainer, who was shown the plan once and chose: "Approve, build and push (Recommended)" (build on `next-release`, one commit per task, push when the final checks pass, no pull request); records whose title is the control (OQ-1); keep `current` on records (OQ-8, against the planner's recommendation); and a search landmark for the filter bar (OQ-2).
 
 ## Related
 
@@ -469,4 +562,5 @@ Not covered by the review: how a screen reader actually announces these componen
 - [a-live-region-filled-as-it-mounts-is-not-announced](../scars/a-live-region-filled-as-it-mounts-is-not-announced.md): why the filter bar's status is mounted before its text changes
 - [a-scroller-clips-what-overhangs-it](../scars/a-scroller-clips-what-overhangs-it.md): why the popover's scrolling element has its own padding
 - [docs-page-styles-and-broken-examples-pass-the-build](../scars/docs-page-styles-and-broken-examples-pass-the-build.md): why T9 exists and why the docs checks count pages
+- [a-clickable-container-marks-itself-interactive](../patterns/a-clickable-container-marks-itself-interactive.md), [a-shadow-focus-ring-vanishes-in-forced-colours](../scars/a-shadow-focus-ring-vanishes-in-forced-colours.md) and [record-titles-truncate-on-narrow-screens](../open-questions/record-titles-truncate-on-narrow-screens.md): what the build taught, and what it left for the maintainer
 - [git-stash-is-shared-by-every-worktree](../scars/git-stash-is-shared-by-every-worktree.md) and [docs-props-data-is-stale-after-a-cached-build](../scars/docs-props-data-is-stale-after-a-cached-build.md): rules for the task agents

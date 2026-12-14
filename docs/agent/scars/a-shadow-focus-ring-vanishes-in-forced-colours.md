@@ -1,0 +1,34 @@
+---
+type: scar
+status: active
+created: 2026-12-13
+updated: 2026-12-13
+summary: Giving a control outline-none and a ring-[3px] focus ring? Forced colours (Windows High Contrast) drop box-shadows, so it shows no focus. Add focus-visible:outline-hidden; plain outline-hidden draws a permanent outline…
+paths:
+  [
+    packages/ui/src/components/Tag/*,
+    packages/ui/src/components/Chip/*,
+    packages/ui/src/patterns/RecordCard/*,
+    packages/ui/src/patterns/RecordRow/*,
+  ]
+---
+
+# A box-shadow focus ring vanishes in forced colours
+
+## What happened
+
+The filters-and-records plan (2026-12-13) gave the `Tag` and `Chip` remove buttons a focus ring in the house style: `outline-none` plus `focus-visible:ring-[3px] focus-visible:ring-focus-ring`. The accessibility reviewer emulated forced colours in Chromium and found that the focused button then showed nothing at all. Before the change the button had no `outline-none`, so the browser's global `:focus-visible` outline (from `globals.base.css`) was visible there. The change made things worse in that mode. The record titles had the same gap: their ring is a box-shadow on the record's root.
+
+## Why
+
+Forced-colours mode removes `box-shadow`, and Tailwind's `ring-*` utilities are box-shadows. An element with `outline: none` and a shadow ring therefore has no focus indicator in that mode.
+
+## What to do
+
+- Next to `outline-none` and a ring, add `focus-visible:outline-hidden`. Tailwind 4's `outline-hidden` sets `outline-style: none` normally, and `outline: 2px solid transparent; outline-offset: 2px` inside `@media (forced-colors: active)`. Forced colours repaint a transparent outline in a system colour, so it shows.
+- Keep the `focus-visible:` prefix (or put it under the same focus selector as the ring). Plain `outline-hidden` applies in forced colours whether or not the element has focus, so every button would carry a permanent outline and focusing one would change nothing. The fix agent found this by compiling both forms with Tailwind 4.3.3.
+- For a ring drawn on a container through `:has(... :focus-visible)`, put `outline-hidden` under the same selector. Inside a list that hides its overflow, add a negative `outline-offset` so the outline sits inside the row (see `RecordRow`).
+
+## Still open
+
+Every `Button` in the package, and other controls that use `outline-none` plus a ring, have the same gap. That was left alone here because it is the existing house pattern and outside the plan.
