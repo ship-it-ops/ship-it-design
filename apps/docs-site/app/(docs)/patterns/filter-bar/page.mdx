@@ -1,0 +1,85 @@
+# FilterBar
+
+Each example below is a real component instance — flip the theme toggle to see how it adapts.
+
+`FilterBar` is the row of filters above a list or a table: a search field, a
+few selects, a Reset button, and a line under the row that says how many
+results there are.
+
+## Default
+
+Type in the search, or choose an environment or a status, and the list under
+the bar and the count follow. Reset clears every filter.
+
+<LivePreview example="filter-bar/default" />
+
+## What the bar does, and what it does not
+
+The bar lays the controls out and labels them. Its root is a `search` landmark
+named by `label` (default "Filters"), so a screen-reader user can jump to it
+from anywhere on the page; a landmark of this kind covers filtering as well as
+searching. The controls sit in a row that wraps onto a second line when the
+page is narrow, and each control is capped at the width of the bar, so one with
+a fixed width shrinks rather than running past the edge. `actions` go at the
+far end of the row: a view switch, or a menu of columns.
+
+The bar holds no filter values. The page keeps the value of each control in its
+own state, filters its data with them, and tells the bar how many filters are
+set and what to say about the results. The bar sets no sizes on its controls
+either: give a `SearchInput` a `width`, and `shortcut=""` unless the page really
+binds the key its hint shows (by default the hint is ⌘K). Name each `Select`
+with `aria-label`, since the bar adds no labels of its own.
+
+## Reset and `activeCount`
+
+`onReset` adds a Reset button after the controls, labelled `resetLabel`. The
+page clears its filters when it is called. The button stays in the page for as
+long as `onReset` is given.
+
+`activeCount` is how many filters are set. At `0` the button is dimmed and
+`aria-disabled`, and a click on it does nothing, but it stays in the page and
+keeps its focus. That matters because pressing Reset is what brings the count
+to zero: a button that disappeared, or became disabled in the usual way, at that
+moment would send the keyboard user's focus back to the top of the page. Leave
+`activeCount` out and the button can always act. Count a search as set as soon
+as its field holds text, so Reset can clear it.
+
+## Active filters as tags
+
+A row of tags under the bar can show what is set. Each tag is written as
+`{label}: {value}`, so its remove button is named after it ("Remove
+Environment: Production") and a screen-reader user hears which filter it
+removes. Removing a tag clears that filter. The button that had focus goes with
+its tag, so the example moves focus to the next tag's remove button, or the
+previous one, or to Reset when no tag is left.
+
+<LivePreview example="filter-bar/active-tags" />
+
+## The status line
+
+`status` is a short line under the row, such as "24 results". It is one
+element that is both seen and heard: a polite status region, which a screen
+reader reads when its text changes, without moving focus.
+
+A screen reader reads a status region reliably only when the region is already
+in the page before its text changes. So pass `status` from the first render,
+as an empty string while there is no count yet, rather than adding it when the
+first count arrives. Left out, there is no region at all.
+
+A count that changes on every keystroke is read on every keystroke. Debounce
+the search: the default example filters by the search a third of a second after
+typing stops, so the count, and what is read out, changes once.
+
+## When to use FilterPanel instead
+
+`FilterBar` suits a few filters with one value each, above the content. When
+the filters are many groups of options to tick, with a count beside each
+option, use [`FilterPanel`](/patterns/filter-panel): a panel of checkbox facets
+beside the content. A page can have both, a search in a `FilterBar` above a
+table and facets in a `FilterPanel` beside it.
+
+## Props
+
+<PropsTable component="FilterBar" />
+
+<EditOnGithub source="apps/docs-site/app/(docs)/patterns/filter-bar/page.mdx" />
