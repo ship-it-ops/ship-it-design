@@ -76,6 +76,19 @@ export interface DrawerProps extends RadixDialog.DialogProps {
    * `onOpenChange`, usually from a button in the `footer`. Defaults to `true`.
    */
   dismissible?: boolean;
+  /**
+   * Sets the theme of the drawer's content, for a drawer opened from a region
+   * with its own theme. Without it, the drawer takes the document's theme.
+   * The overlay always takes the document's theme.
+   */
+  theme?: 'light' | 'dark';
+  /**
+   * Called when the drawer has closed and focus is about to move. The drawer
+   * renders no trigger of its own, so without this focus falls to the page
+   * body: call `event.preventDefault()` and focus the button that opened the
+   * drawer.
+   */
+  onCloseAutoFocus?: (event: Event) => void;
   children?: ReactNode;
 }
 
@@ -177,6 +190,8 @@ export const Drawer = forwardRef<HTMLDivElement, DrawerProps>(function Drawer(
     height = '85vh',
     handle,
     dismissible = true,
+    theme,
+    onCloseAutoFocus,
     children,
     ...rootProps
   },
@@ -218,6 +233,8 @@ export const Drawer = forwardRef<HTMLDivElement, DrawerProps>(function Drawer(
           // Without a description, opt out of `aria-describedby` explicitly so
           // Radix's dev-mode a11y check sees the intentional omission.
           {...(description ? {} : { 'aria-describedby': undefined })}
+          data-theme={theme}
+          onCloseAutoFocus={onCloseAutoFocus}
           onEscapeKeyDown={dismissible ? undefined : preventDismiss}
           onPointerDownOutside={dismissible ? undefined : preventDismiss}
           onInteractOutside={dismissible ? undefined : preventDismiss}

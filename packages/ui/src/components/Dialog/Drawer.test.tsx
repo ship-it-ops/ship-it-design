@@ -1,6 +1,6 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 
@@ -496,6 +496,91 @@ describe('Drawer', () => {
       rerender(drawer(<button>Done</button>));
       rerender(drawer());
       expect(warn).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('theme', () => {
+    it('writes theme="dark" as data-theme on the dialog', () => {
+      render(
+        <Drawer defaultOpen theme="dark" side="left" title="Navigation">
+          <p>body</p>
+        </Drawer>,
+      );
+      expect(screen.getByRole('dialog')).toHaveAttribute('data-theme', 'dark');
+    });
+
+    it('writes no data-theme without theme', () => {
+      render(
+        <Drawer defaultOpen side="left" title="Navigation">
+          <p>body</p>
+        </Drawer>,
+      );
+      expect(screen.getByRole('dialog')).not.toHaveAttribute('data-theme');
+    });
+
+    it('has no a11y violations when open with a theme', async () => {
+      render(
+        <Drawer defaultOpen theme="dark" side="left" title="Navigation">
+          <p>body</p>
+        </Drawer>,
+      );
+      // Radix portals `Content`, so scan the document body (see above).
+      expect(await axe(document.body)).toHaveNoViolations();
+    });
+  });
+
+  describe('onCloseAutoFocus', () => {
+    // The drawer is opened by a button of the caller's own, through state, so
+    // Radix has no trigger of its own to return focus to.
+    function OpenedByButton({ returnFocus }: { returnFocus: boolean }) {
+      const [open, setOpen] = useState(false);
+      const buttonRef = useRef<HTMLButtonElement>(null);
+      return (
+        <>
+          <button ref={buttonRef} onClick={() => setOpen(true)}>
+            Open filters
+          </button>
+          <Drawer
+            open={open}
+            onOpenChange={setOpen}
+            title="Filters"
+            onCloseAutoFocus={
+              returnFocus
+                ? (event) => {
+                    event.preventDefault();
+                    buttonRef.current?.focus();
+                  }
+                : undefined
+            }
+          >
+            <p>body</p>
+          </Drawer>
+        </>
+      );
+    }
+
+    // Radix moves focus on close in a timeout after the content unmounts.
+    async function openAndEscape() {
+      const button = screen.getByRole('button', { name: 'Open filters' });
+      await userEvent.click(button);
+      expect(screen.getByRole('dialog')).toBeInTheDocument();
+      await userEvent.keyboard('{Escape}');
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      return button;
+    }
+
+    it('lets the caller return focus to the button that opened the drawer', async () => {
+      render(<OpenedByButton returnFocus />);
+      const button = await openAndEscape();
+      expect(button).toHaveFocus();
+    });
+
+    it('control: without it, focus falls to the body after Escape', async () => {
+      render(<OpenedByButton returnFocus={false} />);
+      const button = await openAndEscape();
+      expect(button).not.toHaveFocus();
+      expect(document.body).toHaveFocus();
     });
   });
 
