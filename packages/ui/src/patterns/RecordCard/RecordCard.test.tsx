@@ -4,7 +4,9 @@ import { createRef, forwardRef, type MouseEventHandler } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 
+import { Card } from '../../components/Card';
 import { LinkProvider, type LinkComponentProps } from '../../components/LinkProvider';
+import { RecordRow } from '../RecordRow';
 
 import { RecordCard } from './RecordCard';
 
@@ -12,6 +14,10 @@ const RING_CLASSES = [
   '[&:where(:has(>[data-record-head]_[data-record-control]:focus-visible))]:ring-[3px]',
   '[&:where(:has(>[data-record-head]_[data-record-control]:focus-visible))]:ring-focus-ring',
 ];
+
+/** The outline forced colours draw in place of the ring, which is a box-shadow they remove. */
+const FORCED_COLORS_OUTLINE_CLASS =
+  '[&:where(:has(>[data-record-head]_[data-record-control]:focus-visible))]:outline-hidden';
 
 /** Records the address of every link followed. */
 const navigate = vi.fn<(href: string) => void>();
@@ -93,6 +99,13 @@ describe('RecordCard', () => {
         'H2',
       );
       expect(screen.queryByRole('heading', { level: 3 })).toBeNull();
+    });
+
+    it('truncates in the element that holds it', () => {
+      render(<RecordCard title="payment-webhook-v2" href="/s/1" />);
+      expect(screen.getByRole('heading', { level: 3, name: 'payment-webhook-v2' })).toHaveClass(
+        'truncate',
+      );
     });
   });
 
@@ -184,6 +197,17 @@ describe('RecordCard', () => {
       const user = userEvent.setup();
       renderLinked();
       await user.click(screen.getByRole('link', { name: 'payment-webhook-v2' }));
+      expect(navigate.mock.calls).toEqual([['/s/1']]);
+    });
+
+    it("follows the link once when the card's own padding is clicked", async () => {
+      const user = userEvent.setup();
+      const { container } = render(
+        <LinkProvider component={RecordingLink}>
+          <RecordCard title="payment-webhook-v2" href="/s/1" />
+        </LinkProvider>,
+      );
+      await user.click(root(container));
       expect(navigate.mock.calls).toEqual([['/s/1']]);
     });
 
@@ -308,6 +332,54 @@ describe('RecordCard', () => {
     });
   });
 
+  describe('nested in another clickable container', () => {
+    it("follows a nested row's link, and does not call a Card's onClick, when the row's subtitle is clicked", async () => {
+      const user = userEvent.setup();
+      const onCard = vi.fn();
+      render(
+        <LinkProvider component={RecordingLink}>
+          <Card title="Payments" onClick={onCard}>
+            <RecordRow title="payment-webhook-v2" href="/s/1" subtitle="Receives payment events." />
+          </Card>
+        </LinkProvider>,
+      );
+      await user.click(screen.getByText('Receives payment events.'));
+      expect(navigate.mock.calls).toEqual([['/s/1']]);
+      expect(onCard).not.toHaveBeenCalled();
+    });
+
+    it("follows the card's link when the text of a plain row in its body is clicked", async () => {
+      const user = userEvent.setup();
+      render(
+        <LinkProvider component={RecordingLink}>
+          <RecordCard title="payments" href="/d/1">
+            <RecordRow title="payment-webhook-v2" />
+          </RecordCard>
+        </LinkProvider>,
+      );
+      await user.click(screen.getByText('payment-webhook-v2'));
+      expect(navigate.mock.calls).toEqual([['/d/1']]);
+    });
+  });
+
+  describe('data-interactive', () => {
+    it.each([
+      ['href', { href: '/s/1' }],
+      ['onClick', { onClick: () => {} }],
+    ] as const)(
+      'is on the root of a card with %s, so a container around it leaves its clicks alone',
+      (_, props) => {
+        const { container } = render(<RecordCard title="payment-webhook-v2" {...props} />);
+        expect(root(container)).toHaveAttribute('data-interactive', '');
+      },
+    );
+
+    it('is not on the root of a card without a control', () => {
+      const { container } = render(<RecordCard title="payment-webhook-v2" />);
+      expect(root(container)).not.toHaveAttribute('data-interactive');
+    });
+  });
+
   describe('with neither href nor onClick', () => {
     it('has no link and no button other than the actions, and a click on the body does nothing', async () => {
       const user = userEvent.setup();
@@ -344,10 +416,19 @@ describe('RecordCard', () => {
       expect(root(container)).toHaveClass('cursor-pointer', ...RING_CLASSES);
     });
 
+    it.each([
+      ['href', { href: '/s/1' }],
+      ['onClick', { onClick: () => {} }],
+    ] as const)('has the forced-colours outline on a card with %s', (_, props) => {
+      const { container } = render(<RecordCard title="payment-webhook-v2" {...props} />);
+      expect(root(container)).toHaveClass(FORCED_COLORS_OUTLINE_CLASS);
+    });
+
     it('are not on a card without a control', () => {
       const { container } = render(<RecordCard title="payment-webhook-v2" />);
       expect(root(container)).not.toHaveClass('cursor-pointer');
       expect(root(container).className).not.toMatch(/ring/);
+      expect(root(container)).not.toHaveClass(FORCED_COLORS_OUTLINE_CLASS);
     });
   });
 

@@ -11,20 +11,18 @@ import { clickStartedOnInteractive } from './interactive-target';
  *
  * It does nothing when the container holds no element matching `control`, and
  * leaves to the user or to another element a click that started on a control
- * (the control itself included), one inside an element matching `skip`, one
- * that belongs to a nested container matching `within`, a click with a
- * modifier key or a button other than the primary one, and a click that ended
- * a text selection.
+ * (the control itself included), one inside an element matching `skip`, a
+ * click with a modifier key or a button other than the primary one, and a
+ * click that ended a text selection. A nested container that handles its own
+ * clicks, such as a record with a link, carries `data-interactive` on its
+ * root, so a click inside it counts as one on a control of its own.
  *
  * @param options.control Selector of the control to click, looked up inside the container.
  * @param options.skip Selector of elements inside the container whose clicks never reach the control.
- * @param options.within Selector of the container's own kind: a click whose
- * nearest element matching it is not this container belongs to a container
- * nested inside this one.
  */
 export function forwardClickToControl(
   event: MouseEvent<HTMLElement>,
-  options: { control: string; skip?: string; within?: string },
+  options: { control: string; skip?: string },
 ): void {
   const container = event.currentTarget;
   const control = container.querySelector<HTMLElement>(options.control);
@@ -37,8 +35,6 @@ export function forwardClickToControl(
   // A click in an element the caller keeps out, such as a near miss on a
   // row's selection checkbox, must not follow the control.
   if (options.skip !== undefined && target?.closest(options.skip)) return;
-  // A container of the same kind nested inside this one handles its own click.
-  if (options.within !== undefined && target?.closest(options.within) !== container) return;
   // A modified or non-primary click is the user's to make on the control itself.
   if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
     return;

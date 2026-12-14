@@ -41,11 +41,20 @@ it handles a click on the title. These clicks are not passed on:
 - A click on another control: a button or a menu in `actions`, a link, a button or an input in the
   body, or something a control renders in a portal, such as a menu's items. Each stays a separate
   control. A custom control that is neither a native control nor a standard ARIA widget should
-  carry the attribute `data-interactive`, so a click on it stays its own.
-- A click inside another `RecordCard` nested in the body, which handles its own click.
+  carry the attribute `data-interactive`, so a click on it stays its own. A clickable `Card` inside
+  a record should be given `data-interactive` too, so the record leaves its clicks alone (`Card`
+  passes the attribute to its root).
+- A click inside a `RecordCard` or a `RecordRow` with a link or a button of its own, nested in the
+  body, which handles its own click. A click on a plain record in the body, one with neither, is
+  passed to this card's title.
 - A click with a modifier key or with a mouse button other than the primary one, which the user can
   make on the title itself to open a link in a new tab.
 - A click that ends a text selection, so the user can select and copy the card's text.
+
+A card with a link or a button carries `data-interactive` on its root, so a clickable `Card`, a
+linked `DataTable` row or another record around it leaves a click on the card to the card.
+
+In the example below, a click on the card opens the order, which becomes the current record.
 
 <LivePreview example="record-card/clickable" />
 

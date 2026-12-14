@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 
 import { LinkProvider, type LinkComponentProps } from '../../components/LinkProvider';
+import { DataTable } from '../DataTable';
 import { RecordCard } from '../RecordCard';
 
 import { RecordRow } from './RecordRow';
@@ -13,6 +14,26 @@ const RING_CLASSES = [
   '[&:where(:has(>[data-record-head]_[data-record-control]:focus-visible))]:ring-[3px]',
   '[&:where(:has(>[data-record-head]_[data-record-control]:focus-visible))]:ring-inset',
   '[&:where(:has(>[data-record-head]_[data-record-control]:focus-visible))]:ring-focus-ring',
+];
+
+/**
+ * The outline forced colours draw in place of the ring, which is a box-shadow
+ * they remove, drawn inside the row so its list does not clip it.
+ */
+const FORCED_COLORS_OUTLINE_CLASSES = [
+  '[&:where(:has(>[data-record-head]_[data-record-control]:focus-visible))]:outline-hidden',
+  '[&:where(:has(>[data-record-head]_[data-record-control]:focus-visible))]:-outline-offset-2',
+];
+
+/** The bar at the start of a current row, which marks it without relying on colour. */
+const CURRENT_BAR_CLASSES = [
+  'before:absolute',
+  'before:inset-y-0',
+  'before:start-0',
+  'before:w-[3px]',
+  'before:bg-accent',
+  "before:content-['']",
+  'forced-colors:before:bg-[CanvasText]',
 ];
 
 /** Records the address of every link followed. */
@@ -53,7 +74,9 @@ function controlPropsTypes(x: unknown, y: unknown) {
   );
   // @ts-expect-error `href` and `onClick` are exclusive.
   const both = <RecordRow title="payment-webhook-v2" href="/s/1" onClick={() => {}} />;
-  return [maybeLink, maybeButton, both];
+  // @ts-expect-error A row has no body, so it takes no children.
+  const withChildren = <RecordRow title="payment-webhook-v2">Ledger</RecordRow>;
+  return [maybeLink, maybeButton, both, withChildren];
 }
 
 function root(container: HTMLElement): HTMLElement {
@@ -87,6 +110,24 @@ describe('RecordRow', () => {
         'tagName',
         'H3',
       );
+    });
+
+    it.each([
+      ['without titleAs', {}],
+      ['with titleAs="h3"', { titleAs: 'h3' }],
+    ] as const)('keeps the body typeface, not the heading one, %s', (_, props) => {
+      const { container } = render(<RecordRow title="payment-webhook-v2" {...props} />);
+      const title = textBlock(container).firstElementChild!;
+      expect(title).toHaveTextContent('payment-webhook-v2');
+      expect(title).toHaveClass('font-sans');
+      expect(title).not.toHaveClass('font-heading');
+    });
+
+    it('truncates in the element that holds it', () => {
+      const { container } = render(<RecordRow title="payment-webhook-v2" href="/s/1" />);
+      const title = textBlock(container).firstElementChild!;
+      expect(title).toContainElement(screen.getByRole('link', { name: 'payment-webhook-v2' }));
+      expect(title).toHaveClass('truncate');
     });
   });
 
@@ -166,6 +207,17 @@ describe('RecordRow', () => {
       const user = userEvent.setup();
       renderLinked();
       await user.click(screen.getByText('Payments team'));
+      expect(navigate.mock.calls).toEqual([['/s/1']]);
+    });
+
+    it("follows the link once when the row's own padding is clicked", async () => {
+      const user = userEvent.setup();
+      const { container } = render(
+        <LinkProvider component={RecordingLink}>
+          <RecordRow title="payment-webhook-v2" href="/s/1" />
+        </LinkProvider>,
+      );
+      await user.click(root(container));
       expect(navigate.mock.calls).toEqual([['/s/1']]);
     });
 
@@ -267,11 +319,40 @@ describe('RecordRow', () => {
       expect(root(container)).toHaveClass('cursor-pointer', 'hover:bg-panel-2', ...RING_CLASSES);
     });
 
+    it.each([
+      ['href', { href: '/s/1' }],
+      ['onClick', { onClick: () => {} }],
+    ] as const)('has the forced-colours outline, drawn inside, on a row with %s', (_, props) => {
+      const { container } = render(<RecordRow title="payment-webhook-v2" {...props} />);
+      expect(root(container)).toHaveClass(...FORCED_COLORS_OUTLINE_CLASSES);
+    });
+
     it('are not on a row without a control', () => {
       const { container } = render(<RecordRow title="payment-webhook-v2" />);
       expect(root(container)).not.toHaveClass('cursor-pointer');
       expect(root(container)).not.toHaveClass('hover:bg-panel-2');
       expect(root(container).className).not.toMatch(/ring/);
+      for (const name of FORCED_COLORS_OUTLINE_CLASSES) {
+        expect(root(container)).not.toHaveClass(name);
+      }
+    });
+  });
+
+  describe('data-interactive', () => {
+    it.each([
+      ['href', { href: '/s/1' }],
+      ['onClick', { onClick: () => {} }],
+    ] as const)(
+      'is on the root of a row with %s, so a container around it leaves its clicks alone',
+      (_, props) => {
+        const { container } = render(<RecordRow title="payment-webhook-v2" {...props} />);
+        expect(root(container)).toHaveAttribute('data-interactive', '');
+      },
+    );
+
+    it('is not on the root of a row without a control', () => {
+      const { container } = render(<RecordRow title="payment-webhook-v2" />);
+      expect(root(container)).not.toHaveAttribute('data-interactive');
     });
   });
 
@@ -314,6 +395,23 @@ describe('RecordRow', () => {
       expect(root(container)).not.toHaveAttribute('aria-current');
       expect(root(container)).not.toHaveClass('bg-accent-dim/50');
     });
+
+    it.each([
+      ['with href', { href: '/s/1' }],
+      ['with no control', {}],
+    ] as const)(
+      'draws a bar at the start of a current row %s, and none on a row that is not current',
+      (_, props) => {
+        const { container, rerender } = render(
+          <RecordRow title="payment-webhook-v2" {...props} current />,
+        );
+        expect(root(container)).toHaveClass(...CURRENT_BAR_CLASSES);
+
+        rerender(<RecordRow title="payment-webhook-v2" {...props} />);
+        expect(root(container)).not.toHaveClass('before:bg-accent');
+        expect(root(container)).not.toHaveClass('before:w-[3px]');
+      },
+    );
   });
 
   describe('root', () => {
@@ -359,6 +457,42 @@ describe('RecordRow', () => {
       await user.click(screen.getByText('The payments domain.'));
       expect(onCard).toHaveBeenCalledTimes(1);
       expect(onRow).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('inside a DataTable row with rowHref', () => {
+    it("follows only its own link when its subtitle is clicked, and the table row's link for a click elsewhere in the row", async () => {
+      const user = userEvent.setup();
+      render(
+        <LinkProvider component={RecordingLink}>
+          <DataTable
+            data={[{ id: '1', name: 'payments', region: 'eu-west-1' }]}
+            rowKey={(row) => row.id}
+            rowHref={(row) => `/d/${row.id}`}
+            columns={[
+              { key: 'name', header: 'Domain', accessor: (row) => row.name },
+              {
+                key: 'service',
+                header: 'Service',
+                cell: () => (
+                  <RecordRow
+                    title="payment-webhook-v2"
+                    href="/s/1"
+                    subtitle="Receives payment events."
+                  />
+                ),
+              },
+              { key: 'region', header: 'Region', accessor: (row) => row.region },
+            ]}
+          />
+        </LinkProvider>,
+      );
+      await user.click(screen.getByText('Receives payment events.'));
+      expect(navigate.mock.calls).toEqual([['/s/1']]);
+
+      navigate.mockClear();
+      await user.click(screen.getByText('eu-west-1'));
+      expect(navigate.mock.calls).toEqual([['/d/1']]);
     });
   });
 

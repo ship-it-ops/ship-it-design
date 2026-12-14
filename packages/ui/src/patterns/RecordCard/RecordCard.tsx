@@ -83,10 +83,14 @@ export type RecordCardProps = RecordCardOwnProps & RecordCardControlProps;
  * The title is the record's one control: a link with `href`, a button with
  * `onClick`, plain text with neither. A plain primary click anywhere else on
  * the card is passed to it, except a click on another control (an action, a
- * link in the body), on a record nested in the body, a click with a modifier
- * key, and one that ended a text selection. Keyboard and assistive-technology
- * users reach the record through the title, and the card draws the focus ring
- * while the title has keyboard focus.
+ * link in the body), on a record with a control of its own nested in the body,
+ * a click with a modifier key, and one that ended a text selection. Keyboard
+ * and assistive-technology users reach the record through the title, and the
+ * card draws the focus ring while the title has keyboard focus.
+ *
+ * A card with a control carries `data-interactive` on its root, so a container
+ * around it that passes clicks on (another record, a clickable `Card`, a linked
+ * `DataTable` row) leaves a click on the card to the card.
  */
 export const RecordCard = forwardRef<HTMLDivElement, RecordCardProps>(function RecordCard(
   {
@@ -118,15 +122,15 @@ export const RecordCard = forwardRef<HTMLDivElement, RecordCardProps>(function R
     <div
       ref={ref}
       data-record=""
+      // Marks the card as a control of its own for a container around it that
+      // passes clicks on: that container leaves a click on this card alone, and
+      // this card's own handler never counts its root as a control.
+      data-interactive={hasControl ? '' : undefined}
       data-density={density ?? undefined}
       aria-current={!hasControl && current ? 'true' : undefined}
       onClick={
         hasControl
-          ? (event) =>
-              forwardClickToControl(event, {
-                control: '[data-record-control]',
-                within: '[data-record]',
-              })
+          ? (event) => forwardClickToControl(event, { control: '[data-record-control]' })
           : undefined
       }
       className={cn(
@@ -136,9 +140,11 @@ export const RecordCard = forwardRef<HTMLDivElement, RecordCardProps>(function R
         // title would clip its own. Only the header row's control counts, so a
         // record nested in the body does not light up this one. The selector
         // sits in `:where()`, which adds no specificity, so a caller's own
-        // ring class wins over it.
+        // ring class wins over it. Forced colours remove the ring, a
+        // box-shadow, so the same selector also sets `outline-hidden`, which
+        // is invisible normally and a system-colour outline in forced colours.
         hasControl &&
-          '[&:where(:has(>[data-record-head]_[data-record-control]:focus-visible))]:ring-focus-ring [&:where(:has(>[data-record-head]_[data-record-control]:focus-visible))]:ring-[3px]',
+          '[&:where(:has(>[data-record-head]_[data-record-control]:focus-visible))]:ring-focus-ring [&:where(:has(>[data-record-head]_[data-record-control]:focus-visible))]:ring-[3px] [&:where(:has(>[data-record-head]_[data-record-control]:focus-visible))]:outline-hidden',
         // The second class keeps the interactive hover border from winning.
         current && 'border-accent hover:border-accent',
         className,

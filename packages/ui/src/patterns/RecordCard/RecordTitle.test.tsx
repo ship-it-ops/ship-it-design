@@ -116,6 +116,24 @@ describe('RecordTitle', () => {
     });
   });
 
+  describe('truncation and outline', () => {
+    it('gives the button its own truncation, the heading font and no outline', () => {
+      render(<RecordTitle title="payment-webhook-v2" onClick={() => {}} />);
+      expect(screen.getByRole('button', { name: 'payment-webhook-v2' })).toHaveClass(
+        'block',
+        'max-w-full',
+        'truncate',
+        '[font:inherit]',
+        'outline-none',
+      );
+    });
+
+    it('gives the link no outline', () => {
+      render(<RecordTitle title="payment-webhook-v2" href="/services/1" />);
+      expect(screen.getByRole('link', { name: 'payment-webhook-v2' })).toHaveClass('outline-none');
+    });
+  });
+
   describe('className', () => {
     it('lands on the outer div', () => {
       const { container } = render(

@@ -95,54 +95,18 @@ describe('forwardClickToControl', () => {
     expect(controlClicks).toHaveBeenCalledTimes(1);
   });
 
-  describe('with within', () => {
-    /**
-     * Builds an outer `[data-record]` holding its text, its control and a
-     * nested `[data-record]` with its own text and control; each passes its
-     * clicks to its own control.
-     */
-    function setupNested() {
-      const outer = document.createElement('div');
-      outer.setAttribute('data-record', '');
-      outer.innerHTML = `
-        <span data-outer-text>Outer record</span>
-        <button type="button" data-control>Open outer</button>
-        <div data-record data-inner>
-          <span data-inner-text>Inner record</span>
-          <button type="button" data-control>Open inner</button>
-        </div>`;
-      document.body.appendChild(outer);
-      const inner = outer.querySelector<HTMLElement>('[data-inner]')!;
-      const outerClicks = vi.fn();
-      const innerClicks = vi.fn();
-      outer.querySelector('[data-control]')!.addEventListener('click', outerClicks);
-      inner.querySelector('[data-control]')!.addEventListener('click', innerClicks);
-      const options = { control: '[data-control]', within: '[data-record]' };
-      listen(outer, options);
-      listen(inner, options);
-      return {
-        outerText: outer.querySelector<HTMLElement>('[data-outer-text]')!,
-        innerText: inner.querySelector<HTMLElement>('[data-inner-text]')!,
-        outerClicks,
-        innerClicks,
-      };
-    }
-
-    it("does not click the outer container's control for a click inside a nested one", async () => {
-      const user = userEvent.setup();
-      const { innerText, outerClicks, innerClicks } = setupNested();
-      await user.click(innerText);
-      expect(outerClicks).not.toHaveBeenCalled();
-      expect(innerClicks).toHaveBeenCalledTimes(1);
-    });
-
-    it("clicks the outer container's control for a click in the outer one", async () => {
-      const user = userEvent.setup();
-      const { outerText, outerClicks, innerClicks } = setupNested();
-      await user.click(outerText);
-      expect(outerClicks).toHaveBeenCalledTimes(1);
-      expect(innerClicks).not.toHaveBeenCalled();
-    });
+  it('does not click the control for a click inside a nested element carrying data-interactive', async () => {
+    const user = userEvent.setup();
+    const { container, text, controlClicks } = setup(
+      '<div data-interactive=""><span data-nested>Nested record</span></div>',
+    );
+    // The container carries the attribute too, as a record with a control
+    // does: its own text still reaches its control.
+    container.setAttribute('data-interactive', '');
+    await user.click(container.querySelector<HTMLElement>('[data-nested]')!);
+    expect(controlClicks).not.toHaveBeenCalled();
+    await user.click(text);
+    expect(controlClicks).toHaveBeenCalledTimes(1);
   });
 
   it.each(['Meta', 'Control', 'Shift', 'Alt'])(

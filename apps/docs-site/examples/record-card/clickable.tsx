@@ -14,8 +14,7 @@ import {
 import { useState } from 'react';
 
 export default function Example() {
-  const [selected, setSelected] = useState(false);
-  const [lastAction, setLastAction] = useState<string | null>(null);
+  const [open, setOpen] = useState(false);
   const name = 'Order 48213 · three items for Ada Lovelace, express delivery to Lisbon';
 
   return (
@@ -23,10 +22,11 @@ export default function Example() {
       <RecordCard
         title={name}
         titleAs="h3"
-        onClick={() => setSelected((value) => !value)}
+        onClick={() => setOpen(true)}
+        current={open}
         media={<Avatar name="Ada Lovelace" size="md" />}
         subtitle="Placed today at 09:14"
-        description="Click the card, or Tab to its title and press Enter, to select it. The menu is a separate control."
+        description="Click the card, or Tab to its title and press Enter, to open the order. The menu is a separate control."
         actions={
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -38,21 +38,16 @@ export default function Example() {
               />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <MenuItem onSelect={() => setLastAction('Copied the order number')}>
-                Copy order number
-              </MenuItem>
-              <MenuItem onSelect={() => setLastAction('Opened the invoice')}>Open invoice</MenuItem>
+              <MenuItem>Copy order number</MenuItem>
+              <MenuItem>Open invoice</MenuItem>
               <MenuSeparator />
-              <MenuItem destructive onSelect={() => setLastAction('Cancelled the order')}>
-                Cancel order
-              </MenuItem>
+              <MenuItem destructive>Cancel order</MenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         }
       />
       <p role="status" className="text-body-sm text-text-muted">
-        {selected ? 'Order 48213 is selected.' : 'No order is selected.'}
-        {lastAction ? ` ${lastAction}.` : ''}
+        {open ? 'Order 48213 is open.' : 'No order is open.'}
       </p>
     </div>
   );

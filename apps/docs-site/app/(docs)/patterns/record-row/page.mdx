@@ -44,23 +44,27 @@ exactly as it handles a click on the title. These clicks are not passed on:
   make on the title itself to open a link in a new tab.
 - A click that ends a text selection, so the user can select and copy the row's text.
 
-A row in the body of a `RecordCard` handles its own clicks: a click on the row reaches the row's
-title, not the card's.
+A row with a link or a button handles its own clicks wherever it sits, in the body of a
+`RecordCard`, in a clickable `Card` or in a cell of a linked `DataTable` row: a click on the row
+reaches the row's title, not the container's control. A plain row, with neither, does not: a click
+on it reaches the control of the container around it.
 
 ## Current
 
 `current` marks the record the user is looking at, such as the one open in a detail pane beside the
-list. The row takes the background a selected `DataTable` row has, and a screen reader hears it on
-the title: `aria-current="page"` on a link, `aria-current="true"` on a button. A row with neither
-carries `aria-current="true"` itself.
+list. The row takes the background a selected `DataTable` row has and a bar in the accent color at
+its start, so the current row is marked by more than color; in forced colors the bar takes the
+system text color. A screen reader hears it on the title: `aria-current="page"` on a link,
+`aria-current="true"` on a button. A row with neither carries `aria-current="true"` itself.
 
 ## A list of rows
 
 Put rows in a `ul`, with an `li` around each row, so a screen reader announces a list and how many
-items it holds, and the user can move from item to item. The list below draws the border and the
-dividers, and hides its overflow, so each row's focus ring is drawn inside the row. Click a row, or
-Tab to a service name and press Enter, to open it: the open service is the current one. The restart
-button on each row is a separate control.
+items it holds, and the user can move from item to item. Safari's VoiceOver may not announce a list
+whose bullets are removed by CSS, and this repository's lint rejects `role="list"` on a `ul`. The
+list below draws the border and the dividers, and hides its overflow, so each row's focus ring is
+drawn inside the row. Click a row, or Tab to a service name and press Enter, to open it: the open
+service is the current one. The restart button on each row is a separate control.
 
 <LivePreview example="record-row/list" />
 
