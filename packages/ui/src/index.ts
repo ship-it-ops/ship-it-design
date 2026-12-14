@@ -63,6 +63,7 @@ export * from './components/Tooltip';
 
 // Components — patterns
 export * from './patterns/Alert';
+export * from './patterns/AppShell';
 export * from './patterns/Banner';
 export * from './patterns/Breadcrumbs';
 export * from './patterns/Carousel';
@@ -102,7 +103,9 @@ export * from './patterns/PullToRefresh';
 export * from './patterns/RadialProgress';
 export * from './patterns/RecordCard';
 export * from './patterns/RecordRow';
+export * from './patterns/SectionNav';
 export * from './patterns/Sidebar';
+export * from './patterns/SkipLink';
 export * from './patterns/Sparkline';
 export * from './patterns/Spinner';
 export * from './patterns/Stepper';
