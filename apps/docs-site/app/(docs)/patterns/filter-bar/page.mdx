@@ -108,4 +108,16 @@ table and facets in a `FilterPanel` beside it.
 
 <PropsTable component="MoreFilters" />
 
+## A list page
+
+A list page puts the pieces together: a `FilterBar` with a search, a status
+`Select` and an owner filter behind `MoreFilters`, over a
+[`DataState`](/patterns/data-state) that shows the matching services as
+[`RecordRow`](/patterns/record-row)s, or an `EmptyState` when none matches. The
+page holds every filter value and filters the list itself, and the empty
+state's Clear filters button moves focus to the search field, since the button
+goes away with the empty state.
+
+<LivePreview example="filter-bar/list-page" />
+
 <EditOnGithub source="apps/docs-site/app/(docs)/patterns/filter-bar/page.mdx" />
