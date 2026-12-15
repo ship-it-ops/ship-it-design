@@ -1,9 +1,9 @@
 ---
 type: plan
-status: active
+status: completed
 approval: approved
 created: 2026-12-14
-updated: 2026-12-14
+updated: 2026-12-15
 summary: 'Two optional packages: `@ship-it-ui/boards` (SortableList and Board, moved by pointer drag or by a move menu and dialog) and `@ship-it-ui/markdown` (Markdown, MarkdownField, a hardened Mermaid subpath); plus CodeBlock, CopyButton and StatusRegion in ui'
 author: claude-fable-5-2
 tags: [packages, drag-and-drop, markdown, mermaid, a11y, security, docs]
@@ -1355,7 +1355,109 @@ graph TD
 
 ## Status
 
-2026-12-14, approved by the maintainer, who chose to have it built on `next-release` and pushed when its final checks pass. Reviewed in full and rechecked once (see Audit). Not yet built.
+2026-12-15, built: 15 of 15 tasks done on `next-release` (commits `a269f6e` to `f956942`, the fixes after them, then this record), and pushed on the go-ahead the maintainer gave when approving the plan. No pull request is open: the branch carries the other plans of this release too, and the maintainer opens the pull request.
+
+Still to be shown, and by whom:
+
+- **Screen readers:** no test can hear one. The maintainer listens to:
+  - a move made from the handle's menu, and one made by dragging ("Moved … to position 2 of 5", and on a board "Moved … to In progress, position 1 of 3");
+  - a move a caller undoes ("… was put back at position 1 of 5") and one it refuses or never answers ("… was not moved");
+  - the "Move to…" dialog: its name, its fields, and focus returning to the handle;
+  - `MarkdownField`: the Write and Preview tabs, and the browser's own message when the field is required and empty;
+  - a Mermaid diagram's name, and the message read when a diagram is refused or fails.
+- **A real touch device:** dragging was checked with a mouse and with touch events sent by the browser's debugging protocol, not with a finger on a phone.
+- **Safari and Firefox:** every browser check here ran in Chrome. Safari does not focus a button when it is clicked, which the focus-after-put-back rule relies on.
+- **Publishing:** `@ship-it-ui/boards` and `@ship-it-ui/markdown` are new package names. The npm token the release uses must be allowed to create packages in the scope; the first release shows whether it is.
+- **CI:** it runs on pull requests and on `main`, so it first sees this work on the pull request from `next-release`.
+- **A Content-Security-Policy in a real consumer:** the Mermaid page says one is required for text written by others. No consumer's policy was tested here.
+
+Tasks and their commits (each `Verify` was run by the executor on the branch before the task counted): T1 `a269f6e` · T2 `982a07d` · T4 `c92831a` · T3 `669e905` · T9 `8d87603` · T5 `266c5af` · T10 `09375e5` · T6 `5c72f67` · T11 `136edec` · T7 `f0830fd` · T8 `3ef33d5` · T12 `9f1ee5a` · T13 `faa5f9a` · T14 `8524a92` · T15 `f956942`.
+
+Fixes after the tasks: `f60fe18` (Mermaid, first security review) · `cf63413` (Markdown, `CodeBlock`, docs examples, the test app's test) · `9beb0f3` (boards, first round) · `5151b07` (Mermaid, second security review) · `ae210b0` (boards, second round) · `2819509` (Mermaid: words, the refusal message, one test) · `a16e875` (Mermaid labels in forced colours) · `699cfbc` (`VisuallyHidden` pinned to its corner).
+
+Corrections to the plan made while building, each because a builder stopped before writing code and reported that a card could not be done as written:
+
+- `1133c29`: T11's check searched test files too, where T10's test holds the forbidden text on purpose; the check now skips test files.
+- `dff965f`: T7 expected an address starting with a slash and a backslash to be refused, but the parser has already rewritten it to a same-site address by then; and `react-markdown` has no named `Markdown` export.
+- `26ede09`: T12 had to change four existing tests that pinned the handle menu's items; the card now names them.
+- `1c66938`: wording after the first security review.
+
+Checks:
+
+- **On `f956942`, all fifteen tasks:**
+  - `pnpm test:force` 22 of 22 tasks, 3,488 tests (`@ship-it-ui/ui` 2,150, `@ship-it-ui/markdown` 387, `@ship-it-ui/boards` 263);
+  - `pnpm typecheck:force` 23 of 23, `pnpm lint` 23 of 23, a forced `pnpm build` 12 of 12, `pnpm format:check` passes;
+  - `pnpm changeset status` lists patch bumps only;
+  - the eight new docs pages build with their examples and props tables, each with one navigation entry; the installation page has "Optional packages";
+  - both packages load as ES modules, and `@ship-it-ui/markdown`'s main entry holds neither Mermaid nor DOMPurify.
+- **On `699cfbc`, after every fix:**
+  - `pnpm test:force` 22 of 22 tasks, 3,660 tests (`@ship-it-ui/ui` 2,152, `@ship-it-ui/markdown` 484, `@ship-it-ui/boards` 328, `@ship-it-ui/tokens` 322, `@ship-it-ui/shipit` 213, `@ship-it-ui/graph-editor` 42, `branded-fixture` 30, `@ship-it-ui/icons` 25, `@ship-it-ui/cytoscape` 25, `@ship-it-ui/next` 25, `@ship-it-ui/graph-tokens` 11, `@ship-it-ui/map` 3);
+  - the forced typecheck 23 of 23, lint 23 of 23, a forced build 12 of 12, the format check passes, patch bumps only;
+  - the boards suite and the Mermaid tests each ran five more times, clean;
+  - no file under `packages/markdown/src` uses `innerHTML`, `outerHTML`, `insertAdjacentHTML` or `dangerouslySetInnerHTML`;
+  - no test file that existed before this plan lost a line (`fixture.test.ts`, `Field.test.tsx`, `TextLink.test.tsx` and `VisuallyHidden.test.tsx` only gained lines).
+  - the plan linter's 118 errors are all of the after-the-build kind: 117 files marked new that now exist, and one line of evidence in `DataState.tsx` past the end of a file T3 shortened.
+
+In a browser, on the built docs site (Chrome driven by `playwright-core`, the mouse moved in timed steps; run by the executor, apart from the reviewers' runs named above):
+
+- **`SortableList`:**
+  - a drag of row 1 onto row 4 moves it and says "Moved Write the plan to position 4 of 5";
+  - a drop well to the right of the list is cancelled and nothing is said;
+  - with the page scrolled during the drag, a drop on the last row lands there and is announced;
+  - the menu's "Move down" moves the row and focus follows it; a digit typed in the "Move to…" dialog replaces the value;
+  - after a drag of row 1 to row 2, "Move down" on the new first row says only "Moved Review the plan to position 2 of 5" (before `ae210b0` it also said the first row was put back);
+  - a row held at the bottom edge of the window scrolls the page's content within the room it had, and the list's document stays the window's height (before `699cfbc` the whole page slid away);
+- **`Board`:**
+  - entering a column level with the lower half of a card puts the dragged card after it; a column's blank area puts it at the end; the same column works in both directions; a drop far above the board is cancelled;
+  - "Move to the top of In progress" from the menu moves the card and focus follows it;
+  - at 375px and 320px a column is 85% of the board and the first column's handles are inside the board;
+  - in a drawer: Escape during a drag stops the drag and the drawer stays open; the next drag moves and is announced; Escape after the drop closes the drawer;
+  - a card held inside the board's right edge stops at the board's real scroll limit (142px, give or take the card itself) instead of running on to 1,154px into an empty board; dragged into the last column that way, it lands in Done and is announced;
+  - scrolling past the end of the page's content no longer moves the page (before `699cfbc` it slid 3,393px into blank space).
+- **`CopyButton`:** the text reaches the clipboard, "Copied" is announced, and the button's name does not change.
+- **`CodeBlock`:** with the page set right to left, the code area stays left to right and starts at the left edge.
+- **`Markdown`:** a link to another site carries `rel="noopener noreferrer"` and says it opens in a new tab; images show; each document's footnote back link is numbered; no heading level is skipped on the page.
+- **`MarkdownField`:** the textarea is named by its field label; Preview shows the rendered text while the textarea stays mounted and keeps its value; Write shows it again.
+- **`MermaidDiagram`:**
+  - every request the page makes goes to the local host (47 of 47), with no console errors;
+  - the diagrams are drawn again in the other theme (node fill and label colour both change);
+  - no drawing holds anything focusable;
+  - in forced colours, under a light and a dark system scheme, a node label is the theme's text colour on the theme's node (after `a16e875`; before it the label was black on the dark node).
+- **Not run by the executor:** a screen reader, a touch device, Safari, Firefox.
+
+Reviews, and what each changed:
+
+- **First security review of the Mermaid entry** (after T13): one blocker (a state or block diagram's `classDef` loaded CSS from another host while Mermaid drew) and four majors (labels redefining page names, a focusable element in the hidden drawing host, `image-set()` outside style attributes, protections with no test). Fixed in `f60fe18`.
+- **Second security review** (of `f60fe18`): the earlier findings were closed, and it found a second route: a C4 style statement holding a CSS escape passed the check because the check looked for escapes only on lines with certain keywords. It also found that the same pattern took 8.8 seconds on 400 KB of text, and that ordinary diagrams were refused. The maintainer chose "Fix it and review once more". Fixed in `5151b07`: escapes are decoded across the whole text, the rules read the raw and the decoded text, the slow pattern is gone, text over 50,000 characters is refused.
+- **Third review of the Mermaid entry.** An open-ended attack review was started, as the maintainer approved, and was stopped part-way by the model's safety safeguards before it reported anything. It was not worked around. A narrower verification review ran in its place: the code against its own claims, the inputs the earlier reviews reported re-run in Chrome on the built docs, the check timed on long inputs, forty-five ordinary diagrams, protections removed one at a time, and the time limits. It did not try to invent new inputs, so it is weaker than the review that was approved. It found nothing blocking: 53 requests, all to the local host; every reported input refused; no pattern slower than linear (400,000 backslashes in 10 ms); 16 of 17 removed protections noticed by the tests. It found the docs promised more than the code does and that 7 of 45 ordinary diagrams are refused. The words, the refusal message and the missing test were fixed in `2819509`; the check itself was left exactly as reviewed (see "Left open").
+- **Three reviews of the whole change** (on `f956942`: code, tests, accessibility and docs in Chrome with axe). Blocking: a drop cancelled without a word when anything scrolled during the drag; a false "was put back"; a menu move's time-out wiping another item's waiting drop; focus lost after a put-back into another column; Mermaid labels unreadable in forced colours; and seven behaviours no test could fail on (of 364 faults put in, 299 were caught). Fixed in `cf63413`, `9beb0f3` and `5151b07`.
+- **One review of those fixes** (on `5151b07`, in Chrome with a stepped mouse and touch events): the Markdown, `CodeBlock`, docs and test-app fixes all hold; 36 of 37 fixes, undone one at a time, made a test fail. Two boards faults were still there, and the executor's own Chrome run found the same two: "was put back" announced after a simple swap back, and the list or board scrolling away into empty space while an item is held at or past an edge. Fixed in `ae210b0` and checked again in Chrome by the executor. By the process's rule there was no second review of fixes, so `ae210b0`, `2819509`, `a16e875` and `699cfbc` were checked by the executor's tests and Chrome runs only.
+- **The executor's own Chrome run** also found that the forced-colours fix in `5151b07` did not work in a browser (its test checked a class name): labels inside a `foreignObject` still took the system's text colour. Fixed in `a16e875` and seen working under a light and a dark system scheme.
+- **The executor's Chrome run of `ae210b0`** found why a held list still slid away: `VisuallyHidden`, which existed before this plan, is `position: absolute` with no offsets, so each `StatusRegion` far down an inner scroll area was laid out on the page itself and made the whole document scrollable (3,993px on the board page, 14,247px on the Mermaid page). Scrolling past the end of the content slid the page into blank space, and a drag's auto-scroll used the document. Fixed in `699cfbc` (`top: 0`, `inset-inline-start: 0`): every new page's document is the window's height again.
+
+Done differently from the plan:
+
+- **`SortableList.tsx` shares its drag logic with `Board` through a new `dnd.tsx`** (the pointer kept for judging a drop, the Escape guard, the scroll limits, the dropped order). T11 moved it there so the two components could not drift apart.
+- **The first examples list in T1 changed** when the docs' prose styles were told to leave example previews alone.
+- **A drop is judged from the real pointer.** The plan's design worked the pointer out from where it was pressed plus dnd-kit's `delta`, and `delta` includes scrolling.
+- **"Put back" goes by neighbours.** A move the caller undoes is announced as put back only when the item returns between the items it left, and no longer once someone moves another item to or from beside it, or those items are removed. A real put-back after that is shown and not announced: the reviews found the looser rule announced put-backs nobody made. A refused move counts as such a move too, so it can cost an announcement, never cause a false one.
+- **A scroll limit during a drag**, which the plan did not have: no ancestor may scroll further than it could when the drag began.
+- **The Mermaid check before drawing** is stricter and wider than the plan's (see the reviews): it decodes CSS escapes, reads the whole text, and refuses text over 50,000 characters.
+- **The Mermaid refusal message** reads "This diagram was not drawn because its text looks as if it could load an image or a style from another place. Its source is shown instead."; the plan's wording said only that the diagram asks for an image.
+- **`labels.footnoteBack`** takes a string or a function, and the back links are numbered; the plan had one string for every link.
+- **Very deeply nested Markdown** takes about a second to parse before the depth guard answers; the guard stops the render, not the parse.
+
+Left open:
+
+- **A sandboxed-frame renderer for Mermaid.** A check that reads text before Mermaid draws cannot be proven complete: two reviews each found a route the check before them missed. The docs say so and require a Content-Security-Policy for text written by others. Drawing inside a sandboxed frame would close the class; it is a follow-up, not part of this plan.
+- **Ordinary diagrams the check refuses.** A line that holds `image(`, `url(` or `src(` with a colon, `//` or a backslash later on the same line is refused, so a gantt task called "Optimise image(s)" or a method written `+url(base: string): string` shows its source and the message. Narrowing the rule to the call's own argument would draw them, and is a change to the check that should have its own review; it was not made after the last one. The docs list the cases and how to reword them.
+- **Text Mermaid itself decodes after the check** (entity codes, escapes its parser collapses) is read by neither pass. No route through it is known in Mermaid 12.4.1.
+- **A Mermaid draw that never settles** blocks Mermaid's own queue until the page is reloaded: each later diagram fails after its own 20 seconds. Mermaid's call cannot be cancelled.
+- **Two waiting drops:** when the earlier of two unanswered drops times out, the later one is shown undone too until its data arrives. Documented, not changed.
+- **A data change that does not yet show a waiting move** is taken as its answer ("not moved"). Documented: a caller should not re-render with older data while a save is in flight.
+- **Dropping on a card's lower half** puts the card after it only for the first card met on entering a column; after that the usual sorting applies. What is shown and what happens always agree.
+- **Faults in `@ship-it-ui/ui` the accessibility review met and this plan did not touch:** the "Done" `Badge`'s contrast and `NumberInput` in forced colours.
+- **The docs site's own layout** scrolls sideways at 375px on every page; it did before this plan.
 
 ## Related
 

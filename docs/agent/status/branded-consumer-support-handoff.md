@@ -2,8 +2,8 @@
 type: status
 status: active
 created: 2026-12-09
-updated: 2026-12-14
-summary: Hand-off. A branded consumer is to be rebuilt on these packages. Seven plans are built and pushed on `next-release`, the last on 2026-12-14 (app shell and section navigation). Left: optional packages, a theme controller. One pull request at the end.
+updated: 2026-12-15
+summary: Hand-off. A branded consumer is to be rebuilt on these packages. Eight plans are built on `next-release`, the last on 2026-12-15 (the optional packages, `@ship-it-ui/boards` and `@ship-it-ui/markdown`). Left: a theme controller. One pull request at the end.
 branch: next-release
 done_when: manual
 paths: [packages/tokens/src/*, packages/ui/src/styles/*]
@@ -125,6 +125,18 @@ When written, on branch `next-release` (pushed):
   done. Still to be planned, each needing the maintainer's approval before it
   is built and its own go-ahead before a push: the optional packages (item 7)
   and a theme controller outside any one framework.
+- Updated 2026-12-15: item 7, [[boards-and-markdown-packages]] (two new
+  optional packages: `@ship-it-ui/boards` with `SortableList` and `Board`,
+  moved by dragging or from a menu on the handle; `@ship-it-ui/markdown` with
+  `Markdown`, `MarkdownField` and a hardened Mermaid entry; plus `StatusRegion`,
+  `CopyButton` and `CodeBlock` in `@ship-it-ui/ui`), was approved by the
+  maintainer with "build and push", and built on 2026-12-15 (15 tasks, two
+  security reviews and a third narrower one, three whole-change reviews, one
+  review of their fixes, nine fix commits). Its Status section says what is
+  still to be shown and what was left open, including a sandboxed-frame
+  Mermaid renderer as a follow-up. Item 7 is done. Still to be planned, needing
+  the maintainer's approval before it is built and its own go-ahead before a
+  push: a theme controller outside any one framework.
 - The maintainer decided on 2026-12-12 that the default labels of new
   components follow the docs voice guide:
   [[new-components-default-labels-follow-the-voice-guide]]. It applies to the
@@ -148,9 +160,10 @@ The proposed work, in rough order. Done so far:
   ([[filters-and-record-displays]]); and the app shell and section navigation
   ([[app-shell-and-section-navigation]]).
 
+- item 7, the optional packages: plan [[boards-and-markdown-packages]].
+
 What is left, to be written and built on `next-release` unless a plan's
-discovery says otherwise: a theme controller outside any one framework, and the
-optional packages (item 7).
+discovery says otherwise: a theme controller outside any one framework.
 
 Notes that bear on the plans still to come. New form controls bind to
 `Field` as [[a-form-control-binds-to-its-field-with-usefieldcontrol]] says; a
@@ -163,7 +176,11 @@ with a shadow follows [[a-shadow-focus-ring-vanishes-in-forced-colours]]. A
 parent that reacts to a followed link follows
 [[a-router-link-has-already-prevented-the-click]]; a component that is a whole
 page is documented as
-[[a-page-level-component-is-documented-in-a-framed-demo-route]] says.
+[[a-page-level-component-is-documented-in-a-framed-demo-route]] says. Text
+hidden for screen readers in an app that scrolls an inner area follows
+[[an-unpositioned-sr-only-box-lengthens-the-page]], and anything about forced
+colours is looked at in a browser, as
+[[forced-colours-come-back-inside-a-foreignobject]] says.
 
 1. Move `tailwindcss` off `4.0.0-beta.3` in `packages/ui` and `apps/docs-site`
    (the engine installed beside it is 4.3.3).
