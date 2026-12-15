@@ -5,7 +5,7 @@
 
 ## Unfinished work
 
-- [branded-consumer-support-handoff](status/branded-consumer-support-handoff.md) — Hand-off. A branded consumer is to be rebuilt on these packages. Eight plans are built on `next-release`, the last on 2026-12-15 (the optional packages, `@ship-it-ui/boards` and `@ship-it-ui/markdown`). Left: a theme co…
+- [branded-consumer-support-handoff](status/branded-consumer-support-handoff.md) — Hand-off. A branded consumer is to be rebuilt on these packages. Nine plans are built on `next-release`, the last on 2026-12-15 (a theme controller not tied to Next.js). Every item is built; what is left is the one pull…
 
 ## Instructions
 
@@ -20,7 +20,7 @@
 - [ds-upstream-gaps-roadmap](plans/ds-upstream-gaps-roadmap.md) — Ship-It DS — upstream-gaps roadmap (JP Euro feedback)
 - [field-binding-and-form-drawer](plans/field-binding-and-form-drawer.md) — Field binds its control through context, so a label, hint and error reach any form control without a render prop; twelve controls take the binding and show an invalid state; seven thin field bundles, a password input an… _(approved, completed)_
 - [filters-and-record-displays](plans/filters-and-record-displays.md) — A filter bar with a "more filters" popover, a Reset that keeps focus and an announced result count; record cards and rows whose title is the link or button; a column-visibility example for DataTable; remove buttons on T… _(approved, completed)_
-- [framework-free-theme-controller](plans/framework-free-theme-controller.md) — A theme controller not tied to Next.js: light, dark and system, stored in localStorage or a cookie and applied before paint by a generated inline script, in a React-free `@ship-it-ui/ui/theme` subpath; a hook, a script… _(approved)_
+- [framework-free-theme-controller](plans/framework-free-theme-controller.md) — A theme controller not tied to Next.js: light, dark and system, stored in localStorage or a cookie and applied before paint by a generated inline script, in a React-free `@ship-it-ui/ui/theme` subpath; a hook, a script… _(approved, completed)_
 - [page-states-links-and-page-header](plans/page-states-links-and-page-header.md) — The pieces a data page is built from. A loading state, an error state with retry, and one switch that shows loading, error, empty or content and tells a screen reader which; text and back links; a description list whose… _(approved, completed)_
 - [size-tokens-and-density-scope](plans/size-tokens-and-density-scope.md) — Make sizes reachable from config and density a setting: four new type-scale steps and every component text size on the scale, control sizes as tokens with a comfortable and a touch value switched by `data-density` on an… _(approved, completed)_
 
@@ -66,6 +66,7 @@
 - [structured-data-injection-pattern](patterns/structured-data-injection-pattern.md) — Structured-data injection pattern
 - [test-setup-portal-axe](patterns/test-setup-portal-axe.md) — Axe must scan `document.body` for Radix-portaled content
 - [theme-tokens-resolution-chain](patterns/theme-tokens-resolution-chain.md) — Token resolution chain: TS → tokens.css → @theme inline → Tailwind utilities
+- [time-a-speed-test-as-the-fastest-of-three-runs](patterns/time-a-speed-test-as-the-fastest-of-three-runs.md) — Writing a test that fails when code is too slow (a regex that backtracks, a quadratic loop)? Time three runs and assert on the fastest: real slowness shows in every run, a busy machine only in some. Never raise the limi…
 
 ## Investigations
 
@@ -112,6 +113,7 @@
 - [math-round-midpoint-fires-onscroll-edge-mid-animation](scars/math-round-midpoint-fires-onscroll-edge-mid-animation.md) — if onScroll computes a slide index via Math.round(scrollLeft / width) and runs special edge-index work, the edge work fires HALFWAY through a programmatic smooth scroll (at scrollLeft = (target ± 0.5) \* width) — gate th…
 - [numeric-spacing-steps-are-not-tailwind-defaults](scars/numeric-spacing-steps-are-not-tailwind-defaults.md) — Writing `h-5`, `h-6`, `h-8` (or `w-`, `p-`, `gap-`, `translate-x-` with 5, 6 or 8)? They resolve to 22, 28 and 40px from the token scale, not Tailwind’s 20, 24 and 32. For a fixed size use a bracket value or a step with…
 - [offsetleft-is-measured-from-the-offsetparent](scars/offsetleft-is-measured-from-the-offsetparent.md) — Scrolling a child into view by setting scrollLeft from its offsetLeft? offsetLeft is measured from the nearest positioned ancestor, often body. Make the scroller `relative`, and never use scrollIntoView on a strip.
+- [quote-globs-in-plan-verify-commands](scars/quote-globs-in-plan-verify-commands.md) — Writing a Verify or check with grep --include=_.ts or a path glob? zsh stops with 'no matches found' before grep runs, so the check prints nothing useful. Quote the glob ('_.ts') or wrap the command in bash -c
 - [radix-dialog-takes-escape-before-a-controls-own-handler](scars/radix-dialog-takes-escape-before-a-controls-own-handler.md) — A control that closes its own popup on Escape in a React onKeyDown also closes the Dialog or Drawer around it: Radix listens on document in the capture phase. Prevent the default from a window capture listener while the…
 - [radix-overlays-opened-without-their-own-trigger](scars/radix-overlays-opened-without-their-own-trigger.md) — A Radix Dialog opened through `open` has no trigger to return focus to: pass onCloseAutoFocus. A controlled Tooltip kept at open={false} still runs its open path on hover: prevent the trigger handlers.
 - [radix-select-needs-an-undefined-value-to-submit-blank](scars/radix-select-needs-an-undefined-value-to-submit-blank.md) — How the Select wrapper drives Radix depends on the Radix release. On 2.2.6 a value of "" made a named Select submit its first option; on 2.4.4 (in use since 2026-12-12) "" is safe, a form reset restores the mounted valu…
@@ -123,6 +125,7 @@
 - [ssr-controlled-vs-default-attrs](scars/ssr-controlled-vs-default-attrs.md) — if you see <details open={defaultOpen}> or <dialog open={defaultOpen}> or <input checked={defaultChecked}> in a component — stop, those are controlled attributes
 - [tailwind-theme-key-without-namespace-is-silent](scars/tailwind-theme-key-without-namespace-is-silent.md) — Adding a token-backed utility? Compile it and look for the rule. `--z-*` in `@theme` made `z-modal` a no-op for seven months; use `@utility` when Tailwind has no theme namespace for the property
 - [tailwind-v4-beta-caret](scars/tailwind-v4-beta-caret.md) — if you see ^x.x.x-beta or ^x.x.x-rc on a prerelease tag, stop — pin exact until GA
+- [the-docs-sites-built-css-is-under-chunks](scars/the-docs-sites-built-css-is-under-chunks.md) — Checking that a class reached the built docs CSS? Next 16 writes it under apps/docs-site/out/\_next/static/chunks/\*.css, not \_next/static/css/, on one line: grep -c counts lines and always prints 1. Count matches with gr…
 - [theme-tokens-in-globals-not-tokens-css](scars/theme-tokens-in-globals-not-tokens-css.md) — before flagging 'token X does not exist', grep BOTH packages/tokens/styles/tokens.css AND packages/ui/src/styles/globals.css — most-common false-positive in this repo
 - [token-doc-drift-bg-brand](scars/token-doc-drift-bg-brand.md) — if a README or example uses bg-brand / text-brand / background — stop, those aren't real Tailwind classes in this system
 - [turbo-build-order-ignores-peer-dependencies](scars/turbo-build-order-ignores-peer-dependencies.md) — A package whose tests or typecheck need another workspace package built must list it in devDependencies too: turbo `^build` follows dependencies and devDependencies, not peers. `ui` tests failed in every fresh checkout…

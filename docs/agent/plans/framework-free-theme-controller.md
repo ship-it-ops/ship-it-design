@@ -1,6 +1,6 @@
 ---
 type: plan
-status: active
+status: completed
 approval: approved
 created: 2026-12-15
 updated: 2026-12-15
@@ -944,7 +944,66 @@ Linter, 2026-12-15: `lint_plan.py --repo .` → 0 errors, 0 warnings, 12 tasks; 
 
 ## Status
 
-2026-12-15, approved by the maintainer, who chose "Approve, build and push (Recommended)": build it on `next-release` and push when its final checks pass (no pull request). Their answers: library default dark (OQ-1), docs-site first visit dark (OQ-2), and the forced-colours gap fixed in this plan (OQ-4), which added T13 after the recheck. Not yet built.
+2026-12-15, built: 13 of 13 tasks done on `next-release` (commits `f770328` to `1684271`, the fixes after them, then this record), and pushed on the go-ahead the maintainer gave when approving the plan. The maintainer's answers at approval: library default dark (OQ-1), docs-site first visit dark (OQ-2), the forced-colours gap fixed in this plan (OQ-4, which added T13). No pull request is open: the branch carries the other plans of this release, and the maintainer opens it.
+
+Still to be shown, and by whom:
+
+- **A real operating-system switch, Safari and Firefox:** every browser check here ran in Chrome, with `prefers-color-scheme` and forced colours emulated. The maintainer switches the OS appearance with the docs site open on System, and opens it in Safari and Firefox. Safari before 14 gives the media list only `addListener`; the controller falls back to it (tested in jsdom only).
+- **Windows high contrast itself:** forced colours were emulated in Chrome, whose `Highlight` is a translucent colour.
+- **A real Next.js app with cookie storage or a CSP nonce, a Vite dev server and react-router:** the docs' code for each was compared with the source and typechecked; the Vite plugin ran through Vite's `build()` in the test app; the CSP hash recipe was run in Chrome. None of the three was run as a full app.
+- **Screen readers:** the topbar menu (its name, the checked item) and `ThemeModeControl` (three radios, the checked one); only roles, names and states were checked.
+- **CI:** it runs on pull requests and on `main`, so it first sees this work on the pull request from `next-release`.
+
+Tasks and their commits (each `Verify` was run by the executor on the branch before the task counted): T1 `f770328` · T2 `4e0eb14` · T3 `e18150d` · T8 `6017f88` · T5 `91c782e` · T4 `83e9c79` · T9 `13717df` · T6 `ac8ecd8` · T7 `f06be6a` · T13 `4ade48c` · T10 `2c71a96` · T11 `a175340` · T12 `1684271`.
+
+Fixes after the tasks: `8536d65` (the two reviews' findings) · `5847c03` (the review of those fixes) · `9f39b1c` (a Mermaid timing test from the previous plan that failed once under the load of every package testing at once; it now takes the fastest of three runs and keeps its 200 ms limit).
+
+Corrections to the plan made while building:
+
+- `6a8ddca`: AC-28's built-CSS check pointed at `_next/static/css/`; Next 16 writes the CSS under `_next/static/chunks/`, and the minified CSS is one line, so a line count could never show the new rule. The check now counts the rule itself.
+- The parity table of AC-4 has 255 cases, not 135: the fix round added a throwing `matchMedia`, a non-boolean `matches` and decoy cookies (`xship-it-theme`, `ship-it-theme-x`).
+- The refused cookie prefixes: FR-1 and A-6 name `__Host-` and `__Secure-` only; `__Http-` is refused too (fix round).
+- Several `Verify` commands use an unquoted `--include=*.ts`, which zsh refuses ("no matches found") before `grep` runs; the executor and the builders ran them under `bash -c`.
+
+The plan linter's remaining two errors and two warnings are of the after-the-build kind: T10 deleted `apps/docs-site/components/shell/ThemeToggle.tsx`, which a card and a fact still name, and T7 and T13 moved the line of `DropdownMenu.tsx` that a fact cites.
+
+Checks:
+
+- **On `1684271`, all thirteen tasks:** `pnpm test:force` 22 of 22 tasks, 4,052 tests (`@ship-it-ui/ui` 2,525); the forced typecheck 23 of 23, lint 23 of 23, a forced build 12 of 12, the format check and a frozen install pass; every task's `Verify` passed again on that commit.
+- **On `5847c03`, after every fix:** `pnpm test:force` 22 of 22 tasks, 4,200 tests (`@ship-it-ui/ui` 2,673, `@ship-it-ui/markdown` 484, `@ship-it-ui/boards` 328, `@ship-it-ui/tokens` 322, `@ship-it-ui/shipit` 213, `branded-fixture` 47, `@ship-it-ui/graph-editor` 42, `@ship-it-ui/next` 27, `@ship-it-ui/icons` 25, `@ship-it-ui/cytoscape` 25, `@ship-it-ui/graph-tokens` 11, `@ship-it-ui/map` 3); the forced typecheck 23 of 23, lint 23 of 23, a forced build 12 of 12 and the format check pass; `pnpm changeset status` lists patch bumps only; the built docs hold no "Unknown example" and the same seven "No props metadata"; the lockfile adds no package resolution.
+- **Test files that existed before this plan** only gained lines, apart from import lines and the Mermaid timing test (`9f39b1c`).
+- **`@ship-it-ui/next`**: no file under `packages/next/src` other than tests changed; `ThemeBootstrap`'s output is pinned byte for byte.
+
+In a browser, on the built docs site (Chrome driven by `playwright-core`; the executor's runs, then two reviewers' and a third for the fixes):
+
+- The topbar menu: Light, Dark and System each change the page and are stored under `theme`; the checked item follows; a reload keeps the choice; with System, an emulated OS change switches the page without a reload; a second tab follows; keyboard: Enter opens, arrows move, Enter chooses and focus returns to the trigger.
+- First paint: with `light` stored, a dark OS and 6× CPU slowdown, `data-theme` was `light` 12.7 ms in, before `<body>` was parsed; every screencast frame was light; the topbar icon is right before hydration (after `8536d65`; before it the moon showed until hydration).
+- Hydration: 18 loads of the development server (nothing, `light`, `dark` and `system` stored; light and dark OS; three pages) logged no hydration message; with `suppressHydrationWarning` removed from `<html>`, all 18 logged the attribute mismatch.
+- Forced colours, light and dark OS: the checked segment is drawn in `Highlight`/`HighlightText`; keyboard focus shows a 2px outline on every segment, the checked one included (CanvasText, after `8536d65`); the highlighted menu item has a 2px outline.
+- The CSP hash recipe from the docs: with the right hash the script ran and set the theme; with a wrong one Chrome blocked it.
+- axe (wcag2a, wcag2aa, wcag21aa, best-practice) on the two new pages: nothing new.
+
+Reviews, and what each changed:
+
+- **The design challenge**, before the plan was written: the approach held with changes (one controller per page in a `globalThis` slot, the target fixed to `<html>`, `ThemeBootstrap` unchanged, an explicit `start()`, a spike first).
+- **The plan review** (seven lenses) and one recheck: 1 major and 8 confirmed minors, then 2 majors about `Verify` commands that could not hold after a commit; all applied. The maintainer then asked for T13, checked by the planner only.
+- **Two reviews of the whole change** (code, tests and security with 41 deliberate breaks, 38 caught; browser, accessibility and docs): nothing blocking. Fixed in `8536d65`: `start()` failing where the media list has no `addEventListener` or `matchMedia` throws; the script and the controller reading a non-boolean `matches` differently; tests for the script's cookie matcher and the entry file's React-free guard; `onModeChange` only after a controller stored the mode; the focus outline on the checked segment in forced colours; the topbar icon before hydration; wording.
+- **One review of those fixes:** nothing blocking; every fix's test fails with the fix undone. Its small findings were applied by the executor in `5847c03` and checked by tests and Chrome, not reviewed again (by the process's rule): the guard's comment stripping let a `/*` inside a string hide an import, `stop()` could throw inside `start()`'s failure path, the forced-colours outline faded in, and four lines still said "the running controller".
+
+Done differently from the plan:
+
+- **`useTheme` and `useThemeMode` follow any registered controller,** created and not yet started too; the docs say "started or not". A created controller applies and stores `setMode` before `start()`.
+- **The pre-paint script's text did not change in the fix round,** so a CSP hash computed from `themeScript(options)` at build time is the one this release ships.
+- **The React-free guard** reads imports from the raw source and the client directive only from the file's prologue.
+
+Left open:
+
+- **"flip the theme toggle"** is still the wording on about 76 docs pages; the topbar control is now a menu.
+- **`ContextMenu` and `Menubar` items** have the same background-only highlight that vanishes in forced colours; FR-22 covered `SegmentedControl` and the dropdown menu only.
+- **The package's type declarations for `require`** point at the ESM `.d.ts`, as the existing `.` and `@ship-it-ui/next/server` entries do; a CommonJS consumer on `node16` resolution gets ESM-typed declarations. A repository-wide change.
+- **The docs shell at 375px and 320px** pushes the topbar's menu and every live preview off screen (WCAG 1.4.10); it did before this plan.
+- **A store subscriber that throws during `start()`** leaves later subscribers un-notified until the next change (seen in a probe; it was so before the fixes).
+- **Cookie storage does not update other tabs live,** and there is no `theme-color` helper (OQ-6); the docs give a recipe.
 
 ## Related
 

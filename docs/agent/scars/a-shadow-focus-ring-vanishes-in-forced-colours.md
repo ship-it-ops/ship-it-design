@@ -2,7 +2,7 @@
 type: scar
 status: active
 created: 2026-12-13
-updated: 2026-12-13
+updated: 2026-12-15
 summary: Giving a control outline-none and a ring-[3px] focus ring? Forced colours (Windows High Contrast) drop box-shadows, so it shows no focus. Add focus-visible:outline-hidden; plain outline-hidden draws a permanent outline…
 paths:
   [
@@ -28,6 +28,7 @@ Forced-colours mode removes `box-shadow`, and Tailwind's `ring-*` utilities are 
 - Next to `outline-none` and a ring, add `focus-visible:outline-hidden`. Tailwind 4's `outline-hidden` sets `outline-style: none` normally, and `outline: 2px solid transparent; outline-offset: 2px` inside `@media (forced-colors: active)`. Forced colours repaint a transparent outline in a system colour, so it shows.
 - Keep the `focus-visible:` prefix (or put it under the same focus selector as the ring). Plain `outline-hidden` applies in forced colours whether or not the element has focus, so every button would carry a permanent outline and focusing one would change nothing. The fix agent found this by compiling both forms with Tailwind 4.3.3.
 - For a ring drawn on a container through `:has(... :focus-visible)`, put `outline-hidden` under the same selector. Inside a list that hides its overflow, add a negative `outline-offset` so the outline sits inside the row (see `RecordRow`).
+- If the element also has `forced-color-adjust: none` (for example a checked item drawn in `Highlight`), the browser no longer repaints the transparent outline that `outline-hidden` draws, so it stays invisible. Give that state an outline colour that is a system colour, which survives `none`: `SegmentedControl` uses `forced-colors:data-[state=checked]:focus-visible:outline-[CanvasText]` (`8536d65`). Add `forced-colors:transition-none` where the element eases its colours, or the outline fades in from the item's own colour (`5847c03`). Updated 2026-12-15.
 
 ## Still open
 

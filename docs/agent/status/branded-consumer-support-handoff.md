@@ -3,7 +3,7 @@ type: status
 status: active
 created: 2026-12-09
 updated: 2026-12-15
-summary: Hand-off. A branded consumer is to be rebuilt on these packages. Eight plans are built on `next-release`, the last on 2026-12-15 (the optional packages, `@ship-it-ui/boards` and `@ship-it-ui/markdown`). Left: a theme controller. One pull request at the end.
+summary: Hand-off. A branded consumer is to be rebuilt on these packages. Nine plans are built on `next-release`, the last on 2026-12-15 (a theme controller not tied to Next.js). Every item is built; what is left is the one pull request, which the maintainer opens.
 branch: next-release
 done_when: manual
 paths: [packages/tokens/src/*, packages/ui/src/styles/*]
@@ -137,6 +137,18 @@ When written, on branch `next-release` (pushed):
   Mermaid renderer as a follow-up. Item 7 is done. Still to be planned, needing
   the maintainer's approval before it is built and its own go-ahead before a
   push: a theme controller outside any one framework.
+- Updated 2026-12-15, later: the last item, [[framework-free-theme-controller]]
+  (light, dark and system, stored in localStorage or a cookie and set before
+  the first paint by a generated script; functions from the React-free
+  `@ship-it-ui/ui/theme`, `useThemeMode`, `ThemeScript`, `ThemeModeControl` and
+  `MenuRadioItem` from the root; `useTheme` goes through a controller; the docs
+  site uses it; `@ship-it-ui/next` unchanged), was approved by the maintainer
+  with "build and push", and built on 2026-12-15 (13 tasks, two reviews of the
+  whole change, one review of their fixes). The maintainer chose dark as the
+  default for the library and the docs site, and had forced colours fixed in
+  `SegmentedControl` and the dropdown menu. Its Status section says what is
+  still to be shown. Every item of this hand-off is now built; what is left is
+  the one pull request from `next-release`, which the maintainer opens.
 - The maintainer decided on 2026-12-12 that the default labels of new
   components follow the docs voice guide:
   [[new-components-default-labels-follow-the-voice-guide]]. It applies to the
@@ -160,10 +172,11 @@ The proposed work, in rough order. Done so far:
   ([[filters-and-record-displays]]); and the app shell and section navigation
   ([[app-shell-and-section-navigation]]).
 
-- item 7, the optional packages: plan [[boards-and-markdown-packages]].
+- item 7, the optional packages: plan [[boards-and-markdown-packages]];
+- the theme controller: plan [[framework-free-theme-controller]].
 
-What is left, to be written and built on `next-release` unless a plan's
-discovery says otherwise: a theme controller outside any one framework.
+Nothing is left to plan. What is left is the one pull request from
+`next-release`, which the maintainer opens when they choose.
 
 Notes that bear on the plans still to come. New form controls bind to
 `Field` as [[a-form-control-binds-to-its-field-with-usefieldcontrol]] says; a
