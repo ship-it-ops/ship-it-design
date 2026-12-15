@@ -8,4 +8,6 @@ The config also overrides a control size for each density and one type-scale ste
 
 The app also uses the optional packages `@ship-it-ui/boards` and `@ship-it-ui/markdown`, and imports each package's `tailwind.css` from `app.css`, as a consumer does. The test compiles `app.css` with `@tailwindcss/postcss`, the plugin a consumer's build runs, finds a class of each package in the output, and finds neither once the two lines are removed. Mermaid is not a dependency of the app, on purpose: the app does not import `@ship-it-ui/markdown/mermaid`, and an app that does not import that entry does not need Mermaid.
 
+The app also imports `@ship-it-ui/ui/theme` as a consumer does. `theme.test.ts` checks, in plain Node, that the built subpath and every file it loads carry no `'use client'` and import nothing from React, while the built root keeps the directive on its first line. `theme-copies.test.ts` checks that the ESM and CJS copies of the theme code share one theme controller, and that a component using the CJS root's `useThemeMode` follows it. `theme-vite.test.ts` builds a sample page with the Vite plugin the docs show and checks that the theme script comes first in `<head>`.
+
 The app is never published, and changesets ignores it.

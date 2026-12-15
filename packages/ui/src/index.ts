@@ -16,6 +16,16 @@ export { DateTime, type DateTimeProps } from './utils/DateTime';
 // Hooks
 export * from './hooks';
 
+// Theme
+export type {
+  ThemeController,
+  ThemeControllerOptions,
+  ThemeMode,
+  ThemeSnapshot,
+  ThemeStorage,
+} from './theme';
+export * from './components/ThemeScript';
+
 // Components — inputs
 export * from './components/Button';
 export * from './components/Checkbox';
@@ -31,6 +41,7 @@ export * from './components/Slider';
 export * from './components/SwatchGroup';
 export * from './components/Switch';
 export * from './components/Textarea';
+export * from './components/ThemeModeControl';
 
 // Components — display
 export * from './components/Accordion';
