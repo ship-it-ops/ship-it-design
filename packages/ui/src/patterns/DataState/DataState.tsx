@@ -1,8 +1,8 @@
 'use client';
 
-import { useEffect, useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 
-import { VisuallyHidden } from '../../components/VisuallyHidden';
+import { StatusRegion } from '../../components/StatusRegion';
 import { EmptyState } from '../EmptyState';
 import { ErrorState } from '../ErrorState';
 import { LoadingState } from '../LoadingState';
@@ -108,35 +108,6 @@ export interface DataStateProps {
   children?: ReactNode | (() => ReactNode);
 }
 
-/**
- * How long the status region stays empty after it mounts. A screen reader
- * announces a status region reliably only when the region is already in the
- * page and its text changes later; text that arrives in the same moment as the
- * region can be read as part of a new region and not announced. The wait is
- * needed once, after mount: React Aria's live announcer likewise waits 100ms
- * before the first message after its region is inserted, and sends later
- * messages at once.
- */
-const ANNOUNCE_DELAY_MS = 100;
-
-/**
- * A status region that is empty on the first render, on the server and in the
- * browser alike, takes the current message `ANNOUNCE_DELAY_MS` after it mounts,
- * and from then on shows each new message in the same render as the change.
- */
-function StatusRegion({ message }: { message: string }) {
-  // The flag lives here and not in DataState, so setting it does not render
-  // DataState again and call a function child a second time.
-  const [ready, setReady] = useState(false);
-
-  useEffect(() => {
-    const timer = setTimeout(() => setReady(true), ANNOUNCE_DELAY_MS);
-    return () => clearTimeout(timer);
-  }, []);
-
-  return <VisuallyHidden role="status">{ready ? message : ''}</VisuallyHidden>;
-}
-
 export function DataState({
   loading = false,
   error,
@@ -175,6 +146,8 @@ export function DataState({
     state = typeof children === 'function' ? children() : children;
   }
 
+  // The region holds its own ready flag, so taking its first message does not
+  // render DataState again and call a function child a second time.
   return (
     <>
       <StatusRegion message={message} />

@@ -1,0 +1,39 @@
+# StatusRegion
+
+Each example below is a real component instance — flip the theme toggle to see how it adapts.
+
+`StatusRegion` tells a screen reader about a change without moving focus: "Saved", "3 results",
+"Copied". It is a visually hidden `role="status"` element, so it shows nothing on screen, and a
+screen reader reads its text once it has finished what it is saying.
+
+## Default
+
+Press Save. Each press changes the message, and a screen reader reads the new one. The words
+beside the button show what is read.
+
+<LivePreview example="status-region/default" />
+
+## The first 100ms
+
+A screen reader announces a status region reliably only when the region is already in the page
+and its text changes; text that arrives in the same moment as the region is often read as part
+of a new piece of the page and not announced. So `StatusRegion` is empty when it mounts, in the
+server's HTML too, takes its `message` 100ms later, and from then on shows each new message in
+the render that changes it. Render it once, where the change happens, and change `message`,
+rather than mounting it only when there is something to say.
+
+The same text twice in a row is announced once, since the region's text does not change. To say
+it again, set an empty message between the two.
+
+## When to use something else
+
+A status region waits its turn and is never seen. When the user must see the message, such as an
+error, a warning or the result of something they asked for, show an `Alert` in the page or raise a
+`Toast`: both are seen as well as announced. Use `StatusRegion` for a change the page already
+shows in its own way, such as a list that now holds three results or a form that saved.
+
+## Props
+
+<PropsTable component="StatusRegion" />
+
+<EditOnGithub source="apps/docs-site/app/(docs)/components/status-region/page.mdx" />
