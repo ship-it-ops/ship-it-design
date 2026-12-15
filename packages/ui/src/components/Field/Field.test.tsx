@@ -1,10 +1,14 @@
 import { render, screen } from '@testing-library/react';
 import type { InputHTMLAttributes } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { afterEach } from 'vitest';
 import { axe } from 'vitest-axe';
+
+import { Input } from '../Input';
 
 import { Field } from './Field';
 import { useFieldControl } from './field-context';
+import { useFieldLabelId } from './field-context';
 
 /** A control that binds to the field around it through `useFieldControl`. */
 function BoundInput({ id, ...props }: InputHTMLAttributes<HTMLInputElement>) {
@@ -117,5 +121,70 @@ describe('Field', () => {
       </Field>,
     );
     expect(await axe(container)).toHaveNoViolations();
+  });
+});
+
+/**
+ * A second part of a composite control, named after the field without being
+ * its control. It shows the id it was given in `data-label-id`.
+ */
+function NamedPart() {
+  const labelId = useFieldLabelId();
+  return <div role="group" aria-labelledby={labelId} data-label-id={labelId} />;
+}
+
+describe('useFieldLabelId', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it('gives a part inside a field with a label the id of the rendered label element', () => {
+    const { container } = render(
+      <Field label="Notes">
+        <NamedPart />
+      </Field>,
+    );
+    const label = container.querySelector('label');
+    expect(label).not.toBeNull();
+    expect(label!.id).toBeTruthy();
+    const part = screen.getByRole('group');
+    expect(part).toHaveAttribute('data-label-id', label!.id);
+    expect(part).toHaveAccessibleName('Notes');
+  });
+
+  it('gives a part inside a field without a label undefined', () => {
+    render(
+      <Field>
+        <NamedPart />
+      </Field>,
+    );
+    expect(screen.getByRole('group')).not.toHaveAttribute('data-label-id');
+  });
+
+  it('gives a part outside any field undefined', () => {
+    render(<NamedPart />);
+    expect(screen.getByRole('group')).not.toHaveAttribute('data-label-id');
+  });
+
+  it('registers nothing: a field holding an Input and a part that calls it does not warn', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    render(
+      <Field label="Notes">
+        <Input />
+        <NamedPart />
+      </Field>,
+    );
+    expect(screen.getByRole('textbox', { name: 'Notes' })).toBeInTheDocument();
+    expect(screen.getByRole('group')).toHaveAccessibleName('Notes');
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it('a field holding two Inputs still warns that two controls claim it', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    render(
+      <Field label="Notes">
+        <Input />
+        <Input />
+      </Field>,
+    );
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('Two controls claim one field'));
   });
 });

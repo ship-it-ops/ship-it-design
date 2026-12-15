@@ -9,7 +9,7 @@ import { Anchor } from '../LinkProvider';
 import { VisuallyHidden } from '../VisuallyHidden';
 
 const textLinkStyles = cva(
-  'rounded-xs outline-none transition-colors duration-(--duration-micro) focus-visible:ring-[3px] focus-visible:ring-focus-ring',
+  'rounded-xs outline-none transition-colors duration-(--duration-micro) focus-visible:ring-[3px] focus-visible:ring-focus-ring focus-visible:outline-hidden',
   {
     variants: {
       variant: {
@@ -85,7 +85,7 @@ export const TextLink = forwardRef<HTMLAnchorElement, TextLinkProps>(function Te
       {...props}
     >
       {children}
-      {external && <IconGlyph name="external" className="ml-[2px]" />}
+      {external && <IconGlyph name="external" className="ms-[2px]" />}
       {external && linkTarget === '_blank' && (
         <VisuallyHidden>{` (${externalLabel})`}</VisuallyHidden>
       )}

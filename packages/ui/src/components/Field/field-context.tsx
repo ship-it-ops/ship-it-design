@@ -181,3 +181,15 @@ export function useFieldControl(
     labelled: bound && field.labelId !== undefined,
   };
 }
+
+/**
+ * The id of the label of the `Field` around the caller, or `undefined` when
+ * there is no field or the field has no label. For a part of a composite
+ * control that is named after the field without being its control: point its
+ * `aria-labelledby` at this id, with the id of its own words after it. It
+ * registers nothing with the field; the control itself still binds with
+ * `useFieldControl`.
+ */
+export function useFieldLabelId(): string | undefined {
+  return useContext(FieldContext)?.labelId;
+}

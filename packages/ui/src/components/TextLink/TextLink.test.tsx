@@ -240,3 +240,24 @@ describe('TextLink', () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 });
+
+describe('TextLink in forced colours and right-to-left text', () => {
+  it('keeps a focus outline where forced colours drop its focus ring', () => {
+    render(<TextLink href="/projects">Projects</TextLink>);
+    const link = screen.getByRole('link', { name: 'Projects' });
+    expect(link).toHaveClass('focus-visible:ring-[3px]', 'focus-visible:outline-hidden');
+  });
+
+  it('puts the gap before the external mark on the side of its text, with a logical margin', () => {
+    render(
+      <TextLink href="https://example.com" external>
+        Example
+      </TextLink>,
+    );
+    const mark = screen
+      .getByRole('link', { name: 'Example (opens in a new tab)' })
+      .querySelector('svg');
+    expect(mark).toHaveClass('ms-[2px]');
+    expect(mark).not.toHaveClass('ml-[2px]');
+  });
+});

@@ -70,6 +70,18 @@ A control that is a button, or a group, passes `'button'` or `'group'` as the se
 <div role="group" {...controlProps} aria-required={undefined} />
 ```
 
+## Naming a second part of a control
+
+A composite control sometimes has a second element, beside the control itself, that should be named after the field, such as a tab list that switches an editor between writing and a preview. Calling `useFieldControl` for it would register a second control with the field, which then warns that two controls claim it. `useFieldLabelId` returns the id of the field's label, or `undefined` when there is no field or the field has no label, and registers nothing. Point the part's `aria-labelledby` at it, with the id of the part's own words after it; the control itself still binds with `useFieldControl`. Here a `TabsList` is named by the field's label followed by its own words, whose id is `wordsId`:
+
+```tsx
+function EditorTabs({ wordsId, ...props }: TabsListProps & { wordsId: string }) {
+  const labelId = useFieldLabelId();
+  const labelledBy = labelId ? `${labelId} ${wordsId}` : wordsId;
+  return <TabsList {...props} aria-labelledby={labelledBy} />;
+}
+```
+
 ## Props
 
 ### Field
