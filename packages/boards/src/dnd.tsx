@@ -1,9 +1,10 @@
 'use client';
 
 // What the sortable list and the board share about dragging and moving: the pointer sensor,
-// dnd-kit's own words switched off, the Escape guard, the reduced-motion state, the map of
-// handles, the check for a drop outside the component, and the layout shown after a drop while
-// its move waits for the caller. Internal: not exported from the package.
+// dnd-kit's own words switched off, the Escape guard, the limit on scrolling during a drag, the
+// reduced-motion state, the map of handles, the check for a drop outside the component, and the
+// layout shown after a drop while its move waits for the caller. Internal: not exported from the
+// package.
 import {
   PointerSensor,
   useSensor,
@@ -134,6 +135,110 @@ export function useEscapeGuard(): { start: () => void; stop: () => void } {
   return { start, stop };
 }
 
+/** How far an element is scrolled, or may be. `left` is negative in a right-to-left page. */
+export interface ScrollOffset {
+  top: number;
+  left: number;
+}
+
+/** `value` held to at most `most` in size, keeping its sign. */
+function heldTo(value: number, most: number): number {
+  if (Math.abs(value) <= most) return value;
+  // `0 - most` rather than `-most`, which is -0 when there is no room.
+  return value < 0 ? 0 - most : most;
+}
+
+/**
+ * Where an element scrolled to `at` during a drag is held: no further than `room`, how far it
+ * could scroll when the drag began, plus how much the component has `grown` since, in height
+ * and width (0 for the component's own element). `left` keeps its sign: in a right-to-left page
+ * `scrollLeft` runs from 0 downward. Scrolling back is never held, and a component that shrank
+ * takes no room away.
+ */
+export function heldScroll(
+  at: ScrollOffset,
+  room: ScrollOffset,
+  grown: { height: number; width: number },
+): ScrollOffset {
+  return {
+    top: Math.min(at.top, room.top + Math.max(0, grown.height)),
+    left: heldTo(at.left, room.left + Math.max(0, grown.width)),
+  };
+}
+
+/** How far `element` can scroll now: `scrollTop`'s most, and `scrollLeft`'s most in size. */
+function roomOf(element: Element): ScrollOffset {
+  return {
+    top: Math.max(0, element.scrollHeight - element.clientHeight),
+    left: Math.max(0, element.scrollWidth - element.clientWidth),
+  };
+}
+
+/**
+ * Keeps every element around the component from scrolling further during a drag than it could
+ * when the drag began. The dragged row or card is moved with a CSS transform, which the browser
+ * counts as content to scroll to: held at or past the edge of a scrolling element, dnd-kit's
+ * auto-scroll would scroll on as fast as the room grows, and take the rows, cards and columns
+ * out of view. Scrolling that was possible when the drag began still works, back as well as on.
+ *
+ * Call `start` with the component's own element when a drag starts, before the item has moved,
+ * and `stop` when it ends or is cancelled; it also stops when the component unmounts.
+ */
+export function useScrollLimit(): { start: (root: HTMLElement | null) => void; stop: () => void } {
+  const stopLimit = useRef<(() => void) | null>(null);
+
+  const start = useCallback((root: HTMLElement | null) => {
+    stopLimit.current?.();
+    stopLimit.current = null;
+    if (!root) return;
+    const page = root.ownerDocument;
+    // The room of the component's element and of each element around it, and of the page's
+    // scrolling element. Only the elements around it grow with it.
+    const rooms = new Map<Element, { room: ScrollOffset; grows: boolean }>();
+    for (let element: Element | null = root; element; element = element.parentElement) {
+      rooms.set(element, { room: roomOf(element), grows: element !== root });
+    }
+    const scrolling = page.scrollingElement;
+    if (scrolling && !rooms.has(scrolling)) {
+      rooms.set(scrolling, { room: roomOf(scrolling), grows: true });
+    }
+    const height = root.offsetHeight;
+    const width = root.offsetWidth;
+
+    // In the capture phase, so the element is back within its room before dnd-kit, listening
+    // on the element itself or on the window, reads where it is.
+    const onScroll = (event: Event) => {
+      // The page's own scroll comes from the document.
+      const target =
+        event.target === page ? (page.scrollingElement ?? page.documentElement) : event.target;
+      const limit = rooms.get(target as Element);
+      if (!limit) return;
+      const element = target as Element;
+      const grown = limit.grows
+        ? { height: root.offsetHeight - height, width: root.offsetWidth - width }
+        : { height: 0, width: 0 };
+      const at = { top: element.scrollTop, left: element.scrollLeft };
+      const held = heldScroll(at, limit.room, grown);
+      if (held.top !== at.top) element.scrollTop = held.top;
+      if (held.left !== at.left) element.scrollLeft = held.left;
+    };
+    page.addEventListener('scroll', onScroll, true);
+    stopLimit.current = () => page.removeEventListener('scroll', onScroll, true);
+  }, []);
+
+  const stop = useCallback(() => {
+    stopLimit.current?.();
+    stopLimit.current = null;
+  }, []);
+
+  useEffect(() => {
+    const current = stopLimit;
+    return () => current.current?.();
+  }, []);
+
+  return { start, stop };
+}
+
 /** Whether `prefers-reduced-motion: reduce` matches: rows and cards then do not animate. */
 export function useReducedMotion(): boolean {
   const [reducedMotion, setReducedMotion] = useState(false);
@@ -158,9 +263,11 @@ export interface HandleMap {
   /** Whether the element is one of these handles. */
   isOwnHandle: (element: Element) => boolean;
   /**
-   * Whether the handle of the item with this id was the last element in the page to take focus.
-   * Still true once that handle has left the page with focus on it, or lost focus as its row
-   * moved: focus then goes to the page with no event.
+   * Whether the handle of the item with this id was the last element in the page to take focus,
+   * and has not lost it to the person since. Still true once that handle has left the page with
+   * focus on it, or lost focus as its row moved: focus then goes to the page, with no event, or
+   * in Chrome with a focusout just before. False once another element takes focus, or once the
+   * handle loses focus and stays where it was, as when the person clicks plain text.
    */
   hadFocus: (id: string) => boolean;
 }
@@ -192,7 +299,8 @@ export function useHandleMap(): HandleMap {
     [],
   );
 
-  // The item whose handle last took focus, or `null` once any other element has taken it.
+  // The item whose handle last took focus, or `null` once any other element has taken it, or
+  // once that handle has lost focus and stayed where it was.
   const focused = useRef<string | null>(null);
   useEffect(() => {
     const onFocusIn = (event: FocusEvent) => {
@@ -201,8 +309,29 @@ export function useHandleMap(): HandleMap {
         if (node === event.target) focused.current = id;
       }
     };
+    const onFocusOut = (event: FocusEvent) => {
+      const id = focused.current;
+      const node = id === null ? undefined : handles.current.get(id);
+      if (!node || node !== event.target) return;
+      // Chrome says a handle lost focus just before it leaves the page, or before its row is
+      // moved, while it is still where it was: judge once that is done. A handle still in the
+      // page, its row where it was, lost focus to the person, such as by a click on plain text.
+      const row = node.closest('li') ?? node;
+      const parent = row.parentNode;
+      const next = row.nextSibling;
+      queueMicrotask(() => {
+        const stayed = node.isConnected && row.parentNode === parent && row.nextSibling === next;
+        if (stayed && focused.current === id && node.ownerDocument.activeElement !== node) {
+          focused.current = null;
+        }
+      });
+    };
     document.addEventListener('focusin', onFocusIn);
-    return () => document.removeEventListener('focusin', onFocusIn);
+    document.addEventListener('focusout', onFocusOut);
+    return () => {
+      document.removeEventListener('focusin', onFocusIn);
+      document.removeEventListener('focusout', onFocusOut);
+    };
   }, []);
 
   const hadFocus = useCallback((id: string) => focused.current === id, []);

@@ -92,6 +92,9 @@ const B_UP = move('B', ['list', 3], ['list', 0], null, 'A', 'drag', ['D', 'E']);
 const bAcross = (source: Source) =>
   move('B', ['todo', 1], ['done', 1], 'D', 'E', source, ['A', 'C']);
 
+/** A, from first (before B) to second: B A C D E. */
+const A_DOWN = move('A', ['list', 0], ['list', 1], 'B', 'C', 'menu', [null, 'B']);
+
 describe('idle', () => {
   it('has nothing pending or settled', () => {
     expect(idle.pending.size).toBe(0);
@@ -113,11 +116,20 @@ describe('reported', () => {
     ],
     ['a new move of an item whose move was settled', state([], [bDown('menu')]), B_UP, [B_UP], []],
     [
-      'a move of an item while another’s move is settled',
+      // B left the place after A: A's settled move is no longer watched.
+      'a move of an item from beside one whose move is settled, and stops watching that one',
       state([], [A_END]),
       bDown('drag'),
       [bDown('drag')],
-      [A_END],
+      [],
+    ],
+    [
+      // In B A C D E, E from last to fourth, between C and D: A is not beside it.
+      'a move of an item while another’s move, away from it, is settled',
+      state([], [A_DOWN]),
+      move('E', ['list', 4], ['list', 3], 'C', 'D', 'drag', ['D', null]),
+      [move('E', ['list', 4], ['list', 3], 'C', 'D', 'drag', ['D', null])],
+      [A_DOWN],
     ],
   ])('keeps %s', (_name, start, pendingMove, pending, settled) => {
     const before = snapshot(start);
@@ -126,6 +138,35 @@ describe('reported', () => {
     expect([...next.pending.values()]).toEqual(pending);
     expect([...next.pending.keys()]).toEqual(pending.map((m) => m.id));
     expect([...next.settled.values()]).toEqual(settled);
+  });
+
+  // A's move is settled: the data shows B A C D E. Each move here takes an item from beside A
+  // or puts one there: the kind of move that can bring A back between the items it left
+  // without A itself being moved.
+  it.each<[string, PendingMove]>([
+    [
+      'the item it follows, B, moves away: A C B D E',
+      move('B', ['list', 0], ['list', 2], 'C', 'D', 'drag', [null, 'A']),
+    ],
+    [
+      'the item that follows it, C, moves away: B A D E C',
+      move('C', ['list', 2], ['list', 4], 'E', null, 'drag', ['A', 'D']),
+    ],
+    [
+      'an item, E, moves in before it: B E A C D',
+      move('E', ['list', 4], ['list', 1], 'B', 'A', 'drag', ['D', null]),
+    ],
+    [
+      'an item, D, moves in after it: B A D C E',
+      move('D', ['list', 3], ['list', 2], 'A', 'C', 'drag', ['C', 'E']),
+    ],
+  ])('stops watching a settled move when %s', (_name, next) => {
+    const start = state([], [A_DOWN]);
+    const before = snapshot(start);
+    const result = reported(start, next);
+    expect(snapshot(start)).toEqual(before);
+    expect([...result.pending.values()]).toEqual([next]);
+    expect(result.settled.size).toBe(0);
   });
 });
 
@@ -497,6 +538,68 @@ describe('a sequence of answers', () => {
     // B is second again, where it came from, but nobody moved it.
     expect(d.events).toEqual([event('moved', 'D', 'list', 4, true)]);
     expect(d.state.settled.has('B')).toBe(false);
+  });
+
+  /** A move reported to the caller, or a change of the data. */
+  type Step = { report: PendingMove } | { data: ColumnIds[] };
+
+  it.each<[string, Step[], FeedbackEvent[][]]>([
+    [
+      'A moved down, then B, now above it, moved down: moved for each, A not put back',
+      [
+        { report: A_DOWN },
+        { data: list('B', 'A', 'C', 'D', 'E') },
+        { report: move('B', ['list', 0], ['list', 1], 'A', 'C', 'menu', [null, 'A']) },
+        { data: START },
+      ],
+      [[event('moved', 'A', 'list', 1, true)], [event('moved', 'B', 'list', 1, true)]],
+    ],
+    [
+      'on a board, D moved down in done, then E, now above it, moved down: moved for each, D not put back',
+      [
+        { report: move('D', ['done', 0], ['done', 1], 'E', null, 'menu', [null, 'E']) },
+        { data: board(['A', 'B', 'C'], ['E', 'D']) },
+        { report: move('E', ['done', 0], ['done', 1], 'D', null, 'menu', [null, 'D']) },
+        { data: board(['A', 'B', 'C'], ['D', 'E']) },
+      ],
+      [[event('moved', 'D', 'done', 1, true)], [event('moved', 'E', 'done', 1, true)]],
+    ],
+    [
+      'A moved down, then shown back with no move beside it: put back',
+      [{ report: A_DOWN }, { data: list('B', 'A', 'C', 'D', 'E') }, { data: START }],
+      [[event('moved', 'A', 'list', 1, true)], [event('putBack', 'A', 'list', 0, false)]],
+    ],
+    [
+      'A moved down, then E moved away from it, then A shown back: moved, moved, put back',
+      [
+        { report: A_DOWN },
+        { data: list('B', 'A', 'C', 'D', 'E') },
+        { report: move('E', ['list', 4], ['list', 3], 'C', 'D', 'drag', ['D', null]) },
+        { data: list('B', 'A', 'C', 'E', 'D') },
+        { data: list('A', 'B', 'C', 'E', 'D') },
+      ],
+      [
+        [event('moved', 'A', 'list', 1, true)],
+        [event('moved', 'E', 'list', 3, false)],
+        [event('putBack', 'A', 'list', 0, false)],
+      ],
+    ],
+  ])('%s', (_name, steps, events) => {
+    let current: FeedbackState = idle;
+    const seen: FeedbackEvent[][] = [];
+    for (const step of steps) {
+      if ('report' in step) {
+        const before = snapshot(current);
+        const next = reported(current, step.report);
+        expect(snapshot(current)).toEqual(before);
+        current = next;
+      } else {
+        const result = run(current, (s) => dataChanged(s, step.data));
+        seen.push(result.events);
+        current = result.state;
+      }
+    }
+    expect(seen).toEqual(events);
   });
 
   it('leaves idle empty after every call', () => {

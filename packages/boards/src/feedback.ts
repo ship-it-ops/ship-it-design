@@ -3,8 +3,9 @@
 // before the caller has answered the first. Each item's move is kept on its own, by item id, until
 // the data shows it at its place, the caller refuses it, ten seconds pass (the hook that uses this
 // keeps one timer per item and calls `expired`), or a data change leaves it elsewhere while no
-// move reported before it is pending. Pure functions: every one returns a new state and never
-// changes the one it is given.
+// move reported before it is pending. A move the data has shown is then watched for a put-back
+// until the item leaves its place, or a reported move takes an item from beside it or puts one
+// there. Pure functions: every one returns a new state and never changes the one it is given.
 import { neighbours, placeOf, type ColumnIds, type Place } from './move';
 
 export interface PendingMove {
@@ -90,7 +91,14 @@ export function reported(state: FeedbackState, move: PendingMove): FeedbackState
   // A new move of an item replaces its earlier one, and goes to the end.
   const pending = without(state.pending, move.id);
   pending.set(move.id, move);
-  return { pending, settled: without(state.settled, move.id) };
+  // An item comes back between the items it left without being moved itself only when the user
+  // moves an item from beside it or to beside it. So the settled moves of the items this move
+  // leaves and joins are no longer watched: their return is not called a put-back.
+  const settled = without(state.settled, move.id);
+  for (const id of [move.fromAfterId, move.fromBeforeId, move.afterId, move.beforeId]) {
+    if (id !== null) settled.delete(id);
+  }
+  return { pending, settled };
 }
 
 /** The item's move was answered with no move: not moved, at its place in `columns`. */

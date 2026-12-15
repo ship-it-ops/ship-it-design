@@ -141,25 +141,63 @@ export function boardPoint(column: number, index: number): Point {
   };
 }
 
-/** How far a scroll container is scrolled. */
+/** How far a scroll container is scrolled. `left` is negative in a right-to-left page. */
 export interface ScrollOffset {
   top: number;
   left: number;
 }
 
 /**
- * Lets a test scroll `element`, a container with `overflow: auto`. jsdom keeps every scroll
- * offset at 0: this gives the element its own, read through `scrollTop` and `scrollLeft` (as
- * dnd-kit reads them), and `scrollTo` changes them and fires the `scroll` event dnd-kit listens
- * for. A `rectOf` for `stubRects` reads `offset` to move what is inside by the scroll.
+ * The sizes that say how far an element can scroll: what it holds (`scrollHeight`,
+ * `scrollWidth`) and its own box (`clientHeight`, `clientWidth`). jsdom keeps them all at 0.
  */
-export function stubScroll(element: HTMLElement): {
+export interface ScrollSize {
+  scrollHeight: number;
+  clientHeight: number;
+  scrollWidth: number;
+  clientWidth: number;
+}
+
+/**
+ * Lets a test scroll `element`, a container with `overflow: auto`. jsdom keeps every scroll
+ * offset and size at 0: this gives the element its own offset, read and set through `scrollTop`
+ * and `scrollLeft` (as dnd-kit and the components read and set them), and the sizes in `size`,
+ * any not given 0. `scrollTo` changes the offset and fires the `scroll` event dnd-kit and the
+ * components listen for. A `rectOf` for `stubRects` reads `offset` to move what is inside by
+ * the scroll.
+ */
+export function stubScroll(
+  element: HTMLElement,
+  size: Partial<ScrollSize> = {},
+): {
   offset: Readonly<ScrollOffset>;
   scrollTo: (to: Partial<ScrollOffset>) => void;
 } {
   const offset: ScrollOffset = { top: 0, left: 0 };
-  Object.defineProperty(element, 'scrollTop', { configurable: true, get: () => offset.top });
-  Object.defineProperty(element, 'scrollLeft', { configurable: true, get: () => offset.left });
+  const sizes: ScrollSize = {
+    scrollHeight: 0,
+    clientHeight: 0,
+    scrollWidth: 0,
+    clientWidth: 0,
+    ...size,
+  };
+  Object.defineProperty(element, 'scrollTop', {
+    configurable: true,
+    get: () => offset.top,
+    set: (top: number) => {
+      offset.top = top;
+    },
+  });
+  Object.defineProperty(element, 'scrollLeft', {
+    configurable: true,
+    get: () => offset.left,
+    set: (left: number) => {
+      offset.left = left;
+    },
+  });
+  for (const name of Object.keys(sizes) as (keyof ScrollSize)[]) {
+    Object.defineProperty(element, name, { configurable: true, get: () => sizes[name] });
+  }
   return {
     offset,
     scrollTo(to) {
@@ -168,6 +206,15 @@ export function stubScroll(element: HTMLElement): {
       fireEvent.scroll(element);
     },
   };
+}
+
+/**
+ * Gives `element` the box a browser lays out, which jsdom keeps at 0: `offsetHeight` and
+ * `offsetWidth` read `box`, which the test can change to make the element grow.
+ */
+export function stubOffsetSize(element: HTMLElement, box: { height: number; width: number }) {
+  Object.defineProperty(element, 'offsetHeight', { configurable: true, get: () => box.height });
+  Object.defineProperty(element, 'offsetWidth', { configurable: true, get: () => box.width });
 }
 
 /** `rect` moved by a scroll of its container, or `null` when there is none. */

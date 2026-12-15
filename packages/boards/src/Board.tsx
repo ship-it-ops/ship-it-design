@@ -36,6 +36,7 @@ import {
   useEscapeGuard,
   useHandleMap,
   useReducedMotion,
+  useScrollLimit,
 } from './dnd';
 import type { PendingMove } from './feedback';
 import { defaultSortableLabels, withDefaultLabels, type SortableLabels } from './labels';
@@ -448,6 +449,7 @@ export function Board<T>(props: BoardProps<T> & { ref?: Ref<HTMLElement> }) {
   const reducedMotion = useReducedMotion();
   const { focusHandle, registerHandle, isOwnHandle, hadFocus } = useHandleMap();
   const escape = useEscapeGuard();
+  const scrollLimit = useScrollLimit();
   const sensors = useDragSensors();
   // The card the dragged card was put beside as it entered another column, and on which side.
   const entered = useRef<{ card: string; below: boolean } | null>(null);
@@ -562,6 +564,7 @@ export function Board<T>(props: BoardProps<T> & { ref?: Ref<HTMLElement> }) {
 
   function handleDragStart({ active }: DragStartEvent) {
     escape.start();
+    scrollLimit.start(sectionRef.current);
     entered.current = null;
     setHomeColumn(placeOf(screenColumns, String(active.id))?.column ?? null);
     // The columns on screen, not the props: a card dropped before the parent applied its move
@@ -588,6 +591,7 @@ export function Board<T>(props: BoardProps<T> & { ref?: Ref<HTMLElement> }) {
 
   function endDrag() {
     escape.stop();
+    scrollLimit.stop();
     entered.current = null;
     setHomeColumn(null);
     setLayout(null);
@@ -718,8 +722,10 @@ export function Board<T>(props: BoardProps<T> & { ref?: Ref<HTMLElement> }) {
       data-board=""
       data-dragging={layout !== null ? 'true' : undefined}
       className={cn(
-        // `overflow-x-auto` alone makes the board scroll up and down too, and dnd-kit then
-        // scrolls the columns inside it during a drag: only the page scrolls vertically.
+        // `overflow-x-auto` alone makes the board a box that scrolls up and down too:
+        // `overflow-y-hidden` keeps a person from scrolling it that way. It does not stop a
+        // script, such as dnd-kit's auto-scroll during a drag; the scroll limit does
+        // (`useScrollLimit`).
         'flex snap-x snap-mandatory gap-4 overflow-x-auto overflow-y-hidden pb-2 data-[dragging=true]:snap-none md:snap-none',
         className,
       )}

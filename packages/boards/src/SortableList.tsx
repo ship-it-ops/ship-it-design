@@ -25,6 +25,7 @@ import {
   useEscapeGuard,
   useHandleMap,
   useReducedMotion,
+  useScrollLimit,
 } from './dnd';
 import type { PendingMove } from './feedback';
 import { defaultSortableLabels, withDefaultLabels, type SortableLabels } from './labels';
@@ -171,6 +172,7 @@ export function SortableList<T>(props: SortableListProps<T> & { ref?: Ref<HTMLUL
   const listRef = useRef<HTMLUListElement | null>(null);
   const { focusHandle, registerHandle, isOwnHandle, hadFocus } = useHandleMap();
   const escape = useEscapeGuard();
+  const scrollLimit = useScrollLimit();
   const sensors = useDragSensors();
   const pointer = useDropPointer(closestCenter);
 
@@ -273,8 +275,18 @@ export function SortableList<T>(props: SortableListProps<T> & { ref?: Ref<HTMLUL
       />
     ) : null;
 
-  function handleDragEnd({ active, over }: DragEndEvent) {
+  function handleDragStart() {
+    escape.start();
+    scrollLimit.start(listRef.current);
+  }
+
+  function endDrag() {
     escape.stop();
+    scrollLimit.stop();
+  }
+
+  function handleDragEnd({ active, over }: DragEndEvent) {
+    endDrag();
     // The nearest row is always "over" while the list has rows, so a drop far from the list would
     // reorder; a drop with the pointer outside the list counts as cancelled.
     if (pointer.droppedOutside(listRef.current) || !over || over.id === active.id) return;
@@ -326,9 +338,9 @@ export function SortableList<T>(props: SortableListProps<T> & { ref?: Ref<HTMLUL
         sensors={sensors}
         collisionDetection={pointer.collisionDetection}
         accessibility={ACCESSIBILITY}
-        onDragStart={escape.start}
+        onDragStart={handleDragStart}
         onDragEnd={handleDragEnd}
-        onDragCancel={escape.stop}
+        onDragCancel={endDrag}
       >
         <SortableContext items={shown} strategy={verticalListSortingStrategy}>
           <ul {...listProps} ref={setListRef} className={listClassName}>

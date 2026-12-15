@@ -30,6 +30,7 @@ import {
   scrolled,
   settleDrag,
   startDrag,
+  stubOffsetSize,
   stubRects,
   stubScroll,
   type Point,
@@ -677,6 +678,81 @@ describe('Board: the map of handles focus follows', () => {
     await act(() => Promise.resolve());
     expect(result.current.isOwnHandle(moved)).toBe(false);
   });
+
+  /** A handle in the first of two rows of a list in the page, registered for T2, with focus. */
+  function focusedHandle(map: ReturnType<typeof useHandleMap>) {
+    const list = document.createElement('ul');
+    const row = document.createElement('li');
+    const button = document.createElement('button');
+    row.append(button);
+    list.append(row, document.createElement('li'));
+    document.body.append(list);
+    onTestFinished(() => list.remove());
+    map.registerHandle('T2', button);
+    act(() => button.focus());
+    expect(map.hadFocus('T2')).toBe(true);
+    return { list, row, button };
+  }
+
+  it('forgets that a handle had focus once it loses focus and stays in the page', async () => {
+    const { result } = renderHook(() => useHandleMap());
+    const { button } = focusedHandle(result.current);
+    // As a click on plain text does: focus goes to the page itself.
+    act(() => button.blur());
+    await act(() => Promise.resolve());
+    expect(document.body).toHaveFocus();
+    expect(result.current.hadFocus('T2')).toBe(false);
+  });
+
+  // Chrome takes focus from an element it is about to take out of the page, and fires its
+  // focusout, while the element is still in place: `blur()` and then the removal, in one task,
+  // do the same here.
+  it.each([
+    ['leaves the page, with no event, as jsdom and Firefox do it', false],
+    ['leaves the page, losing focus with a focusout just before, as Chrome does it', true],
+  ])('remembers that a handle had focus when it %s', async (_name, focusoutFirst) => {
+    const { result } = renderHook(() => useHandleMap());
+    const { row, button } = focusedHandle(result.current);
+    if (focusoutFirst) button.blur();
+    row.remove();
+    await act(() => Promise.resolve());
+    expect(result.current.hadFocus('T2')).toBe(true);
+  });
+
+  it('remembers that a handle had focus when its row moves, losing focus with a focusout just before', async () => {
+    const { result } = renderHook(() => useHandleMap());
+    const { list, row, button } = focusedHandle(result.current);
+    // The row is taken out, to go after the other row.
+    button.blur();
+    list.append(row);
+    await act(() => Promise.resolve());
+    expect(document.body).toHaveFocus();
+    expect(result.current.hadFocus('T2')).toBe(true);
+  });
+
+  it('remembers that a handle had focus when it loses focus and takes it back at once', async () => {
+    const { result } = renderHook(() => useHandleMap());
+    const { button } = focusedHandle(result.current);
+    act(() => {
+      button.blur();
+      button.focus();
+    });
+    await act(() => Promise.resolve());
+    expect(result.current.hadFocus('T2')).toBe(true);
+  });
+
+  it('forgets that a handle had focus once another element takes focus, after the handle left the page', async () => {
+    const { result } = renderHook(() => useHandleMap());
+    const { row } = focusedHandle(result.current);
+    const field = document.createElement('input');
+    document.body.append(field);
+    onTestFinished(() => field.remove());
+    row.remove();
+    await act(() => Promise.resolve());
+    expect(result.current.hadFocus('T2')).toBe(true);
+    act(() => field.focus());
+    expect(result.current.hadFocus('T2')).toBe(false);
+  });
 });
 
 describe('Board: dragging', () => {
@@ -868,7 +944,11 @@ describe('Board: dragging', () => {
         <Parent onMove={onMove} />
       </div>,
     );
-    const container = stubScroll(screen.getByTestId('scroller'));
+    // The container has 600px of room to scroll when the drag begins.
+    const container = stubScroll(screen.getByTestId('scroller'), {
+      scrollHeight: 1000,
+      clientHeight: 400,
+    });
     stubRects((element) => scrolled(boardRect(element), container.offset));
     startDrag(handle('Rotate the keys'), boardPoint(0, 0));
     moveTo(boardPoint(1, 1));
@@ -887,6 +967,76 @@ describe('Board: dragging', () => {
       beforeId: null,
     });
     expect(cardsIn('Doing')).toEqual(['D1', 'D2', 'T1']);
+  });
+
+  it('holds the board and each element around it to the scroll they had room for when the drag began, until Escape, the drop or unmount', async () => {
+    stubRects(boardRect);
+    function Page({ showBoard = true }: { showBoard?: boolean }) {
+      return (
+        <div data-testid="page" style={{ overflow: 'auto' }}>
+          {showBoard && <Parent />}
+        </div>
+      );
+    }
+    const { rerender } = render(<Page />);
+    // The page can scroll 300px down. The board, 752px of columns in 610px, can scroll 142px
+    // sideways and not at all up and down.
+    const page = stubScroll(screen.getByTestId('page'), { scrollHeight: 1000, clientHeight: 700 });
+    const section = screen.getByRole('region', { name: 'Sprint board' });
+    const board = stubScroll(section, {
+      scrollHeight: 650,
+      clientHeight: 650,
+      scrollWidth: 752,
+      clientWidth: 610,
+    });
+    const box = { height: 650, width: 610 };
+    stubOffsetSize(section, box);
+
+    startDrag(handle('Rotate the keys'), boardPoint(0, 0));
+    moveTo(boardPoint(1, 1));
+    // Past its room in both directions: held at it, and in a right-to-left page below 0.
+    board.scrollTo({ top: 500, left: 1154 });
+    expect(board.offset).toEqual({ top: 0, left: 142 });
+    board.scrollTo({ left: -1154 });
+    expect(board.offset.left).toBe(-142);
+    // Within its room, and back: left alone.
+    board.scrollTo({ left: 100 });
+    expect(board.offset.left).toBe(100);
+    page.scrollTo({ top: 2000 });
+    expect(page.offset.top).toBe(300);
+    // The card makes Doing the tallest column, and the board 50px taller: the page gains 50px
+    // of room, the board itself none.
+    box.height = 700;
+    page.scrollTo({ top: 2000 });
+    expect(page.offset.top).toBe(350);
+    board.scrollTo({ top: 50 });
+    expect(board.offset.top).toBe(0);
+
+    // After Escape, nothing is held.
+    pressEscape();
+    board.scrollTo({ top: 500, left: 1154 });
+    expect(board.offset).toEqual({ top: 500, left: 1154 });
+
+    // Nor after the drop.
+    await settleDrag();
+    board.scrollTo({ top: 0, left: 0 });
+    page.scrollTo({ top: 0 });
+    startDrag(handle('Rotate the keys'), boardPoint(0, 0));
+    page.scrollTo({ top: 2000 });
+    expect(page.offset.top).toBe(300);
+    drop(boardPoint(0, 0));
+    page.scrollTo({ top: 2000 });
+    expect(page.offset.top).toBe(2000);
+
+    // Nor once the board has gone during a drag.
+    await settleDrag();
+    page.scrollTo({ top: 0 });
+    startDrag(handle('Rotate the keys'), boardPoint(0, 0));
+    page.scrollTo({ top: 2000 });
+    expect(page.offset.top).toBe(300);
+    rerender(<Page showBoard={false} />);
+    page.scrollTo({ top: 2000 });
+    expect(page.offset.top).toBe(2000);
   });
 
   it('calls nothing for a drop with the pointer to the left or to the right of the board', async () => {
@@ -1117,6 +1267,27 @@ describe('Board: what is announced, and the layout after a drop', () => {
     expect(region()).toHaveTextContent('Rotate the keys was put back in To do, position 1 of 3.');
   });
 
+  it('does not call a card put back when the user moves the card now above it down past it', async () => {
+    const user = setupUser();
+    const onAnnounce = vi.fn();
+    render(<Parent onAnnounce={onAnnounce} />);
+    advance(100);
+    await user.click(handle('Rotate the keys'));
+    await user.click(menuItem('Move down'));
+    advance(1);
+    expect(cardsIn('To do')).toEqual(['T2', 'T1', 'T3']);
+    await user.click(handle('Write docs'));
+    await user.click(menuItem('Move down'));
+    advance(1);
+    // Rotate the keys is first again, between nothing and Write docs, but nobody put it back.
+    expect(cardsIn('To do')).toEqual(['T1', 'T2', 'T3']);
+    expect(region().textContent).toBe('Moved Write docs to To do, position 2 of 3.');
+    expect(onAnnounce.mock.calls).toEqual([
+      ['Moved Rotate the keys to To do, position 2 of 3.'],
+      ['Moved Write docs to To do, position 2 of 3.'],
+    ]);
+  });
+
   it('keeps focus on a card put back into its column after a menu move to another, and never takes it from another control', async () => {
     const user = setupUser();
     // Applies each move at once; 600ms later the save fails and every card goes back.
@@ -1150,6 +1321,67 @@ describe('Board: what is announced, and the layout after a drop', () => {
     advance(600);
     expect(cardsIn('To do')).toEqual(['T1', 'T2', 'T3']);
     expect(screen.getByRole('textbox', { name: 'Note' })).toHaveFocus();
+  });
+
+  it('leaves focus on the page after a put-back once the person clicked away from the handle', async () => {
+    const user = setupUser();
+    render(
+      <>
+        <p>Plain text</p>
+        <Parent
+          answer={(move, apply) => {
+            apply((columns) => applyMove(columns, move));
+            setTimeout(() => apply(() => makeColumns()), 600);
+          }}
+        />
+      </>,
+    );
+    advance(100);
+    await user.click(handle('Write docs'));
+    await user.click(menuItem('Move to the top of Done'));
+    advance(1);
+    expect(within(list('Done')).getByRole('button', { name: 'Move Write docs' })).toHaveFocus();
+    await user.click(screen.getByText('Plain text'));
+    expect(document.body).toHaveFocus();
+    advance(600);
+    expect(cardsIn('To do')).toEqual(['T1', 'T2', 'T3']);
+    expect(region()).toHaveTextContent('Write docs was put back in To do, position 2 of 3.');
+    expect(document.body).toHaveFocus();
+  });
+
+  it('puts focus back on the handle of a card whose drag into another column is refused', () => {
+    stubRects(boardRect);
+    render(<Parent answer={() => false} />);
+    advance(100);
+    act(() => handle('Rotate the keys').focus());
+    // The card is shown in Doing during the drag: its handle in To do leaves the page.
+    dragTo(handle('Rotate the keys'), boardPoint(0, 0), boardPoint(1, 1));
+    advance(1);
+    expect(cardsIn('To do')).toEqual(['T1', 'T2', 'T3']);
+    expect(region()).toHaveTextContent(
+      'Rotate the keys was not moved. It is in To do, position 1 of 3.',
+    );
+    expect(
+      within(list('To do')).getByRole('button', { name: 'Move Rotate the keys' }),
+    ).toHaveFocus();
+  });
+
+  it('puts focus back on the handle of a card whose drag into another column goes unanswered', () => {
+    stubRects(boardRect);
+    render(<Parent answer={ignore} />);
+    advance(100);
+    act(() => handle('Rotate the keys').focus());
+    dragTo(handle('Rotate the keys'), boardPoint(0, 0), boardPoint(1, 1));
+    expect(cardsIn('Doing')).toEqual(['D1', 'T1', 'D2']);
+    expect(document.body).toHaveFocus();
+    advance(10_000);
+    expect(cardsIn('To do')).toEqual(['T1', 'T2', 'T3']);
+    expect(region()).toHaveTextContent(
+      'Rotate the keys was not moved. It is in To do, position 1 of 3.',
+    );
+    expect(
+      within(list('To do')).getByRole('button', { name: 'Move Rotate the keys' }),
+    ).toHaveFocus();
   });
 
   it('keeps showing a dropped card in its new column until the parent applies the move', () => {

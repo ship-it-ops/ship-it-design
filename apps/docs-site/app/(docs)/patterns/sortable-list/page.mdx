@@ -78,6 +78,11 @@ When two dropped rows wait at once and the earlier one's 10 seconds run
 out, the order from before that drop comes back, so the later drop is
 shown undone too until your items show it.
 
+A move you undo, such as one whose save failed, is announced as put back
+only when the row returns between the rows it left. Once a person moves
+another row to or from beside it, or those rows are removed, its return is
+shown but not announced.
+
 This example saves each move for 800ms before applying it. The row marked
 "Locked" refuses every move, and every third save fails: the move shows,
 then goes back. The last announcement, received through `onAnnounce`, is

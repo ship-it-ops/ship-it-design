@@ -87,6 +87,11 @@ word can be replaced through `labels`; the board's sentences are functions of
 a `CardPosition`, and `renderCard`'s second argument is a `BoardCardState`,
 both exported from the package.
 
+A move you undo, such as one whose save failed, is announced as put back
+only when the card returns between the cards it left, in its column. Once a
+person moves another card to or from beside it, or those cards are removed,
+its return is shown but not announced.
+
 ## In a drawer or a dark region
 
 Escape during a drag cancels the drag and leaves a `Drawer` or `Dialog`

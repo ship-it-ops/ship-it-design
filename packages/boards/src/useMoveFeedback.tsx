@@ -70,6 +70,9 @@ export function useMoveFeedback(options: MoveFeedbackOptions): MoveFeedback {
   const refusals = useRef(new Set<Timer>());
   const [message, setMessage] = useState('');
   const [pending, setPending] = useState<ReadonlyMap<string, PendingMove>>(idle.pending);
+  // The events of the last refusal or expiry, a new object each time: their focus is set once
+  // the page shows the answer, a dragged item back where it was.
+  const [answered, setAnswered] = useState<{ events: readonly FeedbackEvent[] } | null>(null);
 
   // The handlers, the timers and the effect below read the latest options.
   useEffect(() => {
@@ -93,6 +96,23 @@ export function useMoveFeedback(options: MoveFeedbackOptions): MoveFeedback {
     return events.map((event) => latest.current.sentence(event)).join(' ');
   }
 
+  /** Moves focus as the events of an answer say, once the page shows it. */
+  function focusFor(events: readonly FeedbackEvent[]) {
+    // A menu move takes focus along with its item. An item put back or not moved keeps focus its
+    // handle had: the handle lost it as its row moved, or as its card went back to another
+    // column, or was shown in another during a drag, and the handle there left the page.
+    const focusing =
+      events.filter((event) => event.focus).pop() ??
+      events.filter((event) => event.kind !== 'moved' && latest.current.hadFocus(event.id)).pop();
+    if (!focusing) return;
+    // Only from the page itself or from one of this component's handles, never from another
+    // control.
+    const active = document.activeElement;
+    if (!active || active === document.body || latest.current.isOwnHandle(active)) {
+      latest.current.focusHandle(focusing.id);
+    }
+  }
+
   function clearTimer(id: string) {
     const timer = timers.current.get(id);
     if (timer === undefined) return;
@@ -108,7 +128,10 @@ export function useMoveFeedback(options: MoveFeedbackOptions): MoveFeedback {
       timers.current.delete(move.id);
       const result = expired(state.current, move.id, latest.current.columns);
       apply(result.state);
-      if (result.events.length > 0) say(sentences(result.events));
+      if (result.events.length > 0) {
+        say(sentences(result.events));
+        setAnswered({ events: result.events });
+      }
       latest.current.onUnanswered(move.id);
     }, ANSWER_TIMEOUT_MS);
     timers.current.set(move.id, timer);
@@ -120,6 +143,7 @@ export function useMoveFeedback(options: MoveFeedbackOptions): MoveFeedback {
     const result = refused(reported(state.current, move), move.id, latest.current.columns);
     apply(result.state);
     if (result.events.length === 0) return;
+    setAnswered({ events: result.events });
     const text = sentences(result.events);
     // The empty message renders first, so a second refusal of the same item changes the
     // region's text and is announced again.
@@ -141,24 +165,14 @@ export function useMoveFeedback(options: MoveFeedbackOptions): MoveFeedback {
     apply(result.state);
     if (result.events.length === 0) return;
     say(sentences(result.events));
-
-    // A menu move takes focus along with its item. An item put back or not moved keeps focus
-    // its handle had when the data changed: the handle lost it as its row moved, or as its card
-    // went back to another column and the handle there left the page.
-    const focusing =
-      result.events.filter((event) => event.focus).pop() ??
-      result.events
-        .filter((event) => event.kind !== 'moved' && latest.current.hadFocus(event.id))
-        .pop();
-    if (!focusing) return;
-    // Only from the page itself or from one of this component's handles, never from another
-    // control.
-    const active = document.activeElement;
-    if (!active || active === document.body || latest.current.isOwnHandle(active)) {
-      latest.current.focusHandle(focusing.id);
-    }
+    focusFor(result.events);
     // The signature stands for the columns: the effect runs when the data changes.
   }, [dataSignature]);
+
+  // A refusal or an expiry, once the page shows it: the same focus as for a change of the data.
+  useEffect(() => {
+    if (answered) focusFor(answered.events);
+  }, [answered]);
 
   useEffect(() => {
     const own = timers.current;

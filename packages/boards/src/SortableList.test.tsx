@@ -28,6 +28,7 @@ import {
   scrolled,
   settleDrag,
   startDrag,
+  stubOffsetSize,
   stubRects,
   stubScroll,
   type Point,
@@ -1031,6 +1032,27 @@ describe('SortableList: what is announced, and focus', () => {
     ]);
   });
 
+  it('does not call an item put back when the user moves the item now above it down past it', async () => {
+    const user = setupUser();
+    const onAnnounce = vi.fn();
+    render(<Parent onAnnounce={onAnnounce} />);
+    advance(100);
+    await user.click(handle('Plan the sprint'));
+    await user.click(menuItem('Move down'));
+    advance(1);
+    expect(order()).toEqual(['B', 'A', 'C', 'D', 'E']);
+    await user.click(handle('Write docs'));
+    await user.click(menuItem('Move down'));
+    advance(1);
+    // Plan the sprint is first again, between nothing and Write docs, but nobody put it back.
+    expect(order()).toEqual([...IDS]);
+    expect(region().textContent).toBe('Moved Write docs to position 2 of 5.');
+    expect(onAnnounce.mock.calls).toEqual([
+      ['Moved Plan the sprint to position 2 of 5.'],
+      ['Moved Write docs to position 2 of 5.'],
+    ]);
+  });
+
   it('keeps a waiting drop where it was dropped when an earlier menu move goes unanswered', async () => {
     stubListRects();
     const user = setupUser();
@@ -1280,7 +1302,11 @@ describe('SortableList: dragging', () => {
         <Parent onReorder={onReorder} />
       </div>,
     );
-    const container = stubScroll(screen.getByTestId('scroller'));
+    // The container has 350px of room to scroll when the drag begins.
+    const container = stubScroll(screen.getByTestId('scroller'), {
+      scrollHeight: 600,
+      clientHeight: 250,
+    });
     stubListRects(container.offset);
     startDrag(handle('Write docs'), rowAt(1));
     moveTo(rowAt(2));
@@ -1295,6 +1321,93 @@ describe('SortableList: dragging', () => {
       afterId: 'E',
       beforeId: null,
     });
+  });
+
+  it('holds each element around the list to the scroll it had room for when the drag began, until the drop, Escape or unmount', async () => {
+    stubListRects();
+    function Page({ showList = true }: { showList?: boolean }) {
+      return (
+        <div data-testid="page" style={{ overflow: 'auto' }}>
+          <div data-testid="frame" style={{ overflow: 'auto' }}>
+            {showList && <Parent />}
+          </div>
+        </div>
+      );
+    }
+    const { rerender } = render(<Page />);
+    // The page can scroll 300px down and 200px sideways; the frame around the list, not at all.
+    const page = stubScroll(screen.getByTestId('page'), {
+      scrollHeight: 900,
+      clientHeight: 600,
+      scrollWidth: 700,
+      clientWidth: 500,
+    });
+    const frame = stubScroll(screen.getByTestId('frame'), { scrollHeight: 250, clientHeight: 250 });
+    // The window can scroll 400px down. Its scroll event comes from the document.
+    const html = document.documentElement;
+    const windowScroll = stubScroll(html, { scrollHeight: 1200, clientHeight: 800 });
+    onTestFinished(() => {
+      for (const name of [
+        'scrollTop',
+        'scrollLeft',
+        'scrollHeight',
+        'clientHeight',
+        'scrollWidth',
+        'clientWidth',
+      ]) {
+        Reflect.deleteProperty(html, name);
+      }
+    });
+    const box = { height: 250, width: 400 };
+    stubOffsetSize(screen.getByRole('list', { name: 'Tasks' }), box);
+
+    startDrag(handle('Write docs'), rowAt(1));
+    moveTo(rowAt(3));
+    html.scrollTop = 5000;
+    fireEvent.scroll(document);
+    expect(windowScroll.offset.top).toBe(400);
+    // Past its room in both directions: held at it, and in a right-to-left page below 0.
+    page.scrollTo({ top: 1000, left: 900 });
+    expect(page.offset).toEqual({ top: 300, left: 200 });
+    page.scrollTo({ left: -900 });
+    expect(page.offset).toEqual({ top: 300, left: -200 });
+    // Within its room, and back: left alone.
+    page.scrollTo({ top: 120, left: -50 });
+    expect(page.offset).toEqual({ top: 120, left: -50 });
+    // No room: stays at 0.
+    frame.scrollTo({ top: 279 });
+    expect(frame.offset).toEqual({ top: 0, left: 0 });
+    // The list grows 50px taller: each element around it gains 50px of room.
+    box.height = 300;
+    page.scrollTo({ top: 1000 });
+    expect(page.offset.top).toBe(350);
+    frame.scrollTo({ top: 279 });
+    expect(frame.offset.top).toBe(50);
+
+    // After the drop, nothing is held.
+    drop(rowAt(3));
+    page.scrollTo({ top: 1000, left: 900 });
+    expect(page.offset).toEqual({ top: 1000, left: 900 });
+
+    // Nor after Escape.
+    await settleDrag();
+    page.scrollTo({ top: 0, left: 0 });
+    startDrag(handle('Plan the sprint'), rowAt(0));
+    page.scrollTo({ top: 1000 });
+    expect(page.offset.top).toBe(300);
+    pressEscape();
+    page.scrollTo({ top: 1000 });
+    expect(page.offset.top).toBe(1000);
+
+    // Nor once the list has gone during a drag.
+    await settleDrag();
+    page.scrollTo({ top: 0 });
+    startDrag(handle('Plan the sprint'), rowAt(0));
+    page.scrollTo({ top: 1000 });
+    expect(page.offset.top).toBe(300);
+    rerender(<Page showList={false} />);
+    page.scrollTo({ top: 1000 });
+    expect(page.offset.top).toBe(1000);
   });
 
   it('calls nothing for a drop with the pointer to the left or to the right of the list', async () => {
