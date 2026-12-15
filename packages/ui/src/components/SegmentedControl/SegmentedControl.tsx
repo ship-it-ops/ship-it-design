@@ -97,7 +97,12 @@ export const SegmentedControl = forwardRef<HTMLDivElement, SegmentedControlProps
               'relative inline-flex flex-1 cursor-pointer items-center justify-center rounded-sm font-medium whitespace-nowrap',
               'text-text-dim data-[state=checked]:text-text',
               'data-[state=checked]:bg-panel data-[state=checked]:shadow-sm',
-              'focus-visible:ring-focus-ring outline-none focus-visible:ring-[3px]',
+              // Forced colours drop the background and the shadow above, so the
+              // checked item takes the system highlight colours and keeps them.
+              'forced-colors:data-[state=checked]:bg-[Highlight] forced-colors:data-[state=checked]:text-[HighlightText] forced-colors:data-[state=checked]:forced-color-adjust-none',
+              // The ring is a box-shadow, which forced colours drop too; there
+              // `outline-hidden` draws an outline the browser repaints visibly.
+              'focus-visible:ring-focus-ring outline-none focus-visible:ring-[3px] focus-visible:outline-hidden',
               'transition-colors duration-(--duration-micro)',
               'disabled:cursor-not-allowed disabled:opacity-40',
               itemSizeClasses[size],

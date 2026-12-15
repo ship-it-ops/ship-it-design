@@ -51,6 +51,18 @@ describe('SegmentedControl', () => {
     expect(disabled).toBeDisabled();
   });
 
+  // Forced colours drop the checked item's background and every box-shadow,
+  // the focus ring included, so the item draws itself in system colours there.
+  it('in forced colours, draws a checked item in highlight colours and a focused one with an outline', () => {
+    render(<SegmentedControl options={[...options]} defaultValue="day" aria-label="Rate period" />);
+    expect(screen.getByRole('radio', { name: 'Daily' })).toHaveClass(
+      'forced-colors:data-[state=checked]:bg-[Highlight]',
+      'forced-colors:data-[state=checked]:text-[HighlightText]',
+      'forced-colors:data-[state=checked]:forced-color-adjust-none',
+      'focus-visible:outline-hidden',
+    );
+  });
+
   it('has no a11y violations', async () => {
     const { container } = render(
       <SegmentedControl options={[...options]} defaultValue="day" aria-label="Rate period" />,

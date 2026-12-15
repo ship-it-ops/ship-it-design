@@ -184,6 +184,16 @@ describe('DropdownMenu', () => {
         'aria-describedby',
       );
     });
+
+    // Forced colours drop the highlighted item's background; an outline shows.
+    it('in forced colours, draws an outline inside itself when highlighted', async () => {
+      render(<DecoratedSample />);
+      await openMenu();
+      expect(screen.getByRole('menuitem', { name: 'Open' })).toHaveClass(
+        'data-[highlighted]:outline-hidden',
+        'data-[highlighted]:-outline-offset-2',
+      );
+    });
   });
 
   describe('MenuLinkItem', () => {
@@ -438,6 +448,15 @@ describe('DropdownMenu', () => {
       expect(item).toHaveAttribute('aria-checked', 'false');
       expect(item.querySelector('svg')).not.toBeInTheDocument();
     });
+
+    it('in forced colours, draws an outline inside itself when highlighted', async () => {
+      render(<DecoratedSample />);
+      await openMenu();
+      expect(screen.getByRole('menuitemcheckbox', { name: 'Owner' })).toHaveClass(
+        'data-[highlighted]:outline-hidden',
+        'data-[highlighted]:-outline-offset-2',
+      );
+    });
   });
 
   describe('MenuRadioItem', () => {
@@ -490,6 +509,15 @@ describe('DropdownMenu', () => {
       render(<RadioSample betaRef={ref} />);
       await openMenu();
       expect(ref.current).toBe(screen.getByRole('menuitemradio', { name: 'Beta' }));
+    });
+
+    it('in forced colours, draws an outline inside itself when highlighted', async () => {
+      render(<RadioSample />);
+      await openMenu();
+      expect(screen.getByRole('menuitemradio', { name: 'Alpha' })).toHaveClass(
+        'data-[highlighted]:outline-hidden',
+        'data-[highlighted]:-outline-offset-2',
+      );
     });
 
     it('has no a11y violations while open', async () => {
