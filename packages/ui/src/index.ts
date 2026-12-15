@@ -38,12 +38,15 @@ export * from './components/Avatar';
 export * from './components/Badge';
 export * from './components/Card';
 export * from './components/Chip';
+export * from './components/CodeBlock';
+export * from './components/CopyButton';
 export * from './components/DescriptionList';
 export * from './components/Kbd';
 export * from './components/Rating';
 export * from './components/ScrollArea';
 export * from './components/Skeleton';
 export * from './components/StatusDot';
+export * from './components/StatusRegion';
 export * from './components/Tag';
 export * from './components/VisuallyHidden';
 

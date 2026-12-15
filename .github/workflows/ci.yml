@@ -132,6 +132,8 @@ jobs:
             packages/icons/dist
             packages/ui/dist
             packages/shipit/dist
+            packages/boards/dist
+            packages/markdown/dist
           retention-days: 14
           if-no-files-found: error
 
