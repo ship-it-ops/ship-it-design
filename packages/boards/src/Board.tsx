@@ -1,0 +1,647 @@
+'use client';
+
+import {
+  closestCorners,
+  DndContext,
+  useDroppable,
+  type DragEndEvent,
+  type DragOverEvent,
+  type DragStartEvent,
+} from '@dnd-kit/core';
+import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
+import { cn, Heading, StatusRegion, type HeadingLevel } from '@ship-it-ui/ui';
+import {
+  memo,
+  useCallback,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type HTMLAttributes,
+  type ReactNode,
+  type Ref,
+} from 'react';
+
+import {
+  ACCESSIBILITY,
+  assignRef,
+  DRAGGED_ROW,
+  droppedOutside,
+  NO_MOVES,
+  useDragSensors,
+  useDroppedLayout,
+  useEscapeGuard,
+  useHandleMap,
+  useReducedMotion,
+} from './dnd';
+import type { PendingMove } from './feedback';
+import { defaultSortableLabels, withDefaultLabels, type SortableLabels } from './labels';
+import { menuMoves, moveCard, placeOf, placesIn, type ColumnIds } from './move';
+import { MoveHandle, type MenuMove } from './MoveHandle';
+import type { BoardMove } from './types';
+
+/** One column of a `Board`. */
+export interface BoardColumn<T> {
+  /** Unique on the board, and different from every card's id: both are drop targets. */
+  id: string;
+  /** The column's heading; also read aloud in announcements and shown in the move menu. */
+  title: string;
+  /** The column's cards, in the order to show them. */
+  items: readonly T[];
+  /** Beside the heading, such as a count. */
+  header?: ReactNode;
+  /** Between the heading and the cards. */
+  lead?: ReactNode;
+  /** Below the cards, such as an "Add card" button. */
+  footer?: ReactNode;
+  /** Shown in the column's list when it has no cards. */
+  empty?: ReactNode;
+  /**
+   * `false`: the column takes no card from another column, by dragging or from the menu. Its own
+   * cards can still leave it and move within it. Default `true`.
+   */
+  acceptsDrop?: boolean;
+}
+
+export interface BoardProps<T> extends Omit<HTMLAttributes<HTMLElement>, 'children'> {
+  /** The columns, in order, each with its cards. The board is controlled: it shows these. */
+  columns: readonly BoardColumn<T>[];
+  /** Unique across the whole board and stable. */
+  getId: (item: T) => string;
+  /** The card's name, read aloud and used in its handle's name ("Move {label}"). */
+  getLabel: (item: T) => string;
+  /**
+   * The card's content. Place `handle` inside it. Must not return an `li`. For a large board,
+   * define it outside the render or with `useCallback`.
+   */
+  renderCard: (item: T, state: { handle: ReactNode; dragging: boolean }) => ReactNode;
+  /**
+   * Called once for each completed move. Apply it at once, or later after saving. Return `false`
+   * to refuse it: a dragged card goes back at once and the board announces that it was not
+   * moved. A move neither applied nor refused within 10 seconds is announced as not moved.
+   */
+  onMove: (move: BoardMove) => void | false;
+  /**
+   * Called with each sentence the board announces to screen readers, never an empty one: for a
+   * page that also shows it (a status line, a toast).
+   */
+  onAnnounce?: (message: string) => void;
+  /** Names the board. Required. */
+  'aria-label': string;
+  /** The level of each column's heading. Default `'h3'`. */
+  columnHeadingAs?: HeadingLevel;
+  /** Cards without handles, for a board that cannot be changed now. */
+  readOnly?: boolean;
+  /** Replaces any of the board's words: the handle's name, the menu's items and the announcements. */
+  labels?: Partial<SortableLabels>;
+}
+
+/** What `renderCard` is given besides the item. */
+interface CardState {
+  handle: ReactNode;
+  dragging: boolean;
+}
+
+type RenderCard = (item: unknown, state: CardState) => ReactNode;
+
+/** What the card whose menu is open needs. Worked out for that card only. */
+interface OpenMenu {
+  enabled: Readonly<Record<MenuMove, boolean>>;
+  columnTargets: readonly { id: string; title: string }[];
+  onMove: (id: string, move: MenuMove) => void;
+  onMoveToColumn: (column: string) => void;
+}
+
+/** What every card on the board is given: one object, equal across renders that change none of it. */
+interface CardShared {
+  labels: SortableLabels;
+  /** Cards do not animate under `prefers-reduced-motion`. */
+  reducedMotion: boolean;
+  renderCard: RenderCard;
+  onOpen: (id: string) => void;
+  onClose: () => void;
+  focusHandle: (id: string) => void;
+  registerHandle: (id: string, node: HTMLButtonElement | null) => void;
+}
+
+/** A closed menu makes no move: only the card whose menu is open is given its handlers. */
+const NO_MOVE = () => undefined;
+
+/** What a read-only board tells `renderCard`. */
+const READ_ONLY: CardState = { handle: null, dragging: false };
+
+const NO_IDS: readonly string[] = [];
+
+/**
+ * The columns of `data`, each with its ids taken from `local` (the layout of a drag under way,
+ * or of a drop) and the ids the data no longer holds left out. A column `local` does not have
+ * keeps the data's ids, less any `local` shows elsewhere. Columns themselves, and whether they
+ * take drops, always come from the data. An ids array is reused when nothing is left out of it,
+ * so a column whose cards did not change is given the same array.
+ */
+function shownFrom(
+  local: readonly ColumnIds[] | null,
+  data: readonly ColumnIds[],
+  held: ReadonlyMap<string, unknown>,
+): readonly ColumnIds[] {
+  if (!local) return data;
+  const byColumn = new Map(local.map((column) => [column.id, column]));
+  const placed = new Set(local.flatMap((column) => column.ids));
+  return data.map((column) => {
+    const own = byColumn.get(column.id);
+    if (!own) return { ...column, ids: column.ids.filter((id) => !placed.has(id)) };
+    const ids = own.ids.every((id) => held.has(id))
+      ? own.ids
+      : own.ids.filter((id) => held.has(id));
+    return { ...column, ids };
+  });
+}
+
+/**
+ * `layout` with the card `id` moved into the column `over` belongs to, when that is another
+ * column: at its end when `over` is the column itself, else before the card `over`, or after it
+ * when `below`. Within the card's own column nothing changes: the sorting strategy shows it.
+ */
+function moveOver(
+  layout: readonly ColumnIds[],
+  id: string,
+  over: string,
+  below: boolean,
+): readonly ColumnIds[] {
+  const from = placeOf(layout, id);
+  const target =
+    layout.find((column) => column.id === over) ??
+    layout.find((column) => column.ids.includes(over));
+  if (!from || !target || target.id === from.column) return layout;
+  const index = target.id === over ? target.ids.length : target.ids.indexOf(over) + (below ? 1 : 0);
+  return layout.map((column) => {
+    if (column.id === from.column) {
+      return { ...column, ids: column.ids.filter((other) => other !== id) };
+    }
+    if (column.id !== target.id) return column;
+    const ids = [...column.ids];
+    ids.splice(index, 0, id);
+    return { ...column, ids };
+  });
+}
+
+interface BoardCardProps {
+  id: string;
+  item: unknown;
+  label: string;
+  /** Whether the card's column takes a drop now. */
+  droppable: boolean;
+  /** The card's menu while it is open, else `null`. */
+  menu: OpenMenu | null;
+  shared: CardShared;
+}
+
+/** One card a person can drag by its handle. */
+const BoardCard = memo(function BoardCard({
+  id,
+  item,
+  label,
+  droppable,
+  menu,
+  shared,
+}: BoardCardProps) {
+  const { setNodeRef, setActivatorNodeRef, listeners, transform, transition, isDragging } =
+    useSortable({
+      id,
+      disabled: { draggable: false, droppable: !droppable },
+      transition: shared.reducedMotion ? null : undefined,
+    });
+  const handle = (
+    <MoveHandle
+      id={id}
+      label={label}
+      labels={shared.labels}
+      open={menu !== null}
+      enabled={menu ? menu.enabled : NO_MOVES}
+      columnTargets={menu?.columnTargets}
+      onMoveToColumn={menu?.onMoveToColumn}
+      onOpen={shared.onOpen}
+      onClose={shared.onClose}
+      onMove={menu ? menu.onMove : NO_MOVE}
+      focusHandle={shared.focusHandle}
+      registerHandle={shared.registerHandle}
+      listeners={listeners}
+      setActivatorNodeRef={setActivatorNodeRef}
+    />
+  );
+  return (
+    <li
+      ref={setNodeRef}
+      data-board-card={id}
+      data-dragging={isDragging ? 'true' : undefined}
+      style={{ transform: CSS.Transform.toString(transform), transition }}
+      className={DRAGGED_ROW}
+    >
+      {shared.renderCard(item, { handle, dragging: isDragging })}
+    </li>
+  );
+});
+
+BoardCard.displayName = 'BoardCard';
+
+interface LaneFrameProps {
+  column: BoardColumn<unknown>;
+  headingAs: HeadingLevel;
+  /** Whether the column shows no card: its list then holds `empty`, when it has one. */
+  bare: boolean;
+  /** The list's ref, which makes it a drop target. */
+  listRef?: (node: HTMLElement | null) => void;
+  children: ReactNode;
+}
+
+/** A column: its heading and `header`, its `lead`, the list of its cards, and its `footer`. */
+function LaneFrame({ column, headingAs, bare, listRef, children }: LaneFrameProps) {
+  const headingId = useId();
+  const showEmpty = bare && column.empty !== undefined && column.empty !== null;
+  return (
+    <div className="bg-panel-2 flex w-[85vw] shrink-0 snap-start flex-col gap-2 rounded-md p-2 md:w-auto md:min-w-[240px] md:flex-1">
+      <div className="flex items-center justify-between gap-2">
+        <Heading as={headingAs} id={headingId} className="text-title-sm text-text m-0 font-medium">
+          {column.title}
+        </Heading>
+        {column.header}
+      </div>
+      {column.lead}
+      {/* The list fills the column, so an empty column takes a drop over its whole height. */}
+      <ul
+        ref={listRef}
+        aria-labelledby={headingId}
+        data-board-list={column.id}
+        className="m-0 flex min-h-[44px] flex-1 list-none flex-col gap-2 p-0"
+      >
+        {showEmpty ? <li className="text-text-muted text-body-sm">{column.empty}</li> : children}
+      </ul>
+      {column.footer}
+    </div>
+  );
+}
+
+interface LaneProps {
+  column: BoardColumn<unknown>;
+  /** The ids of the cards the column shows, in order. */
+  ids: readonly string[];
+  byId: ReadonlyMap<string, unknown>;
+  getLabel: (item: unknown) => string;
+  headingAs: HeadingLevel;
+  /** Whether the column takes a drop now. */
+  open: boolean;
+  /** The id of the card whose menu is open, when that card is in this column. */
+  menuCard: string | null;
+  /** That card's menu. */
+  menu: OpenMenu | null;
+  shared: CardShared;
+}
+
+/** A column whose cards can be dragged, and whose list takes a drop when it is open. */
+const SortableLane = memo(function SortableLane({
+  column,
+  ids,
+  byId,
+  getLabel,
+  headingAs,
+  open,
+  menuCard,
+  menu,
+  shared,
+}: LaneProps) {
+  // The list is a drop target of its own, so an empty column takes a drop.
+  const { setNodeRef } = useDroppable({ id: column.id, disabled: !open });
+  return (
+    <SortableContext id={column.id} items={ids as string[]} strategy={verticalListSortingStrategy}>
+      <LaneFrame column={column} headingAs={headingAs} bare={ids.length === 0} listRef={setNodeRef}>
+        {ids.map((id) => {
+          const item = byId.get(id);
+          return (
+            <BoardCard
+              key={id}
+              id={id}
+              item={item}
+              label={getLabel(item)}
+              droppable={open}
+              menu={id === menuCard ? menu : null}
+              shared={shared}
+            />
+          );
+        })}
+      </LaneFrame>
+    </SortableContext>
+  );
+});
+
+SortableLane.displayName = 'SortableLane';
+
+interface ReadOnlyLaneProps {
+  column: BoardColumn<unknown>;
+  ids: readonly string[];
+  byId: ReadonlyMap<string, unknown>;
+  headingAs: HeadingLevel;
+  renderCard: RenderCard;
+}
+
+/** A column of a read-only board: its cards, with no handles. */
+const ReadOnlyLane = memo(function ReadOnlyLane({
+  column,
+  ids,
+  byId,
+  headingAs,
+  renderCard,
+}: ReadOnlyLaneProps) {
+  return (
+    <LaneFrame column={column} headingAs={headingAs} bare={ids.length === 0}>
+      {ids.map((id) => (
+        <li key={id} data-board-card={id}>
+          {renderCard(byId.get(id), READ_ONLY)}
+        </li>
+      ))}
+    </LaneFrame>
+  );
+});
+
+ReadOnlyLane.displayName = 'ReadOnlyLane';
+
+/**
+ * Board — columns of cards, such as "To do", "Doing" and "Done". Each card has one handle:
+ * dragging it with a pointer or a finger moves the card within its column, to another column or
+ * into an empty one, and a click on it, or Enter, Space or ArrowDown while it has focus, opens a
+ * menu with the four moves within the column and "Move to the top of" each other column that
+ * takes cards. A column with `acceptsDrop: false` takes no card from another column.
+ *
+ * The board is controlled: it reports each move once through `onMove` and shows the columns it
+ * is given. After a drop it keeps showing the card where it was dropped while the caller saves,
+ * and it announces what became of each move through a status region.
+ */
+export function Board<T>(props: BoardProps<T> & { ref?: Ref<HTMLElement> }) {
+  const {
+    columns,
+    getId,
+    getLabel,
+    renderCard,
+    onMove,
+    onAnnounce,
+    columnHeadingAs = 'h3',
+    readOnly = false,
+    labels: labelOverrides,
+    className,
+    ref,
+    ...sectionProps
+  } = props;
+  const labels = useMemo(
+    () => withDefaultLabels(defaultSortableLabels, labelOverrides),
+    [labelOverrides],
+  );
+
+  // The data: each column's card ids, and each card by id.
+  const data = useMemo<readonly ColumnIds[]>(
+    () =>
+      columns.map((column) => ({
+        id: column.id,
+        ids: column.items.map((item) => getId(item)),
+        acceptsDrop: column.acceptsDrop !== false,
+      })),
+    [columns, getId],
+  );
+  const byId = useMemo(() => {
+    const map = new Map<string, T>();
+    for (const column of columns) for (const item of column.items) map.set(getId(item), item);
+    return map;
+  }, [columns, getId]);
+
+  // The layout of a drag under way: the card shows in the column it is over before the parent
+  // knows anything. Set when a drag starts, and never copied from the props during a drag.
+  const [layout, setLayout] = useState<readonly ColumnIds[] | null>(null);
+  // The dragged card's column when its drag started: a closed column takes it back.
+  const [homeColumn, setHomeColumn] = useState<string | null>(null);
+  const [menuFor, setMenuFor] = useState<string | null>(null);
+  const reducedMotion = useReducedMotion();
+  const { focusHandle, registerHandle, isOwnHandle } = useHandleMap();
+  const escape = useEscapeGuard();
+  const sensors = useDragSensors();
+  const sectionRef = useRef<HTMLElement | null>(null);
+
+  const closeMenu = useCallback(() => setMenuFor(null), []);
+
+  function titleOf(column: string): string {
+    return columns.find((other) => other.id === column)?.title ?? column;
+  }
+
+  const drops = useDroppedLayout<readonly ColumnIds[]>({
+    columns: data,
+    sentence: (event) => {
+      const item = byId.get(event.id);
+      const where = {
+        label: item === undefined ? event.id : getLabel(item),
+        column: titleOf(event.place.column),
+        position: event.place.index + 1,
+        total: data.find((column) => column.id === event.place.column)?.ids.length ?? 0,
+      };
+      if (event.kind === 'moved') return labels.movedTo(where);
+      if (event.kind === 'putBack') return labels.putBackIn(where);
+      return labels.notMovedIn(where);
+    },
+    focusHandle,
+    isOwnHandle,
+    onAnnounce,
+  });
+
+  // The columns on screen: the layout of a drop while a dragged move in it waits, else the data.
+  // A drag starts from them, and every move is computed against them.
+  const screenColumns = useMemo(
+    () => shownFrom(drops.dropped, data, byId),
+    [drops.dropped, data, byId],
+  );
+  // What the board renders: the layout of a drag under way, else the columns on screen.
+  const shownColumns = useMemo(
+    () => (layout ? shownFrom(layout, data, byId) : screenColumns),
+    [layout, data, byId, screenColumns],
+  );
+
+  /** Every completed move, from a drag or the menu, goes through here. */
+  function commit(move: BoardMove, result: readonly ColumnIds[], source: PendingMove['source']) {
+    const from = placeOf(screenColumns, move.id);
+    if (!from) return;
+    const answer = onMove(move);
+    drops.settle(
+      {
+        id: move.id,
+        from,
+        to: { column: move.toColumn, index: move.index },
+        afterId: move.afterId,
+        beforeId: move.beforeId,
+        source,
+      },
+      answer,
+      screenColumns,
+      result,
+    );
+  }
+
+  // A menu move waits for the data: the columns on screen do not change until it shows it.
+  function moveWithin(id: string, kind: MenuMove) {
+    const place = placeOf(screenColumns, id);
+    const column = place && screenColumns.find((other) => other.id === place.column);
+    if (!place || !column) return;
+    const index =
+      kind === 'up'
+        ? place.index - 1
+        : kind === 'down'
+          ? place.index + 1
+          : kind === 'top'
+            ? 0
+            : column.ids.length - 1;
+    const result = moveCard(screenColumns, id, { column: column.id, index });
+    if (result) commit(result.move, result.columns, 'menu');
+  }
+
+  function moveToColumn(id: string, column: string) {
+    const result = moveCard(screenColumns, id, { column, index: 0 });
+    if (result) commit(result.move, result.columns, 'menu');
+  }
+
+  function handleDragStart({ active }: DragStartEvent) {
+    escape.start();
+    setHomeColumn(placeOf(screenColumns, String(active.id))?.column ?? null);
+    // The columns on screen, not the props: a card dropped before the parent applied its move
+    // stays in its new column during this drag.
+    setLayout(screenColumns);
+  }
+
+  function handleDragOver({ active, over }: DragOverEvent) {
+    if (!over) return;
+    const translated = active.rect.current.translated;
+    const below = translated !== null && translated.top > over.rect.top + over.rect.height / 2;
+    const id = String(active.id);
+    const overId = String(over.id);
+    setLayout((current) => (current ? moveOver(current, id, overId, below) : current));
+  }
+
+  function endDrag() {
+    escape.stop();
+    setHomeColumn(null);
+    setLayout(null);
+  }
+
+  function handleDragEnd({ active, over, activatorEvent, delta }: DragEndEvent) {
+    endDrag();
+    if (!over || !layout) return;
+    // The nearest card or list is always "over", so a drop far from the board would still move
+    // the card; a drop with the pointer outside the board counts as cancelled.
+    if (droppedOutside(activatorEvent, delta, sectionRef.current)) return;
+    const id = String(active.id);
+    // Where the card is in the layout of the drag, counting only cards the props still hold.
+    const place = placeOf(shownColumns, id);
+    const column = place && shownColumns.find((other) => other.id === place.column);
+    if (!place || !column) return;
+    const overIndex = column.ids.indexOf(String(over.id));
+    const wanted = String(over.id) !== id && overIndex >= 0 ? overIndex : place.index;
+    const last = placesIn(screenColumns, id, column.id) - 1;
+    const result = moveCard(screenColumns, id, {
+      column: column.id,
+      index: Math.max(0, Math.min(wanted, last)),
+    });
+    if (result) commit(result.move, result.columns, 'drag');
+  }
+
+  const shared = useMemo<CardShared>(
+    () => ({
+      labels,
+      reducedMotion,
+      renderCard: renderCard as RenderCard,
+      onOpen: setMenuFor,
+      onClose: closeMenu,
+      focusHandle,
+      registerHandle,
+    }),
+    [labels, reducedMotion, renderCard, closeMenu, focusHandle, registerHandle],
+  );
+
+  // Only the card whose menu is open works out its moves, against the columns on screen.
+  let menu: OpenMenu | null = null;
+  const menuColumn = menuFor === null ? null : (placeOf(shownColumns, menuFor)?.column ?? null);
+  if (menuFor !== null && menuColumn !== null) {
+    const card = menuFor;
+    const available = menuMoves(screenColumns, card);
+    menu = {
+      enabled: available,
+      columnTargets: available.columns.map((id) => ({ id, title: titleOf(id) })),
+      onMove: moveWithin,
+      onMoveToColumn: (column) => moveToColumn(card, column),
+    };
+  }
+
+  const setSection = useCallback(
+    (node: HTMLElement | null) => {
+      sectionRef.current = node;
+      assignRef(ref, node);
+    },
+    [ref],
+  );
+
+  const lanes = columns.map((column, index) => {
+    const ids = shownColumns[index]?.ids ?? NO_IDS;
+    if (readOnly) {
+      return (
+        <ReadOnlyLane
+          key={column.id}
+          column={column}
+          ids={ids}
+          byId={byId}
+          headingAs={columnHeadingAs}
+          renderCard={shared.renderCard}
+        />
+      );
+    }
+    const holdsMenu = menuColumn === column.id;
+    return (
+      <SortableLane
+        key={column.id}
+        column={column}
+        ids={ids}
+        byId={byId}
+        getLabel={getLabel as (item: unknown) => string}
+        headingAs={columnHeadingAs}
+        open={column.acceptsDrop !== false || column.id === homeColumn}
+        menuCard={holdsMenu ? menuFor : null}
+        menu={holdsMenu ? menu : null}
+        shared={shared}
+      />
+    );
+  });
+
+  return (
+    <section
+      {...sectionProps}
+      ref={setSection}
+      data-board=""
+      data-dragging={layout !== null ? 'true' : undefined}
+      className={cn(
+        'flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 data-[dragging=true]:snap-none md:snap-none',
+        className,
+      )}
+    >
+      {readOnly ? (
+        lanes
+      ) : (
+        <DndContext
+          sensors={sensors}
+          collisionDetection={closestCorners}
+          accessibility={ACCESSIBILITY}
+          onDragStart={handleDragStart}
+          onDragOver={handleDragOver}
+          onDragEnd={handleDragEnd}
+          onDragCancel={endDrag}
+        >
+          {lanes}
+        </DndContext>
+      )}
+      <StatusRegion message={drops.message} data-sortable-status="" />
+    </section>
+  );
+}
+
+Board.displayName = 'Board';

@@ -7,7 +7,15 @@
 // one per row would cost time on every keystroke on a page with a long list.
 import type { DraggableSyntheticListeners } from '@dnd-kit/core';
 import { IconGlyph } from '@ship-it-ui/icons';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuItem } from '@ship-it-ui/ui';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+  MenuItem,
+  MenuSeparator,
+} from '@ship-it-ui/ui';
 import {
   forwardRef,
   useCallback,
@@ -49,6 +57,13 @@ export interface MoveHandleProps {
   onClose: () => void;
   /** Makes a move chosen from the menu. */
   onMove: (id: string, move: MenuMove) => void;
+  /**
+   * On a board: the other columns the item can move to the top of, in order. With at least one,
+   * the menu shows them after its four moves, as "Move to the top of" each column.
+   */
+  columnTargets?: readonly { id: string; title: string }[];
+  /** On a board: moves the item to the top of the column with this id. */
+  onMoveToColumn?: (column: string) => void;
   /** Focuses the item's handle, wherever its row now is. */
   focusHandle: (id: string) => void;
   /** Keeps the list's map of handles: called with the button, and with `null` when it goes. */
@@ -70,6 +85,8 @@ export const MoveHandle = forwardRef<HTMLDivElement, MoveHandleProps>(function M
     onOpen,
     onClose,
     onMove,
+    columnTargets,
+    onMoveToColumn,
     focusHandle,
     registerHandle,
     listeners,
@@ -79,6 +96,7 @@ export const MoveHandle = forwardRef<HTMLDivElement, MoveHandleProps>(function M
 ) {
   const handleId = useId();
   const menuId = useId();
+  const groupLabelId = useId();
   const [theme, setTheme] = useState<string | undefined>(undefined);
   // Whether the last press on the handle was a key, so the menu can put focus on its first item.
   const openedByKey = useRef(false);
@@ -181,6 +199,36 @@ export const MoveHandle = forwardRef<HTMLDivElement, MoveHandleProps>(function M
                 {text}
               </MenuItem>
             ))}
+            {columnTargets && columnTargets.length > 0 && (
+              <>
+                <MenuSeparator />
+                <DropdownMenuGroup aria-labelledby={groupLabelId}>
+                  <DropdownMenuLabel
+                    id={groupLabelId}
+                    className="text-text-dim text-caption px-[10px] py-[4px] font-medium"
+                  >
+                    {labels.columnGroup}
+                  </DropdownMenuLabel>
+                  {columnTargets.map((column) => (
+                    <MenuItem
+                      key={column.id}
+                      className={MENU_ITEM_FOCUS}
+                      // Each item says what it does: screen readers do not reliably read a
+                      // group's label when moving between its items.
+                      aria-label={labels.moveToTopOf(column.title)}
+                      onSelect={() => {
+                        // Close first, as the four moves do: on a board the moved card mounts
+                        // again in its new column, and must not mount with its menu open.
+                        onClose();
+                        onMoveToColumn?.(column.id);
+                      }}
+                    >
+                      {column.title}
+                    </MenuItem>
+                  ))}
+                </DropdownMenuGroup>
+              </>
+            )}
           </DropdownMenuContent>
         </DropdownMenu>
       )}

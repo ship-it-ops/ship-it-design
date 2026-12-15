@@ -1,5 +1,5 @@
-// The words the sortable list shows and says. Every default can be replaced through the
-// component's `labels` prop, for another language or another wording.
+// The words the sortable list and the board show and say. Every default can be replaced through
+// the component's `labels` prop, for another language or another wording.
 
 /** Where an item is, for a sentence: its name, and its position counted from 1. */
 export interface ItemPosition {
@@ -11,7 +11,13 @@ export interface ItemPosition {
   total: number;
 }
 
-/** The words of a `SortableList`. */
+/** Where a card is on a board, for a sentence: its name, its column, and its place there. */
+export interface CardPosition extends ItemPosition {
+  /** The title of the column the card is in; `position` and `total` count that column's cards. */
+  column: string;
+}
+
+/** The words of a `SortableList` and a `Board`. */
 export interface SortableLabels {
   /** The name of a row's handle, which opens its menu: "Move {label}". */
   handle: (label: string) => string;
@@ -29,6 +35,16 @@ export interface SortableLabels {
   notMoved: (where: ItemPosition) => string;
   /** Announced when a later change returns a moved item to where it came from. */
   putBack: (where: ItemPosition) => string;
+  /** On a board: the label of the menu's group of other columns, "Move to the top of". */
+  columnGroup: string;
+  /** On a board: the name of the menu item that moves a card to the top of another column. */
+  moveToTopOf: (column: string) => string;
+  /** On a board: announced once the data shows the card at its new place. */
+  movedTo: (where: CardPosition) => string;
+  /** On a board: announced when a move is refused, changed by other data, or not answered in time. */
+  notMovedIn: (where: CardPosition) => string;
+  /** On a board: announced when a later change returns a moved card to where it came from. */
+  putBackIn: (where: CardPosition) => string;
 }
 
 /** The defaults, with each label the caller gave in place of its default. */
@@ -51,4 +67,12 @@ export const defaultSortableLabels: SortableLabels = {
     `${label} was not moved. It is at position ${position} of ${total}.`,
   putBack: ({ label, position, total }) =>
     `${label} was put back at position ${position} of ${total}.`,
+  columnGroup: 'Move to the top of',
+  moveToTopOf: (column) => `Move to the top of ${column}`,
+  movedTo: ({ label, column, position, total }) =>
+    `Moved ${label} to ${column}, position ${position} of ${total}.`,
+  notMovedIn: ({ label, column, position, total }) =>
+    `${label} was not moved. It is in ${column}, position ${position} of ${total}.`,
+  putBackIn: ({ label, column, position, total }) =>
+    `${label} was put back in ${column}, position ${position} of ${total}.`,
 };

@@ -82,6 +82,65 @@ export function dragTo(handle: HTMLElement, from: Point, to: Point) {
   drop(to);
 }
 
+/** How far apart the board's columns are, and how wide each one's list is. */
+const BOARD_COLUMN = 300;
+const BOARD_LIST_WIDTH = 280;
+/** How far apart the cards of a list are, and how tall each one is. */
+const BOARD_CARD = 50;
+const BOARD_CARD_HEIGHT = 44;
+
+/** The index of `list` among the lists of the board it is in. */
+function listIndex(list: Element): number {
+  const board = list.closest('[data-board]');
+  return board ? Array.from(board.querySelectorAll('[data-board-list]')).indexOf(list) : 0;
+}
+
+/**
+ * A `rectOf` for `stubRects` that lays a board out in a row: list N at `left: N × 300`, 280px
+ * wide and 600px tall, card i of a list 50px below the one before it (the first at 50px) and 44px
+ * tall, and the board around them 650px tall. Each position is read from the page at the time of
+ * the call, so a card moved to another list during a drag is measured where it is now.
+ */
+export function boardRect(element: Element): StubRect | null {
+  if (element.hasAttribute('data-board')) {
+    const lists = element.querySelectorAll('[data-board-list]').length;
+    return { left: 0, top: 0, width: lists * BOARD_COLUMN, height: 650 };
+  }
+  if (element.hasAttribute('data-board-list')) {
+    return {
+      left: listIndex(element) * BOARD_COLUMN,
+      top: 0,
+      width: BOARD_LIST_WIDTH,
+      height: 600,
+    };
+  }
+  if (element.hasAttribute('data-board-card')) {
+    const list = element.closest('[data-board-list]');
+    if (!list) return null;
+    const cards = Array.from(list.children).filter((child) =>
+      child.hasAttribute('data-board-card'),
+    );
+    return {
+      left: listIndex(list) * BOARD_COLUMN,
+      top: (cards.indexOf(element) + 1) * BOARD_CARD,
+      width: BOARD_LIST_WIDTH,
+      height: BOARD_CARD_HEIGHT,
+    };
+  }
+  return null;
+}
+
+/**
+ * The centre of card `index` of column `column`, as `boardRect` lays the board out. In an empty
+ * column, `boardPoint(n, 1)` lies inside its list.
+ */
+export function boardPoint(column: number, index: number): Point {
+  return {
+    x: column * BOARD_COLUMN + BOARD_LIST_WIDTH / 2,
+    y: (index + 1) * BOARD_CARD + BOARD_CARD_HEIGHT / 2,
+  };
+}
+
 /** Presses Escape as dnd-kit hears it: it reads `code`. */
 export function pressEscape() {
   fireEvent.keyDown(document, { key: 'Escape', code: 'Escape' });

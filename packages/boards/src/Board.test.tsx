@@ -1,0 +1,946 @@
+import { DndContext } from '@dnd-kit/core';
+import { SortableContext, useSortable } from '@dnd-kit/sortable';
+import { Drawer } from '@ship-it-ui/ui';
+import {
+  act,
+  cleanup,
+  configure,
+  getConfig,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { createRef, useImperativeHandle, useState, type ReactNode, type Ref } from 'react';
+import { flushSync } from 'react-dom';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
+import { axe } from 'vitest-axe';
+
+import { Board, type BoardColumn, type BoardProps } from './Board';
+import { useHandleMap } from './dnd';
+import { MENU_ITEM_FOCUS } from './MoveHandle';
+import {
+  boardPoint,
+  boardRect,
+  dragTo,
+  drop,
+  moveTo,
+  pressEscape,
+  settleDrag,
+  startDrag,
+  stubRects,
+  type Point,
+} from './test/drag';
+import type { BoardMove } from './types';
+
+interface Card {
+  id: string;
+  title: string;
+}
+
+type Columns = BoardColumn<Card>[];
+
+/** Cards with these ids, each titled with its id. */
+function cards(ids: readonly string[]): Card[] {
+  return ids.map((id) => ({ id, title: id }));
+}
+
+/** To do, Doing and Done and, with `blocked`, Blocked: closed to cards from other columns. */
+function makeColumns({ blocked = false }: { blocked?: boolean } = {}): Columns {
+  const columns: Columns = [
+    { id: 'todo', title: 'To do', items: cards(['T1', 'T2', 'T3']) },
+    { id: 'doing', title: 'Doing', items: cards(['D1', 'D2']) },
+    { id: 'done', title: 'Done', items: [], empty: 'No cards' },
+  ];
+  if (!blocked) return columns;
+  return [
+    ...columns,
+    { id: 'blocked', title: 'Blocked', items: cards(['B1']), acceptsDrop: false },
+  ];
+}
+
+/** The columns with the move applied: the card taken out, and put at `index` of `toColumn`. */
+function applyMove(columns: Columns, move: BoardMove): Columns {
+  const card = columns.flatMap((column) => column.items).find((item) => item.id === move.id);
+  if (!card) return columns;
+  return columns.map((column) => {
+    const items = column.items.filter((item) => item.id !== move.id);
+    if (column.id === move.toColumn) items.splice(move.index, 0, card);
+    return { ...column, items };
+  });
+}
+
+function renderCard(card: Card, { handle, dragging }: { handle: ReactNode; dragging: boolean }) {
+  return (
+    <div data-testid={`card-${card.id}`} data-state={dragging ? 'dragging' : 'idle'}>
+      <span>{card.title}</span>
+      {handle}
+    </div>
+  );
+}
+
+type TestProps = Partial<BoardProps<Card>> & { ref?: Ref<HTMLElement> };
+
+/** The board of these columns, as a parent with no state of its own renders it. */
+function board(columns: Columns, props: TestProps = {}) {
+  return (
+    <Board<Card>
+      aria-label="Sprint board"
+      columns={columns}
+      getId={(card) => card.id}
+      getLabel={(card) => card.title}
+      renderCard={renderCard}
+      onMove={() => undefined}
+      {...props}
+    />
+  );
+}
+
+type Update = (columns: Columns) => Columns;
+
+/** What the parent does with a move: `apply` changes the columns it renders. */
+type Answer = (move: BoardMove, apply: (update: Update) => void) => void | false;
+
+const applyAtOnce: Answer = (move, apply) => apply((columns) => applyMove(columns, move));
+
+/** Applies each move 800ms after it is reported, as a parent that saves first would. */
+const applyAfter800: Answer = (move, apply) => {
+  setTimeout(() => apply((columns) => applyMove(columns, move)), 800);
+};
+
+/** Neither applies nor refuses a move. */
+const ignore: Answer = () => undefined;
+
+/** Lets a test change what the parent renders. */
+interface Control {
+  set: (update: Update) => void;
+}
+
+/** A parent that holds the columns in state and answers each move with `answer`. */
+function Parent({
+  answer = applyAtOnce,
+  initial,
+  control,
+  onMove,
+  ...props
+}: TestProps & { answer?: Answer; initial?: Columns; control?: Ref<Control> }) {
+  const [columns, setColumns] = useState<Columns>(() => initial ?? makeColumns());
+  useImperativeHandle(control, () => ({ set: setColumns }), []);
+  return board(columns, {
+    ...props,
+    onMove: (move) => {
+      onMove?.(move);
+      return answer(move, setColumns);
+    },
+  });
+}
+
+/** The board's own status region; dnd-kit renders a `role="status"` region of its own. */
+function region(): HTMLElement {
+  const found = document.querySelector<HTMLElement>('[data-sortable-status]');
+  if (!found) throw new Error('No status region');
+  return found;
+}
+
+/** The list of the column with this title. */
+function list(title: string): HTMLElement {
+  return screen.getByRole('list', { name: title });
+}
+
+/** The ids of the cards in the list of the column with this title, in the order on screen. */
+function cardsIn(title: string): string[] {
+  return Array.from(
+    list(title).querySelectorAll('[data-board-card]'),
+    (card) => card.getAttribute('data-board-card') ?? '',
+  );
+}
+
+function handle(label: string): HTMLElement {
+  return screen.getByRole('button', { name: `Move ${label}` });
+}
+
+function menuItem(name: string): HTMLElement {
+  return screen.getByRole('menuitem', { name });
+}
+
+/** The `li` of the card with this id. */
+function cardRow(id: string): HTMLElement | null {
+  return screen.getByTestId(`card-${id}`).closest('li');
+}
+
+/** Moves fake time on by `ms` and lets React apply what the timers set. */
+function advance(ms: number) {
+  act(() => {
+    vi.advanceTimersByTime(ms);
+  });
+}
+
+/** Makes `prefers-reduced-motion: reduce` match. jsdom has no `matchMedia`. */
+function stubReducedMotion() {
+  Object.defineProperty(window, 'matchMedia', {
+    configurable: true,
+    writable: true,
+    value: (query: string) => ({
+      matches: query === '(prefers-reduced-motion: reduce)',
+      media: query,
+      onchange: null,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+      addListener: () => undefined,
+      removeListener: () => undefined,
+      dispatchEvent: () => false,
+    }),
+  });
+}
+
+/**
+ * Fake timers, and userEvent calls that simply run: after each call, React Testing Library waits
+ * for a 0ms timer that Vitest's fake timers would never run. `advance` alone moves time on.
+ */
+function useFakeClock() {
+  vi.useFakeTimers();
+  const { asyncWrapper } = getConfig();
+  configure({ asyncWrapper: (run) => run() });
+  onTestFinished(() => configure({ asyncWrapper }));
+}
+
+/** No waits between actions, so a test can look at the page straight after one. */
+const setupUser = () => userEvent.setup({ delay: null });
+
+const T1_INTO_DOING: BoardMove = {
+  id: 'T1',
+  fromColumn: 'todo',
+  toColumn: 'doing',
+  index: 1,
+  afterId: 'D1',
+  beforeId: 'D2',
+};
+
+beforeAll(() => {
+  // Radix places its menu with floating-ui, which watches sizes with a ResizeObserver; jsdom
+  // has none.
+  if (!('ResizeObserver' in globalThis)) {
+    Object.defineProperty(globalThis, 'ResizeObserver', {
+      configurable: true,
+      writable: true,
+      value: class {
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      },
+    });
+  }
+});
+
+afterEach(async () => {
+  // While fake timers are still on, so dnd-kit's click-swallowing listener is removed.
+  await settleDrag();
+  cleanup();
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+  Reflect.deleteProperty(window, 'matchMedia');
+});
+
+describe('Board: structure', () => {
+  it('is a section named by aria-label, with the className and the ref', () => {
+    const ref = createRef<HTMLElement>();
+    render(board(makeColumns(), { className: 'custom-board', ref }));
+    const section = screen.getByRole('region', { name: 'Sprint board' });
+    expect(section.tagName).toBe('SECTION');
+    expect(section).toHaveClass('custom-board', 'flex');
+    expect(ref.current).toBe(section);
+  });
+
+  it('heads each column with an h3, or the level of columnHeadingAs', () => {
+    const { unmount } = render(board(makeColumns()));
+    for (const title of ['To do', 'Doing', 'Done']) {
+      expect(screen.getByRole('heading', { level: 3, name: title })).toBeInTheDocument();
+    }
+    expect(screen.queryAllByRole('heading', { level: 2 })).toEqual([]);
+    unmount();
+
+    render(board(makeColumns(), { columnHeadingAs: 'h2' }));
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
+      'To do',
+      'Doing',
+      'Done',
+    ]);
+    expect(screen.queryAllByRole('heading', { level: 3 })).toEqual([]);
+  });
+
+  it("names each column's list by its heading, and lists its cards in order", () => {
+    render(board(makeColumns()));
+    expect(cardsIn('To do')).toEqual(['T1', 'T2', 'T3']);
+    expect(within(list('To do')).getAllByRole('listitem')).toHaveLength(3);
+    expect(cardsIn('Doing')).toEqual(['D1', 'D2']);
+    expect(cardsIn('Done')).toEqual([]);
+  });
+
+  it('puts header, lead and footer in their column, and empty in the list of a column with no cards', () => {
+    const columns = makeColumns();
+    columns[0] = {
+      ...columns[0],
+      header: <span>3 cards</span>,
+      lead: <p>Not started</p>,
+      footer: <button type="button">Add card</button>,
+    } as BoardColumn<Card>;
+    render(board(columns));
+    const todo = list('To do');
+    const todoColumn = todo.parentElement;
+    const doingColumn = list('Doing').parentElement;
+    const lead = screen.getByText('Not started');
+    const footer = screen.getByRole('button', { name: 'Add card' });
+    for (const slot of [screen.getByText('3 cards'), lead, footer]) {
+      expect(todoColumn).toContainElement(slot);
+      expect(doingColumn).not.toContainElement(slot);
+      expect(todo).not.toContainElement(slot);
+    }
+    // The lead comes before the cards, the footer after them.
+    expect(lead.compareDocumentPosition(todo) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(footer.compareDocumentPosition(todo) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
+
+    expect(within(list('Done')).getByRole('listitem')).toHaveTextContent('No cards');
+    expect(within(todo).queryByText('No cards')).toBeNull();
+  });
+
+  it('puts the handle where renderCard puts it: one per card, and no menu until one is opened', async () => {
+    const user = userEvent.setup();
+    render(<Parent />);
+    const t1 = handle('T1');
+    expect(screen.getByTestId('card-T1')).toContainElement(t1);
+    expect(t1).toHaveAttribute('aria-haspopup', 'menu');
+    for (const id of ['T1', 'T2', 'T3', 'D1', 'D2']) {
+      const buttons = within(screen.getByTestId(`card-${id}`)).getAllByRole('button');
+      expect(buttons).toHaveLength(1);
+      expect(buttons[0]).toHaveAccessibleName(`Move ${id}`);
+    }
+    expect(screen.getAllByRole('button', { name: /^Move / })).toHaveLength(5);
+    expect(document.body.querySelector('[role="menu"]')).toBeNull();
+    await user.click(t1);
+    expect(document.body.querySelector('[role="menu"]')).not.toBeNull();
+  });
+
+  it('renders the cards without handles when readOnly, and renderCard is given handle: null', () => {
+    const spy = vi.fn(renderCard);
+    render(board(makeColumns(), { readOnly: true, renderCard: spy }));
+    expect(cardsIn('To do')).toEqual(['T1', 'T2', 'T3']);
+    expect(screen.getByTestId('card-D2')).toBeInTheDocument();
+    expect(screen.queryAllByRole('button', { name: /^Move / })).toEqual([]);
+    expect(spy).toHaveBeenCalledWith({ id: 'T1', title: 'T1' }, { handle: null, dragging: false });
+    for (const [, state] of spy.mock.calls) expect(state.handle).toBeNull();
+  });
+
+  it('has no accessibility violations with the menu closed', async () => {
+    const { container } = render(<Parent initial={makeColumns({ blocked: true })} />);
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it('has no accessibility violations with the menu open', async () => {
+    const user = userEvent.setup();
+    render(<Parent />);
+    await user.click(handle('T2'));
+    expect(await screen.findByRole('menu', { name: 'Move T2' })).toBeInTheDocument();
+    // The menu is portalled out of the container, so scan the body. The `region` rule judges
+    // whether a page puts its content in landmarks; that is the page's job.
+    expect(
+      await axe(document.body, { rules: { region: { enabled: false } } }),
+    ).toHaveNoViolations();
+  });
+});
+
+describe('Board: the menu', () => {
+  it('offers "Move to the top of" each other column that takes cards, and not a closed one', async () => {
+    const user = userEvent.setup();
+    render(<Parent initial={makeColumns({ blocked: true })} />);
+    await user.click(handle('T2'));
+    const group = screen.getByRole('group', { name: 'Move to the top of' });
+    const items = within(group).getAllByRole('menuitem');
+    expect(items).toEqual([
+      menuItem('Move to the top of Doing'),
+      menuItem('Move to the top of Done'),
+    ]);
+    expect(items.map((item) => item.textContent)).toEqual(['Doing', 'Done']);
+    for (const item of items) expect(item).toHaveClass(...MENU_ITEM_FOCUS.split(' '));
+    expect(screen.queryByRole('menuitem', { name: /To do|Blocked/ })).toBeNull();
+    // The four moves come first.
+    expect(
+      within(screen.getByRole('menu', { name: 'Move T2' }))
+        .getAllByRole('menuitem')
+        .map((item) => item.textContent),
+    ).toEqual(['Move up', 'Move down', 'Move to top', 'Move to bottom', 'Doing', 'Done']);
+  });
+
+  it('offers every open column from a card in a closed one', async () => {
+    const user = userEvent.setup();
+    render(<Parent initial={makeColumns({ blocked: true })} />);
+    await user.click(handle('B1'));
+    const group = screen.getByRole('group', { name: 'Move to the top of' });
+    expect(
+      within(group)
+        .getAllByRole('menuitem')
+        .map((item) => item.textContent),
+    ).toEqual(['To do', 'Doing', 'Done']);
+  });
+
+  it('has no such group when no other column takes cards', async () => {
+    const user = userEvent.setup();
+    const [todo] = makeColumns();
+    const blocked = makeColumns({ blocked: true })[3];
+    render(<Parent initial={[todo, blocked] as Columns} />);
+    await user.click(handle('T1'));
+    const menu = screen.getByRole('menu', { name: 'Move T1' });
+    expect(
+      within(menu)
+        .getAllByRole('menuitem')
+        .map((item) => item.textContent),
+    ).toEqual(['Move up', 'Move down', 'Move to top', 'Move to bottom']);
+    expect(within(menu).queryByRole('group')).toBeNull();
+    expect(within(menu).queryByRole('separator')).toBeNull();
+  });
+
+  it('moves a card to the top of another column: onMove once, then focus on its handle there', async () => {
+    const user = userEvent.setup();
+    const onMove = vi.fn();
+    render(<Parent onMove={onMove} />);
+    await user.click(handle('T2'));
+    await user.click(menuItem('Move to the top of Doing'));
+    expect(onMove).toHaveBeenCalledTimes(1);
+    expect(onMove).toHaveBeenCalledWith({
+      id: 'T2',
+      fromColumn: 'todo',
+      toColumn: 'doing',
+      index: 0,
+      afterId: null,
+      beforeId: 'D1',
+    });
+    expect(document.body.querySelector('[role="menu"]')).toBeNull();
+    expect(cardsIn('Doing')).toEqual(['T2', 'D1', 'D2']);
+    await waitFor(() =>
+      expect(within(list('Doing')).getByRole('button', { name: 'Move T2' })).toHaveFocus(),
+    );
+  });
+
+  it('closes the menu before the move, so a card the parent moves at once does not mount with its menu open', async () => {
+    const user = userEvent.setup();
+    const menusWhenApplied: number[] = [];
+    render(
+      <Parent
+        answer={(move, apply) => {
+          // A parent that renders the move before returning.
+          flushSync(() => apply((columns) => applyMove(columns, move)));
+          menusWhenApplied.push(document.querySelectorAll('[role="menu"]').length);
+        }}
+      />,
+    );
+    await user.click(handle('T2'));
+    await user.click(menuItem('Move to the top of Doing'));
+    expect(cardsIn('Doing')).toEqual(['T2', 'D1', 'D2']);
+    expect(menusWhenApplied).toEqual([0]);
+  });
+
+  it.each<[string, BoardMove]>([
+    [
+      'Move up',
+      { id: 'T2', fromColumn: 'todo', toColumn: 'todo', index: 0, afterId: null, beforeId: 'T1' },
+    ],
+    [
+      'Move down',
+      { id: 'T2', fromColumn: 'todo', toColumn: 'todo', index: 2, afterId: 'T3', beforeId: null },
+    ],
+    [
+      'Move to top',
+      { id: 'T2', fromColumn: 'todo', toColumn: 'todo', index: 0, afterId: null, beforeId: 'T1' },
+    ],
+    [
+      'Move to bottom',
+      { id: 'T2', fromColumn: 'todo', toColumn: 'todo', index: 2, afterId: 'T3', beforeId: null },
+    ],
+  ])('on T2, "%s" calls onMove once with the move within its column', async (name, move) => {
+    const user = userEvent.setup();
+    const onMove = vi.fn();
+    render(<Parent onMove={onMove} />);
+    await user.click(handle('T2'));
+    await user.click(menuItem(name));
+    expect(onMove).toHaveBeenCalledTimes(1);
+    expect(onMove).toHaveBeenCalledWith(move);
+  });
+
+  it('gives its menu the data-theme of the scope the board is in, and none outside a scope', async () => {
+    const user = userEvent.setup();
+    const { unmount } = render(
+      <div data-theme="dark">
+        <Parent />
+      </div>,
+    );
+    await user.click(handle('T2'));
+    expect(screen.getByRole('menu')).toHaveAttribute('data-theme', 'dark');
+    unmount();
+
+    render(<Parent />);
+    await user.click(handle('T2'));
+    expect(screen.getByRole('menu')).not.toHaveAttribute('data-theme');
+  });
+});
+
+describe('Board: the map of handles focus follows', () => {
+  it("keeps a card's new handle when the old one goes after it registered, and forgets a handle that has left the page", async () => {
+    const { result } = renderHook(() => useHandleMap());
+    const old = document.createElement('button');
+    const moved = document.createElement('button');
+    document.body.append(old, moved);
+    result.current.registerHandle('T2', old);
+    // A card moved to another column: its new handle registers before the old one goes.
+    result.current.registerHandle('T2', moved);
+    old.remove();
+    result.current.registerHandle('T2', null);
+    await act(() => Promise.resolve());
+    act(() => result.current.focusHandle('T2'));
+    expect(moved).toHaveFocus();
+    expect(result.current.isOwnHandle(moved)).toBe(true);
+
+    moved.remove();
+    result.current.registerHandle('T2', null);
+    await act(() => Promise.resolve());
+    expect(result.current.isOwnHandle(moved)).toBe(false);
+  });
+});
+
+describe('Board: dragging', () => {
+  it.each<[string, Point, Point, BoardMove, string, string[]]>([
+    ['T1', boardPoint(0, 0), boardPoint(1, 1), T1_INTO_DOING, 'Doing', ['D1', 'T1', 'D2']],
+    [
+      'T2',
+      boardPoint(0, 1),
+      boardPoint(2, 1),
+      { id: 'T2', fromColumn: 'todo', toColumn: 'done', index: 0, afterId: null, beforeId: null },
+      'Done',
+      ['T2'],
+    ],
+    [
+      'D1',
+      boardPoint(1, 0),
+      boardPoint(1, 1),
+      { id: 'D1', fromColumn: 'doing', toColumn: 'doing', index: 1, afterId: 'D2', beforeId: null },
+      'Doing',
+      ['D2', 'D1'],
+    ],
+  ])('a drag of %s calls onMove once with the whole move', (label, from, to, move, column, ids) => {
+    stubRects(boardRect);
+    const onMove = vi.fn();
+    render(<Parent onMove={onMove} />);
+    dragTo(handle(label), from, to);
+    expect(onMove).toHaveBeenCalledTimes(1);
+    expect(onMove).toHaveBeenCalledWith(move);
+    expect(cardsIn(column)).toEqual(ids);
+  });
+
+  it('shows the card in the column it is over during a drag, and marks it and the board as dragging', () => {
+    stubRects(boardRect);
+    render(<Parent />);
+    const section = screen.getByRole('region', { name: 'Sprint board' });
+    expect(section).not.toHaveAttribute('data-dragging');
+    expect(cardRow('T1')).not.toHaveAttribute('data-dragging');
+    expect(screen.getByTestId('card-T1')).toHaveAttribute('data-state', 'idle');
+
+    startDrag(handle('T1'), boardPoint(0, 0));
+    moveTo(boardPoint(1, 1));
+    expect(cardsIn('Doing')).toEqual(['D1', 'T1', 'D2']);
+    expect(cardsIn('To do')).toEqual(['T2', 'T3']);
+    expect(screen.getByTestId('card-T1')).toHaveAttribute('data-state', 'dragging');
+    expect(cardRow('T1')).toHaveAttribute('data-dragging', 'true');
+    expect(section).toHaveAttribute('data-dragging', 'true');
+    expect(cardRow('D1')).not.toHaveAttribute('data-dragging');
+
+    drop(boardPoint(1, 1));
+    expect(section).not.toHaveAttribute('data-dragging');
+    expect(cardRow('T1')).not.toHaveAttribute('data-dragging');
+  });
+
+  it('never makes a closed column the target of a drag from another column', () => {
+    stubRects(boardRect);
+    const onMove = vi.fn();
+    render(<Parent initial={makeColumns({ blocked: true })} onMove={onMove} />);
+    startDrag(handle('T1'), boardPoint(0, 0));
+    moveTo(boardPoint(3, 0));
+    // Asserted while the pointer is over Blocked: after the drop, the move is refused anyway.
+    expect(cardsIn('Blocked')).toEqual(['B1']);
+    expect(cardsIn('Done')).toEqual(['T1']);
+    drop(boardPoint(3, 0));
+    expect(onMove.mock.calls.filter(([move]) => move.toColumn === 'blocked')).toEqual([]);
+  });
+
+  it('lets a card dragged out of a closed column come back to it in the same drag', () => {
+    stubRects(boardRect);
+    const onMove = vi.fn();
+    render(<Parent initial={makeColumns({ blocked: true })} onMove={onMove} />);
+    startDrag(handle('B1'), boardPoint(3, 0));
+    moveTo(boardPoint(0, 0));
+    expect(cardsIn('To do')).toContain('B1');
+    expect(cardsIn('Blocked')).toEqual([]);
+    moveTo(boardPoint(3, 0));
+    expect(cardsIn('Blocked')).toEqual(['B1']);
+    expect(cardsIn('To do')).toEqual(['T1', 'T2', 'T3']);
+    drop(boardPoint(3, 0));
+    expect(onMove).not.toHaveBeenCalled();
+  });
+
+  it('keeps a drag going when the parent renders equal columns again', () => {
+    stubRects(boardRect);
+    const onMove = vi.fn();
+    const control = createRef<Control>();
+    render(<Parent control={control} onMove={onMove} />);
+    startDrag(handle('T1'), boardPoint(0, 0));
+    moveTo(boardPoint(1, 1));
+    const row = within(list('Doing')).getByTestId('card-T1').closest('li');
+    expect(row).not.toBeNull();
+
+    act(() => control.current?.set((columns) => structuredClone(columns)));
+    act(() => control.current?.set((columns) => structuredClone(columns)));
+    expect(cardsIn('Doing')).toEqual(['D1', 'T1', 'D2']);
+    expect(within(list('Doing')).getByTestId('card-T1').closest('li')).toBe(row);
+
+    drop(boardPoint(1, 1));
+    expect(onMove).toHaveBeenCalledTimes(1);
+    expect(onMove).toHaveBeenCalledWith(T1_INTO_DOING);
+  });
+
+  it('calls nothing for a drop with the pointer outside the board, and moves T1 for a drop on Doing', async () => {
+    stubRects(boardRect);
+    const onMove = vi.fn();
+    render(<Parent onMove={onMove} />);
+    dragTo(handle('T1'), boardPoint(0, 0), { x: 140, y: 900 });
+    expect(onMove).not.toHaveBeenCalled();
+    expect(cardsIn('To do')).toEqual(['T1', 'T2', 'T3']);
+
+    // Below Doing, the nearest target is Doing's list: without the check, T1 would move there.
+    await settleDrag();
+    startDrag(handle('T1'), boardPoint(0, 0));
+    moveTo({ x: 440, y: 900 });
+    expect(cardsIn('Doing')).toContain('T1');
+    drop({ x: 440, y: 900 });
+    expect(onMove).not.toHaveBeenCalled();
+    expect(cardsIn('To do')).toEqual(['T1', 'T2', 'T3']);
+
+    await settleDrag();
+    dragTo(handle('T1'), boardPoint(0, 0), boardPoint(1, 1));
+    expect(onMove).toHaveBeenCalledTimes(1);
+    expect(onMove).toHaveBeenCalledWith(T1_INTO_DOING);
+  });
+
+  it('shows a change of the data during a drag at once, and computes the drop against it', () => {
+    stubRects(boardRect);
+    const onMove = vi.fn();
+    const control = createRef<Control>();
+    render(<Parent control={control} onMove={onMove} />);
+    startDrag(handle('T1'), boardPoint(0, 0));
+    moveTo(boardPoint(1, 1));
+    act(() =>
+      control.current?.set((columns) =>
+        columns.map((column) => ({
+          ...column,
+          items: column.items.filter((card) => card.id !== 'D2'),
+        })),
+      ),
+    );
+    expect(screen.queryByTestId('card-D2')).toBeNull();
+    expect(cardsIn('Doing')).toEqual(['D1', 'T1']);
+    drop(boardPoint(1, 1));
+    expect(onMove).toHaveBeenCalledTimes(1);
+    expect(onMove).toHaveBeenCalledWith({
+      id: 'T1',
+      fromColumn: 'todo',
+      toColumn: 'doing',
+      index: 1,
+      afterId: 'D1',
+      beforeId: null,
+    });
+  });
+
+  it('cancels a drag on Escape, calling nothing and leaving a Drawer around the board open', () => {
+    stubRects(boardRect);
+    const onOpenChange = vi.fn();
+    const onMove = vi.fn();
+    render(
+      <Drawer open onOpenChange={onOpenChange} title="Board">
+        <Parent onMove={onMove} />
+      </Drawer>,
+    );
+    startDrag(handle('T1'), boardPoint(0, 0));
+    moveTo(boardPoint(1, 1));
+    expect(cardsIn('Doing')).toContain('T1');
+    pressEscape();
+    expect(cardsIn('To do')).toEqual(['T1', 'T2', 'T3']);
+    drop(boardPoint(1, 1));
+    expect(onMove).not.toHaveBeenCalled();
+    expect(onOpenChange).not.toHaveBeenCalled();
+    expect(cardsIn('To do')).toEqual(['T1', 'T2', 'T3']);
+
+    // With no drag under way, Escape is the drawer's.
+    pressEscape();
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it('animates the cards a drag moves aside', () => {
+    stubRects(boardRect);
+    render(<Parent />);
+    startDrag(handle('D1'), boardPoint(1, 0));
+    moveTo(boardPoint(1, 1));
+    expect(cardRow('D2')?.style.transition).toContain('transform');
+    drop(boardPoint(1, 1));
+  });
+
+  it('does not animate them when prefers-reduced-motion matches', () => {
+    stubReducedMotion();
+    stubRects(boardRect);
+    render(<Parent />);
+    startDrag(handle('D1'), boardPoint(1, 0));
+    moveTo(boardPoint(1, 1));
+    expect(cardRow('D2')?.style.transition).toBe('');
+    drop(boardPoint(1, 1));
+  });
+});
+
+describe("Board: dnd-kit's own words are switched off", () => {
+  const WORDS = /draggable item|press the space bar/i;
+
+  it('puts no "draggable item" or "press the space bar" in the page, at rest or in a drag', () => {
+    stubRects(boardRect);
+    render(<Parent />);
+    const t1 = handle('T1');
+    expect(document.body.textContent).not.toMatch(WORDS);
+    expect(t1).not.toHaveAttribute('aria-describedby');
+    expect(t1).not.toHaveAttribute('aria-roledescription');
+    startDrag(t1, boardPoint(0, 0));
+    moveTo(boardPoint(1, 1));
+    expect(document.body.textContent).not.toMatch(WORDS);
+    drop(boardPoint(1, 1));
+    expect(document.body.textContent).not.toMatch(WORDS);
+  });
+
+  it("finds them where dnd-kit's defaults are left on, so the check above can fail", () => {
+    function Probe() {
+      const { attributes, listeners, setNodeRef } = useSortable({ id: 'x' });
+      return (
+        <button type="button" ref={setNodeRef} {...attributes} {...listeners}>
+          X
+        </button>
+      );
+    }
+    render(
+      <DndContext>
+        <SortableContext items={['x']}>
+          <Probe />
+        </SortableContext>
+      </DndContext>,
+    );
+    expect(document.body.textContent).toMatch(WORDS);
+    expect(screen.getByRole('button', { name: 'X' })).toHaveAttribute('aria-describedby');
+  });
+});
+
+describe('Board: what is announced, and the layout after a drop', () => {
+  beforeEach(() => {
+    useFakeClock();
+  });
+
+  it('leaves the region empty on the first render, and while nothing has moved', () => {
+    render(<Parent />);
+    expect(region().textContent).toBe('');
+    advance(1000);
+    expect(region().textContent).toBe('');
+  });
+
+  it('announces a menu move once the parent applies it, with the column, and passes it to onAnnounce', async () => {
+    const user = setupUser();
+    const onAnnounce = vi.fn();
+    render(<Parent onAnnounce={onAnnounce} />);
+    advance(100);
+    await user.click(handle('T2'));
+    await user.click(menuItem('Move to the top of Doing'));
+    advance(1);
+    expect(region()).toHaveTextContent('Moved T2 to Doing, position 1 of 3.');
+    expect(onAnnounce.mock.calls).toEqual([['Moved T2 to Doing, position 1 of 3.']]);
+    expect(within(list('Doing')).getByRole('button', { name: 'Move T2' })).toHaveFocus();
+  });
+
+  it('announces nothing while the parent has not answered, and "not moved" when the data changes without the move', async () => {
+    const user = setupUser();
+    const control = createRef<Control>();
+    render(<Parent answer={ignore} control={control} />);
+    advance(100);
+    await user.click(handle('T2'));
+    await user.click(menuItem('Move to the top of Doing'));
+    advance(1);
+    expect(region().textContent).toBe('');
+    act(() =>
+      control.current?.set((columns) =>
+        columns.map((column) =>
+          column.id === 'doing' ? { ...column, items: [...column.items].reverse() } : column,
+        ),
+      ),
+    );
+    expect(cardsIn('Doing')).toEqual(['D2', 'D1']);
+    expect(region()).toHaveTextContent('T2 was not moved. It is in To do, position 2 of 3.');
+  });
+
+  it('says a card was put back when a later render returns it to where it came from', () => {
+    stubRects(boardRect);
+    render(
+      <Parent
+        answer={(move, apply) => {
+          apply((columns) => applyMove(columns, move));
+          setTimeout(() => apply(() => makeColumns()), 500);
+        }}
+      />,
+    );
+    advance(100);
+    dragTo(handle('T1'), boardPoint(0, 0), boardPoint(1, 1));
+    expect(region()).toHaveTextContent('Moved T1 to Doing, position 2 of 3.');
+    advance(500);
+    expect(cardsIn('To do')).toEqual(['T1', 'T2', 'T3']);
+    expect(region()).toHaveTextContent('T1 was put back in To do, position 1 of 3.');
+  });
+
+  it('keeps showing a dropped card in its new column until the parent applies the move', () => {
+    stubRects(boardRect);
+    render(
+      <Parent
+        answer={(move, apply) => {
+          setTimeout(() => apply((columns) => applyMove(columns, move)), 500);
+        }}
+      />,
+    );
+    advance(100);
+    dragTo(handle('T1'), boardPoint(0, 0), boardPoint(1, 1));
+    expect(cardsIn('Doing')).toEqual(['D1', 'T1', 'D2']);
+    advance(499);
+    expect(cardsIn('Doing')).toEqual(['D1', 'T1', 'D2']);
+    expect(region().textContent).toBe('');
+    advance(1);
+    expect(cardsIn('Doing')).toEqual(['D1', 'T1', 'D2']);
+    expect(region()).toHaveTextContent('Moved T1 to Doing, position 2 of 3.');
+  });
+
+  it('after 10 seconds with no answer, says the card was not moved and shows it back', () => {
+    stubRects(boardRect);
+    const onAnnounce = vi.fn();
+    render(<Parent answer={ignore} onAnnounce={onAnnounce} />);
+    advance(100);
+    dragTo(handle('T1'), boardPoint(0, 0), boardPoint(1, 1));
+    expect(cardsIn('Doing')).toEqual(['D1', 'T1', 'D2']);
+    advance(9_999);
+    expect(cardsIn('Doing')).toEqual(['D1', 'T1', 'D2']);
+    expect(region().textContent).toBe('');
+    advance(1);
+    expect(cardsIn('To do')).toEqual(['T1', 'T2', 'T3']);
+    expect(region()).toHaveTextContent('T1 was not moved. It is in To do, position 1 of 3.');
+    expect(onAnnounce.mock.calls).toEqual([['T1 was not moved. It is in To do, position 1 of 3.']]);
+  });
+
+  it('puts a refused drag back at once and says it was not moved', () => {
+    stubRects(boardRect);
+    render(<Parent answer={() => false} />);
+    advance(100);
+    dragTo(handle('T1'), boardPoint(0, 0), boardPoint(1, 1));
+    expect(cardsIn('To do')).toEqual(['T1', 'T2', 'T3']);
+    expect(cardsIn('Doing')).toEqual(['D1', 'D2']);
+    advance(1);
+    expect(region()).toHaveTextContent('T1 was not moved. It is in To do, position 1 of 3.');
+  });
+
+  it('says it again for a second refused menu move in a row, with the region empty in between', async () => {
+    const user = setupUser();
+    render(<Parent answer={() => false} />);
+    advance(100);
+    await user.click(handle('T2'));
+    await user.click(menuItem('Move to the top of Doing'));
+    advance(1);
+    expect(region()).toHaveTextContent('T2 was not moved. It is in To do, position 2 of 3.');
+
+    await user.click(handle('T2'));
+    await user.click(menuItem('Move to the top of Doing'));
+    expect(region().textContent).toBe('');
+    advance(1);
+    expect(region()).toHaveTextContent('T2 was not moved. It is in To do, position 2 of 3.');
+  });
+
+  it('with a parent that applies each move 800ms later, announces two quick drags as moved, the second placed after the first', () => {
+    stubRects(boardRect);
+    const onMove = vi.fn();
+    const onAnnounce = vi.fn();
+    render(<Parent onMove={onMove} onAnnounce={onAnnounce} answer={applyAfter800} />);
+    advance(100);
+    const seen: string[] = [];
+    const look = () => seen.push(region().textContent ?? '');
+
+    dragTo(handle('T1'), boardPoint(0, 0), boardPoint(1, 1));
+    look();
+    advance(100);
+    look();
+    // T2 is now first in To do on screen.
+    startDrag(handle('T2'), boardPoint(0, 0));
+    moveTo(boardPoint(1, 2));
+    expect(cardsIn('Doing')).toContain('T1');
+    drop(boardPoint(1, 2));
+    look();
+    expect(onMove).toHaveBeenCalledTimes(2);
+    expect(onMove).toHaveBeenNthCalledWith(2, {
+      id: 'T2',
+      fromColumn: 'todo',
+      toColumn: 'doing',
+      index: 2,
+      afterId: 'T1',
+      beforeId: 'D2',
+    });
+    expect(cardsIn('Doing')).toEqual(['D1', 'T1', 'T2', 'D2']);
+
+    advance(700);
+    look();
+    expect(region()).toHaveTextContent('Moved T1 to Doing, position 2 of 3.');
+    expect(cardsIn('Doing')).toEqual(['D1', 'T1', 'T2', 'D2']);
+    advance(100);
+    look();
+    expect(region()).toHaveTextContent('Moved T2 to Doing, position 3 of 4.');
+    advance(10_000);
+    look();
+
+    expect(seen.filter((text) => text.includes('was not moved'))).toEqual([]);
+    expect(onAnnounce.mock.calls).toEqual([
+      ['Moved T1 to Doing, position 2 of 3.'],
+      ['Moved T2 to Doing, position 3 of 4.'],
+    ]);
+  });
+
+  it('keeps an earlier drop in its new column when a later drop is refused, and the next move still holds it', () => {
+    stubRects(boardRect);
+    const onMove = vi.fn();
+    render(
+      <Parent
+        onMove={onMove}
+        answer={(move, apply) => (move.id === 'T3' ? false : applyAfter800(move, apply))}
+      />,
+    );
+    advance(100);
+    dragTo(handle('T1'), boardPoint(0, 0), boardPoint(1, 1));
+    advance(50);
+    // T3 is second in To do on screen.
+    dragTo(handle('T3'), boardPoint(0, 1), boardPoint(2, 1));
+    advance(1);
+    expect(region()).toHaveTextContent('T3 was not moved. It is in To do, position 3 of 3.');
+    expect(cardsIn('To do')).toEqual(['T2', 'T3']);
+    expect(cardsIn('Doing')).toEqual(['D1', 'T1', 'D2']);
+
+    advance(50);
+    dragTo(handle('T2'), boardPoint(0, 0), boardPoint(1, 2));
+    expect(onMove).toHaveBeenLastCalledWith({
+      id: 'T2',
+      fromColumn: 'todo',
+      toColumn: 'doing',
+      index: 2,
+      afterId: 'T1',
+      beforeId: 'D2',
+    });
+  });
+});

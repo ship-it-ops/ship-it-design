@@ -1,0 +1,111 @@
+# Board
+
+Columns of cards, such as "To do", "In progress" and "Done". Each card has
+one handle. Dragging the handle with a pointer or a finger moves the card
+within its column, to another column, or into an empty one; a click on it,
+or Enter, Space or ArrowDown while it has focus, opens a menu of moves.
+
+`Board` is in the optional package `@ship-it-ui/boards`:
+
+```bash
+pnpm add @ship-it-ui/boards
+```
+
+Add its classes to the CSS file where your app sets Tailwind up, after the
+Ship-It stylesheet. This is a CSS import, not a JavaScript one:
+
+```css
+@import '@ship-it-ui/boards/tailwind.css';
+```
+
+## Default
+
+The parent keeps the columns in state and applies each move it is given.
+`renderCard` draws the card, and puts the handle where it should go; each
+column's `header` here shows how many cards it holds, and an empty column
+shows its `empty` text.
+
+<LivePreview example="board/default" />
+
+## Moving without dragging
+
+The menu on each handle is the way to move a card for a keyboard, a screen
+reader, and anyone who cannot drag. It offers "Move up", "Move down", "Move
+to top" and "Move to bottom" within the card's column, then "Move to the top
+of" each other column that takes cards. From the keyboard, Tab to a handle
+and press Enter. After a move, focus is on the card's handle at its new
+place, in its new column when it moved to another one.
+
+## Closed columns
+
+A column with `acceptsDrop: false` takes no card from another column, by
+dragging or from the menu: a dragged card passes over it, and its menu does
+not offer it. Its own cards can still move within it, leave it, and come
+back to it in the same drag.
+
+<LivePreview example="board/closed-column" />
+
+## Saving a move
+
+The board is controlled. It shows the columns you give it, and calls
+`onMove(move)` once for each completed move with
+`{ id, fromColumn, toColumn, index, afterId, beforeId }`: the card, both
+columns, its index in the new column, and the cards on either side of it
+there, for a server that ranks a card between its neighbours.
+
+- **Apply it at once, and put it back if the save fails**, or **apply it
+  once it is saved**. Either way the board keeps showing a dropped card
+  where it was dropped while you save.
+- **Return `false`** from `onMove` to refuse a move outright: the card goes
+  back at once.
+- **A move neither applied nor refused within 10 seconds** is announced as
+  not moved, and a dragged card goes back to where it was before its drop.
+
+The board tells screen readers what became of each move through one status
+region, and passes each sentence to `onAnnounce` when you give it, so the
+page can show it too: "Moved Fix the login redirect to Done, position 1 of
+1." once your data shows the move; "Rotate the signing keys was not moved.
+It is in To do, position 1 of 2." when you refuse it, when your data changes
+without it, or when 10 seconds pass; and "Fix the login redirect was put
+back in In progress, position 1 of 1." when a later change returns it. Every
+word can be replaced through `labels`.
+
+## In a drawer or a dark region
+
+Escape during a drag cancels the drag and leaves a `Drawer` or `Dialog`
+around the board open. A card's menu takes the `data-theme` of the region
+its handle is in, so it opens dark inside a dark drawer.
+
+<LivePreview example="board/in-drawer" />
+
+## Narrow screens
+
+Below the medium breakpoint each column is 85% of the screen wide, and the
+board snaps one column at a time as it scrolls sideways. It stops snapping
+while a card is dragged, so the board can scroll under the card. On a touch
+screen, drag a card by its handle; a swipe anywhere else on the card scrolls
+the board or the page.
+
+## Large boards
+
+This board has 6 columns of 200 cards. It is here to check speed: typing in
+the field should not lag, and a drag should stay smooth. For a board this
+size, define `renderCard`, `getId` and `getLabel` outside the component, or
+with `useCallback`, so the board can skip the cards that did not change.
+
+<LivePreview example="board/large" />
+
+## Limits
+
+- Columns cannot be reordered; only cards move.
+- A column does not scroll on its own: it grows with its cards.
+- An ancestor with a CSS `scale()` transform throws the drag off: the card
+  and the pointer drift apart.
+- Ids from `getId` must be unique and stable across the whole board, and no
+  card may share an id with a column.
+
+## Props
+
+<PropsTable component="Board" />
+
+<EditOnGithub source="apps/docs-site/app/(docs)/patterns/board/page.mdx" />

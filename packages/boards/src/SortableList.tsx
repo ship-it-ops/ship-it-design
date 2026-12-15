@@ -1,21 +1,12 @@
 'use client';
 
-import {
-  closestCenter,
-  DndContext,
-  PointerSensor,
-  useSensor,
-  useSensors,
-  type Announcements,
-  type DragEndEvent,
-} from '@dnd-kit/core';
+import { closestCenter, DndContext, type DragEndEvent } from '@dnd-kit/core';
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { cn, StatusRegion } from '@ship-it-ui/ui';
 import {
   forwardRef,
   useCallback,
-  useEffect,
   useRef,
   useState,
   type HTMLAttributes,
@@ -23,12 +14,23 @@ import {
   type Ref,
 } from 'react';
 
+import {
+  ACCESSIBILITY,
+  assignRef,
+  DRAGGED_ROW,
+  droppedOutside,
+  NO_MOVES,
+  useDragSensors,
+  useDroppedLayout,
+  useEscapeGuard,
+  useHandleMap,
+  useReducedMotion,
+} from './dnd';
 import type { PendingMove } from './feedback';
 import { defaultSortableLabels, withDefaultLabels, type SortableLabels } from './labels';
 import { menuMoves, reorder, type ColumnIds } from './move';
 import { MoveHandle, type MenuMove, type MoveHandleProps } from './MoveHandle';
 import type { SortableMove } from './types';
-import { useMoveFeedback } from './useMoveFeedback';
 
 /** What `renderItem` is told about the row it renders. */
 export interface SortableItemState {
@@ -82,52 +84,8 @@ export interface SortableListProps<T> extends Omit<HTMLAttributes<HTMLUListEleme
 /** The id of the list's one column, for the move and feedback functions it shares with the board. */
 const LIST = 'list';
 
-/** A press becomes a drag once the pointer has moved 4px; a shorter press is a click. */
-const POINTER = { activationConstraint: { distance: 4 } };
-
-/**
- * dnd-kit's own announcements read raw ids, and its instructions describe a keyboard drag this
- * list does not have. The list says what happened through its own status region.
- */
-const SILENT: Announcements = {
-  onDragStart: () => undefined,
-  onDragOver: () => undefined,
-  onDragEnd: () => undefined,
-  onDragCancel: () => undefined,
-};
-const ACCESSIBILITY = { announcements: SILENT, screenReaderInstructions: { draggable: '' } };
-
 const ROW = 'border-border bg-panel flex items-center gap-2 rounded-md border pe-3';
-/** A dragged row is marked by an outline, which forced colours keep, not by a shadow. */
-const DRAGGED_ROW =
-  'data-[dragging=true]:outline-accent data-[dragging=true]:relative data-[dragging=true]:z-10 data-[dragging=true]:outline-2';
 const CONTENT = 'min-w-0 flex-1 py-2';
-
-/** The moves of a closed menu: none is shown, so none is worked out. */
-const NO_MOVES: Readonly<Record<MenuMove, boolean>> = {
-  up: false,
-  down: false,
-  top: false,
-  bottom: false,
-};
-
-/** Where the pointer was when a drag ended: where it was pressed, plus how far it moved. */
-function pointerAtDrop(
-  activatorEvent: Event | null,
-  delta: { x: number; y: number },
-): { x: number; y: number } | null {
-  if (!activatorEvent || !('clientX' in activatorEvent) || !('clientY' in activatorEvent)) {
-    return null;
-  }
-  const { clientX, clientY } = activatorEvent as MouseEvent;
-  return { x: clientX + delta.x, y: clientY + delta.y };
-}
-
-/** Assigns `node` to a ref the caller passed, of either kind. */
-function assignRef<E>(ref: Ref<E> | undefined, node: E | null) {
-  if (typeof ref === 'function') ref(node);
-  else if (ref) (ref as { current: E | null }).current = node;
-}
 
 interface SortableRowProps {
   id: string;
@@ -203,30 +161,17 @@ export function SortableList<T>(props: SortableListProps<T> & { ref?: Ref<HTMLUL
   const dataIds = items.map((item) => getId(item));
   const columns: ColumnIds[] = [{ id: LIST, ids: dataIds, acceptsDrop: false }];
 
-  // The order a drop produced, shown while a dragged move in it waits for the caller.
-  const [dropped, setDropped] = useState<string[] | null>(null);
   const [menuFor, setMenuFor] = useState<string | null>(null);
-  const [reducedMotion, setReducedMotion] = useState(false);
+  const reducedMotion = useReducedMotion();
   const listRef = useRef<HTMLUListElement | null>(null);
-  const handles = useRef(new Map<string, HTMLButtonElement>());
-  // For each dragged item, the order on screen its drop was computed against.
-  const beforeDrop = useRef(new Map<string, string[]>());
-  const stopEscape = useRef<(() => void) | null>(null);
-
-  const sensors = useSensors(useSensor(PointerSensor, POINTER));
-
-  const focusHandle = useCallback((id: string) => {
-    handles.current.get(id)?.focus();
-  }, []);
-
-  const registerHandle = useCallback((id: string, node: HTMLButtonElement | null) => {
-    if (node) handles.current.set(id, node);
-    else handles.current.delete(id);
-  }, []);
+  const { focusHandle, registerHandle, isOwnHandle } = useHandleMap();
+  const escape = useEscapeGuard();
+  const sensors = useDragSensors();
 
   const closeMenu = useCallback(() => setMenuFor(null), []);
 
-  const feedback = useMoveFeedback({
+  // The order a drop produced, shown while a dragged move in it waits for the caller.
+  const drops = useDroppedLayout<string[]>({
     columns,
     sentence: (event) => {
       const item = byId.get(event.id);
@@ -240,25 +185,12 @@ export function SortableList<T>(props: SortableListProps<T> & { ref?: Ref<HTMLUL
       return labels.notMoved(where);
     },
     focusHandle,
-    isOwnHandle: (element) => [...handles.current.values()].some((node) => node === element),
-    onUnanswered: (id) => {
-      setDropped(dragPendingBesides(id) ? (beforeDrop.current.get(id) ?? null) : null);
-      beforeDrop.current.delete(id);
-    },
+    isOwnHandle,
     onAnnounce,
   });
 
-  /** Whether a dragged move of an item other than `id` waits for the caller. */
-  function dragPendingBesides(id: string | null): boolean {
-    for (const move of feedback.pending.values()) {
-      if (move.source === 'drag' && move.id !== id) return true;
-    }
-    return false;
-  }
-
   // The order on screen: the dropped order while a dragged move waits, else the data's.
-  const showDropped = dropped !== null && dragPendingBesides(null);
-  const shown = showDropped ? dropped.filter((id) => byId.has(id)) : dataIds;
+  const shown = drops.dropped ? drops.dropped.filter((id) => byId.has(id)) : dataIds;
 
   /**
    * Every completed move, from a drag or the menu, goes through here. `against` is the order on
@@ -279,20 +211,7 @@ export function SortableList<T>(props: SortableListProps<T> & { ref?: Ref<HTMLUL
       beforeId: move.beforeId,
       source,
     };
-    if (answer === false) {
-      feedback.refuse(pendingMove);
-      if (source === 'drag') {
-        // Back at once; an earlier drop still waiting for its save stays where it was dropped.
-        setDropped(dragPendingBesides(move.id) ? against : null);
-        beforeDrop.current.delete(move.id);
-      }
-      return;
-    }
-    feedback.report(pendingMove);
-    if (source === 'drag') {
-      beforeDrop.current.set(move.id, against);
-      setDropped(ids);
-    }
+    drops.settle(pendingMove, answer, against, ids);
   }
 
   function moveFromMenu(id: string, kind: MenuMove) {
@@ -310,59 +229,15 @@ export function SortableList<T>(props: SortableListProps<T> & { ref?: Ref<HTMLUL
     if (result) commit(result.ids, result.move, 'menu', shown);
   }
 
-  function handleDragStart() {
-    stopEscape.current?.();
-    // dnd-kit cancels a drag on Escape from a bubble-phase listener on the document, after a
-    // Drawer or Dialog around the list has taken the key and closed. Marking the key handled
-    // first keeps the overlay open; dnd-kit still cancels.
-    const keepOverlayOpen = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') event.preventDefault();
-    };
-    window.addEventListener('keydown', keepOverlayOpen, true);
-    stopEscape.current = () => window.removeEventListener('keydown', keepOverlayOpen, true);
-  }
-
-  function endDrag() {
-    stopEscape.current?.();
-    stopEscape.current = null;
-  }
-
   function handleDragEnd({ active, over, activatorEvent, delta }: DragEndEvent) {
-    endDrag();
+    escape.stop();
     if (!over || over.id === active.id) return;
     // The nearest row is always "over" while the list has rows, so a drop far above or below the
     // list would reorder; a drop with the pointer outside the list counts as cancelled.
-    const pointer = pointerAtDrop(activatorEvent, delta);
-    const rect = listRef.current?.getBoundingClientRect();
-    if (
-      pointer &&
-      rect &&
-      (pointer.x < rect.left ||
-        pointer.x > rect.right ||
-        pointer.y < rect.top ||
-        pointer.y > rect.bottom)
-    ) {
-      return;
-    }
+    if (droppedOutside(activatorEvent, delta, listRef.current)) return;
     const result = reorder(shown, String(active.id), shown.indexOf(String(over.id)));
     if (result) commit(result.ids, result.move, 'drag', shown);
   }
-
-  useEffect(() => {
-    const stop = stopEscape;
-    return () => stop.current?.();
-  }, []);
-
-  useEffect(() => {
-    if (typeof window.matchMedia !== 'function') return;
-    const query = window.matchMedia('(prefers-reduced-motion: reduce)');
-    // A read of the browser after mount, so the server's markup and the first render agree.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setReducedMotion(query.matches);
-    const onChange = () => setReducedMotion(query.matches);
-    query.addEventListener('change', onChange);
-    return () => query.removeEventListener('change', onChange);
-  }, []);
 
   const setListRef = useCallback(
     (node: HTMLUListElement | null) => {
@@ -372,7 +247,7 @@ export function SortableList<T>(props: SortableListProps<T> & { ref?: Ref<HTMLUL
     [ref],
   );
 
-  const status = <StatusRegion message={feedback.message} data-sortable-status="" />;
+  const status = <StatusRegion message={drops.message} data-sortable-status="" />;
   const listClassName = cn('m-0 flex list-none flex-col gap-2 p-0', className);
 
   if (items.length === 0) {
@@ -408,9 +283,9 @@ export function SortableList<T>(props: SortableListProps<T> & { ref?: Ref<HTMLUL
         sensors={sensors}
         collisionDetection={closestCenter}
         accessibility={ACCESSIBILITY}
-        onDragStart={handleDragStart}
+        onDragStart={escape.start}
         onDragEnd={handleDragEnd}
-        onDragCancel={endDrag}
+        onDragCancel={escape.stop}
       >
         <SortableContext items={shown} strategy={verticalListSortingStrategy}>
           <ul {...listProps} ref={setListRef} className={listClassName}>
