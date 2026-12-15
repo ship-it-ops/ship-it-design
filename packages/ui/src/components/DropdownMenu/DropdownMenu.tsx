@@ -244,6 +244,33 @@ export const MenuCheckboxItem = forwardRef<HTMLDivElement, RadixMenu.DropdownMen
 
 MenuCheckboxItem.displayName = 'MenuCheckboxItem';
 
+export type MenuRadioItemProps = RadixMenu.DropdownMenuRadioItemProps;
+
+/**
+ * One choice of a `DropdownMenuRadioGroup`, such as a theme in a menu of
+ * themes. It is checked when its `value` is the group's, and draws a tick.
+ */
+export const MenuRadioItem = forwardRef<HTMLDivElement, MenuRadioItemProps>(function MenuRadioItem(
+  { className, children, textValue, ...props },
+  ref,
+) {
+  return (
+    <RadixMenu.RadioItem
+      ref={ref}
+      className={cn(itemBase, 'text-text relative ps-[26px]', className)}
+      textValue={textValue ?? labelText(children)}
+      {...props}
+    >
+      <RadixMenu.ItemIndicator className="text-accent-text absolute start-2 top-1/2 flex -translate-y-1/2">
+        <IconGlyph name="check" size={12} />
+      </RadixMenu.ItemIndicator>
+      {children}
+    </RadixMenu.RadioItem>
+  );
+});
+
+MenuRadioItem.displayName = 'MenuRadioItem';
+
 export const MenuSeparator = forwardRef<HTMLDivElement, RadixMenu.DropdownMenuSeparatorProps>(
   function MenuSeparator({ className, ...props }, ref) {
     return (

@@ -1,2 +1,5 @@
-// The ThemeModeControl component is added by a later commit.
-export {};
+export {
+  ThemeModeControl,
+  type ThemeModeControlLabels,
+  type ThemeModeControlProps,
+} from './ThemeModeControl';

@@ -10,7 +10,9 @@ export {
   MenuItem,
   MenuLinkItem,
   MenuCheckboxItem,
+  MenuRadioItem,
   MenuSeparator,
   type MenuItemProps,
   type MenuLinkItemProps,
+  type MenuRadioItemProps,
 } from './DropdownMenu';

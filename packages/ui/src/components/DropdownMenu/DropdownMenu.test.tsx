@@ -1,6 +1,6 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { createRef, forwardRef, type ReactNode } from 'react';
+import { createRef, forwardRef, type ReactNode, type Ref } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 
@@ -9,10 +9,12 @@ import { LinkProvider, type LinkComponentProps } from '../LinkProvider';
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuRadioGroup,
   DropdownMenuTrigger,
   MenuCheckboxItem,
   MenuItem,
   MenuLinkItem,
+  MenuRadioItem,
   MenuSeparator,
 } from './DropdownMenu';
 
@@ -435,6 +437,67 @@ describe('DropdownMenu', () => {
       const item = screen.getByRole('menuitemcheckbox', { name: 'Team' });
       expect(item).toHaveAttribute('aria-checked', 'false');
       expect(item.querySelector('svg')).not.toBeInTheDocument();
+    });
+  });
+
+  describe('MenuRadioItem', () => {
+    /** A menu with a radio group whose value is `b`. */
+    function RadioSample({
+      onValueChange,
+      betaRef,
+    }: {
+      onValueChange?: (value: string) => void;
+      betaRef?: Ref<HTMLDivElement>;
+    }) {
+      return (
+        <DropdownMenu>
+          <DropdownMenuTrigger>Actions</DropdownMenuTrigger>
+          <DropdownMenuContent>
+            <DropdownMenuRadioGroup value="b" onValueChange={onValueChange}>
+              <MenuRadioItem value="a">Alpha</MenuRadioItem>
+              <MenuRadioItem ref={betaRef} value="b">
+                Beta
+              </MenuRadioItem>
+            </DropdownMenuRadioGroup>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      );
+    }
+
+    it("is a menuitemradio, checked with a tick when its value is the group's", async () => {
+      render(<RadioSample />);
+      await openMenu();
+      const alpha = screen.getByRole('menuitemradio', { name: 'Alpha' });
+      const beta = screen.getByRole('menuitemradio', { name: 'Beta' });
+      expect(beta).toHaveAttribute('aria-checked', 'true');
+      expect(beta.querySelector('svg')).toBeInTheDocument();
+      expect(beta.textContent).toBe('Beta');
+      expect(alpha).not.toHaveAttribute('aria-checked', 'true');
+      expect(alpha.querySelector('svg')).not.toBeInTheDocument();
+    });
+
+    it('calls onValueChange with its value when chosen', async () => {
+      const onValueChange = vi.fn();
+      render(<RadioSample onValueChange={onValueChange} />);
+      await openMenu();
+      await userEvent.click(screen.getByRole('menuitemradio', { name: 'Alpha' }));
+      expect(onValueChange).toHaveBeenCalledTimes(1);
+      expect(onValueChange).toHaveBeenCalledWith('a');
+    });
+
+    it('forwards its ref to the item', async () => {
+      const ref = createRef<HTMLDivElement>();
+      render(<RadioSample betaRef={ref} />);
+      await openMenu();
+      expect(ref.current).toBe(screen.getByRole('menuitemradio', { name: 'Beta' }));
+    });
+
+    it('has no a11y violations while open', async () => {
+      render(<RadioSample />);
+      await openMenu();
+      expect(
+        await axe(document.body, { rules: { region: { enabled: false } } }),
+      ).toHaveNoViolations();
     });
   });
 
