@@ -280,8 +280,14 @@ describe('asksForImage, on long hostile text', () => {
     ['escaped call names', fill('\\75rl(a)')],
   ])('answers for %s in under 200 ms', (_name, text) => {
     expect(text.length).toBeGreaterThanOrEqual(SIZE);
-    const start = performance.now();
-    asksForImage(text);
-    expect(performance.now() - start).toBeLessThan(200);
+    // The fastest of three runs: a pattern that backtracks is slow on every run (the one this
+    // guards against took 8.8 seconds), while a busy machine, such as every package's tests
+    // running at once, slows only some. The limit stays where it is; do not raise it.
+    const times = [0, 1, 2].map(() => {
+      const start = performance.now();
+      asksForImage(text);
+      return performance.now() - start;
+    });
+    expect(Math.min(...times)).toBeLessThan(200);
   });
 });
