@@ -1,8 +1,11 @@
-import { ToastProvider } from '@ship-it-ui/ui';
+import { ThemeScript, ToastProvider } from '@ship-it-ui/ui';
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 
 import './globals.css';
+
+import { StartThemeController } from '@/components/shell/StartThemeController';
+import { THEME_OPTIONS } from '@/lib/theme';
 
 export const metadata: Metadata = {
   title: {
@@ -14,34 +17,26 @@ export const metadata: Metadata = {
 };
 
 /**
- * Pre-paint inline script that reads the persisted theme from localStorage and
- * sets `data-theme` on `<html>` before the first frame. With static export
- * (`output: 'export'`) we can't read cookies in the server layout — every page
- * is generated at build time. The cost is one tiny synchronous script tag; the
- * benefit is no flash of dark→light when a user prefers light.
- *
- * We deliberately do NOT use `@ship-it-ui/next`'s `<ThemeBootstrap />` here:
- * it reads the `ship-it-theme` cookie (the right call for runtime apps), but
- * a static export has no per-request response to set that cookie from, so
- * persistence falls back to `localStorage`. Runtime consumers should pair
- * `<ThemeBootstrap />` with `getThemeFromCookies(await cookies())` (see
- * `/get-started/next`).
- */
-const themeBootstrap = `(function(){try{var t=localStorage.getItem('theme');if(t==='light'){document.documentElement.setAttribute('data-theme','light');}}catch(e){}})();`;
-
-/**
  * The document around every route. The docs shell (topbar, sidebar and
  * `<main>`) is not here: the docs pages' layout, the home page and the
  * not-found page each wrap themselves in it, so a route such as the AppShell
  * demo can draw a whole page of its own, with its own `<main>`.
+ *
+ * The theme controller from `@ship-it-ui/ui` sets the theme before paint
+ * (`<ThemeScript>` in `<head>`) and keeps it (`<StartThemeController>`), both
+ * with `THEME_OPTIONS`. The choice is kept in localStorage because a static
+ * export (`output: 'export'`) has no per-request cookies: every page is
+ * generated at build time. `suppressHydrationWarning` on `<html>` is needed
+ * because the script sets `data-theme` there before React hydrates.
  */
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: themeBootstrap }} />
+        <ThemeScript {...THEME_OPTIONS} />
       </head>
       <body className="antialiased">
+        <StartThemeController />
         <ToastProvider>{children}</ToastProvider>
       </body>
     </html>

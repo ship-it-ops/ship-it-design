@@ -3,7 +3,7 @@
 import { IconGlyph } from '@ship-it-ui/icons';
 import { Badge, Kbd, Topbar } from '@ship-it-ui/ui';
 
-import { ThemeToggle } from './ThemeToggle';
+import { ThemeMenu } from './ThemeMenu';
 
 import { SYSTEM_VERSION } from '@/lib/version';
 
@@ -47,7 +47,7 @@ export function AppTopbar({ onOpenSearch }: Props) {
           >
             GitHub
           </a>
-          <ThemeToggle />
+          <ThemeMenu />
         </>
       }
     />
