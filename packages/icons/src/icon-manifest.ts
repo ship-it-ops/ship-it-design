@@ -79,6 +79,7 @@ export const glyphManifest = {
   info: ['lucide', 'info'],
   more: ['lucide', 'ellipsis'],
   moreVertical: ['lucide', 'ellipsis-vertical'],
+  grip: ['lucide', 'grip-vertical'],
   edit: ['lucide', 'pencil'],
   copy: ['lucide', 'copy'],
   refresh: ['lucide', 'refresh-cw'],
