@@ -43,27 +43,30 @@ export interface MermaidDiagramProps extends Omit<
    */
   layout?: 'dagre' | 'elk';
   /**
-   * Lets the diagram draw image shapes (`A@{ img: "https://…" }`) and styles that load from an
-   * address (a `classDef` or `style` with `url()`, `image-set()` and the like). Both are fetched
-   * while the diagram is drawn, so their host learns who read the page. It permits nothing else:
-   * labels still cannot load images, links are still removed, and the drawing put in the page
-   * keeps no such style. With it off, a diagram whose text asks for an image or uses CSS that loads
-   * from an address, or merely mentions one, is not drawn and its source is shown. Keep it off for
-   * text you did not write. It is separate from `Markdown`'s `images` prop, which is on by default
-   * and does not reach a diagram: `mermaidFence` never sets `allowImages`. Defaults to `false`.
+   * Turns off the whole check before drawing, so it is for text you trust. That check refuses
+   * images in shapes (`A@{ img: "https://…" }`) and addresses in styles (a `url()`, `image-set()`
+   * or other loading call that could reach another host, or an `@import`, in a `classDef`,
+   * `style`, C4 `UpdateElementStyle` or any other statement), because Mermaid fetches both while
+   * it draws, so their host learns who read the page. It permits nothing else: labels still cannot
+   * load images, links are still removed, the drawing put in the page keeps no such style, and text
+   * over 50,000 characters is still not drawn. With it off, such a diagram is not drawn and its
+   * source is shown. Keep it off for text you did not write. It is separate from `Markdown`'s
+   * `images` prop, which is on by default and does not reach a diagram: `mermaidFence` never sets
+   * `allowImages`. Defaults to `false`.
    */
   allowImages?: boolean;
   /**
-   * Called once for each failure, after the failure is shown: `'blocked'` (the text asks for an
-   * image or uses CSS that loads from an address), `'load'` (Mermaid could not be loaded),
-   * `'parse'` (the text did not parse; `detail` is the first line of the parser's message) or
-   * `'draw'`. Use it to count failures or to offer a reload: a `'load'` failure after a deploy
-   * usually means an old page fetching a chunk that is gone. It is not a security setting.
+   * Called once for each failure, after the failure is shown: `'blocked'` (the check before
+   * drawing refused the text, or the text is over 50,000 characters), `'load'` (Mermaid could not
+   * be loaded), `'parse'` (the text did not parse; `detail` is the first line of the parser's
+   * message) or `'draw'` (it could not be drawn, or took more than 20 seconds). Use it to count
+   * failures or to offer a reload: a `'load'` failure after a deploy usually means an old page
+   * fetching a chunk that is gone. It is not a security setting.
    */
   onError?: (reason: 'blocked' | 'load' | 'parse' | 'draw', detail?: string) => void;
   /**
-   * Replaces any of the component's own words: the default name, the loading announcement, the
-   * "Show source" summary and the four failure messages.
+   * Replaces any of the component's own words: the default name, the loading label, the
+   * "Show source" summary and the five failure messages.
    */
   labels?: Partial<MermaidDiagramLabels>;
 }
@@ -77,9 +80,10 @@ function useLabels(labels: Partial<MermaidDiagramLabels> | undefined): MermaidDi
   const parseFailed = labels?.parseFailed ?? defaultMermaidDiagramLabels.parseFailed;
   const drawFailed = labels?.drawFailed ?? defaultMermaidDiagramLabels.drawFailed;
   const blocked = labels?.blocked ?? defaultMermaidDiagramLabels.blocked;
+  const tooLong = labels?.tooLong ?? defaultMermaidDiagramLabels.tooLong;
   return useMemo(
-    () => ({ diagram, loading, showSource, loadFailed, parseFailed, drawFailed, blocked }),
-    [diagram, loading, showSource, loadFailed, parseFailed, drawFailed, blocked],
+    () => ({ diagram, loading, showSource, loadFailed, parseFailed, drawFailed, blocked, tooLong }),
+    [diagram, loading, showSource, loadFailed, parseFailed, drawFailed, blocked, tooLong],
   );
 }
 
@@ -91,6 +95,8 @@ function failureMessage(outcome: Result | null, labels: MermaidDiagramLabels): s
   switch (outcome.reason) {
     case 'blocked':
       return labels.blocked;
+    case 'tooLong':
+      return labels.tooLong;
     case 'load':
       return labels.loadFailed;
     case 'parse':
@@ -109,9 +115,9 @@ const FOCUS_RING =
  * peer dependency, and loads it only when a diagram is on the page, in the browser.
  *
  * The text of a diagram is often written by someone other than the person reading it, so the
- * text cannot change any of Mermaid's settings, a diagram that asks for an image or uses CSS that
- * loads from an address is refused unless `allowImages` is set, and the SVG is cleaned again before
- * it is put in the page.
+ * text cannot change any of Mermaid's settings, a diagram that asks for an image or holds CSS that
+ * could load from another host is refused unless `allowImages` is set, text over 50,000 characters
+ * is never drawn, and the SVG is cleaned again before it is put in the page.
  *
  * Mermaid's settings are global, and this component sets all of them before every draw, so
  * another caller of `mermaid.initialize` in the same app should not rely on its own settings. An
@@ -168,7 +174,12 @@ export const MermaidDiagram = forwardRef<HTMLElement, MermaidDiagramProps>(funct
       if (!isCurrent() || outcome.kind === 'skipped') return;
       setResult({ inputs, outcome });
       if (outcome.kind === 'drawn') lastKeyRef.current = outcome.paletteKey;
-      else onErrorRef.current?.(outcome.reason, outcome.detail);
+      // Text too long to draw is refused before drawing, as blocked text is.
+      else
+        onErrorRef.current?.(
+          outcome.reason === 'tooLong' ? 'blocked' : outcome.reason,
+          outcome.detail,
+        );
     });
     return () => {
       // Unmounting or changing an input makes a waiting job skip and a running one write nothing.
@@ -223,13 +234,17 @@ export const MermaidDiagram = forwardRef<HTMLElement, MermaidDiagramProps>(funct
         // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
         tabIndex={0}
         hidden={state !== 'ready'}
+        // The drawing keeps its own colours in forced colours. Its labels that inherit their colour
+        // inherit the theme's text colour, the one Mermaid draws text in, not the system's: black
+        // system text on a dark theme's node could not be read.
         className={cn(
-          'border-border bg-bg overflow-x-auto rounded-md border p-3 forced-color-adjust-none',
+          'border-border bg-bg text-text overflow-x-auto rounded-md border p-3 forced-color-adjust-none',
           FOCUS_RING,
         )}
       >
         {/* The only element the SVG is ever written into; React renders nothing inside it. It is
-            inert, so nothing a label puts in it (a scrolling box, say) can take focus. */}
+            inert, so nothing a label puts in it (a scrolling box, say) can take focus, and its
+            text cannot be selected or copied: "Show source" holds the text. */}
         <div ref={hostRef} aria-hidden="true" inert />
       </div>
       {state === 'loading' ? (

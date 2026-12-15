@@ -177,6 +177,30 @@ const ATTACKS: { title: string; tries: string; chart: string }[] = [
     ].join('\n'),
   },
   {
+    title: 'A C4 element style with an escaped url',
+    tries:
+      "Tries to load an image through a C4 element's background colour, with url spelled as the escape \\75rl(. The earlier check let it through and the browser fetched it. It is refused before drawing.",
+    chart: [
+      'C4Context',
+      '  Person(a, "Alice")',
+      '  System(b, "Sys")',
+      '  Rel(a, b, "uses")',
+      '  UpdateElementStyle(a, $bgColor="\\75rl(//example.invalid/c4-bg.svg#a)")',
+    ].join('\n'),
+  },
+  {
+    title: "A gantt chart's today marker with an escaped url",
+    tries:
+      "Tries to load an image through the style of a gantt chart's today marker, with url spelled as \\75rl(. It is refused before drawing.",
+    chart: [
+      'gantt',
+      '  dateFormat YYYY-MM-DD',
+      '  todayMarker stroke:\\75rl(https://example.invalid/today-marker.svg#a)',
+      '  section Build',
+      '  Design :a1, 2026-01-01, 3d',
+    ].join('\n'),
+  },
+  {
     title: 'An image shape',
     tries: 'Tries to fetch an image while the diagram is drawn. It is refused before drawing.',
     chart: [
@@ -209,6 +233,20 @@ const ATTACKS: { title: string; tries: string; chart: string }[] = [
   },
 ];
 
+/** Not an attack: an ordinary diagram the earlier check refused, and this one draws. */
+const ORDINARY = {
+  title: 'An ordinary class diagram, drawn',
+  tries:
+    'Not an attack: a method named url(String). The earlier check refused this diagram because its text holds url(; this one draws it, because nothing after the parenthesis could name another host.',
+  chart: [
+    'classDiagram',
+    '  class Link {',
+    '    +url(String) String',
+    '    +src() String',
+    '  }',
+  ].join('\n'),
+};
+
 declare global {
   interface Window {
     __mermaidProbe?: unknown;
@@ -227,7 +265,7 @@ export default function Example() {
 
   return (
     <div className="flex w-full flex-col gap-6">
-      {ATTACKS.map((attack) => (
+      {[...ATTACKS, ORDINARY].map((attack) => (
         <section key={attack.title} className="flex flex-col gap-2">
           <Heading as="h3" className="text-title-sm text-text m-0 font-medium">
             {attack.title}

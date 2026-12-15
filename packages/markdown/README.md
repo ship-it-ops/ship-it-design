@@ -106,6 +106,8 @@ export function Doc({ text }: { text: string }) {
 
 Or render `<MermaidDiagram chart={source} />` directly.
 
+The drawing is inert, so nothing in it takes focus and its text cannot be selected or copied: "Show source", under each diagram, holds the text. A diagram that is not drawn shows its source and the reason instead. Loading Mermaid has one 20-second limit, shared by every diagram waiting for it, and each draw has a 20-second limit of its own, so a stalled download or draw never leaves diagrams loading for ever.
+
 ### What a diagram's text cannot do
 
 - Run script.
@@ -114,18 +116,18 @@ Or render `<MermaidDiagram chart={source} />` directly.
 - Load anything from another host through a style, unless `allowImages` is set: the check below refuses such text before Mermaid draws, and the drawn SVG is cleaned to keep no `@import`, no `image-set()` or other image function, and no `url()` but one pointing inside the diagram.
 - Turn a `click` line into a working link or callback.
 
-Some requests are made while Mermaid draws, before the drawn SVG is cleaned, and no Mermaid setting stops them: an image shape (`A@{ img: "…" }`) fetches its image, and a style the text defines (`classDef`, applied with `class` or `:::`, and `style`, `linkStyle` or `cssClass`) is put into the page as live CSS while Mermaid draws, so an address in it is fetched at once. So a check runs before Mermaid is even loaded, and a diagram whose text holds any of these is not drawn; its source is shown with the reason:
+Some requests are made while Mermaid draws, before the drawn SVG is cleaned, and no Mermaid setting stops them: an image shape (`A@{ img: "…" }`) fetches its image, and a style the text gives an element is put into the page as live CSS while Mermaid draws, so an address in it is fetched at once. Many statements do that: `classDef` (applied with `class` or `:::`), `style`, `linkStyle`, `cssClass`, C4's `UpdateElementStyle` and `UpdateRelStyle`, gantt's `todayMarker`, a sequence diagram's `rect`. So a check runs before Mermaid is even loaded. It is tied to no statement's name: it reads the whole text, first as written and then with its CSS escapes decoded (`\75rl(`, `u\72l(` and `\u\r\l(` are all `url(`), and a diagram is not drawn, its source shown with the reason, when either reading holds:
 
-- an image key (`img:`, quoted or not);
-- a CSS function that loads from an address (`url(`, `src(`, `image(`, `image-set(`, `-webkit-image-set(` or `cross-fade(`, spaced from its parenthesis or not), or an `@import`;
-- a backslash on a line that defines a style (`classDef`, `style`, `linkStyle`, `cssClass`), because a CSS escape can spell a function's name;
-- shape data (`@{ … }`) together with the word `img` or a backslash anywhere in the text.
+- an image in a shape: an image key (`img:`, quoted or not, so a label that says `img:` too), or shape data (`@{ … }`) together with the word `img` or a backslash anywhere in the text;
+- a call that could load from another host: `url(`, `src(`, `image(`, `image-set(`, `-webkit-image-set(` or `cross-fade(`, spaced from its parenthesis or not, when what follows the parenthesis, to the end of the line, holds `//`, a `:` or a backslash, or when the call is still open at the end of its line;
+- an import rule: `@import`, unless a space and a word other than `url` follow it;
+- more than 50,000 characters, Mermaid's own limit. This is checked before anything else, even with `allowImages`, and reported to `onError` as `'blocked'`.
 
-The check reads the whole text and is broad on purpose: a chart that merely mentions one of these, such as a label that says `url(` or `img:`, is refused too. `allowImages` turns the whole check off: the browser then fetches an image shape's image, and Mermaid may fetch an address in a style the text defines while it draws, so set it only for text you trust. It is the diagram's own setting, off by default: `Markdown`'s `images`, which is on by default, does not reach a diagram, and `mermaidFence` never sets `allowImages`.
+It lets through what cannot reach another host: a node named `url(Home)`, a class method `+url(String) String`, a label that says "Paste the url (full)" or "Uses @import in the build", and a relative address, which reaches only the page's own host. `allowImages` turns off this whole check (images in shapes and addresses in styles): the browser then fetches an image shape's image, and Mermaid may fetch an address in a style while it draws, so set it only for text you trust. It is the diagram's own setting, off by default: `Markdown`'s `images`, which is on by default, does not reach a diagram, and `mermaidFence` never sets `allowImages`.
 
 ### The limit, said plainly
 
-This was checked against a list of known attacks in a real browser on Mermaid 12.4.1, and the drawn SVG is cleaned a second time before it enters the page, which protects the copy in the page but cannot stop a request Mermaid makes while it draws. That is not a promise that no diagram text can make the browser fetch something: Mermaid is large and changes between releases, and a route not on that list may exist. One such route was found after the first list was written (a style definition loading from another host), which is why this is said so plainly.
+This was checked against a list of known attacks in a real browser on Mermaid 12.4.1, and the drawn SVG is cleaned a second time before it enters the page, which protects the copy in the page but cannot stop a request Mermaid makes while it draws. That is not a promise that no diagram text can make the browser fetch something: Mermaid is large and changes between releases, and a list of known routes cannot prove there are no others. Two reviews each found a route the check before them missed, first a style definition loading from another host, then a C4 style statement that reached another host through a CSS escape, which is why this is said so plainly.
 
 For text written by others, a Content-Security-Policy is needed, not optional: send one whose `img-src`, `font-src`, `style-src`, `media-src` and `form-action` list only hosts you trust, and watch its reports when you upgrade `mermaid`.
 

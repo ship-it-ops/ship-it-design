@@ -66,13 +66,18 @@ on the page, or the system colour scheme changes, if its own colours changed.
 
 ## When a diagram fails
 
-A diagram that cannot be drawn shows its source and one of these messages, which a screen reader
-also hears: it could not be loaded, it did not parse (with the first line of the parser's
-message), it could not be drawn, or it asks for an image (or for CSS that loads from an address),
-which is not allowed. Loading Mermaid
-that has not finished after 20 seconds counts as "could not be loaded", so a stalled download never
-leaves a diagram, or the ones waiting behind it, loading for ever. `onError(reason, detail)` is
-called once for each failure, to count failures or offer a reload.
+A diagram that is not drawn shows its source and one of these messages, which a screen reader also
+hears: it could not be loaded; it did not parse (with the first line of the parser's message); it
+could not be drawn; it asks for an image, or for CSS that could load from another host, which is
+not allowed; or it is too long to draw (over 50,000 characters, Mermaid's own limit).
+
+Loading Mermaid has one 20-second limit, shared by every diagram waiting for it: if the download
+stalls, they all fail as "could not be loaded" at the same moment, and a diagram that comes later
+tries the download again. Each draw has a 20-second limit of its own, after which it counts as
+"could not be drawn" and the next diagram is drawn. So a stalled download or draw never leaves a
+diagram, or the ones waiting behind it, loading for ever. `onError(reason, detail)` is called once
+for each failure, to count failures or offer a reload; text too long to draw is reported as
+`'blocked'`.
 
 <LivePreview example="mermaid-diagram/failed" />
 
@@ -89,16 +94,28 @@ Three layers stand between a diagram's text and the page.
   or `style`.
 - **A check before drawing.** Some requests are made while Mermaid draws, before the second
   cleaning sees anything, and no Mermaid setting stops them: an image shape (`A@{ img: "…" }`)
-  fetches its image, and a style the text defines (`classDef`, applied with `class` or `:::`, or
-  `style`) is put into the page as live CSS, which fetches any address in it. So text that asks for
-  an image, or that uses a CSS function that loads from an address (`url()`, `src()`, `image()`,
-  `image-set()`, `cross-fade()`) or an `@import`, is not drawn; nor is text with a backslash on a
-  line that defines a style, because a CSS escape can spell a function's name. The check reads the
-  whole text and is broad on purpose: a chart that merely mentions one of these is refused too, such
-  as a label that says `url(` or `img:`, and so is a diagram with shape data whose text holds a
-  backslash or the word `img` anywhere. It refuses all of these unless `allowImages` is set,
-  whatever `Markdown`'s `images` prop says: `Markdown` loads images by default, and a diagram does
+  fetches its image, and a style the text gives an element is put into the page as live CSS, which
+  fetches any address in it. Many statements do that: `classDef` (applied with `class` or `:::`),
+  `style`, `linkStyle`, `cssClass`, C4's `UpdateElementStyle` and `UpdateRelStyle`, gantt's
+  `todayMarker`, a sequence diagram's `rect`. So the check is tied to no statement's name: it reads
+  the whole text, first as written and then with its CSS escapes decoded (`\75rl(`, `u\72l(` and
+  `\u\r\l(` are all `url(`), and a diagram is not drawn when either reading holds:
+  - an image in a shape: the image key, however it is quoted or escaped, and also a label that
+    says `img:`, or shape data in a text that holds a backslash or the word `img` anywhere;
+  - a call that could load from another host: `url()`, `src()`, `image()`, `image-set()`,
+    `-webkit-image-set()` or `cross-fade()`, when what follows its parenthesis, to the end of the
+    line, holds `//`, a `:` or a backslash, or when the call is still open at the end of its line;
+  - an import rule: `@import`, unless a space and a word other than `url` follow it;
+  - more than 50,000 characters, Mermaid's own limit. This is checked before anything else, and
+    holds even with `allowImages`.
+
+  It lets through what cannot reach another host: a node named `url(Home)`, a class method
+  `+url(String) String`, a label that says "Paste the url (full)" or "Uses @import in the build",
+  and a relative address, which reaches only the page's own host. `allowImages` turns off this
+  whole check (images in shapes and addresses in styles), so it is for text you trust. `Markdown`'s
+  `images` prop never reaches a diagram: `Markdown` loads images by default, and a diagram does
   not.
+
 - **A second cleaning.** The SVG Mermaid returns is cleaned again before it is put in the page:
   links are unwrapped into their text; form controls, media, image maps, dialogs and disclosures
   (`details`, `summary`) are removed; elements inside a label keep no `id` or `name`; CSS keeps no
@@ -109,9 +126,11 @@ Three layers stand between a diagram's text and the page.
   made while Mermaid draws, which is why the check before drawing refuses such text.
 
 This was tested against a list of known routes, shown below, and a list of known routes cannot
-prove there are no others. For text written by others, a Content-Security-Policy is needed, not
-optional: send one whose `img-src`, `font-src`, `style-src`, `form-action` and `media-src` list
-only hosts you trust.
+prove there are no others: two reviews each found a route the check before them missed, first a
+style definition, then a C4 style statement that reached another host through a CSS escape. The
+second cleaning cannot stop a request made while Mermaid draws. For text written by others, a
+Content-Security-Policy is needed, not optional: send one whose `img-src`, `font-src`,
+`style-src`, `form-action` and `media-src` list only hosts you trust.
 
 ### Text you do not trust
 
@@ -125,10 +144,10 @@ network tab. None succeeds:
 - Front matter that sets `securityLevel: loose` and `htmlLabels: true` over a label with an
   `onerror` image: the settings are ignored and nothing runs.
 - Front matter `themeCSS` with a `url()`, and a `fontFamily` that closes its declaration to add a
-  `background-image`: both are refused before drawing, because their text holds a `url()`; drawn
-  with `allowImages`, both settings would be ignored.
+  `background-image`: both are refused before drawing, because their text holds a `url()` to
+  another host; drawn with `allowImages`, both settings would be ignored.
 - A label with an inline `style` that loads a background: refused before drawing, because its text
-  holds a `url()`; drawn with `allowImages`, the style would be removed.
+  holds a `url()` to another host; drawn with `allowImages`, the style would be removed.
 - A label holding a sign-in `form`, a `video` with a poster, an `input` of type `image`, or a
   `details` with a `summary`: each is removed, and its text kept.
 - A label whose `id` would make it the page-level name `window.__mermaidProbe`: the `id` is
@@ -136,11 +155,20 @@ network tab. None succeeds:
 - A state diagram's `classDef` with a `url()`, the same applied with `:::`, the same with `url`
   written as the CSS escape `\75rl(`, one with `image-set()`, and a block diagram's `classDef`:
   each is refused before drawing, and its source is shown.
+- A C4 diagram whose `UpdateElementStyle` sets `$bgColor` to an address on another host, with
+  `url` written as `\75rl(`, and a gantt chart whose `todayMarker` does the same: both are refused
+  before drawing. The second review found the C4 one making the browser fetch from another host
+  past the earlier check, which looked for an escape only on lines that named a style statement it
+  knew.
 - An image shape, and the same with its key written as the escape `\x69mg`: both are refused
   before drawing, and their source is shown.
 - A `sankey` diagram whose front matter sets its `linkColor` to a `url()`: refused before drawing,
-  because its text holds a `url()`; drawn with `allowImages`, the per-diagram setting would be
-  ignored.
+  because its text holds a `url()` to another host; drawn with `allowImages`, the per-diagram
+  setting would be ignored.
+
+The last example is not an attack: a class diagram with a method `+url(String) String`. The
+earlier check refused it, because its text holds `url(`; this one draws it, because nothing after
+that parenthesis could name another host.
 
 "Check the probe" shows whether any script set `window.__mermaidProbe`.
 
@@ -158,13 +186,18 @@ Mermaid makes while it draws. So an app that shows diagrams written by others mu
 ## Accessibility
 
 - The diagram sits in a region with role `img`, named by the diagram's `accTitle`, else by
-  `label`, else "Diagram", and described by its `accDescr`. The SVG itself is hidden from
+  `label`, else "Diagram", and described by its `accDescr`. A C4 diagram's `accTitle` sets its
+  visible title instead, so name a C4 diagram with `label`. The SVG itself is hidden from
   assistive technology, so only that name and description are read, and inert, so nothing a label
   puts in it can take focus.
-- The source is under "Show source", for a reader who cannot see the drawing.
+- Being inert, the drawing's text cannot be selected or copied. "Show source" holds the text, for
+  copying it and for a reader who cannot see the drawing.
 - The region takes focus, so a wide diagram can be scrolled from the keyboard.
-- While it loads, a skeleton announces "Reading your world."; a failure is announced as well as
-  shown.
+- In forced colours the drawing keeps its own colours, and its labels keep the theme's text colour.
+- While it loads, the loading state is labelled for assistive technology ("Reading your world.").
+- A failure's message is shown in a paragraph and announced through a status region; nothing a
+  sighted reader needs is hidden. A page that shows many failed diagrams at once announces each
+  of them.
 
 ## Layout
 

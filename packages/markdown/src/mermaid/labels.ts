@@ -17,10 +17,12 @@ export interface MermaidDiagramLabels {
   /** Shown, with the source, when the text parsed but could not be drawn. */
   drawFailed: string;
   /**
-   * Shown, with the source, when the text asks for an image or uses CSS that loads from an address,
-   * and `allowImages` is off.
+   * Shown, with the source, when the text asks for an image, holds a CSS call that could load from
+   * another host or an import rule, and `allowImages` is off.
    */
   blocked: string;
+  /** Shown, with the source, when the text is longer than 50,000 characters, Mermaid's own limit. */
+  tooLong: string;
 }
 
 export const defaultMermaidDiagramLabels: MermaidDiagramLabels = {
@@ -32,4 +34,5 @@ export const defaultMermaidDiagramLabels: MermaidDiagramLabels = {
     detail ? `This diagram did not parse: ${detail}` : 'This diagram did not parse.',
   drawFailed: 'This diagram could not be drawn, so its source is shown.',
   blocked: 'This diagram asks for an image, which is not allowed here, so its source is shown.',
+  tooLong: 'This diagram is too long to draw, so its source is shown.',
 };

@@ -5,12 +5,18 @@
 import type { Mermaid as MermaidApi, MermaidConfig } from 'mermaid';
 
 import { sanitizeSvg } from './sanitize-svg';
-import { asksForImage } from './scan';
+import { asksForImage, isTooLong } from './scan';
 import { paletteKey, readPalette, themeVariablesFor, type Palette } from './tokens';
+
+/**
+ * Why a diagram was not drawn. `'tooLong'` is text over Mermaid's limit; the component reports it
+ * to `onError` as `'blocked'`.
+ */
+export type FailReason = 'blocked' | 'tooLong' | 'load' | 'parse' | 'draw';
 
 export type DrawOutcome =
   | { kind: 'drawn'; title: string; description: string; paletteKey: string }
-  | { kind: 'failed'; reason: 'blocked' | 'load' | 'parse' | 'draw'; detail?: string }
+  | { kind: 'failed'; reason: FailReason; detail?: string }
   | { kind: 'skipped' };
 
 export interface DrawRequest {
@@ -65,33 +71,61 @@ function stopStartOnLoad(mermaid: MermaidApi): MermaidApi {
 }
 
 export const mermaidModule = {
+  /** The import itself, apart from `load` so that a test can make it fail or stall. */
+  importMermaid(): Promise<{ default: MermaidApi }> {
+    return import('mermaid');
+  },
+
   /**
-   * Imports Mermaid once, and turns its own drawing on page load off at once. A failed import is
-   * forgotten, so a later draw tries again.
+   * Imports Mermaid once, and turns its own drawing on page load off at once. The import has one
+   * deadline, `LOAD_TIMEOUT_MS` after it starts, shared by every diagram waiting for it: a stalled
+   * download fails them all at the same moment, not each in turn. A failed import is forgotten once
+   * every diagram already queued has seen it fail, so a diagram that comes later tries again.
    */
   load(): Promise<MermaidApi> {
     if (!loading) {
-      loading = import('mermaid').then((module) => stopStartOnLoad(module.default));
-      loading.catch(() => {
-        loading = null;
+      const attempt = withTimeout(mermaidModule.importMermaid(), LOAD_TIMEOUT_MS).then((module) =>
+        stopStartOnLoad(module.default),
+      );
+      loading = attempt;
+      attempt.catch(() => {
+        // Queued after every job waiting now, so each of them fails with this attempt.
+        void enqueue(async () => {
+          if (loading === attempt) loading = null;
+        });
       });
     }
     return loading;
   },
 };
 
-/** How long loading Mermaid may take before the diagram counts as "could not be loaded". */
+/** How long loading Mermaid may take before the diagrams waiting count as "could not be loaded". */
 export const LOAD_TIMEOUT_MS = 20_000;
+/** How long one draw (parse, set up, draw) may take before it counts as "could not be drawn". */
+export const DRAW_TIMEOUT_MS = 20_000;
 /** How long the first draw waits for the page's fonts, at most. */
 export const FONTS_WAIT_MS = 3_000;
 
+/**
+ * Runs `work` with a deadline: settles as it does, or rejects once `ms` have passed. `work` is
+ * given a function that is true from the moment the deadline passes, so it can stop at its next
+ * step instead of acting after the caller has given up on it. The timer is cleared either way.
+ */
+function withDeadline<T>(ms: number, work: (expired: () => boolean) => Promise<T>): Promise<T> {
+  let expired = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      expired = true;
+      reject(new Error(`timed out after ${ms}ms`));
+    }, ms);
+  });
+  return Promise.race([work(() => expired), deadline]).finally(() => clearTimeout(timer));
+}
+
 /** Settles as `promise` does, or rejects after `ms`. The timer is cleared either way. */
 export function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const timeout = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new Error(`timed out after ${ms}ms`)), ms);
-  });
-  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+  return withDeadline(ms, () => promise);
 }
 
 let fonts: Promise<unknown> | null = null;
@@ -259,38 +293,89 @@ export function writeSvg(
   };
 }
 
+/**
+ * Clears the accessible title and description Mermaid kept from the diagram drawn before. Mermaid
+ * keeps both in one store that every diagram type shares, and each type clears it before it reads
+ * its text, except C4 (checked on Mermaid 12.4.1): drawn after a flowchart, a C4 diagram took that
+ * flowchart's title as its name, and its description. The draw sets them again from the text, if
+ * the text has them. A C4 diagram's own `accTitle` sets its visible title, not this one, so a C4
+ * diagram is named by `label`. Mermaid reaches this store only through a parsed diagram, so the
+ * text is parsed once more for it. Best effort: when that fails, nothing is cleared and the draw
+ * goes on.
+ */
+export async function clearAccessibleText(mermaid: MermaidApi, chart: string): Promise<void> {
+  try {
+    const { db } = await mermaid.mermaidAPI.getDiagramFromText(chart);
+    db.setAccTitle?.('');
+    db.setAccDescription?.('');
+  } catch {
+    // The draw itself reports a text Mermaid cannot read.
+  }
+}
+
 /** A new id for every draw. Mermaid accepts only letters, digits, `_` and `-` in an id. */
 let drawCount = 0;
 
-/** The steps of one draw, run in the queue. Never rejects. */
-async function draw(request: DrawRequest): Promise<DrawOutcome> {
+/** A failure of `request`. A stale drawing never stays in the page. */
+function failed(
+  request: DrawRequest,
+  reason: 'load' | 'parse' | 'draw',
+  detail?: string,
+): DrawOutcome {
+  if (request.isCurrent()) request.host()?.replaceChildren();
+  return detail === undefined ? { kind: 'failed', reason } : { kind: 'failed', reason, detail };
+}
+
+/** One draw, run in the queue. Never rejects: anything that throws is a failed draw. */
+function draw(request: DrawRequest): Promise<DrawOutcome> {
+  return drawSteps(request).catch(() => failed(request, 'draw'));
+}
+
+/** The steps of one draw: load Mermaid, read the colours, then draw within the time limit. */
+async function drawSteps(request: DrawRequest): Promise<DrawOutcome> {
   // A job whose diagram was unmounted, or whose inputs changed, while it waited imports
   // nothing, sets nothing and draws nothing.
   if (!request.isCurrent()) return { kind: 'skipped' };
 
-  const fail = (reason: 'load' | 'parse' | 'draw', detail?: string): DrawOutcome => {
-    // A stale drawing never stays in the page.
-    if (request.isCurrent()) request.host()?.replaceChildren();
-    return detail === undefined ? { kind: 'failed', reason } : { kind: 'failed', reason, detail };
-  };
+  let mermaid: MermaidApi;
+  try {
+    // A stalled import fails every diagram waiting for it at once: see `load`.
+    mermaid = await mermaidModule.load();
+  } catch {
+    return failed(request, 'load');
+  }
+  await withTimeout(fontsReady(), FONTS_WAIT_MS).catch(() => undefined);
+
+  // The colours of the moment it is drawn, from the diagram's own element, so a diagram inside a
+  // `data-theme` scope takes that scope's colours.
+  const area = request.area();
+  if (!area || !request.isCurrent()) return { kind: 'skipped' };
+  const palette = readPalette(area);
 
   try {
-    let mermaid: MermaidApi;
-    try {
-      // A chunk that stalls instead of failing must not hold the queue, and every diagram
-      // behind it, for ever.
-      mermaid = await withTimeout(mermaidModule.load(), LOAD_TIMEOUT_MS);
-    } catch {
-      return fail('load');
-    }
-    await withTimeout(fontsReady(), FONTS_WAIT_MS).catch(() => undefined);
+    // A parse or a draw that never settles must not hold the queue, and every diagram behind it,
+    // for ever. Once its time is up, this draw stops at its next step: it sets nothing, draws
+    // nothing and writes nothing. Mermaid runs its own calls one at a time too, so a call of its
+    // own that never settles still holds every later Mermaid call: each later diagram then fails
+    // after its own limit, instead of waiting for ever.
+    return await withDeadline(DRAW_TIMEOUT_MS, (expired) =>
+      drawWith(mermaid, palette, {
+        ...request,
+        isCurrent: () => !expired() && request.isCurrent(),
+      }),
+    );
+  } catch {
+    return failed(request, 'draw');
+  }
+}
 
-    // The colours of the moment it is drawn, from the diagram's own element, so a diagram
-    // inside a `data-theme` scope takes that scope's colours.
-    const area = request.area();
-    if (!area || !request.isCurrent()) return { kind: 'skipped' };
-    const palette = readPalette(area);
-
+/** Parses, sets Mermaid up, draws and writes the SVG. Never rejects. */
+async function drawWith(
+  mermaid: MermaidApi,
+  palette: Palette,
+  request: DrawRequest,
+): Promise<DrawOutcome> {
+  try {
     // Parsing does not need the colours, so it comes before Mermaid is set up.
     const parsed = await mermaid.parse(request.chart, { suppressErrors: true });
     if (parsed === false) {
@@ -300,8 +385,11 @@ async function draw(request: DrawRequest): Promise<DrawOutcome> {
       } catch (error) {
         detail = firstLine(error);
       }
-      return fail('parse', detail);
+      return failed(request, 'parse', detail);
     }
+    if (!request.isCurrent()) return { kind: 'skipped' };
+
+    await clearAccessibleText(mermaid, request.chart);
     if (!request.isCurrent()) return { kind: 'skipped' };
 
     // Set up immediately before the draw, with no `await` between `initialize` and `render`:
@@ -313,7 +401,7 @@ async function draw(request: DrawRequest): Promise<DrawOutcome> {
       rendering = mermaid.render(id, request.chart);
     } catch {
       // Mermaid keeps its previous settings when `initialize` throws: nothing is drawn.
-      return fail('draw');
+      return failed(request, 'draw');
     }
     let svg: string;
     try {
@@ -323,7 +411,7 @@ async function draw(request: DrawRequest): Promise<DrawOutcome> {
       // A draw that fails can leave Mermaid's temporary element, the drawing it was making, at the
       // end of `body`.
       document.getElementById(`d${id}`)?.remove();
-      return fail('draw');
+      return failed(request, 'draw');
     }
 
     const host = request.host();
@@ -334,18 +422,20 @@ async function draw(request: DrawRequest): Promise<DrawOutcome> {
     );
     return { kind: 'drawn', title, description, paletteKey: paletteKey(palette) };
   } catch {
-    return fail('draw');
+    return failed(request, 'draw');
   }
 }
 
 /**
  * Draws `request.chart` into `request.host()`, in turn with every other diagram on the page.
- * Text that may make a request while Mermaid draws it (an image shape, or CSS that loads from an
- * address: see `scan.ts`) is refused at once, unless `allowImages` is set: Mermaid is not even
- * loaded, because the second cleaning sees the SVG only after such a request was made. Text that
- * merely mentions such CSS, in a label, is refused too. Never rejects.
+ * Text over 50,000 characters is refused first, with or without `allowImages`. Then text that may
+ * make a request while Mermaid draws it (an image shape, a CSS call that could load from another
+ * host, or an import rule: see `scan.ts`) is refused, unless `allowImages` is set: Mermaid is not
+ * even loaded, because the second cleaning sees the SVG only after such a request was made. Never
+ * rejects.
  */
 export function drawDiagram(request: DrawRequest): Promise<DrawOutcome> {
+  if (isTooLong(request.chart)) return Promise.resolve({ kind: 'failed', reason: 'tooLong' });
   if (!request.allowImages && asksForImage(request.chart)) {
     return Promise.resolve({ kind: 'failed', reason: 'blocked' });
   }

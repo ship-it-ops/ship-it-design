@@ -6,13 +6,16 @@ import { axe } from 'vitest-axe';
 import { Markdown } from '../Markdown';
 
 import { MermaidDiagram, mermaidFence } from './MermaidDiagram';
-import { idle, mermaidModule, withTimeout } from './render';
+import { drawDiagram, idle, mermaidModule, withTimeout } from './render';
 
 const mocks = vi.hoisted(() => ({
   initialize: vi.fn(),
   parse: vi.fn(),
   render: vi.fn(),
   bindFunctions: vi.fn(),
+  getDiagramFromText: vi.fn(),
+  setAccTitle: vi.fn(),
+  setAccDescription: vi.fn(),
 }));
 vi.mock('mermaid', () => ({
   default: {
@@ -21,8 +24,11 @@ vi.mock('mermaid', () => ({
     initialize: mocks.initialize,
     parse: mocks.parse,
     render: mocks.render,
-    // Mermaid's own default settings: buildConfig puts every top-level key into `secure`.
-    mermaidAPI: { defaultConfig: { securityLevel: 'strict', sankey: {}, journey: {}, c4: {} } },
+    mermaidAPI: {
+      // Mermaid's own default settings: buildConfig puts every top-level key into `secure`.
+      defaultConfig: { securityLevel: 'strict', sankey: {}, journey: {}, c4: {} },
+      getDiagramFromText: mocks.getDiagramFromText,
+    },
   },
 }));
 
@@ -68,6 +74,7 @@ const MESSAGES = {
   parse: 'This diagram did not parse: Parse error on line 2',
   draw: 'This diagram could not be drawn, so its source is shown.',
   blocked: 'This diagram asks for an image, which is not allowed here, so its source is shown.',
+  tooLong: 'This diagram is too long to draw, so its source is shown.',
 };
 
 /** What `render` resolves with: an SVG and a `bindFunctions` that must never be called. */
@@ -124,8 +131,14 @@ beforeEach(() => {
   mocks.parse.mockReset();
   mocks.render.mockReset();
   mocks.bindFunctions.mockReset();
+  mocks.getDiagramFromText.mockReset();
+  mocks.setAccTitle.mockReset();
+  mocks.setAccDescription.mockReset();
   mocks.parse.mockResolvedValue({ diagramType: 'flowchart-v2', config: {} });
   mocks.render.mockResolvedValue(drawn());
+  mocks.getDiagramFromText.mockResolvedValue({
+    db: { setAccTitle: mocks.setAccTitle, setAccDescription: mocks.setAccDescription },
+  });
   style = document.createElement('style');
   style.textContent = THEME_CSS;
   document.head.append(style);
@@ -159,6 +172,28 @@ describe('MermaidDiagram: drawing (AC-21)', () => {
     expect(parse).toBeLessThan(initialize);
     expect(initialize).toBeLessThan(draw);
     expect(renderCallsSeenAfterInitialize).toBe(1);
+  });
+
+  it("clears Mermaid's accessible title and description before each draw", async () => {
+    // Mermaid keeps both in one store; a C4 diagram does not clear it, so without this it took
+    // the title of the diagram drawn before it.
+    render(<MermaidDiagram chart={CHART} />);
+    await screen.findByRole('img', { name: 'Release flow' });
+    expect(mocks.getDiagramFromText).toHaveBeenCalledWith(CHART);
+    expect(mocks.setAccTitle).toHaveBeenCalledWith('');
+    expect(mocks.setAccDescription).toHaveBeenCalledWith('');
+    const [title = Infinity] = mocks.setAccTitle.mock.invocationCallOrder;
+    const [description = Infinity] = mocks.setAccDescription.mock.invocationCallOrder;
+    const [initialize = 0] = mocks.initialize.mock.invocationCallOrder;
+    expect(title).toBeLessThan(initialize);
+    expect(description).toBeLessThan(initialize);
+  });
+
+  it('still draws when Mermaid cannot read the text to clear the title', async () => {
+    mocks.getDiagramFromText.mockRejectedValueOnce(new Error('cannot'));
+    render(<MermaidDiagram chart={CHART} />);
+    await screen.findByRole('img', { name: 'Release flow' });
+    expect(mocks.render).toHaveBeenCalledTimes(1);
   });
 
   it('draws two diagrams one at a time', async () => {
@@ -457,9 +492,12 @@ describe('MermaidDiagram: what it shows (AC-22)', () => {
     expect(onError).not.toHaveBeenCalled();
   });
 
-  it('fails as "could not be loaded" when loading stalls, and the queue moves on', async () => {
+  // A stalled import, and a failed one tried again, are tested in `loader.test.tsx`, where
+  // Mermaid has not been loaded yet.
+
+  it('fails as "could not be drawn" when a draw never settles, and the queue moves on', async () => {
     vi.useFakeTimers();
-    vi.spyOn(mermaidModule, 'load').mockReturnValue(new Promise(() => {}));
+    mocks.render.mockReturnValueOnce(new Promise(() => {}));
     const onError = vi.fn();
     const { container } = render(
       <>
@@ -469,16 +507,108 @@ describe('MermaidDiagram: what it shows (AC-22)', () => {
     );
     const [first, second] = figures(container);
     await act(() => vi.advanceTimersByTimeAsync(19_000));
+    expect(mocks.render).toHaveBeenCalledTimes(1);
     expect(first).toHaveAttribute('data-state', 'loading');
+    expect(second).toHaveAttribute('data-state', 'loading');
     await act(() => vi.advanceTimersByTimeAsync(1_000));
     expect(first).toHaveAttribute('data-state', 'failed');
-    expect(within(first!).getByText(MESSAGES.load, { selector: 'p' })).toBeVisible();
+    expect(within(first!).getByText(MESSAGES.draw, { selector: 'p' })).toBeVisible();
     expect(first!.querySelector('pre')).toHaveTextContent(CHART);
-    expect(onError).toHaveBeenCalledWith('load', undefined);
-    expect(second).toHaveAttribute('data-state', 'loading');
-    await act(() => vi.advanceTimersByTimeAsync(20_000));
-    expect(second).toHaveAttribute('data-state', 'failed');
-    expect(within(second!).getByText(MESSAGES.load, { selector: 'p' })).toBeVisible();
+    expect(onError).toHaveBeenCalledWith('draw', undefined);
+    await act(() => vi.advanceTimersByTimeAsync(10));
+    expect(second).toHaveAttribute('data-state', 'ready');
+    expect(mocks.render.mock.calls.map((call) => call[1])).toEqual([CHART, OTHER]);
+  });
+
+  it('fails as "could not be drawn" when parsing never settles, and does nothing when it does', async () => {
+    vi.useFakeTimers();
+    let release: (value: unknown) => void = () => undefined;
+    mocks.parse.mockReturnValueOnce(
+      new Promise((resolve) => {
+        release = resolve;
+      }),
+    );
+    const { container } = render(
+      <>
+        <MermaidDiagram chart={CHART} />
+        <MermaidDiagram chart={OTHER} />
+      </>,
+    );
+    const [first, second] = figures(container);
+    await act(() => vi.advanceTimersByTimeAsync(19_999));
+    expect(first).toHaveAttribute('data-state', 'loading');
+    await act(() => vi.advanceTimersByTimeAsync(1));
+    expect(first).toHaveAttribute('data-state', 'failed');
+    expect(within(first!).getByText(MESSAGES.draw, { selector: 'p' })).toBeVisible();
+    await act(() => vi.advanceTimersByTimeAsync(10));
+    expect(second).toHaveAttribute('data-state', 'ready');
+    // The first parse settles at last: the draw it belonged to sets nothing and draws nothing.
+    await act(async () => {
+      release({ diagramType: 'flowchart-v2', config: {} });
+      await vi.advanceTimersByTimeAsync(10);
+    });
+    expect(mocks.initialize).toHaveBeenCalledTimes(1);
+    expect(mocks.render.mock.calls.map((call) => call[1])).toEqual([OTHER]);
+    expect(first).toHaveAttribute('data-state', 'failed');
+  });
+
+  it('refuses text over 50,000 characters before anything else, even with allowImages', async () => {
+    const load = vi.spyOn(mermaidModule, 'load');
+    const onError = vi.fn();
+    const chart = `flowchart TD\n  A-->B\n%% ${'x'.repeat(50_000)}`;
+    const { container } = render(<MermaidDiagram chart={chart} onError={onError} allowImages />);
+    const [figure] = figures(container);
+    await waitFor(() => expect(figure).toHaveAttribute('data-state', 'failed'));
+    expect(within(figure!).getByText(MESSAGES.tooLong, { selector: 'p' })).toBeVisible();
+    expect(figure!.querySelector('pre')?.textContent).toBe(chart);
+    await expectStatus(MESSAGES.tooLong);
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(onError).toHaveBeenCalledWith('blocked', undefined);
+    expect(load).not.toHaveBeenCalled();
+  });
+
+  it('draws text of exactly 50,000 characters', async () => {
+    const chart = 'flowchart TD; A-->B\n%% '.padEnd(50_000, 'x');
+    expect(chart).toHaveLength(50_000);
+    render(<MermaidDiagram chart={chart} />);
+    await screen.findByRole('img', { name: 'Release flow' });
+    expect(mocks.render).toHaveBeenCalledWith(expect.any(String), chart);
+  });
+
+  it('answers a 400,000-character text in under 200 ms, without loading Mermaid', async () => {
+    const load = vi.spyOn(mermaidModule, 'load');
+    const start = performance.now();
+    const outcome = await drawDiagram({
+      chart: 'style '.repeat(400_000 / 6 + 1),
+      layout: 'dagre',
+      allowImages: false,
+      area: () => null,
+      host: () => null,
+      isCurrent: () => true,
+    });
+    expect(performance.now() - start).toBeLessThan(200);
+    expect(outcome).toEqual({ kind: 'failed', reason: 'tooLong' });
+    expect(load).not.toHaveBeenCalled();
+  });
+
+  it('fails as "could not be drawn", and never rejects, when a step before the draw throws', async () => {
+    const outcome = await drawDiagram({
+      chart: CHART,
+      layout: 'dagre',
+      allowImages: false,
+      area: () => {
+        throw new Error('no area');
+      },
+      host: () => null,
+      isCurrent: () => true,
+    });
+    expect(outcome).toEqual({ kind: 'failed', reason: 'draw' });
+  });
+
+  it('takes its too-long message from labels', async () => {
+    const chart = `flowchart TD\n%% ${'x'.repeat(50_000)}`;
+    render(<MermaidDiagram chart={chart} labels={{ tooLong: 'Too long to draw.' }} />);
+    await expectStatus('Too long to draw.');
   });
 
   it('withTimeout rejects after its limit, resolves with the value, and leaves no timer', async () => {
@@ -527,6 +657,21 @@ describe('MermaidDiagram: what it shows (AC-22)', () => {
     expect(within(figure!).getByText(MESSAGES.blocked, { selector: 'p' })).toBeVisible();
     expect(load).not.toHaveBeenCalled();
     expect(mocks.render).not.toHaveBeenCalled();
+  });
+
+  it('keeps the diagram area focusable, so a wide diagram can be scrolled from the keyboard', async () => {
+    render(<MermaidDiagram chart={CHART} />);
+    const image = await screen.findByRole('img', { name: 'Release flow' });
+    expect(image).toHaveAttribute('tabindex', '0');
+  });
+
+  it("gives the diagram area the theme's text colour, so forced colours do not reach its labels", async () => {
+    render(<MermaidDiagram chart={CHART} />);
+    const image = await screen.findByRole('img', { name: 'Release flow' });
+    // The drawing keeps its own colours in forced colours; a label that inherits its colour must
+    // inherit the theme's, which Mermaid draws the text in, not the system's.
+    expect(image).toHaveClass('forced-color-adjust-none');
+    expect(image).toHaveClass('text-text');
   });
 
   it('makes the element the SVG is written into inert, so nothing in a label takes focus', async () => {
@@ -692,6 +837,33 @@ describe('MermaidDiagram: what the text cannot do (AC-23)', () => {
     await screen.findByRole('img', { name: 'Release flow' });
     expect(mocks.initialize).toHaveBeenCalledTimes(1);
     expect(mocks.render).toHaveBeenCalledWith(expect.any(String), STYLE_CHART);
+  });
+
+  it('refuses a C4 style that loads from another host through an escape, in a fence too', async () => {
+    // `\\75rl(` here is `\75rl(` in the text, which CSS reads as `url(`.
+    const chart = [
+      'C4Context',
+      '  Person(a, "Alice")',
+      '  System(b, "Sys")',
+      '  Rel(a, b, "uses")',
+      '  UpdateElementStyle(a, $bgColor="\\75rl(//example.invalid/c-bg.svg#a)")',
+    ].join('\n');
+    const fences = { mermaid: mermaidFence };
+    const load = vi.spyOn(mermaidModule, 'load');
+    render(<Markdown fences={fences}>{['```mermaid', chart, '```'].join('\n')}</Markdown>);
+    await expectStatus(MESSAGES.blocked);
+    const [figure] = figures(document.body);
+    expect(figure).toHaveAttribute('data-state', 'failed');
+    expect(figure!.querySelector('pre')?.textContent).toBe(chart);
+    expect(load).not.toHaveBeenCalled();
+    expect(mocks.render).not.toHaveBeenCalled();
+  });
+
+  it('draws an ordinary class diagram with a method named url', async () => {
+    const chart = 'classDiagram\n  class Link {\n    +url(String) String\n  }';
+    render(<MermaidDiagram chart={chart} />);
+    await screen.findByRole('img', { name: 'Release flow' });
+    expect(mocks.render).toHaveBeenCalledWith(expect.any(String), chart);
   });
 
   it('never calls bindFunctions', async () => {
