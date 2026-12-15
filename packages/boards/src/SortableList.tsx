@@ -18,9 +18,9 @@ import {
   ACCESSIBILITY,
   assignRef,
   DRAGGED_ROW,
-  droppedOutside,
   NO_MOVES,
   useDragSensors,
+  useDropPointer,
   useDroppedLayout,
   useEscapeGuard,
   useHandleMap,
@@ -28,7 +28,7 @@ import {
 } from './dnd';
 import type { PendingMove } from './feedback';
 import { defaultSortableLabels, withDefaultLabels, type SortableLabels } from './labels';
-import { menuMoves, reorder, type ColumnIds } from './move';
+import { menuMoves, neighbours, reorder, type ColumnIds } from './move';
 import { MoveDialog } from './MoveDialog';
 import { MoveHandle, type MenuMove, type MoveHandleProps } from './MoveHandle';
 import type { SortableMove } from './types';
@@ -169,9 +169,10 @@ export function SortableList<T>(props: SortableListProps<T> & { ref?: Ref<HTMLUL
   const [dialogTheme, setDialogTheme] = useState<string | undefined>(undefined);
   const reducedMotion = useReducedMotion();
   const listRef = useRef<HTMLUListElement | null>(null);
-  const { focusHandle, registerHandle, isOwnHandle } = useHandleMap();
+  const { focusHandle, registerHandle, isOwnHandle, hadFocus } = useHandleMap();
   const escape = useEscapeGuard();
   const sensors = useDragSensors();
+  const pointer = useDropPointer(closestCenter);
 
   const closeMenu = useCallback(() => setMenuFor(null), []);
 
@@ -191,6 +192,7 @@ export function SortableList<T>(props: SortableListProps<T> & { ref?: Ref<HTMLUL
     },
     focusHandle,
     isOwnHandle,
+    hadFocus,
     onAnnounce,
   });
 
@@ -208,12 +210,15 @@ export function SortableList<T>(props: SortableListProps<T> & { ref?: Ref<HTMLUL
     against: string[],
   ) {
     const answer = onReorder(ids, move);
+    const around = neighbours(against, move.from);
     const pendingMove: PendingMove = {
       id: move.id,
       from: { column: LIST, index: move.from },
       to: { column: LIST, index: move.to },
       afterId: move.afterId,
       beforeId: move.beforeId,
+      fromAfterId: around.afterId,
+      fromBeforeId: around.beforeId,
       source,
     };
     drops.settle(pendingMove, answer, against, ids);
@@ -268,12 +273,11 @@ export function SortableList<T>(props: SortableListProps<T> & { ref?: Ref<HTMLUL
       />
     ) : null;
 
-  function handleDragEnd({ active, over, activatorEvent, delta }: DragEndEvent) {
+  function handleDragEnd({ active, over }: DragEndEvent) {
     escape.stop();
-    if (!over || over.id === active.id) return;
-    // The nearest row is always "over" while the list has rows, so a drop far above or below the
-    // list would reorder; a drop with the pointer outside the list counts as cancelled.
-    if (droppedOutside(activatorEvent, delta, listRef.current)) return;
+    // The nearest row is always "over" while the list has rows, so a drop far from the list would
+    // reorder; a drop with the pointer outside the list counts as cancelled.
+    if (pointer.droppedOutside(listRef.current) || !over || over.id === active.id) return;
     const result = reorder(shown, String(active.id), shown.indexOf(String(over.id)));
     if (result) commit(result.ids, result.move, 'drag', shown);
   }
@@ -320,7 +324,7 @@ export function SortableList<T>(props: SortableListProps<T> & { ref?: Ref<HTMLUL
     <>
       <DndContext
         sensors={sensors}
-        collisionDetection={closestCenter}
+        collisionDetection={pointer.collisionDetection}
         accessibility={ACCESSIBILITY}
         onDragStart={escape.start}
         onDragEnd={handleDragEnd}

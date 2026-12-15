@@ -4,6 +4,8 @@ import {
   closestCorners,
   DndContext,
   useDroppable,
+  type ClientRect,
+  type CollisionDetection,
   type DragEndEvent,
   type DragOverEvent,
   type DragStartEvent,
@@ -27,9 +29,9 @@ import {
   ACCESSIBILITY,
   assignRef,
   DRAGGED_ROW,
-  droppedOutside,
   NO_MOVES,
   useDragSensors,
+  useDropPointer,
   useDroppedLayout,
   useEscapeGuard,
   useHandleMap,
@@ -37,7 +39,15 @@ import {
 } from './dnd';
 import type { PendingMove } from './feedback';
 import { defaultSortableLabels, withDefaultLabels, type SortableLabels } from './labels';
-import { menuMoves, moveCard, placeOf, placesIn, type ColumnIds, type Place } from './move';
+import {
+  menuMoves,
+  moveCard,
+  neighbours,
+  placeOf,
+  placesIn,
+  type ColumnIds,
+  type Place,
+} from './move';
 import { MoveDialog } from './MoveDialog';
 import { MoveHandle, type MenuMove } from './MoveHandle';
 import type { BoardMove } from './types';
@@ -65,6 +75,14 @@ export interface BoardColumn<T> {
   acceptsDrop?: boolean;
 }
 
+/** What `renderCard` is told about the card it renders, besides the item. */
+export interface BoardCardState {
+  /** The card's handle, to place inside the card; `null` on a read-only board. */
+  handle: ReactNode;
+  /** Whether the card is being dragged. */
+  dragging: boolean;
+}
+
 export interface BoardProps<T> extends Omit<HTMLAttributes<HTMLElement>, 'children'> {
   /** The columns, in order, each with its cards. The board is controlled: it shows these. */
   columns: readonly BoardColumn<T>[];
@@ -76,7 +94,7 @@ export interface BoardProps<T> extends Omit<HTMLAttributes<HTMLElement>, 'childr
    * The card's content. Place `handle` inside it. Must not return an `li`. For a large board,
    * define it outside the render or with `useCallback`.
    */
-  renderCard: (item: T, state: { handle: ReactNode; dragging: boolean }) => ReactNode;
+  renderCard: (item: T, state: BoardCardState) => ReactNode;
   /**
    * Called once for each completed move. Apply it at once, or later after saving. Return `false`
    * to refuse it: a dragged card goes back at once and the board announces that it was not
@@ -98,13 +116,7 @@ export interface BoardProps<T> extends Omit<HTMLAttributes<HTMLElement>, 'childr
   labels?: Partial<SortableLabels>;
 }
 
-/** What `renderCard` is given besides the item. */
-interface CardState {
-  handle: ReactNode;
-  dragging: boolean;
-}
-
-type RenderCard = (item: unknown, state: CardState) => ReactNode;
+type RenderCard = (item: unknown, state: BoardCardState) => ReactNode;
 
 /** What the card whose menu is open needs. Worked out for that card only. */
 interface OpenMenu {
@@ -132,7 +144,7 @@ interface CardShared {
 const NO_MOVE = () => undefined;
 
 /** What a read-only board tells `renderCard`. */
-const READ_ONLY: CardState = { handle: null, dragging: false };
+const READ_ONLY: BoardCardState = { handle: null, dragging: false };
 
 const NO_IDS: readonly string[] = [];
 
@@ -187,6 +199,11 @@ function moveOver(
     ids.splice(index, 0, id);
     return { ...column, ids };
   });
+}
+
+/** Whether the middle of `dragged` is below the middle of `card`. */
+function belowMiddle(dragged: ClientRect, card: ClientRect): boolean {
+  return dragged.top + dragged.height / 2 > card.top + card.height / 2;
 }
 
 interface BoardCardProps {
@@ -264,7 +281,9 @@ function LaneFrame({ column, headingAs, bare, listRef, children }: LaneFrameProp
   const headingId = useId();
   const showEmpty = bare && column.empty !== undefined && column.empty !== null;
   return (
-    <div className="bg-panel-2 flex w-[85vw] shrink-0 snap-start flex-col gap-2 rounded-md p-2 md:w-auto md:min-w-[240px] md:flex-1">
+    // Below `md`, 85% of the board's own width, so one column is in view at a time wherever the
+    // board sits, beside a sidebar or in a drawer; from `md`, the columns share the width.
+    <div className="bg-panel-2 flex shrink-0 basis-[85%] snap-start flex-col gap-2 rounded-md p-2 md:min-w-[240px] md:flex-1">
       <div className="flex items-center justify-between gap-2">
         <Heading as={headingAs} id={headingId} className="text-title-sm text-text m-0 font-medium">
           {column.title}
@@ -427,9 +446,25 @@ export function Board<T>(props: BoardProps<T> & { ref?: Ref<HTMLElement> }) {
   const [dialogFor, setDialogFor] = useState<string | null>(null);
   const [dialogTheme, setDialogTheme] = useState<string | undefined>(undefined);
   const reducedMotion = useReducedMotion();
-  const { focusHandle, registerHandle, isOwnHandle } = useHandleMap();
+  const { focusHandle, registerHandle, isOwnHandle, hadFocus } = useHandleMap();
   const escape = useEscapeGuard();
   const sensors = useDragSensors();
+  // The card the dragged card was put beside as it entered another column, and on which side.
+  const entered = useRef<{ card: string; below: boolean } | null>(null);
+  // The nearest target, as `closestCorners` finds it, but the dragged card itself while it is
+  // over the card it was put beside on entering a column, on that side. That card would
+  // otherwise stay the target, and the sorting would show the dragged card, and the drop put it,
+  // in that card's place: above a card it was put below.
+  const detection = useCallback<CollisionDetection>((args) => {
+    const collisions = closestCorners(args);
+    const first = collisions[0];
+    const beside = entered.current;
+    const rect = first && args.droppableRects.get(first.id);
+    if (!beside || !first || first.id !== beside.card || !rect) return collisions;
+    if (belowMiddle(args.collisionRect, rect) !== beside.below) return collisions;
+    return [{ id: args.active.id }, ...collisions.slice(1)];
+  }, []);
+  const pointer = useDropPointer(detection);
   const sectionRef = useRef<HTMLElement | null>(null);
 
   const closeMenu = useCallback(() => setMenuFor(null), []);
@@ -454,6 +489,7 @@ export function Board<T>(props: BoardProps<T> & { ref?: Ref<HTMLElement> }) {
     },
     focusHandle,
     isOwnHandle,
+    hadFocus,
     onAnnounce,
   });
 
@@ -472,8 +508,10 @@ export function Board<T>(props: BoardProps<T> & { ref?: Ref<HTMLElement> }) {
   /** Every completed move, from a drag or the menu, goes through here. */
   function commit(move: BoardMove, result: readonly ColumnIds[], source: PendingMove['source']) {
     const from = placeOf(screenColumns, move.id);
-    if (!from) return;
+    const fromIds = screenColumns.find((column) => column.id === from?.column)?.ids;
+    if (!from || !fromIds) return;
     const answer = onMove(move);
+    const around = neighbours(fromIds, from.index);
     drops.settle(
       {
         id: move.id,
@@ -481,6 +519,8 @@ export function Board<T>(props: BoardProps<T> & { ref?: Ref<HTMLElement> }) {
         to: { column: move.toColumn, index: move.index },
         afterId: move.afterId,
         beforeId: move.beforeId,
+        fromAfterId: around.afterId,
+        fromBeforeId: around.beforeId,
         source,
       },
       answer,
@@ -522,6 +562,7 @@ export function Board<T>(props: BoardProps<T> & { ref?: Ref<HTMLElement> }) {
 
   function handleDragStart({ active }: DragStartEvent) {
     escape.start();
+    entered.current = null;
     setHomeColumn(placeOf(screenColumns, String(active.id))?.column ?? null);
     // The columns on screen, not the props: a card dropped before the parent applied its move
     // stays in its new column during this drag.
@@ -530,25 +571,33 @@ export function Board<T>(props: BoardProps<T> & { ref?: Ref<HTMLElement> }) {
 
   function handleDragOver({ active, over }: DragOverEvent) {
     if (!over) return;
+    // Below the card it is over when its own middle is below that card's: judged by its top
+    // edge, a card held low over another would still go above it.
     const translated = active.rect.current.translated;
-    const below = translated !== null && translated.top > over.rect.top + over.rect.height / 2;
+    const below = translated !== null && belowMiddle(translated, over.rect);
     const id = String(active.id);
     const overId = String(over.id);
+    const from = layout && placeOf(layout, id);
+    const target = layout?.find((column) => column.id === overId || column.ids.includes(overId));
+    if (from && target && target.id !== from.column) {
+      // Into another column: beside the card it is over, or at the end when over the list.
+      entered.current = target.id === overId ? null : { card: overId, below };
+    }
     setLayout((current) => (current ? moveOver(current, id, overId, below) : current));
   }
 
   function endDrag() {
     escape.stop();
+    entered.current = null;
     setHomeColumn(null);
     setLayout(null);
   }
 
-  function handleDragEnd({ active, over, activatorEvent, delta }: DragEndEvent) {
+  function handleDragEnd({ active, over }: DragEndEvent) {
     endDrag();
-    if (!over || !layout) return;
     // The nearest card or list is always "over", so a drop far from the board would still move
     // the card; a drop with the pointer outside the board counts as cancelled.
-    if (droppedOutside(activatorEvent, delta, sectionRef.current)) return;
+    if (pointer.droppedOutside(sectionRef.current) || !over || !layout) return;
     const id = String(active.id);
     // Where the card is in the layout of the drag, counting only cards the props still hold.
     const place = placeOf(shownColumns, id);
@@ -669,7 +718,9 @@ export function Board<T>(props: BoardProps<T> & { ref?: Ref<HTMLElement> }) {
       data-board=""
       data-dragging={layout !== null ? 'true' : undefined}
       className={cn(
-        'flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 data-[dragging=true]:snap-none md:snap-none',
+        // `overflow-x-auto` alone makes the board scroll up and down too, and dnd-kit then
+        // scrolls the columns inside it during a drag: only the page scrolls vertically.
+        'flex snap-x snap-mandatory gap-4 overflow-x-auto overflow-y-hidden pb-2 data-[dragging=true]:snap-none md:snap-none',
         className,
       )}
     >
@@ -678,7 +729,7 @@ export function Board<T>(props: BoardProps<T> & { ref?: Ref<HTMLElement> }) {
       ) : (
         <DndContext
           sensors={sensors}
-          collisionDetection={closestCorners}
+          collisionDetection={pointer.collisionDetection}
           accessibility={ACCESSIBILITY}
           onDragStart={handleDragStart}
           onDragOver={handleDragOver}

@@ -141,6 +141,40 @@ export function boardPoint(column: number, index: number): Point {
   };
 }
 
+/** How far a scroll container is scrolled. */
+export interface ScrollOffset {
+  top: number;
+  left: number;
+}
+
+/**
+ * Lets a test scroll `element`, a container with `overflow: auto`. jsdom keeps every scroll
+ * offset at 0: this gives the element its own, read through `scrollTop` and `scrollLeft` (as
+ * dnd-kit reads them), and `scrollTo` changes them and fires the `scroll` event dnd-kit listens
+ * for. A `rectOf` for `stubRects` reads `offset` to move what is inside by the scroll.
+ */
+export function stubScroll(element: HTMLElement): {
+  offset: Readonly<ScrollOffset>;
+  scrollTo: (to: Partial<ScrollOffset>) => void;
+} {
+  const offset: ScrollOffset = { top: 0, left: 0 };
+  Object.defineProperty(element, 'scrollTop', { configurable: true, get: () => offset.top });
+  Object.defineProperty(element, 'scrollLeft', { configurable: true, get: () => offset.left });
+  return {
+    offset,
+    scrollTo(to) {
+      offset.top = to.top ?? offset.top;
+      offset.left = to.left ?? offset.left;
+      fireEvent.scroll(element);
+    },
+  };
+}
+
+/** `rect` moved by a scroll of its container, or `null` when there is none. */
+export function scrolled(rect: StubRect | null, offset: Readonly<ScrollOffset>): StubRect | null {
+  return rect && { ...rect, top: rect.top - offset.top, left: rect.left - offset.left };
+}
+
 /** Presses Escape as dnd-kit hears it: it reads `code`. */
 export function pressEscape() {
   fireEvent.keyDown(document, { key: 'Escape', code: 'Escape' });

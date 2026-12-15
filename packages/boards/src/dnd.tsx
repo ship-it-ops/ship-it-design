@@ -4,7 +4,13 @@
 // dnd-kit's own words switched off, the Escape guard, the reduced-motion state, the map of
 // handles, the check for a drop outside the component, and the layout shown after a drop while
 // its move waits for the caller. Internal: not exported from the package.
-import { PointerSensor, useSensor, useSensors, type Announcements } from '@dnd-kit/core';
+import {
+  PointerSensor,
+  useSensor,
+  useSensors,
+  type Announcements,
+  type CollisionDetection,
+} from '@dnd-kit/core';
 import { useCallback, useEffect, useRef, useState, type Ref } from 'react';
 
 import type { PendingMove } from './feedback';
@@ -49,38 +55,52 @@ export function assignRef<E>(ref: Ref<E> | undefined, node: E | null) {
   else if (ref) (ref as { current: E | null }).current = node;
 }
 
-/** Where the pointer was when a drag ended: where it was pressed, plus how far it moved. */
-function pointerAtDrop(
-  activatorEvent: Event | null,
-  delta: { x: number; y: number },
-): { x: number; y: number } | null {
-  if (!activatorEvent || !('clientX' in activatorEvent) || !('clientY' in activatorEvent)) {
-    return null;
-  }
-  const { clientX, clientY } = activatorEvent as MouseEvent;
-  return { x: clientX + delta.x, y: clientY + delta.y };
+/** A point in the viewport. */
+type Point = { x: number; y: number };
+
+export interface DropPointer {
+  /** `detection`, which also keeps where the pointer is: give it to `DndContext`. */
+  collisionDetection: CollisionDetection;
+  /**
+   * Whether the drag that just ended let go with the pointer outside `element`. dnd-kit always
+   * names the nearest target, so a drop far from the component would still move something; such
+   * a drop counts as cancelled. Call it when the drag ends: it measures `element` then, never
+   * during a render.
+   */
+  droppedOutside: (element: Element | null) => boolean;
 }
 
 /**
- * Whether a drag ended with the pointer outside `element`. dnd-kit always names the nearest
- * target, so a drop far from the component would still move something; such a drop counts as
- * cancelled. Measured when the drag ends, never during a render.
+ * Keeps where the pointer is during a drag. dnd-kit gives every call of a collision detection
+ * `pointerCoordinates`: the pointer's place in the viewport, as the pointer events gave it, with
+ * no scroll in it. The `delta` of the drag's end event cannot stand in for it: it adds the scroll
+ * of the scrolling ancestors since the drag began, and takes off how far the dragged element
+ * itself has moved in the layout (a card shown in another column), so after either, where the
+ * pointer was pressed plus `delta` is not where the pointer is.
  */
-export function droppedOutside(
-  activatorEvent: Event | null,
-  delta: { x: number; y: number },
-  element: Element | null,
-): boolean {
-  const pointer = pointerAtDrop(activatorEvent, delta);
-  const rect = element?.getBoundingClientRect();
-  return Boolean(
-    pointer &&
-    rect &&
-    (pointer.x < rect.left ||
-      pointer.x > rect.right ||
-      pointer.y < rect.top ||
-      pointer.y > rect.bottom),
+export function useDropPointer(detection: CollisionDetection): DropPointer {
+  const pointer = useRef<Point | null>(null);
+
+  const collisionDetection = useCallback<CollisionDetection>(
+    (args) => {
+      pointer.current = args.pointerCoordinates;
+      return detection(args);
+    },
+    [detection],
   );
+
+  const droppedOutside = useCallback((element: Element | null) => {
+    const at = pointer.current;
+    pointer.current = null;
+    const rect = element?.getBoundingClientRect();
+    return Boolean(
+      at &&
+      rect &&
+      (at.x < rect.left || at.x > rect.right || at.y < rect.top || at.y > rect.bottom),
+    );
+  }, []);
+
+  return { collisionDetection, droppedOutside };
 }
 
 /**
@@ -137,6 +157,12 @@ export interface HandleMap {
   registerHandle: (id: string, node: HTMLButtonElement | null) => void;
   /** Whether the element is one of these handles. */
   isOwnHandle: (element: Element) => boolean;
+  /**
+   * Whether the handle of the item with this id was the last element in the page to take focus.
+   * Still true once that handle has left the page with focus on it, or lost focus as its row
+   * moved: focus then goes to the page with no event.
+   */
+  hadFocus: (id: string) => boolean;
 }
 
 /** The component's handles, by item id, so focus can follow an item to its new place. */
@@ -166,7 +192,22 @@ export function useHandleMap(): HandleMap {
     [],
   );
 
-  return { focusHandle, registerHandle, isOwnHandle };
+  // The item whose handle last took focus, or `null` once any other element has taken it.
+  const focused = useRef<string | null>(null);
+  useEffect(() => {
+    const onFocusIn = (event: FocusEvent) => {
+      focused.current = null;
+      for (const [id, node] of handles.current) {
+        if (node === event.target) focused.current = id;
+      }
+    };
+    document.addEventListener('focusin', onFocusIn);
+    return () => document.removeEventListener('focusin', onFocusIn);
+  }, []);
+
+  const hadFocus = useCallback((id: string) => focused.current === id, []);
+
+  return { focusHandle, registerHandle, isOwnHandle, hadFocus };
 }
 
 export interface DroppedLayout<Layout> {
@@ -201,7 +242,11 @@ export function useDroppedLayout<Layout>(
   const feedback = useMoveFeedback({
     ...options,
     onUnanswered: (id) => {
-      setDropped(dragPendingBesides(id) ? (beforeDrop.current.get(id) ?? null) : null);
+      // Only a dropped item has a layout from before its drop. A menu move never changed the
+      // layout on screen, so it has nothing to undo, and a drop still waiting stays shown.
+      const before = beforeDrop.current.get(id);
+      if (before === undefined) return;
+      setDropped(dragPendingBesides(id) ? before : null);
       beforeDrop.current.delete(id);
     },
   });

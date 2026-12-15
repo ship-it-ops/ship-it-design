@@ -29,6 +29,8 @@ export interface MoveFeedbackOptions {
   focusHandle: (id: string) => void;
   /** Whether the element is one of this component's handles. */
   isOwnHandle: (element: Element) => boolean;
+  /** Whether the item's handle was the last element in the page to take focus. */
+  hadFocus: (id: string) => boolean;
   /** Called with an item's id when its move goes unanswered for ten seconds. */
   onUnanswered: (id: string) => void;
   /** Called with every sentence announced, at the moment it is set. */
@@ -140,10 +142,17 @@ export function useMoveFeedback(options: MoveFeedbackOptions): MoveFeedback {
     if (result.events.length === 0) return;
     say(sentences(result.events));
 
-    const focusing = result.events.filter((event) => event.focus).pop();
+    // A menu move takes focus along with its item. An item put back or not moved keeps focus
+    // its handle had when the data changed: the handle lost it as its row moved, or as its card
+    // went back to another column and the handle there left the page.
+    const focusing =
+      result.events.filter((event) => event.focus).pop() ??
+      result.events
+        .filter((event) => event.kind !== 'moved' && latest.current.hadFocus(event.id))
+        .pop();
     if (!focusing) return;
-    // Take focus along with the item only from the page itself or from one of this component's
-    // handles (a moved handle loses focus as its row moves), never from another control.
+    // Only from the page itself or from one of this component's handles, never from another
+    // control.
     const active = document.activeElement;
     if (!active || active === document.body || latest.current.isOwnHandle(active)) {
       latest.current.focusHandle(focusing.id);

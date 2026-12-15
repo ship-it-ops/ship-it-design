@@ -16,6 +16,9 @@ export interface PendingMove {
   /** At `to`: the item it follows (`null` when first) and the item that follows it (`null` when last). */
   afterId: string | null;
   beforeId: string | null;
+  /** At `from`, before the move: the item it followed and the item that followed it, or `null`. */
+  fromAfterId: string | null;
+  fromBeforeId: string | null;
   source: 'menu' | 'drag';
 }
 
@@ -55,6 +58,19 @@ function atPlace(move: PendingMove, columns: readonly ColumnIds[]): boolean {
   if (index === move.to.index) return true;
   const around = neighbours(column.ids, index);
   return around.afterId === move.afterId && around.beforeId === move.beforeId;
+}
+
+/**
+ * Whether the item is back where the move took it from: in `from.column`, between the items it
+ * sat between before the move. Its index alone would not do: moves of other items can bring an
+ * item nobody moved back to its old index.
+ */
+function backAtStart(move: PendingMove, columns: readonly ColumnIds[]): boolean {
+  const column = columns.find((c) => c.id === move.from.column);
+  const index = column ? column.ids.indexOf(move.id) : -1;
+  if (!column || index < 0) return false;
+  const around = neighbours(column.ids, index);
+  return around.afterId === move.fromAfterId && around.beforeId === move.fromBeforeId;
 }
 
 /** Moving with the menu takes focus along with the item; a drag leaves it where it is. */
@@ -135,16 +151,14 @@ export function dataChanged(state: FeedbackState, columns: readonly ColumnIds[])
     earlierPending = true;
   }
 
-  // Moves settled by an earlier change, whose item has no move pending: a put-back when the
-  // item is back where it was, kept while it is still at its place, dropped otherwise.
+  // Moves settled by an earlier change, whose item has no move pending: kept while the item is
+  // still at its place, a put-back when it is back between the items it left, dropped otherwise.
   for (const move of state.settled.values()) {
-    if (state.pending.has(move.id)) continue;
+    if (state.pending.has(move.id) || atPlace(move, columns)) continue;
+    settled.delete(move.id);
     const place = placeOf(columns, move.id);
-    if (place && place.column === move.from.column && place.index === move.from.index) {
-      settled.delete(move.id);
+    if (place && backAtStart(move, columns)) {
       events.push({ kind: 'putBack', id: move.id, place, focus: false });
-    } else if (!atPlace(move, columns)) {
-      settled.delete(move.id);
     }
   }
 

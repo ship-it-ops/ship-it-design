@@ -29,11 +29,12 @@ import {
 import type { SortableLabels } from './labels';
 
 /**
- * Marks the highlighted menu item with an outline as well as its background: forced colours
- * remove the background. Drawn inside the item, so the menu does not clip it.
+ * Marks the highlighted menu item. Its background alone is too faint to see: a ring in the focus
+ * colour shows it, and a transparent outline, which forced colours draw in place of the ring and
+ * the background they remove. Both are drawn inside the item, so the menu does not clip them.
  */
 export const MENU_ITEM_FOCUS =
-  'data-[highlighted]:outline-hidden data-[highlighted]:-outline-offset-2';
+  'data-[highlighted]:ring-2 data-[highlighted]:ring-inset data-[highlighted]:ring-focus-ring data-[highlighted]:outline-hidden data-[highlighted]:-outline-offset-2';
 
 /** The moves the menu offers. */
 export type MenuMove = 'up' | 'down' | 'top' | 'bottom';

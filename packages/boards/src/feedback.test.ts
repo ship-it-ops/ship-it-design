@@ -24,6 +24,7 @@ const board = (todo: string[], done: string[]): ColumnIds[] => [
   { id: 'done', ids: done, acceptsDrop: true },
 ];
 
+/** `around`: the items on either side of it at `from`, before the move. */
 function move(
   id: string,
   from: [string, number],
@@ -31,6 +32,7 @@ function move(
   afterId: string | null,
   beforeId: string | null,
   source: Source,
+  around: [string | null, string | null],
 ): PendingMove {
   return {
     id,
@@ -38,6 +40,8 @@ function move(
     to: { column: to[0], index: to[1] },
     afterId,
     beforeId,
+    fromAfterId: around[0],
+    fromBeforeId: around[1],
     source,
   };
 }
@@ -75,15 +79,18 @@ function run(start: FeedbackState, fn: (s: FeedbackState) => FeedbackResult): Fe
 // The list starts as A B C D E.
 const START = list('A', 'B', 'C', 'D', 'E');
 
-/** B, from second to fourth: A C D B E. */
-const bDown = (source: Source) => move('B', ['list', 1], ['list', 3], 'D', 'E', source);
+/** B, from second (between A and C) to fourth: A C D B E. */
+const bDown = (source: Source) => move('B', ['list', 1], ['list', 3], 'D', 'E', source, ['A', 'C']);
 /** A, reported after B's move, to the end: C D B E A. */
-const A_END = move('A', ['list', 0], ['list', 4], 'E', null, 'drag');
+const A_END = move('A', ['list', 0], ['list', 4], 'E', null, 'drag', [null, 'C']);
+/** E, reported after B's move, to the top: E A C D B. */
+const E_TOP = move('E', ['list', 4], ['list', 0], null, 'A', 'drag', ['B', null]);
 /** B again, from fourth to the top: B A C D E. */
-const B_UP = move('B', ['list', 3], ['list', 0], null, 'A', 'drag');
+const B_UP = move('B', ['list', 3], ['list', 0], null, 'A', 'drag', ['D', 'E']);
 
 /** On the board todo A B C and done D E, B into done between D and E. */
-const bAcross = (source: Source) => move('B', ['todo', 1], ['done', 1], 'D', 'E', source);
+const bAcross = (source: Source) =>
+  move('B', ['todo', 1], ['done', 1], 'D', 'E', source, ['A', 'C']);
 
 describe('idle', () => {
   it('has nothing pending or settled', () => {
@@ -348,11 +355,43 @@ describe('dataChanged', () => {
     ],
     [
       'a settled move put back while a pending move is shown: moved, then put back',
-      state([A_END], [bDown('menu')]),
-      list('C', 'B', 'D', 'E', 'A'),
-      [event('moved', 'A', 'list', 4, false), event('putBack', 'B', 'list', 1, false)],
+      state([E_TOP], [bDown('menu')]),
+      list('E', 'A', 'B', 'C', 'D'),
+      [event('moved', 'E', 'list', 0, false), event('putBack', 'B', 'list', 2, false)],
       [],
-      [A_END],
+      [E_TOP],
+    ],
+    [
+      'a settled move back at its old index between other neighbours: no event, no longer settled',
+      state([], [bDown('menu')]),
+      list('A', 'B', 'E', 'C', 'D'),
+      [],
+      [],
+      [],
+    ],
+    [
+      'a settled move between its neighbours at another index: still settled',
+      state([], [bDown('menu')]),
+      list('A', 'D', 'B', 'E', 'C'),
+      [],
+      [],
+      [bDown('menu')],
+    ],
+    [
+      'a settled move back between its old neighbours at another index: put back there',
+      state([], [bDown('menu')]),
+      list('Z', 'A', 'B', 'C', 'D', 'E'),
+      [event('putBack', 'B', 'list', 2, false)],
+      [],
+      [],
+    ],
+    [
+      'a settled move at its index, and between its old neighbours too: still settled',
+      state([], [bDown('menu')]),
+      list('Z', 'Y', 'A', 'B', 'C', 'D', 'E'),
+      [],
+      [],
+      [bDown('menu')],
     ],
 
     // On a board of two columns.
@@ -385,6 +424,14 @@ describe('dataChanged', () => {
       state([], [bAcross('menu')]),
       board(['A', 'B', 'C'], ['D', 'E']),
       [event('putBack', 'B', 'todo', 1, false)],
+      [],
+      [],
+    ],
+    [
+      'a settled card between its old neighbours in another column: no event, no longer settled',
+      state([], [bAcross('menu')]),
+      board(['Z'], ['D', 'E', 'A', 'B', 'C']),
+      [],
       [],
       [],
     ],
@@ -435,6 +482,21 @@ describe('a sequence of answers', () => {
     const expiry = run(settled.state, (s) => expired(s, 'B', list('A', 'C', 'D', 'B', 'E')));
     expect(expiry.events).toEqual([]);
     expect(expiry.state).toBe(settled.state);
+  });
+
+  it('does not call a settled move put back when later moves of other items bring it back to its old index', () => {
+    const b = run(reported(idle, bDown('menu')), (s) =>
+      dataChanged(s, list('A', 'C', 'D', 'B', 'E')),
+    );
+    expect(b.events).toEqual([event('moved', 'B', 'list', 3, true)]);
+    const cLast = move('C', ['list', 1], ['list', 4], 'E', null, 'menu', ['A', 'D']);
+    const c = run(reported(b.state, cLast), (s) => dataChanged(s, list('A', 'D', 'B', 'E', 'C')));
+    expect(c.events).toEqual([event('moved', 'C', 'list', 4, true)]);
+    const dLast = move('D', ['list', 1], ['list', 4], 'C', null, 'menu', ['A', 'B']);
+    const d = run(reported(c.state, dLast), (s) => dataChanged(s, list('A', 'B', 'E', 'C', 'D')));
+    // B is second again, where it came from, but nobody moved it.
+    expect(d.events).toEqual([event('moved', 'D', 'list', 4, true)]);
+    expect(d.state.settled.has('B')).toBe(false);
   });
 
   it('leaves idle empty after every call', () => {

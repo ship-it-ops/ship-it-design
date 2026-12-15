@@ -67,6 +67,15 @@ there, for a server that ranks a card between its neighbours.
 - **A move neither applied nor refused within 10 seconds** is announced as
   not moved, and a dragged card goes back to where it was before its drop.
 
+Any change to `columns` that does not yet show a waiting move is taken as
+the answer to it: the card is announced as not moved, and shown where
+`columns` has it. So while a save is in flight, do not render the board
+again with older columns, such as a copy fetched before the move.
+
+When two dropped cards wait at once and the earlier one's 10 seconds run
+out, the columns from before that drop come back, so the later drop is
+shown undone too until your columns show it.
+
 The board tells screen readers what became of each move through one status
 region, and passes each sentence to `onAnnounce` when you give it, so the
 page can show it too: "Moved Fix the login redirect to Done, position 1 of
@@ -74,7 +83,9 @@ page can show it too: "Moved Fix the login redirect to Done, position 1 of
 It is in To do, position 1 of 2." when you refuse it, when your data changes
 without it, or when 10 seconds pass; and "Fix the login redirect was put
 back in In progress, position 1 of 1." when a later change returns it. Every
-word can be replaced through `labels`.
+word can be replaced through `labels`; the board's sentences are functions of
+a `CardPosition`, and `renderCard`'s second argument is a `BoardCardState`,
+both exported from the package.
 
 ## In a drawer or a dark region
 
@@ -86,11 +97,12 @@ its handle is in, so it opens dark inside a dark drawer.
 
 ## Narrow screens
 
-Below the medium breakpoint each column is 85% of the screen wide, and the
-board snaps one column at a time as it scrolls sideways. It stops snapping
-while a card is dragged, so the board can scroll under the card. On a touch
-screen, drag a card by its handle; a swipe anywhere else on the card scrolls
-the board or the page.
+Below the medium breakpoint each column is 85% as wide as the board, so one
+column is in view at a time wherever the board sits, beside a sidebar or in a
+drawer, and the board snaps one column at a time as it scrolls sideways. It
+stops snapping while a card is dragged, so the board can scroll under the
+card. On a touch screen, drag a card by its handle; a swipe anywhere else on
+the card scrolls the board or the page.
 
 ## Large boards
 
@@ -113,5 +125,20 @@ with `useCallback`, so the board can skip the cards that did not change.
 ## Props
 
 <PropsTable component="Board" />
+
+### Columns
+
+Each entry of `columns` is a `BoardColumn`:
+
+| Field         | What it is                                                                                                 |
+| ------------- | ---------------------------------------------------------------------------------------------------------- |
+| `id`          | Unique on the board, and different from every card's id.                                                   |
+| `title`       | The column's heading, also read aloud in announcements and shown in the move menu.                         |
+| `items`       | The column's cards, in the order to show them.                                                             |
+| `header`      | Optional. Shown beside the heading, such as a count.                                                       |
+| `lead`        | Optional. Shown between the heading and the cards.                                                         |
+| `footer`      | Optional. Shown below the cards, such as an "Add card" button.                                             |
+| `empty`       | Optional. Shown in the column's list when it has no cards.                                                 |
+| `acceptsDrop` | Optional. `false`: the column takes no card from another column. Its own cards still move. Default `true`. |
 
 <EditOnGithub source="apps/docs-site/app/(docs)/patterns/board/page.mdx" />

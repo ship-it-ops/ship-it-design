@@ -1,8 +1,8 @@
 'use client';
 
-import { Board, type BoardColumn, type BoardMove } from '@ship-it-ui/boards';
+import { Board, type BoardCardState, type BoardColumn, type BoardMove } from '@ship-it-ui/boards';
 import { Field, Input } from '@ship-it-ui/ui';
-import { useCallback, useState, type ReactNode } from 'react';
+import { useCallback, useState } from 'react';
 
 interface Item {
   id: string;
@@ -46,7 +46,7 @@ function getLabel(item: Item) {
 }
 
 /** A light card, title and handle only, so the check measures the board and not the cards. */
-function renderCard(item: Item, { handle }: { handle: ReactNode; dragging: boolean }) {
+function renderCard(item: Item, { handle }: BoardCardState) {
   return (
     <div className="border-border bg-panel flex items-center gap-2 rounded-md border ps-3">
       <span className="text-body text-text min-w-0 flex-1 truncate">{item.title}</span>
