@@ -1,2 +1,1 @@
-// The ThemeScript component is added by a later commit.
-export {};
+export { ThemeScript, type ThemeScriptProps } from './ThemeScript';
