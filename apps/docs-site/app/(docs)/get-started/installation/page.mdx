@@ -35,11 +35,28 @@ with Tailwind classes needs one line of its own, in the same CSS file: see
 Three packages add components on top of `@ship-it-ui/ui`; install one only if
 you use what it offers, and add its CSS line so its classes are compiled.
 
-| Package                | What it is for                                                                                                                                                                                                                                           | Install                                                                   | CSS line                                                     |
-| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| `@ship-it-ui/boards`   | A list whose rows are put in order, and a board of columns whose cards move between them, by dragging or from a menu: [SortableList](/patterns/sortable-list) and [Board](/patterns/board).                                                              | `pnpm add @ship-it-ui/boards`                                             | `@import '@ship-it-ui/boards/tailwind.css';`                 |
-| `@ship-it-ui/markdown` | Markdown drawn with the system's tokens, a write and preview field, and Mermaid diagrams from `@ship-it-ui/markdown/mermaid`: [Markdown](/patterns/markdown), [MarkdownField](/patterns/markdown-field) and [MermaidDiagram](/patterns/mermaid-diagram). | `pnpm add @ship-it-ui/markdown`, and for diagrams also `pnpm add mermaid` | `@import '@ship-it-ui/markdown/tailwind.css';`               |
-| `@ship-it-ui/shipit`   | The ShipIt composites: AI surfaces, knowledge-graph chrome, entity displays and marketing sections.                                                                                                                                                      | `pnpm add @ship-it-ui/shipit`                                             | `@source '../node_modules/@ship-it-ui/shipit/dist/**/*.js';` |
+| Package                | What it is for                                                                                                                                                                                                       |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@ship-it-ui/boards`   | A list whose rows are put in order, and a board of columns whose cards move between them, by dragging or from a menu: [SortableList](/patterns/sortable-list) and [Board](/patterns/board).                          |
+| `@ship-it-ui/markdown` | Markdown drawn with the system's tokens, a write and preview field, and Mermaid diagrams: [Markdown](/patterns/markdown), [MarkdownField](/patterns/markdown-field) and [MermaidDiagram](/patterns/mermaid-diagram). |
+| `@ship-it-ui/shipit`   | The ShipIt composites: AI surfaces, knowledge-graph chrome, entity displays and marketing sections.                                                                                                                  |
+
+Install the ones you use:
+
+```bash
+pnpm add @ship-it-ui/boards
+pnpm add @ship-it-ui/markdown
+pnpm add mermaid # only for diagrams from @ship-it-ui/markdown/mermaid
+pnpm add @ship-it-ui/shipit
+```
+
+Then add the CSS line of each one you installed:
+
+```css
+@import '@ship-it-ui/boards/tailwind.css';
+@import '@ship-it-ui/markdown/tailwind.css';
+@source '../node_modules/@ship-it-ui/shipit/dist/**/*.js';
+```
 
 Each line goes in the CSS file where your app sets Tailwind up: the file that
 imports `@ship-it-ui/ui/styles/globals.css`, after that import. The two

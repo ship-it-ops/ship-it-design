@@ -185,6 +185,16 @@ describe('Markdown: elements', () => {
     expect(container.querySelector('[style]')).toBeNull();
   });
 
+  it('aligns a column with no alignment to the start', () => {
+    render(<Markdown>{'| a | b |\n| - | -: |\n| 1 | 2 |'}</Markdown>);
+    const [plainHeader, endHeader] = screen.getAllByRole('columnheader');
+    const [plainCell, endCell] = screen.getAllByRole('cell');
+    expect(plainHeader).toHaveClass('text-start');
+    expect(plainCell).toHaveClass('text-start');
+    expect(endHeader).not.toHaveClass('text-start');
+    expect(endCell).not.toHaveClass('text-start');
+  });
+
   it('renders a link as a TextLink', () => {
     render(<Markdown>{'Read [the guide](/docs/guide "The guide").'}</Markdown>);
     const link = screen.getByRole('link', { name: 'the guide' });
@@ -212,7 +222,7 @@ describe('Markdown: elements', () => {
     expect(section).toContainElement(heading);
     expect(within(section!).getByRole('list')).toHaveClass('list-decimal');
     expect(screen.getByRole('link', { name: '1' })).toHaveClass('underline');
-    expect(screen.getByRole('link', { name: 'Back to reference' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Back to reference 1' })).toBeInTheDocument();
   });
 
   it('applies `size` and `className` to its root, and forwards a ref to it', () => {
@@ -521,9 +531,51 @@ describe('Markdown: headings, footnotes and the rest', () => {
       </Markdown>,
     );
     expect(screen.getByRole('heading', { name: 'Notes' }).tagName).toBe('H3');
-    expect(screen.getByRole('link', { name: 'Back to the text' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Back to the text 1' })).toBeInTheDocument();
     rerender(<Markdown headingLevel={5}>{'One.[^a]\n\n[^a]: A note.'}</Markdown>);
     expect(screen.getByRole('heading', { name: 'Footnotes' }).tagName).toBe('H6');
+  });
+
+  it('names the back links of two notes differently, by the number of each note', () => {
+    render(<Markdown>{'One.[^a] Two.[^b]\n\n[^a]: The first.\n[^b]: The second.'}</Markdown>);
+    const first = screen.getByRole('link', { name: 'Back to reference 1' });
+    const second = screen.getByRole('link', { name: 'Back to reference 2' });
+    expect(first.getAttribute('href')).not.toBe(second.getAttribute('href'));
+    expect(screen.queryByRole('link', { name: 'Back to reference' })).toBeNull();
+  });
+
+  it('names the two back links of a note referenced twice differently, each leading to its own reference', () => {
+    render(<Markdown>{'One.[^a] Again.[^a]\n\n[^a]: The note.'}</Markdown>);
+    const first = screen.getByRole('link', { name: 'Back to reference 1' });
+    const second = screen.getByRole('link', { name: 'Back to reference 1-2' });
+    const references = document.querySelectorAll('a[data-footnote-ref]');
+    expect(references).toHaveLength(2);
+    expect(document.getElementById(first.getAttribute('href')!.slice(1))).toBe(references[0]);
+    expect(document.getElementById(second.getAttribute('href')!.slice(1))).toBe(references[1]);
+  });
+
+  it('appends the numbers to a `footnoteBack` string from `labels`', () => {
+    render(
+      <Markdown labels={{ footnoteBack: 'Back to the text' }}>
+        {'One.[^a] Again.[^a] Two.[^b]\n\n[^a]: The first.\n[^b]: The second.'}
+      </Markdown>,
+    );
+    expect(screen.getByRole('link', { name: 'Back to the text 1' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Back to the text 1-2' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Back to the text 2' })).toBeInTheDocument();
+  });
+
+  it('names each back link with a `footnoteBack` function, given the note’s number and the reference’s count', () => {
+    const footnoteBack = vi.fn((reference: number, repeat: number) => `To ${reference}.${repeat}`);
+    render(
+      <Markdown labels={{ footnoteBack }}>
+        {'One.[^a] Again.[^a] Two.[^b]\n\n[^a]: The first.\n[^b]: The second.'}
+      </Markdown>,
+    );
+    expect(screen.getByRole('link', { name: 'To 1.1' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'To 1.2' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'To 2.1' })).toBeInTheDocument();
+    expect(footnoteBack).toHaveBeenCalledWith(1, 2);
   });
 
   it('puts a table and a code block each in a named, focusable group', () => {
@@ -652,6 +704,19 @@ describe('Markdown: text that would break the parser', () => {
     expect(container.querySelectorAll('blockquote')).toHaveLength(10);
     expect(container.querySelector('pre')).toBeNull();
   });
+
+  it('renders the deepest nesting allowed, and one level more as its raw text', () => {
+    // Each quote is one more ancestor, and the paragraph inside the last one one more again, so
+    // the text of 62 nested quotes has exactly 64 ancestors, and that of 63 has 65.
+    const deepest = '>'.repeat(62) + ' a';
+    const { container, rerender } = render(<Markdown>{deepest}</Markdown>);
+    expect(container.querySelectorAll('blockquote')).toHaveLength(62);
+    expect(container.querySelector('pre')).toBeNull();
+    const tooDeep = '>'.repeat(63) + ' a';
+    rerender(<Markdown>{tooDeep}</Markdown>);
+    expect(container.querySelector('blockquote')).toBeNull();
+    expect(container.querySelector('pre')!.textContent).toBe(tooDeep);
+  });
 });
 
 describe('Markdown: fences', () => {
@@ -676,6 +741,19 @@ describe('Markdown: fences', () => {
     expect(screen.getByRole('group', { name: 'Code' })).toHaveTextContent('a');
     expect(screen.getByText('Chart')).toBeInTheDocument();
   });
+
+  it.each(['constructor', 'toString', '__proto__'])(
+    'renders a fence named `%s`, a name every object has, as a code block when `fences` is set',
+    (language) => {
+      const chart = vi.fn<FenceRenderer>(() => <p>A chart</p>);
+      expect(() =>
+        render(<Markdown fences={{ chart }}>{`\`\`\`${language}\nlet a;\n\`\`\``}</Markdown>),
+      ).not.toThrow();
+      expect(screen.getByRole('group', { name: 'Code' })).toHaveTextContent('let a;');
+      expect(screen.getByText(language)).toBeInTheDocument();
+      expect(chart).not.toHaveBeenCalled();
+    },
+  );
 
   it('renders an unclosed fence', () => {
     render(<Markdown>{'```ts\nlet a;'}</Markdown>);

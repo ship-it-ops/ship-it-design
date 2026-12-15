@@ -276,3 +276,51 @@ describe("the optional packages' tailwind.css, through @tailwindcss/postcss", ()
     expect(page).not.toContain('@ship-it-ui/markdown/mermaid');
   });
 });
+
+describe.each(['@ship-it-ui/boards', '@ship-it-ui/markdown'])(
+  "%s's tailwind.css, as the package is published",
+  (name) => {
+    // The package as this app installs it. A published package holds only what its `files`
+    // list, so a `@source` on `./src/**` would scan nothing there, even though the workspace
+    // copy has a `src` and the compile tests above would still pass.
+    const packageDir = join(appDir, 'node_modules', ...name.split('/'));
+
+    /** The `@source` lines of the package's tailwind.css. */
+    const sourceLines = (): string[] =>
+      readFileSync(join(packageDir, 'tailwind.css'), 'utf8')
+        .split('\n')
+        .filter((line) => /^\s*@source\b/.test(line));
+
+    /** The path a `@source` line names, between its quotes. */
+    const sourcePath = (line: string): string | undefined =>
+      /^\s*@source\s+(['"])(.+)\1\s*;\s*$/.exec(line)?.[2];
+
+    it('holds exactly one @source line', () => {
+      expect(sourceLines()).toHaveLength(1);
+    });
+
+    it('points its @source at the built ./dist/**/*.js', () => {
+      expect(sourceLines().map(sourcePath)).toEqual(['./dist/**/*.js']);
+    });
+
+    it('names a folder that exists after a build and holds JavaScript', () => {
+      const pattern = sourcePath(sourceLines()[0] ?? '') ?? '';
+      // The part of the path before its first glob character: `./dist/` for `./dist/**/*.js`.
+      const globAt = pattern.search(/[*?[{]/);
+      const folder = join(packageDir, globAt === -1 ? pattern : pattern.slice(0, globAt));
+      expect(pattern).not.toBe('');
+      expect(existsSync(folder)).toBe(true);
+      const files = readdirSync(folder, { recursive: true }).map(String);
+      expect(files.some((file) => file.endsWith('.js'))).toBe(true);
+    });
+
+    it('lists tailwind.css in its package.json `files` and `exports`', () => {
+      const manifest = JSON.parse(readFileSync(join(packageDir, 'package.json'), 'utf8')) as {
+        files?: string[];
+        exports?: Record<string, unknown>;
+      };
+      expect(manifest.files).toContain('tailwind.css');
+      expect(manifest.exports?.['./tailwind.css']).toBe('./tailwind.css');
+    });
+  },
+);

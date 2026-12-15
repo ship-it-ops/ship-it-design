@@ -12,11 +12,12 @@ const text = [
 ].join('\n');
 
 export default function Example() {
-  // The card's title is an h4, so the comment's `#` renders as an h5 and its `##` as an h6: the
-  // text's headings sit under the card's own. Their size still follows their depth in the text.
+  // The example sits under one of this page's h2 headings, so the card's title is an h3, the
+  // comment's `#` renders as an h4 and its `##` as an h5: the text's headings sit under the card's
+  // own, and no level is skipped. Their size still follows their depth in the text.
   return (
-    <Card title="Review comment" titleAs="h4" className="w-full max-w-[480px]">
-      <Markdown size="sm" headingLevel={5}>
+    <Card title="Review comment" titleAs="h3" className="w-full max-w-[480px]">
+      <Markdown size="sm" headingLevel={4}>
         {text}
       </Markdown>
     </Card>

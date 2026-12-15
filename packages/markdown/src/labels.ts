@@ -10,8 +10,16 @@ export interface MarkdownLabels {
   code: string;
   /** The heading above the footnotes. */
   footnotes: string;
-  /** The name of the link from a footnote back to where it is referenced. */
-  footnoteBack: string;
+  /**
+   * The name of each link from a footnote back to a place it is referenced. A string is followed
+   * by the note's number and, from a note's second reference on, by the reference's count:
+   * "Back to reference 1", then "Back to reference 1-2" for a second reference to the same note,
+   * so no two back links share a name. A function is given the note's number (`1` for the first
+   * note) and the reference's count (`1` for the first reference to the note) and returns the
+   * whole name. Define such a function outside the component that renders `Markdown`, so the memo
+   * holds.
+   */
+  footnoteBack: string | ((reference: number, repeat: number) => string);
   /** Added, in brackets, to the name of a link that opens another site in a new tab. */
   externalLink: string;
   /** The text of a link to an image that is not loaded, when the image has no alt text. */

@@ -158,6 +158,18 @@ function limitDepth() {
 
 const REMARK_PLUGINS: Options['remarkPlugins'] = [remarkGfm, limitDepth];
 
+/**
+ * The parser's `footnoteBackLabel`, which names each back link from `label`. The parser counts
+ * notes from 0 and a note's references from 1; `label` is given both counted from 1.
+ */
+function footnoteBackLabel(label: MarkdownLabels['footnoteBack']) {
+  return (noteIndex: number, repeat: number): string => {
+    const reference = noteIndex + 1;
+    if (typeof label === 'function') return label(reference, repeat);
+    return `${label} ${reference}${repeat > 1 ? `-${repeat}` : ''}`;
+  };
+}
+
 function hasClass(className: string | undefined, name: string): boolean {
   return className?.split(/\s+/).includes(name) ?? false;
 }
@@ -590,7 +602,7 @@ const MarkdownRoot = forwardRef<HTMLDivElement, MarkdownProps>(function Markdown
           footnoteLabel: words.footnotes,
           footnoteLabelTagName: `h${footnoteLevel}`,
           footnoteLabelProperties: {},
-          footnoteBackLabel: words.footnoteBack,
+          footnoteBackLabel: footnoteBackLabel(words.footnoteBack),
         },
       });
     } catch {

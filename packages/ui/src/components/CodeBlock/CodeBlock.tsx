@@ -119,6 +119,10 @@ export const CodeBlock = forwardRef<HTMLDivElement, CodeBlockProps>(function Cod
         // landmarks with the same name.
         // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
         tabIndex={0}
+        // Code reads left to right in any page: under `dir="rtl"` the lines
+        // would otherwise sit at the right edge, their indentation lost. The
+        // header stays in the page's direction, for a title written in it.
+        dir="ltr"
         style={maxHeight === undefined ? undefined : { maxHeight }}
         className="focus-visible:ring-focus-ring overflow-auto outline-none focus-visible:ring-[3px] focus-visible:outline-hidden focus-visible:ring-inset"
       >
@@ -128,9 +132,7 @@ export const CodeBlock = forwardRef<HTMLDivElement, CodeBlockProps>(function Cod
             wrap ? 'break-words whitespace-pre-wrap' : 'whitespace-pre',
           )}
         >
-          <code dir="ltr" className="text-mono text-text font-mono">
-            {children ?? code}
-          </code>
+          <code className="text-mono text-text font-mono">{children ?? code}</code>
         </pre>
       </div>
     </div>

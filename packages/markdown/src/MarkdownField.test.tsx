@@ -258,6 +258,26 @@ describe('MarkdownField: validation', () => {
     expect(hiddenTextarea(container).closest('[hidden]')).toBeNull();
     expect(onInvalid).toHaveBeenCalledTimes(1);
   });
+
+  it('has already shown the textarea when it calls the caller’s onInvalid, as the browser needs to show its message', async () => {
+    const user = userEvent.setup();
+    const hiddenWhenCalled: boolean[] = [];
+    const { container } = render(
+      <MarkdownField
+        aria-label="Notes"
+        required
+        defaultValue=""
+        onInvalid={(event) => {
+          hiddenWhenCalled.push(event.currentTarget.closest('[hidden]') !== null);
+        }}
+      />,
+    );
+    await showPreview(user);
+    expect(hiddenTextarea(container).closest('[hidden]')).not.toBeNull();
+
+    fireEvent.invalid(hiddenTextarea(container));
+    expect(hiddenWhenCalled).toEqual([false]);
+  });
 });
 
 describe('MarkdownField: props', () => {

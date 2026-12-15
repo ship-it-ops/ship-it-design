@@ -46,7 +46,21 @@ describe('CodeBlock', () => {
     const pre = group.querySelector('pre');
     expect(pre).not.toBeNull();
     expect(pre).toHaveTextContent(command);
-    expect(pre?.querySelector('code')).toHaveAttribute('dir', 'ltr');
+    expect(pre?.querySelector('code')?.closest('[dir]')).toHaveAttribute('dir', 'ltr');
+  });
+
+  it('lays the whole code area out left to right in a right-to-left page, and leaves the header to the page', () => {
+    const { container } = render(
+      <div dir="rtl">
+        <CodeBlock code={'if (a) {\n  b();\n}'} title="ملف" language="ts" />
+      </div>,
+    );
+    const group = screen.getByRole('group', { name: 'ملف' });
+    expect(group).toHaveAttribute('dir', 'ltr');
+    expect(group.querySelector('pre')?.closest('[dir]')).toBe(group);
+    const header = rootOf(container.firstElementChild as HTMLElement).firstElementChild;
+    expect(header).not.toBe(group);
+    expect(header?.closest('[dir]')).toHaveAttribute('dir', 'rtl');
   });
 
   it('is named by codeLabel when there is no title', () => {
