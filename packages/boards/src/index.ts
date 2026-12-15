@@ -1,2 +1,2 @@
 // Public API for @ship-it-ui/boards. Its components are added by later commits.
-export {};
+export type { BoardMove, SortableMove } from './types';
