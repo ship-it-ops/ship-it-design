@@ -1,5 +1,6 @@
-// The words `Markdown` shows and says that do not come from the text itself. Every default can be
-// replaced through the component's `labels` prop, for another language or another wording.
+// The words `Markdown` and `MarkdownField` show and say that do not come from the text itself.
+// Every default can be replaced through the component's `labels` prop, for another language or
+// another wording.
 
 /** The words of a `Markdown`. */
 export interface MarkdownLabels {
@@ -30,4 +31,26 @@ export const defaultMarkdownLabels: MarkdownLabels = {
   image: 'Image',
   taskDone: 'Done',
   taskOpen: 'Not done',
+};
+
+/** The words of a `MarkdownField`. */
+export interface MarkdownFieldLabels {
+  /** The tab that shows the textarea. */
+  write: string;
+  /** The tab that shows the text rendered. */
+  preview: string;
+  /**
+   * The name of the tab list, after the field's label when the field has one: "Summary write
+   * or preview".
+   */
+  mode: string;
+  /** Shown in the preview when the text is blank. */
+  empty: string;
+}
+
+export const defaultMarkdownFieldLabels: MarkdownFieldLabels = {
+  write: 'Write',
+  preview: 'Preview',
+  mode: 'write or preview',
+  empty: 'Nothing to preview yet.',
 };
