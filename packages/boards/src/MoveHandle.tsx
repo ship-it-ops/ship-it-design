@@ -64,6 +64,12 @@ export interface MoveHandleProps {
   columnTargets?: readonly { id: string; title: string }[];
   /** On a board: moves the item to the top of the column with this id. */
   onMoveToColumn?: (column: string) => void;
+  /**
+   * Opens the dialog where the item's exact place is typed, with the `data-theme` of the scope
+   * the handle is in (the dialog is rendered at the end of the body, as the menu is). With it,
+   * the menu ends with "Move to…".
+   */
+  onMoveTo?: (theme: string | undefined) => void;
   /** Focuses the item's handle, wherever its row now is. */
   focusHandle: (id: string) => void;
   /** Keeps the list's map of handles: called with the button, and with `null` when it goes. */
@@ -87,6 +93,7 @@ export const MoveHandle = forwardRef<HTMLDivElement, MoveHandleProps>(function M
     onMove,
     columnTargets,
     onMoveToColumn,
+    onMoveTo,
     focusHandle,
     registerHandle,
     listeners,
@@ -100,6 +107,8 @@ export const MoveHandle = forwardRef<HTMLDivElement, MoveHandleProps>(function M
   const [theme, setTheme] = useState<string | undefined>(undefined);
   // Whether the last press on the handle was a key, so the menu can put focus on its first item.
   const openedByKey = useRef(false);
+  // Whether the menu closed to open the "Move to…" dialog, which then holds focus.
+  const openingDialog = useRef(false);
 
   const setButton = useCallback(
     (node: HTMLButtonElement | null) => {
@@ -180,6 +189,12 @@ export const MoveHandle = forwardRef<HTMLDivElement, MoveHandleProps>(function M
             onCloseAutoFocus={(event) => {
               // Radix would focus its trigger, the hidden span.
               event.preventDefault();
+              // Radix calls this from a timer, once the "Move to…" dialog is already open: focusing
+              // the handle behind it would fight the dialog's focus trap.
+              if (openingDialog.current) {
+                openingDialog.current = false;
+                return;
+              }
               focusHandle(id);
             }}
             onFocus={onMenuFocus}
@@ -227,6 +242,22 @@ export const MoveHandle = forwardRef<HTMLDivElement, MoveHandleProps>(function M
                     </MenuItem>
                   ))}
                 </DropdownMenuGroup>
+              </>
+            )}
+            {onMoveTo && (
+              <>
+                <MenuSeparator />
+                <MenuItem
+                  className={MENU_ITEM_FOCUS}
+                  onSelect={() => {
+                    // Close first, as every move does; the dialog then opens in the same render.
+                    onClose();
+                    openingDialog.current = true;
+                    onMoveTo(theme);
+                  }}
+                >
+                  {labels.moveTo}
+                </MenuItem>
               </>
             )}
           </DropdownMenuContent>

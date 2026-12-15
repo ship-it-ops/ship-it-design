@@ -45,6 +45,20 @@ export interface SortableLabels {
   notMovedIn: (where: CardPosition) => string;
   /** On a board: announced when a later change returns a moved card to where it came from. */
   putBackIn: (where: CardPosition) => string;
+  /** The menu's last item, which opens a dialog where the item's exact place is typed. */
+  moveTo: string;
+  /** The title of that dialog: "Move {label}". */
+  dialogTitle: (label: string) => string;
+  /** On a board: the label of the dialog's column field. */
+  column: string;
+  /** The label of the dialog's position field, counted from 1. */
+  position: string;
+  /** The hint under the position field, given the last position: "1 to {max}". */
+  positionHint: (max: number) => string;
+  /** The dialog's button that makes the move. */
+  submit: string;
+  /** The dialog's button that closes it without a move. */
+  cancel: string;
 }
 
 /** The defaults, with each label the caller gave in place of its default. */
@@ -75,4 +89,11 @@ export const defaultSortableLabels: SortableLabels = {
     `${label} was not moved. It is in ${column}, position ${position} of ${total}.`,
   putBackIn: ({ label, column, position, total }) =>
     `${label} was put back in ${column}, position ${position} of ${total}.`,
+  moveTo: 'Move to…',
+  dialogTitle: (label) => `Move ${label}`,
+  column: 'Column',
+  position: 'Position',
+  positionHint: (max) => `1 to ${max}`,
+  submit: 'Move',
+  cancel: 'Cancel',
 };

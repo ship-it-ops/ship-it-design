@@ -35,6 +35,18 @@ import {
 } from './test/drag';
 import type { BoardMove } from './types';
 
+// The column field of the "Move to…" dialog is a Radix Select, which scrolls its options into
+// view and captures the pointer; jsdom has none of these.
+if (typeof Element !== 'undefined' && !Element.prototype.scrollIntoView) {
+  Element.prototype.scrollIntoView = vi.fn();
+}
+if (typeof HTMLElement !== 'undefined' && !HTMLElement.prototype.hasPointerCapture) {
+  HTMLElement.prototype.hasPointerCapture = vi.fn();
+}
+if (typeof HTMLElement !== 'undefined' && !HTMLElement.prototype.releasePointerCapture) {
+  HTMLElement.prototype.releasePointerCapture = vi.fn();
+}
+
 interface Card {
   id: string;
   title: string;
@@ -163,6 +175,36 @@ function handle(label: string): HTMLElement {
 
 function menuItem(name: string): HTMLElement {
   return screen.getByRole('menuitem', { name });
+}
+
+type User = ReturnType<typeof userEvent.setup>;
+
+/** Opens the menu of the card with this label and chooses "Move to…": the dialog it opens. */
+async function openMoveDialog(user: User, label: string): Promise<HTMLElement> {
+  await user.click(handle(label));
+  await user.click(menuItem('Move to…'));
+  return screen.getByRole('dialog', { name: `Move ${label}` });
+}
+
+/** The open dialog's column field. */
+function columnField(): HTMLElement {
+  return screen.getByRole('combobox', { name: 'Column' });
+}
+
+/** The open dialog's position field. */
+function positionField(): HTMLElement {
+  return screen.getByRole('spinbutton', { name: 'Position' });
+}
+
+/** The names of the options of the open column field. */
+function columnOptions(): (string | null)[] {
+  return screen.getAllByRole('option').map((option) => option.textContent);
+}
+
+/** Chooses the column with this title in the open dialog's column field. */
+async function chooseColumn(user: User, title: string) {
+  await user.click(columnField());
+  await user.click(screen.getByRole('option', { name: title }));
 }
 
 /** The `li` of the card with this id. */
@@ -369,7 +411,15 @@ describe('Board: the menu', () => {
       within(screen.getByRole('menu', { name: 'Move T2' }))
         .getAllByRole('menuitem')
         .map((item) => item.textContent),
-    ).toEqual(['Move up', 'Move down', 'Move to top', 'Move to bottom', 'Doing', 'Done']);
+    ).toEqual([
+      'Move up',
+      'Move down',
+      'Move to top',
+      'Move to bottom',
+      'Doing',
+      'Done',
+      'Move to…',
+    ]);
   });
 
   it('offers every open column from a card in a closed one', async () => {
@@ -395,9 +445,11 @@ describe('Board: the menu', () => {
       within(menu)
         .getAllByRole('menuitem')
         .map((item) => item.textContent),
-    ).toEqual(['Move up', 'Move down', 'Move to top', 'Move to bottom']);
+    ).toEqual(['Move up', 'Move down', 'Move to top', 'Move to bottom', 'Move to…']);
     expect(within(menu).queryByRole('group')).toBeNull();
-    expect(within(menu).queryByRole('separator')).toBeNull();
+    const separators = within(menu).getAllByRole('separator');
+    expect(separators).toHaveLength(1);
+    expect(separators[0]?.nextElementSibling).toBe(menuItem('Move to…'));
   });
 
   it('moves a card to the top of another column: onMove once, then focus on its handle there', async () => {
@@ -481,6 +533,84 @@ describe('Board: the menu', () => {
     render(<Parent />);
     await user.click(handle('T2'));
     expect(screen.getByRole('menu')).not.toHaveAttribute('data-theme');
+  });
+});
+
+describe('Board: "Move to…" and its dialog', () => {
+  it("offers in its column field the card's own column, then each other column that takes cards", async () => {
+    const user = userEvent.setup();
+    const { unmount } = render(<Parent initial={makeColumns({ blocked: true })} />);
+    await openMoveDialog(user, 'T2');
+    // Focus starts on the first field.
+    expect(columnField()).toHaveFocus();
+    expect(columnField()).toHaveTextContent('To do');
+    expect(columnField()).toHaveClass('focus-visible:outline-hidden');
+    await user.click(columnField());
+    expect(columnOptions()).toEqual(['To do', 'Doing', 'Done']);
+    expect(screen.queryByRole('option', { name: 'Blocked' })).toBeNull();
+    unmount();
+
+    // A card in a closed column can stay there, or go to any open one.
+    render(<Parent initial={makeColumns({ blocked: true })} />);
+    await openMoveDialog(user, 'B1');
+    expect(columnField()).toHaveTextContent('Blocked');
+    await user.click(columnField());
+    expect(columnOptions()).toEqual(['Blocked', 'To do', 'Doing', 'Done']);
+  });
+
+  it("sets the position to 1 in another column and back to the card's own in its own, with that column's range", async () => {
+    const user = userEvent.setup();
+    render(<Parent initial={makeColumns({ blocked: true })} />);
+    await openMoveDialog(user, 'T2');
+    expect(positionField()).toHaveValue(2);
+    expect(positionField()).toHaveAttribute('aria-valuemax', '3');
+
+    await chooseColumn(user, 'Doing');
+    expect(positionField()).toHaveValue(1);
+    expect(positionField()).toHaveAttribute('aria-valuemax', '3');
+    expect(positionField()).toHaveAccessibleDescription('1 to 3');
+
+    await chooseColumn(user, 'Done');
+    expect(positionField()).toHaveValue(1);
+    expect(positionField()).toHaveAttribute('aria-valuemax', '1');
+    expect(positionField()).toHaveAccessibleDescription('1 to 1');
+
+    await chooseColumn(user, 'To do');
+    expect(positionField()).toHaveValue(2);
+    expect(positionField()).toHaveAttribute('aria-valuemax', '3');
+    expect(positionField()).toHaveAccessibleDescription('1 to 3');
+  });
+
+  it.each(['Cancel', 'Escape'])(
+    "%s calls nothing, and focuses the card's handle in To do",
+    async (how) => {
+      const onMove = vi.fn();
+      const user = userEvent.setup();
+      render(<Parent initial={makeColumns({ blocked: true })} onMove={onMove} />);
+      const dialog = await openMoveDialog(user, 'T2');
+      await chooseColumn(user, 'Doing');
+      if (how === 'Cancel') {
+        await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+      } else {
+        await user.keyboard('{Escape}');
+      }
+      expect(screen.queryByRole('dialog')).toBeNull();
+      expect(onMove).not.toHaveBeenCalled();
+      expect(cardsIn('To do')).toEqual(['T1', 'T2', 'T3']);
+      await waitFor(() =>
+        expect(within(list('To do')).getByRole('button', { name: 'Move T2' })).toHaveFocus(),
+      );
+    },
+  );
+
+  it('has no accessibility violations with the dialog open', async () => {
+    const user = userEvent.setup();
+    render(<Parent initial={makeColumns({ blocked: true })} />);
+    await openMoveDialog(user, 'T2');
+    // The dialog is portalled out of the container, so scan the body.
+    expect(
+      await axe(document.body, { rules: { region: { enabled: false } } }),
+    ).toHaveNoViolations();
   });
 });
 
@@ -942,5 +1072,34 @@ describe('Board: what is announced, and the layout after a drop', () => {
       afterId: 'T1',
       beforeId: 'D2',
     });
+  });
+
+  it('moves a card to the column and position chosen in its "Move to…" dialog, and announces it as a menu move', async () => {
+    const user = setupUser();
+    const onMove = vi.fn();
+    render(<Parent initial={makeColumns({ blocked: true })} onMove={onMove} />);
+    advance(100);
+    const dialog = await openMoveDialog(user, 'T2');
+    await chooseColumn(user, 'Doing');
+    // Radix returns focus to the column field in a timer once its options close.
+    advance(1);
+    await user.click(positionField());
+    await user.keyboard('{ArrowUp}');
+    expect(positionField()).toHaveValue(2);
+    await user.click(within(dialog).getByRole('button', { name: 'Move' }));
+    expect(onMove).toHaveBeenCalledTimes(1);
+    expect(onMove).toHaveBeenCalledWith({
+      id: 'T2',
+      fromColumn: 'todo',
+      toColumn: 'doing',
+      index: 1,
+      afterId: 'D1',
+      beforeId: 'D2',
+    });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    advance(1);
+    expect(cardsIn('Doing')).toEqual(['D1', 'T2', 'D2']);
+    expect(within(list('Doing')).getByRole('button', { name: 'Move T2' })).toHaveFocus();
+    expect(region()).toHaveTextContent('Moved T2 to Doing, position 2 of 3.');
   });
 });

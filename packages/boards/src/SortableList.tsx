@@ -29,6 +29,7 @@ import {
 import type { PendingMove } from './feedback';
 import { defaultSortableLabels, withDefaultLabels, type SortableLabels } from './labels';
 import { menuMoves, reorder, type ColumnIds } from './move';
+import { MoveDialog } from './MoveDialog';
 import { MoveHandle, type MenuMove, type MoveHandleProps } from './MoveHandle';
 import type { SortableMove } from './types';
 
@@ -131,8 +132,9 @@ SortableRow.displayName = 'SortableRow';
  * SortableList — a list whose rows a person can put in order. Each row has one handle: dragging
  * it with a pointer or a finger moves the row, and a click on it, or Enter, Space or ArrowDown
  * while it has focus, opens a menu with "Move up", "Move down", "Move to top" and "Move to
- * bottom". The menu is the way for a keyboard, a screen reader, and anyone who cannot drag;
- * there is no keyboard dragging mode.
+ * bottom", then "Move to…", which opens a dialog where the row's position is typed. The menu is
+ * the way for a keyboard, a screen reader, and anyone who cannot drag; there is no keyboard
+ * dragging mode.
  *
  * The list is controlled: it reports each move through `onReorder` and shows the order it is
  * given. After a drop it keeps showing the dropped order while the caller saves, and it announces
@@ -162,6 +164,9 @@ export function SortableList<T>(props: SortableListProps<T> & { ref?: Ref<HTMLUL
   const columns: ColumnIds[] = [{ id: LIST, ids: dataIds, acceptsDrop: false }];
 
   const [menuFor, setMenuFor] = useState<string | null>(null);
+  // The item whose "Move to…" dialog is open, and the theme its handle's menu was given.
+  const [dialogFor, setDialogFor] = useState<string | null>(null);
+  const [dialogTheme, setDialogTheme] = useState<string | undefined>(undefined);
   const reducedMotion = useReducedMotion();
   const listRef = useRef<HTMLUListElement | null>(null);
   const { focusHandle, registerHandle, isOwnHandle } = useHandleMap();
@@ -214,6 +219,13 @@ export function SortableList<T>(props: SortableListProps<T> & { ref?: Ref<HTMLUL
     drops.settle(pendingMove, answer, against, ids);
   }
 
+  /** Moves the item to index `to` of the order on screen, as the menu and its dialog do. */
+  function moveTo(id: string, to: number) {
+    const result = reorder(shown, id, to);
+    // A menu move waits for the data: the order on screen does not change until it shows it.
+    if (result) commit(result.ids, result.move, 'menu', shown);
+  }
+
   function moveFromMenu(id: string, kind: MenuMove) {
     const index = shown.indexOf(id);
     const to =
@@ -224,10 +236,37 @@ export function SortableList<T>(props: SortableListProps<T> & { ref?: Ref<HTMLUL
           : kind === 'top'
             ? 0
             : shown.length - 1;
-    const result = reorder(shown, id, to);
-    // A menu move waits for the data: the order on screen does not change until it shows it.
-    if (result) commit(result.ids, result.move, 'menu', shown);
+    moveTo(id, to);
   }
+
+  function openDialog(id: string, theme: string | undefined) {
+    setDialogFor(id);
+    setDialogTheme(theme);
+  }
+
+  // One dialog, for the item whose menu chose "Move to…", while the item is still in the data.
+  const dialogItem = dialogFor === null ? undefined : byId.get(dialogFor);
+  const dialog =
+    dialogFor !== null && dialogItem !== undefined ? (
+      <MoveDialog
+        key={dialogFor}
+        label={getLabel(dialogItem)}
+        current={{ column: LIST, index: shown.indexOf(dialogFor) }}
+        placesIn={() => shown.length}
+        theme={dialogTheme}
+        labels={labels}
+        onSubmit={(to) => {
+          setDialogFor(null);
+          moveTo(dialogFor, to.index);
+        }}
+        onCancel={() => setDialogFor(null)}
+        onCloseAutoFocus={(event) => {
+          // The dialog has no trigger to return focus to: back to the item's handle.
+          event.preventDefault();
+          focusHandle(dialogFor);
+        }}
+      />
+    ) : null;
 
   function handleDragEnd({ active, over, activatorEvent, delta }: DragEndEvent) {
     escape.stop();
@@ -310,6 +349,7 @@ export function SortableList<T>(props: SortableListProps<T> & { ref?: Ref<HTMLUL
                     onOpen: setMenuFor,
                     onClose: closeMenu,
                     onMove: moveFromMenu,
+                    onMoveTo: (theme) => openDialog(id, theme),
                     focusHandle,
                     registerHandle,
                   }}
@@ -322,6 +362,7 @@ export function SortableList<T>(props: SortableListProps<T> & { ref?: Ref<HTMLUL
         </SortableContext>
       </DndContext>
       {status}
+      {dialog}
     </>
   );
 }

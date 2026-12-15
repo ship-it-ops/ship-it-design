@@ -105,6 +105,21 @@ function menuItem(name: string): HTMLElement {
   return screen.getByRole('menuitem', { name });
 }
 
+/** Opens the menu of the row with this label and chooses "Move to…": the dialog it opens. */
+async function openMoveDialog(
+  user: ReturnType<typeof userEvent.setup>,
+  label: string,
+): Promise<HTMLElement> {
+  await user.click(handle(label));
+  await user.click(menuItem('Move to…'));
+  return screen.getByRole('dialog', { name: `Move ${label}` });
+}
+
+/** The open dialog's position field. */
+function positionField(): HTMLElement {
+  return screen.getByRole('spinbutton', { name: 'Position' });
+}
+
 /** Moves fake time on by `ms` and lets React apply what the timers set. */
 function advance(ms: number) {
   act(() => {
@@ -248,7 +263,7 @@ describe('SortableList: opening the menu', () => {
       within(menu)
         .getAllByRole('menuitem')
         .map((item) => item.textContent),
-    ).toEqual(['Move up', 'Move down', 'Move to top', 'Move to bottom']);
+    ).toEqual(['Move up', 'Move down', 'Move to top', 'Move to bottom', 'Move to…']);
     // A pointer opens it without choosing an item for the person.
     expect(menu).toHaveFocus();
   });
@@ -371,8 +386,203 @@ describe('SortableList: moves from the menu', () => {
     render(<Parent />);
     await user.click(handle('B'));
     const items = screen.getAllByRole('menuitem');
-    expect(items).toHaveLength(4);
+    expect(items).toHaveLength(5);
     for (const item of items) expect(item).toHaveClass(...MENU_ITEM_FOCUS.split(' '));
+  });
+});
+
+describe('SortableList: "Move to…" and its dialog', () => {
+  it('ends the menu with "Move to…", which opens one dialog named "Move B" with focus on its position', async () => {
+    const user = userEvent.setup();
+    render(<Parent />);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    const b = handle('B');
+    await user.click(b);
+    const menu = screen.getByRole('menu', { name: 'Move B' });
+    const moveTo = menuItem('Move to…');
+    const items = within(menu).getAllByRole('menuitem');
+    expect(items[items.length - 1]).toBe(moveTo);
+    expect(moveTo.previousElementSibling).toHaveAttribute('role', 'separator');
+    expect(moveTo).toHaveClass(...MENU_ITEM_FOCUS.split(' '));
+
+    const focused = vi.fn();
+    b.addEventListener('focus', focused);
+    await user.click(moveTo);
+    expect(document.body.querySelector('[role="menu"]')).toBeNull();
+    expect(screen.getAllByRole('dialog')).toHaveLength(1);
+    const dialog = screen.getByRole('dialog', { name: 'Move B' });
+    const position = within(dialog).getByRole('spinbutton', { name: 'Position' });
+    expect(position).toHaveFocus();
+    expect(position).toHaveValue(2);
+    expect(position).toHaveAttribute('aria-valuemin', '1');
+    expect(position).toHaveAttribute('aria-valuemax', '5');
+    expect(position).toHaveAccessibleDescription('1 to 5');
+    // Radix returns focus from a closed menu in a timer: the handle behind the dialog must not
+    // take it.
+    await act(() => new Promise<void>((resolve) => setTimeout(resolve, 0)));
+    expect(focused).not.toHaveBeenCalled();
+    expect(position).toHaveFocus();
+
+    // Once the dialog closes, the handle takes focus.
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(focused).toHaveBeenCalled());
+  });
+
+  it('"Move" calls onReorder once with the order and the move, closes the dialog and focuses the handle', async () => {
+    const onReorder = vi.fn();
+    const user = userEvent.setup();
+    render(<Parent onReorder={onReorder} />);
+    const dialog = await openMoveDialog(user, 'B');
+    await user.keyboard('{ArrowUp}{ArrowUp}');
+    expect(positionField()).toHaveValue(4);
+    await user.click(within(dialog).getByRole('button', { name: 'Move' }));
+    expect(onReorder).toHaveBeenCalledTimes(1);
+    expect(onReorder).toHaveBeenCalledWith(['A', 'C', 'D', 'B', 'E'], {
+      id: 'B',
+      from: 1,
+      to: 3,
+      afterId: 'D',
+      beforeId: 'E',
+    });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(order()).toEqual(['A', 'C', 'D', 'B', 'E']);
+    await waitFor(() => expect(handle('B')).toHaveFocus());
+  });
+
+  it('Enter in the position field does what "Move" does', async () => {
+    const onReorder = vi.fn();
+    const user = userEvent.setup();
+    render(<Parent onReorder={onReorder} />);
+    await openMoveDialog(user, 'B');
+    await user.keyboard('{ArrowUp}{ArrowUp}{Enter}');
+    expect(onReorder).toHaveBeenCalledTimes(1);
+    expect(onReorder).toHaveBeenCalledWith(['A', 'C', 'D', 'B', 'E'], {
+      id: 'B',
+      from: 1,
+      to: 3,
+      afterId: 'D',
+      beforeId: 'E',
+    });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    await waitFor(() => expect(handle('B')).toHaveFocus());
+  });
+
+  it('"Move" with the position unchanged calls nothing, closes the dialog and focuses the handle', async () => {
+    const onReorder = vi.fn();
+    const user = userEvent.setup();
+    render(<Parent onReorder={onReorder} />);
+    const dialog = await openMoveDialog(user, 'B');
+    expect(positionField()).toHaveValue(2);
+    await user.click(within(dialog).getByRole('button', { name: 'Move' }));
+    expect(onReorder).not.toHaveBeenCalled();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(order()).toEqual([...IDS]);
+    await waitFor(() => expect(handle('B')).toHaveFocus());
+  });
+
+  it('keeps a typed position in 1 to 5: 0 shows 1, and 9 shows 5 and moves B last', async () => {
+    const onReorder = vi.fn();
+    const user = userEvent.setup();
+    render(<Parent onReorder={onReorder} />);
+    const dialog = await openMoveDialog(user, 'B');
+    fireEvent.change(positionField(), { target: { value: '0' } });
+    expect(positionField()).toHaveValue(1);
+    fireEvent.change(positionField(), { target: { value: '9' } });
+    expect(positionField()).toHaveValue(5);
+    await user.click(within(dialog).getByRole('button', { name: 'Move' }));
+    expect(onReorder).toHaveBeenCalledTimes(1);
+    expect(onReorder).toHaveBeenCalledWith(['A', 'C', 'D', 'E', 'B'], {
+      id: 'B',
+      from: 1,
+      to: 4,
+      afterId: 'E',
+      beforeId: null,
+    });
+  });
+
+  it('rounds a typed 3.6 to position 4', async () => {
+    const onReorder = vi.fn();
+    const user = userEvent.setup();
+    render(<Parent onReorder={onReorder} />);
+    const dialog = await openMoveDialog(user, 'B');
+    fireEvent.change(positionField(), { target: { value: '3.6' } });
+    await user.click(within(dialog).getByRole('button', { name: 'Move' }));
+    expect(onReorder).toHaveBeenCalledTimes(1);
+    expect(onReorder).toHaveBeenCalledWith(['A', 'C', 'D', 'B', 'E'], {
+      id: 'B',
+      from: 1,
+      to: 3,
+      afterId: 'D',
+      beforeId: 'E',
+    });
+  });
+
+  it.each(['Cancel', 'Escape'])(
+    '%s calls nothing, closes the dialog and focuses the handle',
+    async (how) => {
+      const onReorder = vi.fn();
+      const user = userEvent.setup();
+      render(<Parent onReorder={onReorder} />);
+      const dialog = await openMoveDialog(user, 'B');
+      await user.keyboard('{ArrowUp}');
+      if (how === 'Cancel') {
+        await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+      } else {
+        await user.keyboard('{Escape}');
+      }
+      expect(screen.queryByRole('dialog')).toBeNull();
+      expect(onReorder).not.toHaveBeenCalled();
+      expect(order()).toEqual([...IDS]);
+      await waitFor(() => expect(handle('B')).toHaveFocus());
+    },
+  );
+
+  it('offers position 1 only in a list of one item, where "Move" calls nothing', async () => {
+    const onReorder = vi.fn();
+    const user = userEvent.setup();
+    render(list(['A'], { onReorder }));
+    const dialog = await openMoveDialog(user, 'A');
+    expect(positionField()).toHaveValue(1);
+    expect(positionField()).toHaveAttribute('aria-valuemax', '1');
+    expect(positionField()).toHaveAccessibleDescription('1 to 1');
+    await user.click(within(dialog).getByRole('button', { name: 'Move' }));
+    expect(onReorder).not.toHaveBeenCalled();
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('gives its dialog the data-theme of the scope the list is in, and none outside a scope', async () => {
+    const user = userEvent.setup();
+    const { unmount } = render(
+      <div data-theme="dark">
+        <Parent />
+      </div>,
+    );
+    expect(await openMoveDialog(user, 'B')).toHaveAttribute('data-theme', 'dark');
+    unmount();
+
+    render(<Parent />);
+    expect(await openMoveDialog(user, 'B')).not.toHaveAttribute('data-theme');
+  });
+
+  it('gives "Move" and "Cancel" an outline for focus in forced colours', async () => {
+    const user = userEvent.setup();
+    render(<Parent />);
+    const dialog = await openMoveDialog(user, 'B');
+    for (const name of ['Move', 'Cancel']) {
+      expect(within(dialog).getByRole('button', { name })).toHaveClass(
+        'focus-visible:outline-hidden',
+      );
+    }
+  });
+
+  it('has no accessibility violations with the dialog open', async () => {
+    const user = userEvent.setup();
+    render(<Parent />);
+    await openMoveDialog(user, 'B');
+    // The dialog is portalled out of the container, so scan the body.
+    expect(
+      await axe(document.body, { rules: { region: { enabled: false } } }),
+    ).toHaveNoViolations();
   });
 });
 
@@ -662,6 +872,52 @@ describe('SortableList: what is announced, and focus', () => {
       afterId: 'C',
       beforeId: 'D',
     });
+  });
+
+  it('announces a move from the "Move to…" dialog as a menu move, and focuses the handle', async () => {
+    const user = setupUser();
+    const onReorder = vi.fn();
+    render(<Parent onReorder={onReorder} />);
+    advance(100);
+    const dialog = await openMoveDialog(user, 'B');
+    await user.keyboard('{ArrowUp}{ArrowUp}');
+    await user.click(within(dialog).getByRole('button', { name: 'Move' }));
+    expect(onReorder).toHaveBeenCalledTimes(1);
+    expect(onReorder).toHaveBeenCalledWith(['A', 'C', 'D', 'B', 'E'], {
+      id: 'B',
+      from: 1,
+      to: 3,
+      afterId: 'D',
+      beforeId: 'E',
+    });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    advance(1);
+    expect(handle('B')).toHaveFocus();
+    expect(region()).toHaveTextContent('Moved B to position 4 of 5.');
+  });
+
+  it('shows a move from the dialog once the parent applies it, as it does a menu move', async () => {
+    const user = setupUser();
+    render(
+      <Parent
+        answer={(ids, _move, apply) => {
+          setTimeout(() => apply(ids), 500);
+        }}
+      />,
+    );
+    advance(100);
+    const dialog = await openMoveDialog(user, 'B');
+    await user.keyboard('{ArrowUp}{ArrowUp}');
+    await user.click(within(dialog).getByRole('button', { name: 'Move' }));
+    advance(1);
+    expect(order()).toEqual([...IDS]);
+    expect(region().textContent).toBe('');
+    expect(handle('B')).toHaveFocus();
+
+    advance(500);
+    expect(order()).toEqual(['A', 'C', 'D', 'B', 'E']);
+    expect(region()).toHaveTextContent('Moved B to position 4 of 5.');
+    expect(handle('B')).toHaveFocus();
   });
 });
 

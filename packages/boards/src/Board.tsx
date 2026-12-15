@@ -37,7 +37,8 @@ import {
 } from './dnd';
 import type { PendingMove } from './feedback';
 import { defaultSortableLabels, withDefaultLabels, type SortableLabels } from './labels';
-import { menuMoves, moveCard, placeOf, placesIn, type ColumnIds } from './move';
+import { menuMoves, moveCard, placeOf, placesIn, type ColumnIds, type Place } from './move';
+import { MoveDialog } from './MoveDialog';
 import { MoveHandle, type MenuMove } from './MoveHandle';
 import type { BoardMove } from './types';
 
@@ -111,6 +112,8 @@ interface OpenMenu {
   columnTargets: readonly { id: string; title: string }[];
   onMove: (id: string, move: MenuMove) => void;
   onMoveToColumn: (column: string) => void;
+  /** Opens the card's "Move to…" dialog. */
+  onMoveTo: (theme: string | undefined) => void;
 }
 
 /** What every card on the board is given: one object, equal across renders that change none of it. */
@@ -221,6 +224,7 @@ const BoardCard = memo(function BoardCard({
       enabled={menu ? menu.enabled : NO_MOVES}
       columnTargets={menu?.columnTargets}
       onMoveToColumn={menu?.onMoveToColumn}
+      onMoveTo={menu?.onMoveTo}
       onOpen={shared.onOpen}
       onClose={shared.onClose}
       onMove={menu ? menu.onMove : NO_MOVE}
@@ -369,8 +373,9 @@ ReadOnlyLane.displayName = 'ReadOnlyLane';
  * Board — columns of cards, such as "To do", "Doing" and "Done". Each card has one handle:
  * dragging it with a pointer or a finger moves the card within its column, to another column or
  * into an empty one, and a click on it, or Enter, Space or ArrowDown while it has focus, opens a
- * menu with the four moves within the column and "Move to the top of" each other column that
- * takes cards. A column with `acceptsDrop: false` takes no card from another column.
+ * menu with the four moves within the column, "Move to the top of" each other column that takes
+ * cards, and "Move to…", which opens a dialog where the card's column and position are chosen. A
+ * column with `acceptsDrop: false` takes no card from another column.
  *
  * The board is controlled: it reports each move once through `onMove` and shows the columns it
  * is given. After a drop it keeps showing the card where it was dropped while the caller saves,
@@ -418,6 +423,9 @@ export function Board<T>(props: BoardProps<T> & { ref?: Ref<HTMLElement> }) {
   // The dragged card's column when its drag started: a closed column takes it back.
   const [homeColumn, setHomeColumn] = useState<string | null>(null);
   const [menuFor, setMenuFor] = useState<string | null>(null);
+  // The card whose "Move to…" dialog is open, and the theme its handle's menu was given.
+  const [dialogFor, setDialogFor] = useState<string | null>(null);
+  const [dialogTheme, setDialogTheme] = useState<string | undefined>(undefined);
   const reducedMotion = useReducedMotion();
   const { focusHandle, registerHandle, isOwnHandle } = useHandleMap();
   const escape = useEscapeGuard();
@@ -481,7 +489,13 @@ export function Board<T>(props: BoardProps<T> & { ref?: Ref<HTMLElement> }) {
     );
   }
 
-  // A menu move waits for the data: the columns on screen do not change until it shows it.
+  /** Moves the card to `to` in the columns on screen, as the menu and its dialog do. */
+  function moveTo(id: string, to: Place) {
+    const result = moveCard(screenColumns, id, to);
+    // A menu move waits for the data: the columns on screen do not change until it shows it.
+    if (result) commit(result.move, result.columns, 'menu');
+  }
+
   function moveWithin(id: string, kind: MenuMove) {
     const place = placeOf(screenColumns, id);
     const column = place && screenColumns.find((other) => other.id === place.column);
@@ -494,13 +508,16 @@ export function Board<T>(props: BoardProps<T> & { ref?: Ref<HTMLElement> }) {
           : kind === 'top'
             ? 0
             : column.ids.length - 1;
-    const result = moveCard(screenColumns, id, { column: column.id, index });
-    if (result) commit(result.move, result.columns, 'menu');
+    moveTo(id, { column: column.id, index });
   }
 
   function moveToColumn(id: string, column: string) {
-    const result = moveCard(screenColumns, id, { column, index: 0 });
-    if (result) commit(result.move, result.columns, 'menu');
+    moveTo(id, { column, index: 0 });
+  }
+
+  function openDialog(id: string, theme: string | undefined) {
+    setDialogFor(id);
+    setDialogTheme(theme);
   }
 
   function handleDragStart({ active }: DragStartEvent) {
@@ -571,8 +588,40 @@ export function Board<T>(props: BoardProps<T> & { ref?: Ref<HTMLElement> }) {
       columnTargets: available.columns.map((id) => ({ id, title: titleOf(id) })),
       onMove: moveWithin,
       onMoveToColumn: (column) => moveToColumn(card, column),
+      onMoveTo: (theme) => openDialog(card, theme),
     };
   }
+
+  // One dialog, for the card whose menu chose "Move to…", while the card is still in the data.
+  // Its columns are the card's own, then each other one that takes cards, as on screen.
+  const dialogItem = dialogFor === null ? undefined : byId.get(dialogFor);
+  const dialogPlace = dialogFor === null ? null : placeOf(screenColumns, dialogFor);
+  const dialog =
+    !readOnly && dialogFor !== null && dialogItem !== undefined && dialogPlace !== null ? (
+      <MoveDialog
+        key={dialogFor}
+        label={getLabel(dialogItem)}
+        current={dialogPlace}
+        columns={[dialogPlace.column, ...menuMoves(screenColumns, dialogFor).columns].map((id) => ({
+          id,
+          title: titleOf(id),
+        }))}
+        placesIn={(column) => placesIn(screenColumns, dialogFor, column)}
+        theme={dialogTheme}
+        labels={labels}
+        onSubmit={(to) => {
+          setDialogFor(null);
+          moveTo(dialogFor, to);
+        }}
+        onCancel={() => setDialogFor(null)}
+        onCloseAutoFocus={(event) => {
+          // The dialog has no trigger to return focus to: back to the card's handle, in its new
+          // column after a move to another one.
+          event.preventDefault();
+          focusHandle(dialogFor);
+        }}
+      />
+    ) : null;
 
   const setSection = useCallback(
     (node: HTMLElement | null) => {
@@ -640,6 +689,7 @@ export function Board<T>(props: BoardProps<T> & { ref?: Ref<HTMLElement> }) {
         </DndContext>
       )}
       <StatusRegion message={drops.message} data-sortable-status="" />
+      {dialog}
     </section>
   );
 }
