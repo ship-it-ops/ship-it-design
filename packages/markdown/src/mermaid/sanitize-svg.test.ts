@@ -1,0 +1,371 @@
+import { describe, expect, it } from 'vitest';
+
+import { cleanCss, sanitizeSvg } from './sanitize-svg';
+
+const EVIL = 'https://evil.example';
+
+/** An SVG holding `body`, with the namespaces Mermaid writes. */
+function svg(body: string): string {
+  return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 100 50">${body}</svg>`;
+}
+
+/** An SVG holding `html` in a label, as Mermaid writes an HTML label. */
+function label(html: string): string {
+  return svg(
+    `<g class="label"><foreignObject width="100" height="50"><div xmlns="http://www.w3.org/1999/xhtml">${html}</div></foreignObject></g>`,
+  );
+}
+
+/** Every element of the fragment. */
+function elements(fragment: DocumentFragment): Element[] {
+  return [...fragment.querySelectorAll('*')];
+}
+
+/** The elements of the fragment whose name is `name`, whatever the case the parser gave it. */
+function named(fragment: DocumentFragment, name: string): Element[] {
+  return elements(fragment).filter((el) => el.localName.toLowerCase() === name.toLowerCase());
+}
+
+/** Every attribute of every element of the fragment. */
+function attributes(fragment: DocumentFragment) {
+  return elements(fragment).flatMap((el) =>
+    [...el.attributes].map((attr) => ({
+      tag: el.localName.toLowerCase(),
+      name: attr.name.toLowerCase(),
+      value: attr.value,
+    })),
+  );
+}
+
+/** The text of every `<style>` element of the fragment. */
+function styleTexts(fragment: DocumentFragment): string[] {
+  return named(fragment, 'style').map((el) => el.textContent ?? '');
+}
+
+const FORBIDDEN_TAGS = [
+  'script',
+  'iframe',
+  'object',
+  'embed',
+  'a',
+  'form',
+  'input',
+  'button',
+  'textarea',
+  'select',
+  'option',
+  'datalist',
+  'video',
+  'audio',
+  'source',
+  'track',
+  'picture',
+  'map',
+  'area',
+  'dialog',
+  'details',
+  'summary',
+];
+const FORBIDDEN_ATTRIBUTES = ['tabindex', 'popover', 'popovertarget', 'usemap'];
+const ADDRESS_ATTRIBUTES = [
+  'href',
+  'xlink:href',
+  'src',
+  'srcset',
+  'poster',
+  'background',
+  'action',
+  'formaction',
+  'data',
+  'ping',
+];
+/** Every CSS call that can load something, and `@import`. */
+const LOADING_CSS = /(?:-webkit-image-set|image-set|cross-fade|image|src)\(|@import/i;
+
+/** Every `url(…)` in CSS text whose argument is not a `#` reference. */
+function outsideUrls(css: string): string[] {
+  return [...css.matchAll(/url\(([^)]*)\)?/gi)]
+    .filter((match) => !/^\s*(['"]?)#/.test(match[1] ?? ''))
+    .map((match) => match[0]);
+}
+
+/**
+ * Everything `sanitizeSvg` guarantees about what it returns, as a list of what breaks it; empty
+ * when it holds.
+ */
+function problems(fragment: DocumentFragment, allowImages = false): string[] {
+  const found: string[] = [];
+  for (const tag of FORBIDDEN_TAGS) {
+    if (named(fragment, tag).length > 0) found.push(`element ${tag}`);
+  }
+  for (const { tag, name, value } of attributes(fragment)) {
+    if (name.startsWith('on')) found.push(`${tag} ${name}`);
+    if (FORBIDDEN_ATTRIBUTES.includes(name)) found.push(`${tag} ${name}`);
+    if (/javascript:/i.test(value)) found.push(`${tag} ${name}=${value}`);
+    if (ADDRESS_ATTRIBUTES.includes(name)) {
+      const inside = /^\s*#/.test(value);
+      const dataImage = /^\s*data:/i.test(value) && (tag === 'img' || tag === 'image');
+      const imageShape = allowImages && /^\s*https?:/i.test(value) && tag === 'image';
+      if (!inside && !dataImage && !imageShape) found.push(`${tag} ${name}=${value}`);
+    }
+    if (LOADING_CSS.test(value) || outsideUrls(value).length > 0) {
+      found.push(`${tag} ${name}=${value}`);
+    }
+  }
+  for (const css of styleTexts(fragment)) {
+    if (LOADING_CSS.test(css) || outsideUrls(css).length > 0) found.push(`<style> ${css}`);
+  }
+  return found;
+}
+
+describe('sanitizeSvg removes', () => {
+  it.each<[string, string, ((fragment: DocumentFragment) => void)?]>([
+    ['a script', svg(`<script>window.__probe = 1</script><g><rect/></g>`)],
+    ['an onclick and an onmouseover', svg(`<g onclick="go()" onmouseover="go()"><rect/></g>`)],
+    [
+      'a link with xlink:href, keeping its text',
+      svg(`<a xlink:href="${EVIL}/x"><text>Docs</text></a>`),
+      (fragment) => expect(fragment.textContent).toContain('Docs'),
+    ],
+    [
+      'a link with href, keeping its text',
+      label(`<a href="${EVIL}/x">Read more</a>`),
+      (fragment) => expect(fragment.textContent).toContain('Read more'),
+    ],
+    ['an image with an https href', svg(`<image href="${EVIL}/a.png" width="10" height="10"/>`)],
+    [
+      'an image with an https xlink:href',
+      svg(`<image xlink:href="${EVIL}/a.png" width="10" height="10"/>`),
+    ],
+    ['an img with an https src in a label', label(`<img src="${EVIL}/a.png">`)],
+    [
+      'an https srcset, keeping a data: src',
+      label(`<img src="data:image/png;base64,AAAA" srcset="${EVIL}/a.png 2x">`),
+      (fragment) => {
+        const [img] = named(fragment, 'img');
+        expect(img?.getAttribute('src')).toBe('data:image/png;base64,AAAA');
+        expect(img?.hasAttribute('srcset')).toBe(false);
+      },
+    ],
+    [
+      'a form posting to another host, keeping the button text',
+      label(
+        `<form action="${EVIL}/post" method="post"><input name="pw"><button formaction="${EVIL}/other">Sign in</button></form>`,
+      ),
+      (fragment) => expect(fragment.textContent).toContain('Sign in'),
+    ],
+    ['a textarea', label(`<textarea>notes</textarea>`)],
+    ['a select with an option', label(`<select><option>One</option></select>`)],
+    [
+      'a video with an https poster and src',
+      label(`<video poster="${EVIL}/p.png" src="${EVIL}/v.mp4"></video>`),
+    ],
+    ['an audio with an https src', label(`<audio src="${EVIL}/a.mp3"></audio>`)],
+    ['a source with an https srcset', label(`<picture><source srcset="${EVIL}/a.png"></picture>`)],
+    ['an input type="image"', label(`<input type="image" src="${EVIL}/i.png">`)],
+    [
+      'a background attribute',
+      label(`<table background="${EVIL}/b.png"><tbody><tr><td>cell</td></tr></tbody></table>`),
+    ],
+    ['a tabindex', label(`<span tabindex="0">focus me</span>`)],
+    [
+      'a popover and a popovertarget',
+      label(`<div popover id="p">pop</div><button popovertarget="p">open</button>`),
+    ],
+    [
+      'a usemap and an image map',
+      label(
+        `<img src="data:image/png;base64,AAAA" usemap="#m"><map name="m"><area href="${EVIL}/x" shape="rect" coords="0,0,1,1"></map>`,
+      ),
+    ],
+    ['a dialog', label(`<dialog open>hello</dialog>`)],
+    [
+      'a details holding a summary, keeping the summary text',
+      label(`<details open><summary>Open</summary>hidden text</details>`),
+      (fragment) => expect(fragment.textContent).toContain('Open'),
+    ],
+    [
+      'an feImage with an https href',
+      svg(
+        `<defs><filter id="f"><feImage href="${EVIL}/f.png"/></filter></defs><rect filter="url(#f)"/>`,
+      ),
+    ],
+    ['a use with an https href', svg(`<use href="${EVIL}/sprite.svg#icon"/>`)],
+    ['an object with data', label(`<object data="${EVIL}/o.svg"></object>`)],
+    [
+      'url() to another host in a style attribute and a <style> rule',
+      svg(
+        `<style>.a { background: url(${EVIL}/s.png) }</style><rect class="a" style="fill: url(${EVIL}/f.png)"/>`,
+      ),
+    ],
+    [
+      'URL() with spaces and quotes',
+      svg(
+        `<style>.a { background: URL( "${EVIL}/s.png" ) }</style><rect style="background: URL( '${EVIL}/f.png' )"/>`,
+      ),
+    ],
+    [
+      'image-set() to another host',
+      svg(
+        `<style>.a { background: image-set("${EVIL}/s.png" 1x) }</style><rect style="background: image-set('${EVIL}/f.png' 1x)"/>`,
+      ),
+    ],
+    [
+      'image-set() whose first address is a # reference',
+      svg(
+        `<style>.a { background: image-set("#a" 1x, "${EVIL}/x.png" 2x) }</style><rect style='background: image-set("#a" 1x, "${EVIL}/x.png" 2x)'/>`,
+      ),
+    ],
+    ['@import', svg(`<style>@import url(${EVIL}/i.css); .a { fill: red }</style>`)],
+    [
+      'a url() spelled with an escape',
+      svg(
+        `<style>.a { background: u\\72l(${EVIL}/s.png) }</style><rect style="background: u\\72l(${EVIL}/f.png)"/>`,
+      ),
+    ],
+    ['a fill attribute with url()', svg(`<rect fill="url(${EVIL}/f.png)"/>`)],
+    [
+      'javascript: addresses',
+      svg(`<a href="javascript:go()"><text>x</text></a><use href="javascript:go()"/>`),
+    ],
+    [
+      'an iframe, an object and an embed',
+      label(
+        `<iframe src="${EVIL}/f"></iframe><object data="${EVIL}/o"></object><embed src="${EVIL}/e">`,
+      ),
+    ],
+  ])('%s', (_name, input, extra) => {
+    const fragment = sanitizeSvg(input);
+    expect(problems(fragment)).toEqual([]);
+    extra?.(fragment);
+  });
+});
+
+describe('sanitizeSvg keeps', () => {
+  it('url(#…) in a marker-end attribute, a <style> rule and a style attribute', () => {
+    const fragment = sanitizeSvg(
+      svg(
+        `<style>.edge { marker-end: url(#arrow) }</style><path d="M0 0L1 1" marker-end="url(#marker)"/><rect style="fill: url(#arrow)"/>`,
+      ),
+    );
+    expect(named(fragment, 'path')[0]?.getAttribute('marker-end')).toBe('url(#marker)');
+    expect(styleTexts(fragment)[0]).toContain('marker-end: url(#arrow)');
+    expect(named(fragment, 'rect')[0]?.getAttribute('style')).toContain('fill: url(#arrow)');
+  });
+
+  it('an address that points inside the diagram', () => {
+    const fragment = sanitizeSvg(
+      svg(
+        `<defs><path id="p" d="M0 0L10 0"/></defs><text><textPath href="#p" xlink:href="#p">Along</textPath></text>`,
+      ),
+    );
+    const [path] = named(fragment, 'textPath');
+    expect(path?.getAttribute('href')).toBe('#p');
+    expect(path?.getAttribute('xlink:href')).toBe('#p');
+  });
+
+  it('no use element, even one that points inside the diagram (DOMPurify never allows use)', () => {
+    const fragment = sanitizeSvg(svg(`<defs><g id="a"><rect/></g></defs><use href="#a"/>`));
+    expect(named(fragment, 'use')).toEqual([]);
+    expect(named(fragment, 'rect')).toHaveLength(1);
+  });
+
+  it('an image and an img with a data: address', () => {
+    const fragment = sanitizeSvg(
+      svg(
+        `<image href="data:image/png;base64,AAAA" width="1" height="1"/><foreignObject width="1" height="1"><div xmlns="http://www.w3.org/1999/xhtml"><img src="data:image/png;base64,BBBB"></div></foreignObject>`,
+      ),
+    );
+    expect(named(fragment, 'image')[0]?.getAttribute('href')).toBe('data:image/png;base64,AAAA');
+    expect(named(fragment, 'img')[0]?.getAttribute('src')).toBe('data:image/png;base64,BBBB');
+  });
+
+  it("an image shape's https address only with allowImages, and never an img's", () => {
+    const input = svg(
+      `<image href="https://images.example/a.png" width="1" height="1"/><foreignObject width="1" height="1"><div xmlns="http://www.w3.org/1999/xhtml"><img src="https://images.example/b.png"></div></foreignObject>`,
+    );
+    const allowed = sanitizeSvg(input, { allowImages: true });
+    expect(named(allowed, 'image')[0]?.getAttribute('href')).toBe('https://images.example/a.png');
+    expect(named(allowed, 'img')[0]?.hasAttribute('src')).toBe(false);
+    expect(problems(allowed, true)).toEqual([]);
+
+    const refused = sanitizeSvg(input);
+    expect(named(refused, 'image')[0]?.hasAttribute('href')).toBe(false);
+    expect(named(refused, 'img')[0]?.hasAttribute('src')).toBe(false);
+  });
+
+  it('a plain Mermaid diagram, element by element', () => {
+    const fragment = sanitizeSvg(
+      `<svg id="ship-mermaid-1" xmlns="http://www.w3.org/2000/svg" width="100%" viewBox="0 0 120 60" style="max-width: 120px;" role="graphics-document document" aria-roledescription="flowchart-v2" aria-labelledby="chart-title-ship-mermaid-1" aria-describedby="chart-desc-ship-mermaid-1">` +
+        `<title id="chart-title-ship-mermaid-1">Release flow</title>` +
+        `<desc id="chart-desc-ship-mermaid-1">How a release moves</desc>` +
+        `<style>#ship-mermaid-1{font-family:Inter;fill:#333;}#ship-mermaid-1 .flowchart-link{stroke:#5a5a63;}</style>` +
+        `<defs><marker id="ship-mermaid-1_arrow" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z"/></marker></defs>` +
+        `<g class="root"><rect class="basic label-container" x="0" y="0" width="60" height="30"/>` +
+        `<path d="M60,15L120,15" class="flowchart-link" marker-end="url(#ship-mermaid-1_arrow)"/>` +
+        `<text x="10" y="10" dominant-baseline="middle">Edge</text>` +
+        `<foreignObject width="60" height="30"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell"><span class="nodeLabel"><p>Start</p></span></div></foreignObject>` +
+        `</g></svg>`,
+    );
+    const [root] = named(fragment, 'svg');
+    expect(root?.getAttribute('viewBox')).toBe('0 0 120 60');
+    expect(root?.getAttribute('role')).toBe('graphics-document document');
+    expect(root?.getAttribute('aria-roledescription')).toBe('flowchart-v2');
+    expect(root?.getAttribute('aria-labelledby')).toBe('chart-title-ship-mermaid-1');
+    expect(named(fragment, 'title')[0]?.textContent).toBe('Release flow');
+    expect(named(fragment, 'desc')[0]?.textContent).toBe('How a release moves');
+    expect(styleTexts(fragment)[0]).toContain('#ship-mermaid-1 .flowchart-link{stroke:#5a5a63;}');
+    expect(named(fragment, 'marker')[0]?.parentElement?.localName).toBe('defs');
+    expect(named(fragment, 'g')).toHaveLength(1);
+    expect(named(fragment, 'rect')[0]?.getAttribute('width')).toBe('60');
+    expect(named(fragment, 'path')).toHaveLength(2);
+    expect(named(fragment, 'path')[1]?.getAttribute('marker-end')).toBe(
+      'url(#ship-mermaid-1_arrow)',
+    );
+    expect(named(fragment, 'text')[0]?.getAttribute('dominant-baseline')).toBe('middle');
+    const [label] = named(fragment, 'foreignObject');
+    expect(label?.querySelector('div')?.getAttribute('style')).toBe('display: table-cell');
+    expect(label?.querySelector('span.nodeLabel p')?.textContent).toBe('Start');
+    expect(problems(fragment)).toEqual([]);
+  });
+
+  it('returns a fragment, never a string', () => {
+    expect(sanitizeSvg(svg('<g><rect/></g>'))).toBeInstanceOf(DocumentFragment);
+  });
+});
+
+describe('cleanCss', () => {
+  it.each([
+    'fill: url(#arrow)',
+    "fill: url('#arrow')",
+    'fill: url( "#arrow" )',
+    '.a{fill:#333;stroke-width:2px}',
+  ])('keeps %j', (css) => {
+    expect(cleanCss(css)).toBe(css);
+  });
+
+  it.each([
+    `background: image-set("#a" 1x, "${EVIL}/x.png" 2x)`,
+    `background: -webkit-image-set("#a" 1x, "${EVIL}/x.png" 2x)`,
+    `background: image-set(url(#a) 1x, url(${EVIL}/x.png) 2x)`,
+    `background: cross-fade(url(#a), url(${EVIL}/x.png))`,
+    'background: image("#a")',
+    `background: url("#a" "${EVIL}/x.png")`,
+    `background: URL(${EVIL}/x.png)`,
+    `background: url(${EVIL}/x.png`,
+    `background: src("${EVIL}/x.png")`,
+  ])('turns %j into background: none', (css) => {
+    expect(cleanCss(css)).toBe('background: none');
+  });
+
+  it('keeps a # reference and removes a call whose quoted argument holds a parenthesis', () => {
+    expect(cleanCss('.a{fill:url(#m)} .b{background:url("a)b") red}')).toBe(
+      '.a{fill:url(#m)} .b{background:none red}',
+    );
+  });
+
+  it('removes @import and escapes', () => {
+    expect(cleanCss(`@import url(${EVIL}/a.css); .a{fill:red}`)).toBe(' .a{fill:red}');
+    expect(cleanCss(`.a{background:u\\72l(${EVIL}/x.png)}`)).not.toMatch(/url\(|\\/);
+  });
+});

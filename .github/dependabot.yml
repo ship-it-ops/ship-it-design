@@ -27,6 +27,13 @@ updates:
     schedule:
       interval: weekly
     groups:
+      # Mermaid draws diagrams from text other people write. Each bump needs the
+      # check in packages/markdown/README.md ("Upgrading Mermaid"), so it comes in
+      # a pull request of its own. It is listed first because a dependency joins
+      # the first group it matches, and the `patches` group would take a patch bump.
+      mermaid:
+        patterns:
+          - 'mermaid'
       radix:
         patterns:
           - '@radix-ui/*'

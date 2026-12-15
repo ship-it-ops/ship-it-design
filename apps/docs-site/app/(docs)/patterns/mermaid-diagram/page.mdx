@@ -1,0 +1,158 @@
+# Mermaid diagram
+
+`MermaidDiagram` draws a diagram from [Mermaid](https://mermaid.js.org/) text, in the colours and
+font of the theme scope it sits in. `mermaidFence` lets `Markdown` draw a `mermaid` fence with it.
+Both come from a second entry of the Markdown package, `@ship-it-ui/markdown/mermaid`. The text of
+a diagram is often written by someone other than the person reading it, so what that text cannot
+do matters as much as what it draws.
+
+Install the package and Mermaid, an optional peer dependency:
+
+```bash
+pnpm add @ship-it-ui/markdown mermaid
+```
+
+Add the package's classes to the CSS file where your app sets Tailwind up, after the Ship-It
+stylesheet, as on the [Markdown](/patterns/markdown/) page:
+
+```css
+@import '@ship-it-ui/markdown/tailwind.css';
+```
+
+Mermaid is large: 1,608 KiB compressed in full, in 112 files. It is loaded only when a diagram is
+on the page, in the browser, and a first flowchart costs about 274 KiB compressed with the default
+layout. Mermaid 12 needs Node 22.12 or later to install.
+
+## Default
+
+Pass the text as `chart`:
+
+```tsx
+import { MermaidDiagram } from '@ship-it-ui/markdown/mermaid';
+
+<MermaidDiagram chart={text} />;
+```
+
+The flowchart below names and describes itself with `accTitle` and `accDescr`; the sequence and
+entity diagrams are named with `label`. A wide diagram keeps its size and scrolls sideways in its
+area instead of shrinking.
+
+<LivePreview example="mermaid-diagram/default" />
+
+## In Markdown
+
+Pass `mermaidFence` to `Markdown`'s `fences`, in an object defined outside your component so the
+memo holds. A fence whose info string is `mermaid`, matched exactly, is drawn as a diagram; any
+other fence stays a code block.
+
+```tsx
+import { Markdown } from '@ship-it-ui/markdown';
+import { mermaidFence } from '@ship-it-ui/markdown/mermaid';
+
+const fences = { mermaid: mermaidFence };
+
+<Markdown fences={fences}>{text}</Markdown>;
+```
+
+<LivePreview example="mermaid-diagram/in-markdown" />
+
+## Theme scopes
+
+Each diagram reads its colours and font from its own element, so a diagram inside a `data-theme`
+scope takes that scope's colours. It is drawn again when a `data-theme` attribute changes anywhere
+on the page, or the system colour scheme changes, if its own colours changed.
+
+<LivePreview example="mermaid-diagram/theme-scopes" />
+
+## When a diagram fails
+
+A diagram that cannot be drawn shows its source and one of these messages, which a screen reader
+also hears: it could not be loaded, it did not parse (with the first line of the parser's
+message), it could not be drawn, or it asks for an image, which is not allowed. Loading Mermaid
+that has not finished after 20 seconds counts as "could not be loaded", so a stalled download never
+leaves a diagram, or the ones waiting behind it, loading for ever. `onError(reason, detail)` is
+called once for each failure, to count failures or offer a reload.
+
+<LivePreview example="mermaid-diagram/failed" />
+
+## What a diagram's text cannot do
+
+Three layers stand between a diagram's text and the page.
+
+- **Settings the text cannot change.** Before every draw, the component sets all of Mermaid's
+  settings, and locks every one of them, top-level and per diagram, against the text. Every setting
+  written in a diagram's text, in front matter or `%%{init}%%`, is ignored, including per-diagram
+  options such as gantt's `displayMode`. The security level stays `strict`, and each label is
+  cleaned of images, links, styles, forms, media and disclosures.
+- **A check before drawing.** Text that may ask for an image in a shape (`A@{ img: "…" }`) is not
+  drawn, because the image would be fetched while the diagram is drawn. The check is broad on
+  purpose: it also refuses a label that says `img:`, and a diagram with shape data whose text holds
+  a backslash or the word `img` anywhere. It refuses image shapes unless `allowImages` is set,
+  whatever `Markdown`'s `images` prop says: `Markdown` loads images by default, and a diagram does
+  not.
+- **A second cleaning.** The SVG Mermaid returns is cleaned again before it is put in the page:
+  links are unwrapped into their text; form controls, media, image maps, dialogs and disclosures
+  (`details`, `summary`) are removed; CSS keeps no `@import` and no image function (`url()`,
+  `image()`, `image-set()`, `-webkit-image-set()`, `cross-fade()`) but a `url(#…)` that points
+  inside the diagram; and no address is kept unless it points inside the diagram, is a `data:`
+  image, or, with `allowImages`, is an image shape's address.
+
+This was tested against a list of known routes, shown below. For text you do not trust, also send
+a Content-Security-Policy whose `img-src`, `media-src` and `form-action` list only hosts you trust.
+
+### Text you do not trust
+
+One diagram for each hostile input. The scripts try to set `window.__mermaidProbe`; the addresses
+point at `example.invalid`, which never resolves, so a request to it would show in the browser's
+network tab. None succeeds:
+
+- An image with an `onerror` handler, and a `script` element, in a label: neither runs.
+- A `click` line with a `javascript:` address, and one with an address on another site: neither
+  link is kept.
+- Front matter that sets `securityLevel: loose` and `htmlLabels: true` over a label with an
+  `onerror` image: the settings are ignored and nothing runs.
+- Front matter `themeCSS` with a `url()`, and a `fontFamily` that closes its declaration to add a
+  `background-image`: both are ignored.
+- A label with an inline `style` that loads a background: the style is removed.
+- A label holding a sign-in `form`, a `video` with a poster, an `input` of type `image`, or a
+  `details` with a `summary`: each is removed, and its text kept.
+- An image shape, and the same with its key written as the escape `\x69mg`: both are refused
+  before drawing, and their source is shown.
+- A `sankey` diagram whose front matter sets its `linkColor` to a `url()`: the per-diagram setting
+  is ignored.
+
+"Check the probe" shows whether any script set `window.__mermaidProbe`.
+
+<LivePreview example="mermaid-diagram/untrusted" />
+
+## Other users of Mermaid on the page
+
+Mermaid's settings are global, and this component sets all of them before every draw, so another
+caller of `mermaid.initialize` in the same app may find its settings replaced, and should not rely
+on them. The reverse matters more: such a call can restore Mermaid's defaults while this component
+draws, and the second cleaning protects only the copy put in the page; it cannot stop a request
+Mermaid makes while it draws. So an app that shows diagrams written by others must not call
+`mermaid.initialize`, `mermaid.run` or `mermaid.render` anywhere else.
+
+## Accessibility
+
+- The diagram sits in a region with role `img`, named by the diagram's `accTitle`, else by
+  `label`, else "Diagram", and described by its `accDescr`. The SVG itself is hidden from
+  assistive technology, so only that name and description are read.
+- The source is under "Show source", for a reader who cannot see the drawing.
+- The region takes focus, so a wide diagram can be scrolled from the keyboard.
+- While it loads, a skeleton announces "Reading your world."; a failure is announced as well as
+  shown.
+
+## Layout
+
+`layout` is `'dagre'` by default. `'elk'` places the nodes of a large diagram more evenly, but costs
+more to load: on Mermaid 12.4.1 a first flowchart loads about 274 KiB compressed with dagre and 719
+KiB with ELK. Mermaid ships ELK as a chunk of its own, loaded only when a diagram asks for it;
+nothing needs registering.
+
+## Props
+
+<PropsTable component="MermaidDiagram" />
+
+<EditOnGithub source="apps/docs-site/app/(docs)/patterns/mermaid-diagram/page.mdx" />

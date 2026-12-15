@@ -1,0 +1,161 @@
+// The second cleaning of the SVG Mermaid returns, before it is put in the page. It runs on a
+// private DOMPurify instance, never on the shared default one: Mermaid adds hooks to that, and so
+// may any other code in the app. The fragment it returns is the one put in the page, never turned
+// back into markup and parsed again.
+import DOMPurify, { type Config, type DOMPurify as Purifier } from 'dompurify';
+
+const FRAGMENT = /^\s*#/;
+const DATA_URL = /^\s*data:/i;
+const WEB_ADDRESS = /^\s*https?:/i;
+/** Every attribute that can make the browser load, submit or ping an address. */
+const ADDRESS_ATTRIBUTES = new Set([
+  'href',
+  'xlink:href',
+  'src',
+  'srcset',
+  'poster',
+  'background',
+  'action',
+  'formaction',
+  'data',
+  'ping',
+]);
+/** An attribute value that may hold CSS that loads something: a `url(` call or an escape. */
+const CSS_SUSPECT = /url\(|\\/i;
+const CSS_ESCAPE = /\\(?:[0-9a-f]{1,6}\s?|[\s\S])/gi;
+const IMPORT_RULE = /@import[^;]*;?/gi;
+/** The start of every CSS function that can load from an address: `url(`, `src(`, `image(`, `image-set(`, `-webkit-image-set(` and `cross-fade(`. */
+const LOADING_CALL = /(?:-webkit-image-set|image-set|cross-fade|image|url|src)\(/gi;
+/** A whole `url(…)` call whose one argument is a `#` reference, quoted or not: the only call kept. */
+const FRAGMENT_URL = /^url\(\s*(['"]?)#[^\s'"()]*\1\s*\)$/i;
+
+/** Where the call whose arguments start at `start` ends: after its matching `)`, or at the end of the text. A parenthesis inside quotes does not count. */
+function callEnd(css: string, start: number): number {
+  let depth = 1;
+  let quote = '';
+  for (let i = start; i < css.length; i++) {
+    const c = css.charAt(i);
+    if (quote) {
+      if (c === quote) quote = '';
+    } else if (c === '"' || c === "'") quote = c;
+    else if (c === '(') depth++;
+    else if (c === ')' && --depth === 0) return i + 1;
+  }
+  return css.length;
+}
+
+/**
+ * Removes from CSS text everything that could load from an address: every `@import`; every
+ * `src()`, `image()`, `image-set()`, `-webkit-image-set()` and `cross-fade()` call, whatever its
+ * arguments (`image-set()` takes a plain string as an address, so its first argument proves
+ * nothing); and every `url()` call except one whose one argument is a `#` reference
+ * (`url(#arrow)`). Each removed call, nested calls included, becomes `none`; a call left open
+ * is removed to the end of the text. Escapes are removed, not decoded, so they cannot spell a
+ * function name.
+ */
+export function cleanCss(text: string): string {
+  const css = text.replace(CSS_ESCAPE, '').replace(IMPORT_RULE, '');
+  let out = '';
+  let from = 0;
+  for (const match of css.matchAll(LOADING_CALL)) {
+    if (match.index < from) continue; // inside a call already removed
+    const end = callEnd(css, match.index + match[0].length);
+    const call = css.slice(match.index, end);
+    out += css.slice(from, match.index) + (FRAGMENT_URL.test(call) ? call : 'none');
+    from = end;
+  }
+  return out + css.slice(from);
+}
+
+const CONFIG: Config = {
+  USE_PROFILES: { html: true, svg: true, svgFilters: true },
+  // As Mermaid's own final cleaning does: labels are HTML inside <foreignObject>.
+  ADD_TAGS: ['foreignobject'],
+  ADD_ATTR: ['dominant-baseline'],
+  HTML_INTEGRATION_POINTS: { foreignobject: true },
+  // A removed element keeps its content (DOMPurify's default), so a link becomes its text.
+  // Form controls, media, image maps, dialogs and disclosures (`details`, `summary`): a label's
+  // HTML could otherwise post a form to another host, load media, or put a focusable control
+  // inside the aria-hidden host.
+  FORBID_TAGS: [
+    'a',
+    'script',
+    'iframe',
+    'object',
+    'embed',
+    'form',
+    'input',
+    'button',
+    'textarea',
+    'select',
+    'option',
+    'datalist',
+    'video',
+    'audio',
+    'source',
+    'track',
+    'picture',
+    'map',
+    'area',
+    'dialog',
+    'details',
+    'summary',
+  ],
+  FORBID_ATTR: ['tabindex', 'popover', 'popovertarget', 'usemap'],
+};
+
+/** Whether an address attribute's value may stay on an element named `tag`. */
+function keepsAddress(tag: string, value: string, allowImages: boolean): boolean {
+  if (FRAGMENT.test(value)) return true;
+  if (DATA_URL.test(value)) return tag === 'img' || tag === 'image';
+  // `image` is the element Mermaid draws an image shape with.
+  return allowImages && tag === 'image' && WEB_ADDRESS.test(value);
+}
+
+/** One private instance per value of `allowImages`, made the first time it is needed. */
+const instances = new Map<boolean, Purifier>();
+
+function purifier(allowImages: boolean): Purifier {
+  const existing = instances.get(allowImages);
+  if (existing) return existing;
+  // Never at module load: this entry is also evaluated on the server and by plain Node.
+  if (typeof window === 'undefined') {
+    throw new Error('sanitizeSvg needs a DOM: it cannot clean an SVG without one.');
+  }
+  const purify = DOMPurify(window);
+  // DOMPurify returns its input unchanged when it cannot run; that must never reach the page.
+  if (!purify.isSupported) {
+    throw new Error('sanitizeSvg cannot run DOMPurify in this environment.');
+  }
+  purify.addHook('uponSanitizeElement', (node, data) => {
+    if (data.tagName === 'style') node.textContent = cleanCss(node.textContent ?? '');
+  });
+  purify.addHook('uponSanitizeAttribute', (node, data) => {
+    if (ADDRESS_ATTRIBUTES.has(data.attrName)) {
+      if (!keepsAddress(node.nodeName.toLowerCase(), data.attrValue, allowImages)) {
+        data.keepAttr = false;
+        return;
+      }
+    }
+    if (data.attrName === 'style' || CSS_SUSPECT.test(data.attrValue)) {
+      data.attrValue = cleanCss(data.attrValue);
+    }
+  });
+  instances.set(allowImages, purify);
+  return purify;
+}
+
+/**
+ * Cleans the SVG Mermaid returned, again, and returns it as DOM nodes: links unwrapped; scripts,
+ * frames, embedded objects, form controls, media, image maps, dialogs and disclosures removed,
+ * with every `on…`, `tabindex`, `popover`, `popovertarget` and `usemap` attribute; CSS stripped of
+ * `@import` and of every call that loads from an address but `url(#…)`; and no address attribute
+ * kept unless it points inside the diagram, is a `data:` image, or, with `allowImages`, is an
+ * image shape's `http(s)` address. Throws when it cannot run, rather than return its input.
+ */
+export function sanitizeSvg(svg: string, options?: { allowImages?: boolean }): DocumentFragment {
+  const purify = purifier(options?.allowImages ?? false);
+  const fragment = purify.sanitize(svg, { ...CONFIG, RETURN_DOM_FRAGMENT: true });
+  if (!fragment) throw new Error('sanitizeSvg could not parse the SVG.');
+  return fragment;
+}

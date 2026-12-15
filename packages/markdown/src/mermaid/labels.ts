@@ -1,0 +1,32 @@
+// The words `MermaidDiagram` shows and says that do not come from the diagram's text. Every
+// default can be replaced through the component's `labels` prop, for another language or another
+// wording. The main entry's `Markdown` labels live in `../labels.ts`; nothing here reaches it.
+
+/** The words of a `MermaidDiagram`. */
+export interface MermaidDiagramLabels {
+  /** The diagram's name when its text has no `accTitle` and no `label` is given. */
+  diagram: string;
+  /** What a screen reader hears while the diagram loads. */
+  loading: string;
+  /** The summary of the disclosure that holds the diagram's source. */
+  showSource: string;
+  /** Shown, with the source, when Mermaid could not be loaded. */
+  loadFailed: string;
+  /** Shown, with the source, when the text did not parse; given the parser's first line, or `''`. */
+  parseFailed: (detail: string) => string;
+  /** Shown, with the source, when the text parsed but could not be drawn. */
+  drawFailed: string;
+  /** Shown, with the source, when the text asks for an image and `allowImages` is off. */
+  blocked: string;
+}
+
+export const defaultMermaidDiagramLabels: MermaidDiagramLabels = {
+  diagram: 'Diagram',
+  loading: 'Reading your world.',
+  showSource: 'Show source',
+  loadFailed: 'This diagram could not be loaded, so its source is shown.',
+  parseFailed: (detail) =>
+    detail ? `This diagram did not parse: ${detail}` : 'This diagram did not parse.',
+  drawFailed: 'This diagram could not be drawn, so its source is shown.',
+  blocked: 'This diagram asks for an image, which is not allowed here, so its source is shown.',
+};
