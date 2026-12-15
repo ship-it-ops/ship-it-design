@@ -13,9 +13,16 @@ export type VisuallyHiddenProps = HTMLAttributes<HTMLSpanElement>;
  * required `DialogTitle` inside a visually titleless dialog.
  *
  * Implements the standard "sr-only" clip pattern locally — no extra dependency.
+ *
+ * The box is pinned to the top inline-start corner of its containing block. An absolute box with
+ * no offsets is laid out where it would have been; with no positioned ancestor that is a spot on
+ * the page itself, so in a layout that scrolls an inner area a hidden live region far down that
+ * area made the whole page scrollable. Pinned, it adds no height or width to anything.
  */
 const srOnlyStyle: CSSProperties = {
   position: 'absolute',
+  top: 0,
+  insetInlineStart: 0,
   width: 1,
   height: 1,
   padding: 0,
