@@ -1,0 +1,103 @@
+// Drives a drag through the real `DndContext` in jsdom. jsdom gives every element an empty
+// rectangle, so a test stubs the geometry with `stubRects` and then moves a pointer with real
+// pointer events. This is the one place the tests use `fireEvent` rather than `userEvent`:
+// dnd-kit reads the pointer's coordinates, which `userEvent` does not let a test set freely.
+import { act, fireEvent } from '@testing-library/react';
+import { vi } from 'vitest';
+
+/** A rectangle in viewport coordinates. */
+export interface StubRect {
+  top: number;
+  left: number;
+  width: number;
+  height: number;
+}
+
+/** A pointer position in viewport coordinates. */
+export interface Point {
+  x: number;
+  y: number;
+}
+
+/** What a stubbed `getBoundingClientRect` returns: a full `DOMRect`-shaped object. */
+function toDomRect({ top, left, width, height }: StubRect): DOMRect {
+  const rect = {
+    x: left,
+    y: top,
+    top,
+    left,
+    width,
+    height,
+    right: left + width,
+    bottom: top + height,
+  };
+  return { ...rect, toJSON: () => rect };
+}
+
+const ZERO: StubRect = { top: 0, left: 0, width: 0, height: 0 };
+
+/**
+ * Makes `getBoundingClientRect` return `rectOf(element)` for every element, or a zero rectangle
+ * where it returns `null`. Returns the spy, so the test can restore it.
+ */
+export function stubRects(rectOf: (element: Element) => StubRect | null) {
+  return vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
+    this: Element,
+  ) {
+    return toDomRect(rectOf(this) ?? ZERO);
+  });
+}
+
+/** The fields dnd-kit's pointer sensor needs: it ignores a pointer that is not the primary one. */
+function pointerAt({ x, y }: Point) {
+  return { isPrimary: true, button: 0, pointerId: 1, clientX: x, clientY: y };
+}
+
+/** Presses the pointer on `handle` at `from` and moves it 8px down, which starts the drag. */
+export function startDrag(handle: HTMLElement, from: Point) {
+  fireEvent.pointerDown(handle, pointerAt(from));
+  fireEvent.pointerMove(document, pointerAt({ x: from.x, y: from.y + 8 }));
+}
+
+/** Moves the pointer of a drag under way to `to`, without letting go. */
+export function moveTo(to: Point) {
+  fireEvent.pointerMove(document, pointerAt(to));
+}
+
+/** Moves the pointer of a drag under way to `to` and lets go there. */
+export function drop(to: Point) {
+  moveTo(to);
+  fireEvent.pointerUp(document, pointerAt(to));
+}
+
+/** Presses the pointer on `handle` at `at` and lets go without moving: no drag starts. */
+export function pressAndRelease(handle: HTMLElement, at: Point) {
+  fireEvent.pointerDown(handle, pointerAt(at));
+  fireEvent.pointerUp(document, pointerAt(at));
+}
+
+/** A whole drag: press on `handle` at `from`, move, and let go at `to`. */
+export function dragTo(handle: HTMLElement, from: Point, to: Point) {
+  startDrag(handle, from);
+  drop(to);
+}
+
+/** Presses Escape as dnd-kit hears it: it reads `code`. */
+export function pressEscape() {
+  fireEvent.keyDown(document, { key: 'Escape', code: 'Escape' });
+}
+
+/**
+ * After a drag, dnd-kit keeps a listener on `document` that swallows clicks for 50ms. jsdom's
+ * document is shared by every test in a file, so wait it out (or advance fake timers past it)
+ * after each test.
+ */
+export async function settleDrag() {
+  if (vi.isFakeTimers()) {
+    act(() => {
+      vi.advanceTimersByTime(60);
+    });
+    return;
+  }
+  await act(() => new Promise<void>((resolve) => setTimeout(resolve, 60)));
+}

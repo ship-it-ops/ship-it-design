@@ -1,0 +1,54 @@
+// The words the sortable list shows and says. Every default can be replaced through the
+// component's `labels` prop, for another language or another wording.
+
+/** Where an item is, for a sentence: its name, and its position counted from 1. */
+export interface ItemPosition {
+  /** The item's name, as `getLabel` gives it. */
+  label: string;
+  /** Its position in the list, counted from 1. */
+  position: number;
+  /** How many items the list holds. */
+  total: number;
+}
+
+/** The words of a `SortableList`. */
+export interface SortableLabels {
+  /** The name of a row's handle, which opens its menu: "Move {label}". */
+  handle: (label: string) => string;
+  /** The menu item that moves the row up one place. */
+  moveUp: string;
+  /** The menu item that moves the row down one place. */
+  moveDown: string;
+  /** The menu item that moves the row to the top of the list. */
+  moveToTop: string;
+  /** The menu item that moves the row to the bottom of the list. */
+  moveToBottom: string;
+  /** Announced once the data shows the item at its new place. */
+  moved: (where: ItemPosition) => string;
+  /** Announced when a move is refused, changed by other data, or not answered in time. */
+  notMoved: (where: ItemPosition) => string;
+  /** Announced when a later change returns a moved item to where it came from. */
+  putBack: (where: ItemPosition) => string;
+}
+
+/** The defaults, with each label the caller gave in place of its default. */
+export function withDefaultLabels<Labels extends object>(
+  defaults: Labels,
+  overrides: Partial<Labels> | undefined,
+): Labels {
+  const given = Object.entries(overrides ?? {}).filter(([, value]) => value !== undefined);
+  return { ...defaults, ...Object.fromEntries(given) };
+}
+
+export const defaultSortableLabels: SortableLabels = {
+  handle: (label) => `Move ${label}`,
+  moveUp: 'Move up',
+  moveDown: 'Move down',
+  moveToTop: 'Move to top',
+  moveToBottom: 'Move to bottom',
+  moved: ({ label, position, total }) => `Moved ${label} to position ${position} of ${total}.`,
+  notMoved: ({ label, position, total }) =>
+    `${label} was not moved. It is at position ${position} of ${total}.`,
+  putBack: ({ label, position, total }) =>
+    `${label} was put back at position ${position} of ${total}.`,
+};

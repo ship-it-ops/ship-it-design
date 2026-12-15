@@ -1,0 +1,191 @@
+'use client';
+
+// One element that is both a drag handle and a menu button. The handle is a plain button that
+// takes dnd-kit's pointer listeners, so a press on it can start a drag; a click on it (which is
+// also what Enter and Space give) or ArrowDown opens its menu. The menu is the way to move a row
+// for a keyboard, a screen reader, and anyone who cannot drag. No menu exists until one is open:
+// one per row would cost time on every keystroke on a page with a long list.
+import type { DraggableSyntheticListeners } from '@dnd-kit/core';
+import { IconGlyph } from '@ship-it-ui/icons';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuItem } from '@ship-it-ui/ui';
+import {
+  forwardRef,
+  useCallback,
+  useId,
+  useRef,
+  useState,
+  type FocusEvent,
+  type KeyboardEvent,
+} from 'react';
+
+import type { SortableLabels } from './labels';
+
+/**
+ * Marks the highlighted menu item with an outline as well as its background: forced colours
+ * remove the background. Drawn inside the item, so the menu does not clip it.
+ */
+export const MENU_ITEM_FOCUS =
+  'data-[highlighted]:outline-hidden data-[highlighted]:-outline-offset-2';
+
+/** The moves the menu offers. */
+export type MenuMove = 'up' | 'down' | 'top' | 'bottom';
+
+/** Keys that open the menu from the handle. Enter and Space do it through the button's click. */
+const OPENING_KEYS = new Set(['Enter', ' ', 'ArrowDown']);
+
+export interface MoveHandleProps {
+  /** The item's id. */
+  id: string;
+  /** The item's name, read aloud in the handle's name. */
+  label: string;
+  labels: SortableLabels;
+  /** Whether this handle's menu is open. */
+  open: boolean;
+  /** The moves that can apply to the item now. */
+  enabled: Readonly<Record<MenuMove, boolean>>;
+  /** Opens this handle's menu. */
+  onOpen: (id: string) => void;
+  /** Closes the menu. */
+  onClose: () => void;
+  /** Makes a move chosen from the menu. */
+  onMove: (id: string, move: MenuMove) => void;
+  /** Focuses the item's handle, wherever its row now is. */
+  focusHandle: (id: string) => void;
+  /** Keeps the list's map of handles: called with the button, and with `null` when it goes. */
+  registerHandle: (id: string, node: HTMLButtonElement | null) => void;
+  /** dnd-kit's pointer listeners for the drag handle. */
+  listeners: DraggableSyntheticListeners;
+  /** dnd-kit's ref for the element that starts a drag. */
+  setActivatorNodeRef: (node: HTMLElement | null) => void;
+}
+
+/** The handle and, while it is open, its menu. The ref points at the wrapper around them. */
+export const MoveHandle = forwardRef<HTMLDivElement, MoveHandleProps>(function MoveHandle(
+  {
+    id,
+    label,
+    labels,
+    open,
+    enabled,
+    onOpen,
+    onClose,
+    onMove,
+    focusHandle,
+    registerHandle,
+    listeners,
+    setActivatorNodeRef,
+  },
+  ref,
+) {
+  const handleId = useId();
+  const menuId = useId();
+  const [theme, setTheme] = useState<string | undefined>(undefined);
+  // Whether the last press on the handle was a key, so the menu can put focus on its first item.
+  const openedByKey = useRef(false);
+
+  const setButton = useCallback(
+    (node: HTMLButtonElement | null) => {
+      setActivatorNodeRef(node);
+      registerHandle(id, node);
+    },
+    [id, registerHandle, setActivatorNodeRef],
+  );
+
+  function openMenu(button: HTMLButtonElement) {
+    // The menu is rendered at the end of the body: give it the theme of the scope the handle is
+    // in, or a menu opened inside a dark region would take the page's theme.
+    setTheme(button.closest('[data-theme]')?.getAttribute('data-theme') ?? undefined);
+    onOpen(id);
+  }
+
+  function onKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
+    if (OPENING_KEYS.has(event.key)) openedByKey.current = true;
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      openMenu(event.currentTarget);
+    }
+  }
+
+  function onMenuFocus(event: FocusEvent<HTMLDivElement>) {
+    // Radix focuses the menu itself as it opens. Opened from a key, move on to the first item a
+    // person can choose.
+    if (!openedByKey.current || event.target !== event.currentTarget) return;
+    openedByKey.current = false;
+    event.currentTarget
+      .querySelector<HTMLElement>('[role="menuitem"]:not([data-disabled])')
+      ?.focus();
+  }
+
+  const items: { move: MenuMove; text: string }[] = [
+    { move: 'up', text: labels.moveUp },
+    { move: 'down', text: labels.moveDown },
+    { move: 'top', text: labels.moveToTop },
+    { move: 'bottom', text: labels.moveToBottom },
+  ];
+
+  return (
+    <div ref={ref} className="relative inline-flex">
+      <button
+        type="button"
+        id={handleId}
+        ref={setButton}
+        aria-label={labels.handle(label)}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-controls={open ? menuId : undefined}
+        className="text-text-muted hover:text-text focus-visible:ring-focus-ring inline-flex size-[var(--control-h-md)] shrink-0 cursor-grab touch-none items-center justify-center rounded-xs outline-none focus-visible:ring-[3px] focus-visible:outline-hidden active:cursor-grabbing"
+        {...listeners}
+        onPointerDownCapture={() => {
+          openedByKey.current = false;
+        }}
+        onClick={(event) => openMenu(event.currentTarget)}
+        onKeyDown={onKeyDown}
+      >
+        <IconGlyph name="grip" size={14} />
+      </button>
+      {open && (
+        <DropdownMenu
+          open
+          onOpenChange={(next) => {
+            if (!next) onClose();
+          }}
+        >
+          {/* Places the menu against the handle. The button itself is never the Radix trigger,
+              so a press on it can start a drag. */}
+          <DropdownMenuTrigger asChild>
+            <span aria-hidden className="pointer-events-none absolute inset-0" />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent
+            id={menuId}
+            aria-labelledby={handleId}
+            data-theme={theme}
+            onCloseAutoFocus={(event) => {
+              // Radix would focus its trigger, the hidden span.
+              event.preventDefault();
+              focusHandle(id);
+            }}
+            onFocus={onMenuFocus}
+          >
+            {items.map(({ move, text }) => (
+              <MenuItem
+                key={move}
+                className={MENU_ITEM_FOCUS}
+                disabled={!enabled[move]}
+                onSelect={() => {
+                  // Close first: while the menu is open, Radix hides the rest of the page from
+                  // screen readers, and the move's announcement with it.
+                  onClose();
+                  onMove(id, move);
+                }}
+              >
+                {text}
+              </MenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
+    </div>
+  );
+});
+
+MoveHandle.displayName = 'MoveHandle';
