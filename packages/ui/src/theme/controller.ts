@@ -256,11 +256,18 @@ function buildController(options: ResolvedOptions): ThemeController {
           storageListening = true;
         }
       } catch (error) {
-        controller.stop();
+        // Undo, but keep the first error: one from the undo would hide what went wrong.
+        try {
+          controller.stop();
+        } catch {
+          // `stop()` has already marked the controller stopped, so it can start again.
+        }
         throw error;
       }
     },
     stop() {
+      // First, so a step below that throws still leaves a controller that can start again.
+      started = false;
       observer?.disconnect();
       observer = undefined;
       if (storageListening) {
@@ -268,7 +275,6 @@ function buildController(options: ResolvedOptions): ThemeController {
         storageListening = false;
       }
       detachMediaListener();
-      started = false;
     },
     getMode: () => snapshot.mode,
     getResolved: () => snapshot.resolved,

@@ -75,6 +75,15 @@ describe('SegmentedControl', () => {
     }
   });
 
+  // Colours ease between states, outline colour included, so without this the CanvasText
+  // outline would fade in from the item's own colour for the length of the transition.
+  it('in forced colours, shows the focus outline at once, without a transition', () => {
+    render(<SegmentedControl options={[...options]} defaultValue="day" aria-label="Rate period" />);
+    expect(screen.getByRole('radio', { name: 'Daily' })).toHaveClass(
+      'forced-colors:transition-none',
+    );
+  });
+
   it('has no a11y violations', async () => {
     const { container } = render(
       <SegmentedControl options={[...options]} defaultValue="day" aria-label="Rate period" />,

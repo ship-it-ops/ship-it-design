@@ -108,7 +108,8 @@ export const SegmentedControl = forwardRef<HTMLDivElement, SegmentedControlProps
               // focus is usually on the checked item.
               'focus-visible:ring-focus-ring outline-none focus-visible:ring-[3px] focus-visible:outline-hidden',
               'forced-colors:data-[state=checked]:focus-visible:outline-[CanvasText]',
-              'transition-colors duration-(--duration-micro)',
+              // In forced colours the focus outline appears at once instead of fading in.
+              'transition-colors duration-(--duration-micro) forced-colors:transition-none',
               'disabled:cursor-not-allowed disabled:opacity-40',
               itemSizeClasses[size],
             )}

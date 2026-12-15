@@ -780,6 +780,27 @@ describe('older and broken matchMedia', () => {
     expect(() => controller.destroy()).not.toThrow();
     expect(changeListeners.size).toBe(0);
   });
+
+  it('keeps the first error and can start again when the undo after a failed start() throws too', () => {
+    localStorage.setItem(KEY, 'system');
+    const { list } = mockMatchMedia(true);
+    const storageListeners = trackStorageListeners();
+    const observers = trackObservers();
+    const failure = new Error('observe failed');
+    vi.mocked(MutationObserver.prototype.observe).mockImplementationOnce(() => {
+      throw failure;
+    });
+    list.removeEventListener.mockImplementationOnce(() => {
+      throw new Error('remove failed');
+    });
+    const controller = createThemeController();
+
+    expect(() => controller.start()).toThrow(failure);
+
+    expect(() => controller.start()).not.toThrow();
+    expect(storageListeners.size).toBe(1);
+    expect(observers.size).toBe(1);
+  });
 });
 
 describe('other tabs', () => {

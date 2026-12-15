@@ -16,7 +16,7 @@ export interface UseThemeModeResult {
   mode: ThemeMode | undefined;
   /** The theme on <html>; `undefined` when `mode` is. */
   resolved: Theme | undefined;
-  /** Store and apply a mode through the running controller. */
+  /** Store and apply a mode through the page's theme controller, started or not. */
   setMode: (mode: ThemeMode) => void;
 }
 
@@ -27,8 +27,9 @@ export interface UseThemeModeResult {
  * The hook starts nothing and reads no storage, `matchMedia` or `document` itself: the app
  * calls `createThemeController(options).start()` from `@ship-it-ui/ui/theme` once on the
  * client, and every component using this hook follows that one controller, including one
- * started after the component mounted. Until then `mode` and `resolved` are `undefined`, and
- * `setMode` does nothing (in development it warns).
+ * started after the component mounted. Until a controller has started, or been given a mode
+ * with `setMode`, `mode` and `resolved` are `undefined`; with no controller on the page, `setMode`
+ * does nothing (in development it warns).
  *
  * Safe in server rendering: the server, and the first client render that hydrates it, see
  * `undefined` for both values, so the markup matches whatever theme the page ends up showing.
