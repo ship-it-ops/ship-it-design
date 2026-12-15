@@ -1,0 +1,306 @@
+/**
+ * The theme controller: it applies at run time the rules `themeScript` applies before the
+ * first paint, then follows storage, other tabs, the system theme and outside changes of
+ * `data-theme`. No React and no browser global at module scope, so Node can import it.
+ */
+import {
+  PREFERS_DARK_QUERY,
+  SCRIPT_OPTIONS_GLOBAL,
+  THEME_ATTRIBUTE,
+  THEME_COOKIE_ATTRIBUTES,
+  isDevelopment,
+  parseThemeMode,
+  readCookieValue,
+  resolveTheme,
+  resolveThemeOptions,
+  themeOptionsEqual,
+} from './rules';
+import type {
+  Theme,
+  ThemeController,
+  ThemeControllerOptions,
+  ThemeMode,
+  ThemeSnapshot,
+} from './types';
+
+type ResolvedOptions = Readonly<Required<ThemeControllerOptions>>;
+
+/** What one document shares between every copy of this code (ESM, CJS, root and subpath). */
+interface ThemeHub {
+  controller: ThemeController | undefined;
+  subscribers: Set<() => void>;
+}
+
+/**
+ * The slot on `globalThis` that holds the hub. The ESM and CJS builds each carry their own
+ * copy of this file, so no state may live in a module variable: every copy finds the hub here.
+ */
+const HUB_KEY = Symbol.for('@ship-it-ui/theme-controller');
+
+/** The snapshot on the server, and before a controller has started or a mode was set. */
+const EMPTY_SNAPSHOT: ThemeSnapshot = Object.freeze({ mode: undefined, resolved: undefined });
+
+function unsubscribeNothing(): void {}
+
+function inBrowser(): boolean {
+  return typeof window !== 'undefined' && typeof document !== 'undefined';
+}
+
+function hubSlot(): Record<symbol, ThemeHub | undefined> {
+  return globalThis as unknown as Record<symbol, ThemeHub | undefined>;
+}
+
+function findHub(): ThemeHub | undefined {
+  return hubSlot()[HUB_KEY];
+}
+
+/** The document's hub, made on first use. Call only in a browser. */
+function ensureHub(): ThemeHub {
+  const slot = hubSlot();
+  let hub = slot[HUB_KEY];
+  if (!hub) {
+    hub = { controller: undefined, subscribers: new Set() };
+    slot[HUB_KEY] = hub;
+  }
+  return hub;
+}
+
+function addSubscriber(listener: () => void): () => void {
+  if (!inBrowser()) return unsubscribeNothing;
+  const hub = ensureHub();
+  hub.subscribers.add(listener);
+  return () => {
+    hub.subscribers.delete(listener);
+  };
+}
+
+function notify(): void {
+  const hub = findHub();
+  if (!hub) return;
+  for (const listener of [...hub.subscribers]) listener();
+}
+
+/** The stored mode, or the default when nothing valid is stored or storage cannot be read. */
+function readStoredMode(options: ResolvedOptions): ThemeMode {
+  let value: string | null | undefined;
+  try {
+    value =
+      options.storage === 'cookie'
+        ? readCookieValue(document.cookie, options.storageKey)
+        : window.localStorage.getItem(options.storageKey);
+  } catch {
+    // A sandboxed frame or blocked storage: the getters themselves can throw.
+    value = null;
+  }
+  return parseThemeMode(value) ?? options.defaultMode;
+}
+
+function writeStoredMode(options: ResolvedOptions, mode: ThemeMode): void {
+  try {
+    if (options.storage === 'cookie') {
+      document.cookie = `${options.storageKey}=${mode}; ${THEME_COOKIE_ATTRIBUTES}`;
+    } else {
+      window.localStorage.setItem(options.storageKey, mode);
+    }
+  } catch {
+    // Storage is full or blocked: the mode still applies to this page.
+  }
+}
+
+function canMatchMedia(): boolean {
+  return typeof window.matchMedia === 'function';
+}
+
+/** A short description of a rejected mode, for a warning. */
+function describeMode(value: unknown): string {
+  return typeof value === 'string' ? JSON.stringify(value) : `a value of type ${typeof value}`;
+}
+
+function buildController(options: ResolvedOptions): ThemeController {
+  let snapshot = EMPTY_SNAPSHOT;
+  let started = false;
+  let warnedAboutScript = false;
+  let observer: MutationObserver | undefined;
+  let storageListening = false;
+  let mediaList: MediaQueryList | undefined;
+
+  /** Replaces the snapshot when the mode or the resolved theme changed, and notifies. */
+  function setSnapshot(mode: ThemeMode, resolved: Theme): void {
+    if (snapshot.mode === mode && snapshot.resolved === resolved) return;
+    snapshot = Object.freeze({ mode, resolved });
+    notify();
+  }
+
+  /** Writes the theme on `<html>` only when it differs, so an observer sees no needless record. */
+  function writeAttribute(resolved: Theme): void {
+    const root = document.documentElement;
+    if (root.getAttribute(THEME_ATTRIBUTE) !== resolved) {
+      root.setAttribute(THEME_ATTRIBUTE, resolved);
+    }
+  }
+
+  /** Follows the system theme while the mode is system and the controller is started. */
+  function onMediaChange(event: MediaQueryListEvent): void {
+    if (snapshot.mode !== 'system') return;
+    const resolved = resolveTheme('system', event.matches);
+    writeAttribute(resolved);
+    setSnapshot('system', resolved);
+  }
+
+  function attachMediaListener(list: MediaQueryList): void {
+    if (mediaList) return;
+    mediaList = list;
+    list.addEventListener('change', onMediaChange);
+  }
+
+  function detachMediaListener(): void {
+    mediaList?.removeEventListener('change', onMediaChange);
+    mediaList = undefined;
+  }
+
+  /**
+   * The one step behind `start()`, `setMode` and other tabs: store the mode when asked,
+   * resolve it, write `<html>`, follow the system only while started in system mode, and
+   * replace the snapshot. `matchMedia` is called only for system, and only if it exists.
+   */
+  function applyMode(mode: ThemeMode, { write }: { write: boolean }): void {
+    if (write) writeStoredMode(options, mode);
+    const list =
+      mode === 'system' && canMatchMedia() ? window.matchMedia(PREFERS_DARK_QUERY) : undefined;
+    const resolved = resolveTheme(mode, list?.matches);
+    writeAttribute(resolved);
+    if (started && list) attachMediaListener(list);
+    else detachMediaListener();
+    setSnapshot(mode, resolved);
+  }
+
+  /** An outside change of `data-theme`: reflected, never stored. Absent or unknown counts as dark. */
+  function onAttributeChange(): void {
+    const mode = snapshot.mode;
+    if (mode === undefined) return;
+    const value = document.documentElement.getAttribute(THEME_ATTRIBUTE);
+    setSnapshot(mode, value === 'light' ? 'light' : 'dark');
+  }
+
+  /** Another tab changed localStorage; `null` is `localStorage.clear()`. */
+  function onStorage(event: StorageEvent): void {
+    if (event.key !== null && event.key !== options.storageKey) return;
+    applyMode(readStoredMode(options), { write: false });
+  }
+
+  function warnIfScriptOptionsDiffer(): void {
+    if (warnedAboutScript || !isDevelopment()) return;
+    const recorded = (window as unknown as Record<string, unknown>)[SCRIPT_OPTIONS_GLOBAL];
+    if (recorded == null || themeOptionsEqual(recorded as ResolvedOptions, options)) return;
+    warnedAboutScript = true;
+    console.warn(
+      `[ThemeController] The theme script was built with ${JSON.stringify(recorded)} and the theme controller with ${JSON.stringify(options)}: they were probably given different options. Pass the same options to both.`,
+    );
+  }
+
+  const controller: ThemeController = {
+    options,
+    start() {
+      if (!inBrowser() || started) return;
+      warnIfScriptOptionsDiffer();
+      started = true;
+      applyMode(readStoredMode(options), { write: false });
+      observer = new MutationObserver(onAttributeChange);
+      observer.observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: [THEME_ATTRIBUTE],
+      });
+      if (options.storage === 'local') {
+        window.addEventListener('storage', onStorage);
+        storageListening = true;
+      }
+    },
+    stop() {
+      observer?.disconnect();
+      observer = undefined;
+      if (storageListening) {
+        window.removeEventListener('storage', onStorage);
+        storageListening = false;
+      }
+      detachMediaListener();
+      started = false;
+    },
+    getMode: () => snapshot.mode,
+    getResolved: () => snapshot.resolved,
+    getSnapshot: () => snapshot,
+    setMode(mode) {
+      if (!inBrowser()) return;
+      const parsed = parseThemeMode(mode);
+      if (parsed === undefined) {
+        if (isDevelopment()) {
+          console.warn(
+            `[ThemeController] setMode ignored ${describeMode(mode)}: expected 'light', 'dark' or 'system'.`,
+          );
+        }
+        return;
+      }
+      applyMode(parsed, { write: true });
+    },
+    subscribe: addSubscriber,
+    /** For test suites: `afterEach(() => getThemeController()?.destroy())`. */
+    destroy() {
+      controller.stop();
+      if (!inBrowser()) return;
+      const hub = findHub();
+      if (!hub || hub.controller !== controller) return;
+      hub.controller = undefined;
+      notify();
+      if (hub.subscribers.size === 0 && findHub() === hub) delete hubSlot()[HUB_KEY];
+    },
+  };
+  return controller;
+}
+
+/**
+ * The document's theme controller, made on the first call. Later calls return the same
+ * controller; in development they warn when their options differ, and the first options are
+ * kept. Throws a `TypeError` naming the option when one is not valid. Without a browser it
+ * returns a controller that does nothing and is not registered. Creating does nothing else:
+ * call `start()` to apply the stored mode and start listening.
+ */
+export function createThemeController(options?: ThemeControllerOptions): ThemeController {
+  const resolved = resolveThemeOptions(options);
+  if (!inBrowser()) return buildController(resolved);
+  const hub = ensureHub();
+  const existing = hub.controller;
+  if (existing) {
+    if (!themeOptionsEqual(existing.options, resolved) && isDevelopment()) {
+      console.warn(
+        `[createThemeController] A theme controller with ${JSON.stringify(existing.options)} already runs on this page; the call with ${JSON.stringify(resolved)} returns it. The first controller and its options are kept.`,
+      );
+    }
+    return existing;
+  }
+  const controller = buildController(resolved);
+  hub.controller = controller;
+  notify();
+  return controller;
+}
+
+/** The document's theme controller, or `undefined` before one is made and without a browser. */
+export function getThemeController(): ThemeController | undefined {
+  return inBrowser() ? findHub()?.controller : undefined;
+}
+
+/**
+ * Internal, for the React hook. Subscribes to the document's theme store, even before a
+ * controller exists. Returns a function that unsubscribes.
+ */
+export function subscribeThemeStore(listener: () => void): () => void {
+  return addSubscriber(listener);
+}
+
+/** Internal, for the React hook. The controller's snapshot, or the empty one. */
+export function getThemeStoreSnapshot(): ThemeSnapshot {
+  return (inBrowser() ? findHub()?.controller?.getSnapshot() : undefined) ?? EMPTY_SNAPSHOT;
+}
+
+/** Internal, for the React hook. Always the empty snapshot: the server cannot know the theme. */
+export function getServerThemeSnapshot(): ThemeSnapshot {
+  return EMPTY_SNAPSHOT;
+}
