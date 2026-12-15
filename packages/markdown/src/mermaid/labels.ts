@@ -16,7 +16,10 @@ export interface MermaidDiagramLabels {
   parseFailed: (detail: string) => string;
   /** Shown, with the source, when the text parsed but could not be drawn. */
   drawFailed: string;
-  /** Shown, with the source, when the text asks for an image and `allowImages` is off. */
+  /**
+   * Shown, with the source, when the text asks for an image or uses CSS that loads from an address,
+   * and `allowImages` is off.
+   */
   blocked: string;
 }
 

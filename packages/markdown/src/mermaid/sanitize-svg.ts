@@ -20,8 +20,14 @@ const ADDRESS_ATTRIBUTES = new Set([
   'data',
   'ping',
 ]);
-/** An attribute value that may hold CSS that loads something: a `url(` call or an escape. */
-const CSS_SUSPECT = /url\(|\\/i;
+/**
+ * An attribute value that may hold CSS that loads something, and so goes through `cleanCss`: a
+ * call to any function that loads from an address (`url(`, `src(`, `image(`, `image-set(`,
+ * `-webkit-image-set(`, `cross-fade(`), spaced from its parenthesis or not, or an escape.
+ */
+const CSS_SUSPECT = /(?:url|src|image|image-set|cross-fade)\s*\(|\\/i;
+/** Attributes no element inside a label keeps: either can make it a page-level name (`window.<id>`). */
+const NAMING_ATTRIBUTES = new Set(['id', 'name']);
 const CSS_ESCAPE = /\\(?:[0-9a-f]{1,6}\s?|[\s\S])/gi;
 const IMPORT_RULE = /@import[^;]*;?/gi;
 /** The start of every CSS function that can load from an address: `url(`, `src(`, `image(`, `image-set(`, `-webkit-image-set(` and `cross-fade(`. */
@@ -112,6 +118,14 @@ function keepsAddress(tag: string, value: string, allowImages: boolean): boolean
   return allowImages && tag === 'image' && WEB_ADDRESS.test(value);
 }
 
+/** Whether `node` is inside a `foreignObject`, where Mermaid writes a label's HTML. */
+function inLabel(node: Element): boolean {
+  for (let parent = node.parentElement; parent; parent = parent.parentElement) {
+    if (parent.localName.toLowerCase() === 'foreignobject') return true;
+  }
+  return false;
+}
+
 /** One private instance per value of `allowImages`, made the first time it is needed. */
 const instances = new Map<boolean, Purifier>();
 
@@ -131,6 +145,11 @@ function purifier(allowImages: boolean): Purifier {
     if (data.tagName === 'style') node.textContent = cleanCss(node.textContent ?? '');
   });
   purify.addHook('uponSanitizeAttribute', (node, data) => {
+    // The SVG's own elements keep their ids: markers and clip paths are referenced by `url(#…)`.
+    if (NAMING_ATTRIBUTES.has(data.attrName) && inLabel(node)) {
+      data.keepAttr = false;
+      return;
+    }
     if (ADDRESS_ATTRIBUTES.has(data.attrName)) {
       if (!keepsAddress(node.nodeName.toLowerCase(), data.attrValue, allowImages)) {
         data.keepAttr = false;
@@ -148,10 +167,12 @@ function purifier(allowImages: boolean): Purifier {
 /**
  * Cleans the SVG Mermaid returned, again, and returns it as DOM nodes: links unwrapped; scripts,
  * frames, embedded objects, form controls, media, image maps, dialogs and disclosures removed,
- * with every `on…`, `tabindex`, `popover`, `popovertarget` and `usemap` attribute; CSS stripped of
- * `@import` and of every call that loads from an address but `url(#…)`; and no address attribute
- * kept unless it points inside the diagram, is a `data:` image, or, with `allowImages`, is an
- * image shape's `http(s)` address. Throws when it cannot run, rather than return its input.
+ * with every `on…`, `tabindex`, `popover`, `popovertarget` and `usemap` attribute, and every `id`
+ * and `name` inside a label (a `foreignObject`); CSS stripped of `@import` and of every call that
+ * loads from an address but `url(#…)`; and no address attribute kept unless it points inside the
+ * diagram, is a `data:` image, or, with `allowImages`, is an image shape's `http(s)` address. It
+ * cleans only the copy put in the page: it cannot stop a request made while Mermaid draws. Throws
+ * when it cannot run, rather than return its input.
  */
 export function sanitizeSvg(svg: string, options?: { allowImages?: boolean }): DocumentFragment {
   const purify = purifier(options?.allowImages ?? false);

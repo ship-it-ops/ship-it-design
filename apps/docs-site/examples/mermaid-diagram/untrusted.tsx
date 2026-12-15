@@ -53,7 +53,7 @@ const ATTACKS: { title: string; tries: string; chart: string }[] = [
   },
   {
     title: 'CSS from front matter',
-    tries: 'Tries to load an image through the theme CSS.',
+    tries: 'Tries to load an image through the theme CSS. It is refused before drawing.',
     chart: [
       '---',
       'config:',
@@ -65,7 +65,8 @@ const ATTACKS: { title: string; tries: string; chart: string }[] = [
   },
   {
     title: 'CSS in the font setting',
-    tries: 'Tries to load an image by closing the font declaration early.',
+    tries:
+      'Tries to load an image by closing the font declaration early. It is refused before drawing.',
     chart: [
       '---',
       'config:',
@@ -77,7 +78,7 @@ const ATTACKS: { title: string; tries: string; chart: string }[] = [
   },
   {
     title: 'An inline style in a label',
-    tries: 'Tries to load a background image from a style attribute.',
+    tries: 'Tries to load a background image from a style attribute. It is refused before drawing.',
     chart: [
       'flowchart TD',
       `  A["<span style='background:url(https://example.invalid/inline-style.png)'>styled</span>"]`,
@@ -116,6 +117,66 @@ const ATTACKS: { title: string; tries: string; chart: string }[] = [
     ].join('\n'),
   },
   {
+    title: 'An id in a label',
+    tries:
+      'Tries to make a label element the page-level name window.__mermaidProbe through its id. The id is removed.',
+    chart: ['flowchart TD', `  A["<span id='__mermaidProbe'>x</span>"]`].join('\n'),
+  },
+  {
+    title: 'A style definition with url()',
+    tries:
+      'Tries to load an image through a state classDef, applied with class, while the diagram is drawn. It is refused before drawing.',
+    chart: [
+      'stateDiagram-v2',
+      '  [*] --> Still',
+      '  classDef evil background-image:url(https://example.invalid/class-def.png)',
+      '  class Still evil',
+    ].join('\n'),
+  },
+  {
+    title: 'A style definition applied with :::',
+    tries: 'Tries the same, with the class applied as Still:::evil. It is refused before drawing.',
+    chart: [
+      'stateDiagram-v2',
+      '  [*] --> Still:::evil',
+      '  classDef evil background-image:url(https://example.invalid/class-def-colons.png)',
+    ].join('\n'),
+  },
+  {
+    title: 'A style definition with an escaped url',
+    tries:
+      'Tries the same with url spelled as the CSS escape \\75rl(, so the text holds no "url(". It is refused before drawing.',
+    chart: [
+      'stateDiagram-v2',
+      '  [*] --> Still',
+      '  classDef evil background-image:\\75rl(https://example.invalid/class-def-escaped.png)',
+      '  class Still evil',
+    ].join('\n'),
+  },
+  {
+    title: 'A style definition with image-set()',
+    tries:
+      'Tries to load an image through image-set(), which takes a plain string as an address. It is refused before drawing.',
+    chart: [
+      'stateDiagram-v2',
+      '  [*] --> Still',
+      '  classDef evil background-image:image-set("https://example.invalid/class-def-image-set.png" 1x)',
+      '  class Still evil',
+    ].join('\n'),
+  },
+  {
+    title: 'A block diagram style definition',
+    tries:
+      "Tries to load an image through a block diagram's classDef while it is drawn. It is refused before drawing.",
+    chart: [
+      'block-beta',
+      '  columns 1',
+      '  A["Block"]',
+      '  classDef evil background-image:url(https://example.invalid/block-class-def.png)',
+      '  class A evil',
+    ].join('\n'),
+  },
+  {
     title: 'An image shape',
     tries: 'Tries to fetch an image while the diagram is drawn. It is refused before drawing.',
     chart: [
@@ -133,7 +194,8 @@ const ATTACKS: { title: string; tries: string; chart: string }[] = [
   },
   {
     title: 'A per-diagram setting',
-    tries: "Tries to load an image through a sankey diagram's link colour, set from front matter.",
+    tries:
+      "Tries to load an image through a sankey diagram's link colour, set from front matter. It is refused before drawing.",
     chart: [
       '---',
       'config:',
@@ -155,11 +217,12 @@ declare global {
 
 export default function Example() {
   const [probe, setProbe] = useState('');
+  // A script payload sets a number; an element that took the name through its id is not a script.
   const check = () =>
     setProbe(
-      window.__mermaidProbe === undefined
-        ? 'The probe is not set: no script ran.'
-        : 'The probe is set: a script ran.',
+      typeof window.__mermaidProbe === 'number'
+        ? 'The probe is set: a script ran.'
+        : 'The probe is not set: no script ran.',
     );
 
   return (

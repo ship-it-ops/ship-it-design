@@ -49,11 +49,29 @@ export function idle(): Promise<void> {
 
 let loading: Promise<MermaidApi> | null = null;
 
+/**
+ * Turns off Mermaid's own drawing on page load. Mermaid listens for the window's `load` event and,
+ * while `startOnLoad` is on, draws every `.mermaid` element on the page with its default settings;
+ * a draw of ours can start before that event, and before the first `initialize`.
+ */
+function stopStartOnLoad(mermaid: MermaidApi): MermaidApi {
+  try {
+    mermaid.startOnLoad = false;
+  } catch {
+    // A read-only property throws here in strict mode. `initialize` still sets `startOnLoad: false`
+    // before every draw.
+  }
+  return mermaid;
+}
+
 export const mermaidModule = {
-  /** Imports Mermaid once. A failed import is forgotten, so a later draw tries again. */
+  /**
+   * Imports Mermaid once, and turns its own drawing on page load off at once. A failed import is
+   * forgotten, so a later draw tries again.
+   */
   load(): Promise<MermaidApi> {
     if (!loading) {
-      loading = import('mermaid').then((module) => module.default);
+      loading = import('mermaid').then((module) => stopStartOnLoad(module.default));
       loading.catch(() => {
         loading = null;
       });
@@ -124,7 +142,13 @@ export const SECURE_KEYS = [
   'er',
 ] as const;
 
-/** Mermaid cleans each label with this: no image, link, style, nested SVG, frame or embedded object, form control, media element, image map, dialog or disclosure (`details`, `summary`), and no address, `tabindex`, `popover`, `popovertarget` or `usemap` attribute, may come from the text. */
+/**
+ * Mermaid cleans each label with this: no image, link, style, nested SVG, frame or embedded
+ * object, form control, media element, image map, dialog or disclosure (`details`, `summary`), and
+ * no address, `tabindex`, `popover`, `popovertarget` or `usemap` attribute, may come from the
+ * text. Nor may an `id` or a `name`: either can make an element of the label a page-level name
+ * (`window.<id>`) that other code reads. A label keeps its `class`.
+ */
 export const LABEL_PURIFY = {
   FORBID_TAGS: [
     'img',
@@ -164,6 +188,8 @@ export const LABEL_PURIFY = {
     'popover',
     'popovertarget',
     'usemap',
+    'id',
+    'name',
   ],
 };
 
@@ -280,10 +306,11 @@ async function draw(request: DrawRequest): Promise<DrawOutcome> {
 
     // Set up immediately before the draw, with no `await` between `initialize` and `render`:
     // any gap is a moment in which other code could restore Mermaid's defaults.
+    const id = `ship-mermaid-${++drawCount}`;
     let rendering: ReturnType<MermaidApi['render']>;
     try {
       mermaid.initialize(buildConfig(palette, request.layout, mermaid.mermaidAPI.defaultConfig));
-      rendering = mermaid.render(`ship-mermaid-${++drawCount}`, request.chart);
+      rendering = mermaid.render(id, request.chart);
     } catch {
       // Mermaid keeps its previous settings when `initialize` throws: nothing is drawn.
       return fail('draw');
@@ -293,6 +320,9 @@ async function draw(request: DrawRequest): Promise<DrawOutcome> {
       // `bindFunctions` is never called: under `strict` it only adds a tooltip element to `body`.
       ({ svg } = await rendering);
     } catch {
+      // A draw that fails can leave Mermaid's temporary element, the drawing it was making, at the
+      // end of `body`.
+      document.getElementById(`d${id}`)?.remove();
       return fail('draw');
     }
 
@@ -310,8 +340,10 @@ async function draw(request: DrawRequest): Promise<DrawOutcome> {
 
 /**
  * Draws `request.chart` into `request.host()`, in turn with every other diagram on the page.
- * Text that may ask for an image is refused at once, unless `allowImages` is set: Mermaid is not
- * even loaded. Never rejects.
+ * Text that may make a request while Mermaid draws it (an image shape, or CSS that loads from an
+ * address: see `scan.ts`) is refused at once, unless `allowImages` is set: Mermaid is not even
+ * loaded, because the second cleaning sees the SVG only after such a request was made. Text that
+ * merely mentions such CSS, in a label, is refused too. Never rejects.
  */
 export function drawDiagram(request: DrawRequest): Promise<DrawOutcome> {
   if (!request.allowImages && asksForImage(request.chart)) {

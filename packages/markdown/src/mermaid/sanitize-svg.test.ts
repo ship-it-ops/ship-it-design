@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { cleanCss, sanitizeSvg } from './sanitize-svg';
 
@@ -224,6 +224,20 @@ describe('sanitizeSvg removes', () => {
       ),
     ],
     ['a fill attribute with url()', svg(`<rect fill="url(${EVIL}/f.png)"/>`)],
+    // Each value holds one loading call and no `url(` or backslash, so each needs its own name in
+    // the check that sends an attribute's value to `cleanCss`.
+    ...['mask', 'fill', 'filter'].flatMap((attribute) =>
+      [
+        `image-set('${EVIL}/x.png' 1x)`,
+        `-webkit-image-set('${EVIL}/x.png' 1x)`,
+        `src('${EVIL}/x.png')`,
+        `cross-fade('${EVIL}/x.png' 50%, '${EVIL}/y.png')`,
+        `image('${EVIL}/x.png')`,
+      ].map((value): [string, string] => [
+        `a ${attribute} attribute with ${value.slice(0, value.indexOf("'"))}…`,
+        svg(`<rect ${attribute}="${value}"/>`),
+      ]),
+    ),
     [
       'javascript: addresses',
       svg(`<a href="javascript:go()"><text>x</text></a><use href="javascript:go()"/>`),
@@ -238,6 +252,75 @@ describe('sanitizeSvg removes', () => {
     const fragment = sanitizeSvg(input);
     expect(problems(fragment)).toEqual([]);
     extra?.(fragment);
+  });
+
+  // DOMPurify 3.5.1 keeps `action` and `poster` itself, so only the address rule removes them.
+  // It already drops `ping`, `data` and `formaction`: for those three this pins the outcome.
+  it.each(['ping', 'data', 'action', 'formaction', 'poster'])(
+    'an https address in %s, on a g and on a span in a label',
+    (attribute) => {
+      const fragment = sanitizeSvg(
+        svg(
+          `<g class="kept" ${attribute}="${EVIL}/g"><rect/></g>` +
+            `<foreignObject width="10" height="10"><div xmlns="http://www.w3.org/1999/xhtml"><span class="kept" ${attribute}="${EVIL}/span">text</span></div></foreignObject>`,
+        ),
+      );
+      const [g] = named(fragment, 'g');
+      const [span] = named(fragment, 'span');
+      expect(g?.getAttribute('class')).toBe('kept');
+      expect(span?.getAttribute('class')).toBe('kept');
+      expect(g?.hasAttribute(attribute)).toBe(false);
+      expect(span?.hasAttribute(attribute)).toBe(false);
+    },
+  );
+
+  it("an id and a name inside a label, and keeps the ids of the SVG's own elements", () => {
+    const fragment = sanitizeSvg(
+      svg(
+        `<defs><marker id="arrow" viewBox="0 0 10 10"><path d="M0 0L10 5L0 10z"/></marker></defs>` +
+          `<g id="node-a"><rect/>` +
+          `<foreignObject width="100" height="50"><div xmlns="http://www.w3.org/1999/xhtml" id="label-a">` +
+          `<span id="__mermaidProbe" name="__mermaidProbe" class="nodeLabel">x</span><p name="p">y</p>` +
+          `</div></foreignObject></g>`,
+      ),
+    );
+    expect(named(fragment, 'marker')[0]?.getAttribute('id')).toBe('arrow');
+    expect(named(fragment, 'g')[0]?.getAttribute('id')).toBe('node-a');
+    const [object] = named(fragment, 'foreignObject');
+    const inside = [...(object?.querySelectorAll('*') ?? [])];
+    expect(inside.map((el) => el.localName)).toEqual(['div', 'span', 'p']);
+    for (const el of inside) {
+      expect(el.hasAttribute('id'), `${el.localName} id`).toBe(false);
+      expect(el.hasAttribute('name'), `${el.localName} name`).toBe(false);
+    }
+    expect(named(fragment, 'span')[0]?.getAttribute('class')).toBe('nodeLabel');
+  });
+});
+
+describe('sanitizeSvg, when it cannot run', () => {
+  afterEach(() => {
+    vi.doUnmock('dompurify');
+    vi.unstubAllGlobals();
+    vi.resetModules();
+  });
+
+  it('throws, rather than return its input, when DOMPurify reports it cannot run', async () => {
+    // DOMPurify returns its input unchanged when it cannot run.
+    const sanitize = vi.fn((input: string) => input);
+    vi.resetModules();
+    vi.doMock('dompurify', () => ({
+      default: () => ({ isSupported: false, addHook: vi.fn(), sanitize }),
+    }));
+    const fresh = await import('./sanitize-svg');
+    expect(() => fresh.sanitizeSvg(svg('<g><rect/></g>'))).toThrow('cannot run DOMPurify');
+    expect(sanitize).not.toHaveBeenCalled();
+  });
+
+  it('throws, rather than return its input, when there is no DOM', async () => {
+    vi.resetModules();
+    vi.stubGlobal('window', undefined);
+    const fresh = await import('./sanitize-svg');
+    expect(() => fresh.sanitizeSvg(svg('<g><rect/></g>'))).toThrow('needs a DOM');
   });
 });
 

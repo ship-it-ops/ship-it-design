@@ -16,6 +16,8 @@ const mocks = vi.hoisted(() => ({
 }));
 vi.mock('mermaid', () => ({
   default: {
+    // Mermaid's own value: true until something sets it.
+    startOnLoad: true,
     initialize: mocks.initialize,
     parse: mocks.parse,
     render: mocks.render,
@@ -274,6 +276,31 @@ describe('MermaidDiagram: drawing (AC-21)', () => {
     await waitFor(() => expect(load).toHaveBeenCalled());
   });
 
+  it('turns startOnLoad off as soon as Mermaid is imported', async () => {
+    const { default: mermaid } = await import('mermaid');
+    render(<MermaidDiagram chart={CHART} />);
+    await screen.findByRole('img', { name: 'Release flow' });
+    expect(mermaid.startOnLoad).toBe(false);
+  });
+
+  it('removes the element Mermaid left behind when its draw fails', async () => {
+    const left: (HTMLElement | null)[] = [];
+    mocks.render.mockImplementationOnce(async (id: string) => {
+      const element = document.createElement('div');
+      element.id = `d${id}`;
+      document.body.append(element);
+      left.push(document.getElementById(`d${id}`));
+      throw new Error('boom');
+    });
+    const { container } = render(<MermaidDiagram chart={CHART} />);
+    const [figure] = figures(container);
+    await waitFor(() => expect(figure).toHaveAttribute('data-state', 'failed'));
+    const id = mocks.render.mock.calls[0]?.[0] as string;
+    expect(left).toHaveLength(1);
+    expect(left[0]).toBeInstanceOf(HTMLElement);
+    expect(document.getElementById(`d${id}`)).toBeNull();
+  });
+
   it('gives every draw a new id Mermaid accepts', async () => {
     render(
       <>
@@ -489,6 +516,28 @@ describe('MermaidDiagram: what it shows (AC-22)', () => {
     expect(mocks.render).toHaveBeenCalledTimes(1);
   });
 
+  it('refuses an image shape in a mermaid fence: mermaidFence never sets allowImages', async () => {
+    const fences = { mermaid: mermaidFence };
+    const load = vi.spyOn(mermaidModule, 'load');
+    const chart = 'flowchart TD\n  A@{ img: "https://example.invalid/fence.png", label: "A" }';
+    render(<Markdown fences={fences}>{['```mermaid', chart, '```'].join('\n')}</Markdown>);
+    await expectStatus(MESSAGES.blocked);
+    const [figure] = figures(document.body);
+    expect(figure).toHaveAttribute('data-state', 'failed');
+    expect(within(figure!).getByText(MESSAGES.blocked, { selector: 'p' })).toBeVisible();
+    expect(load).not.toHaveBeenCalled();
+    expect(mocks.render).not.toHaveBeenCalled();
+  });
+
+  it('makes the element the SVG is written into inert, so nothing in a label takes focus', async () => {
+    render(<MermaidDiagram chart={CHART} />);
+    const image = await screen.findByRole('img', { name: 'Release flow' });
+    const host = image.querySelector('svg')?.parentElement;
+    expect(host).toHaveAttribute('aria-hidden', 'true');
+    expect(host).toHaveAttribute('inert');
+    expect(image).not.toHaveAttribute('inert');
+  });
+
   it('has no accessibility violation when ready', async () => {
     const { container } = render(<MermaidDiagram chart={CHART} />);
     await screen.findByRole('img', { name: 'Release flow' });
@@ -589,6 +638,8 @@ describe('MermaidDiagram: what the text cannot do (AC-23)', () => {
         'popover',
         'popovertarget',
         'usemap',
+        'id',
+        'name',
       ].sort(),
     );
   });
@@ -614,6 +665,33 @@ describe('MermaidDiagram: what the text cannot do (AC-23)', () => {
     render(<MermaidDiagram chart={IMAGE_CHART} allowImages />);
     await screen.findByRole('img', { name: 'Release flow' });
     expect(mocks.render).toHaveBeenCalledWith(expect.any(String), IMAGE_CHART);
+  });
+
+  const STYLE_CHART = [
+    'stateDiagram-v2',
+    '  [*] --> Still',
+    '  classDef evil background-image:url(https://example.invalid/a.png)',
+    '  class Still evil',
+  ].join('\n');
+
+  it('refuses a chart whose style loads from an address, and draws it with allowImages', async () => {
+    const onError = vi.fn();
+    const { container } = render(<MermaidDiagram chart={STYLE_CHART} onError={onError} />);
+    const [figure] = figures(container);
+    await waitFor(() => expect(figure).toHaveAttribute('data-state', 'failed'));
+    expect(within(figure!).getByText(MESSAGES.blocked, { selector: 'p' })).toBeVisible();
+    expect(figure!.querySelector('pre')?.textContent).toBe(STYLE_CHART);
+    await expectStatus(MESSAGES.blocked);
+    expect(onError).toHaveBeenCalledWith('blocked', undefined);
+    expect(mocks.initialize).not.toHaveBeenCalled();
+    expect(mocks.render).not.toHaveBeenCalled();
+
+    cleanup();
+    await idle();
+    render(<MermaidDiagram chart={STYLE_CHART} allowImages />);
+    await screen.findByRole('img', { name: 'Release flow' });
+    expect(mocks.initialize).toHaveBeenCalledTimes(1);
+    expect(mocks.render).toHaveBeenCalledWith(expect.any(String), STYLE_CHART);
   });
 
   it('never calls bindFunctions', async () => {

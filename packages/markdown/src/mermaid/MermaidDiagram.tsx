@@ -43,20 +43,22 @@ export interface MermaidDiagramProps extends Omit<
    */
   layout?: 'dagre' | 'elk';
   /**
-   * Lets the diagram draw image shapes (`A@{ img: "https://…" }`). The image is fetched while the
-   * diagram is drawn, so its host learns who read the page. It permits nothing else: labels still
-   * cannot load images, and links are still removed. With it off, a diagram whose text asks for an
-   * image is not drawn and its source is shown. Keep it off for text you did not write. It is
-   * separate from `Markdown`'s `images` prop, which is on by default and does not reach a diagram:
-   * `mermaidFence` never sets `allowImages`. Defaults to `false`.
+   * Lets the diagram draw image shapes (`A@{ img: "https://…" }`) and styles that load from an
+   * address (a `classDef` or `style` with `url()`, `image-set()` and the like). Both are fetched
+   * while the diagram is drawn, so their host learns who read the page. It permits nothing else:
+   * labels still cannot load images, links are still removed, and the drawing put in the page
+   * keeps no such style. With it off, a diagram whose text asks for an image or uses CSS that loads
+   * from an address, or merely mentions one, is not drawn and its source is shown. Keep it off for
+   * text you did not write. It is separate from `Markdown`'s `images` prop, which is on by default
+   * and does not reach a diagram: `mermaidFence` never sets `allowImages`. Defaults to `false`.
    */
   allowImages?: boolean;
   /**
    * Called once for each failure, after the failure is shown: `'blocked'` (the text asks for an
-   * image), `'load'` (Mermaid could not be loaded), `'parse'` (the text did not parse; `detail` is
-   * the first line of the parser's message) or `'draw'`. Use it to count failures or to offer a
-   * reload: a `'load'` failure after a deploy usually means an old page fetching a chunk that is
-   * gone. It is not a security setting.
+   * image or uses CSS that loads from an address), `'load'` (Mermaid could not be loaded),
+   * `'parse'` (the text did not parse; `detail` is the first line of the parser's message) or
+   * `'draw'`. Use it to count failures or to offer a reload: a `'load'` failure after a deploy
+   * usually means an old page fetching a chunk that is gone. It is not a security setting.
    */
   onError?: (reason: 'blocked' | 'load' | 'parse' | 'draw', detail?: string) => void;
   /**
@@ -107,8 +109,9 @@ const FOCUS_RING =
  * peer dependency, and loads it only when a diagram is on the page, in the browser.
  *
  * The text of a diagram is often written by someone other than the person reading it, so the
- * text cannot change any of Mermaid's settings, a diagram that asks for an image is refused unless
- * `allowImages` is set, and the SVG is cleaned again before it is put in the page.
+ * text cannot change any of Mermaid's settings, a diagram that asks for an image or uses CSS that
+ * loads from an address is refused unless `allowImages` is set, and the SVG is cleaned again before
+ * it is put in the page.
  *
  * Mermaid's settings are global, and this component sets all of them before every draw, so
  * another caller of `mermaid.initialize` in the same app should not rely on its own settings. An
@@ -225,8 +228,9 @@ export const MermaidDiagram = forwardRef<HTMLElement, MermaidDiagramProps>(funct
           FOCUS_RING,
         )}
       >
-        {/* The only element the SVG is ever written into; React renders nothing inside it. */}
-        <div ref={hostRef} aria-hidden="true" />
+        {/* The only element the SVG is ever written into; React renders nothing inside it. It is
+            inert, so nothing a label puts in it (a scrolling box, say) can take focus. */}
+        <div ref={hostRef} aria-hidden="true" inert />
       </div>
       {state === 'loading' ? (
         <SkeletonGroup label={words.loading}>
