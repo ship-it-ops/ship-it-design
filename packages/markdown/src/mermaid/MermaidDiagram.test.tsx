@@ -692,6 +692,9 @@ describe('MermaidDiagram: what it shows (AC-22)', () => {
     // inherit the theme's, which Mermaid draws the text in, not the system's.
     expect(image).toHaveClass('forced-color-adjust-none');
     expect(image).toHaveClass('text-text');
+    // Labels are HTML inside a `foreignObject`, where the browser turns forced colours back on
+    // (seen in Chrome: black labels on a dark node), so the area says it again for that element.
+    expect(image).toHaveClass('[&_foreignObject]:forced-color-adjust-none');
   });
 
   it('makes the element the SVG is written into inert, so nothing in a label takes focus', async () => {

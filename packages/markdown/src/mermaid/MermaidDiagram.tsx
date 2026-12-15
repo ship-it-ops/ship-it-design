@@ -238,9 +238,11 @@ export const MermaidDiagram = forwardRef<HTMLElement, MermaidDiagramProps>(funct
         hidden={state !== 'ready'}
         // The drawing keeps its own colours in forced colours. Its labels that inherit their colour
         // inherit the theme's text colour, the one Mermaid draws text in, not the system's: black
-        // system text on a dark theme's node could not be read.
+        // system text on a dark theme's node could not be read. Most labels are HTML inside a
+        // `foreignObject`, where the browser turns forced colours back on, so the same is said
+        // there again.
         className={cn(
-          'border-border bg-bg text-text overflow-x-auto rounded-md border p-3 forced-color-adjust-none',
+          'border-border bg-bg text-text overflow-x-auto rounded-md border p-3 forced-color-adjust-none [&_foreignObject]:forced-color-adjust-none',
           FOCUS_RING,
         )}
       >
