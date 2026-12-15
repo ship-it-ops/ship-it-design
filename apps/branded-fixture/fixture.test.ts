@@ -1,10 +1,14 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtemp } from 'node:fs/promises';
 import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
 import { dirname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { compile } from '@tailwindcss/node';
+import tailwindcss from '@tailwindcss/postcss';
+import postcss from 'postcss';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 /**
@@ -197,5 +201,78 @@ describe('the consumer stylesheet', () => {
         ),
     );
     expect(readsTouchSource).toBe(true);
+  });
+});
+
+describe("the optional packages' tailwind.css, through @tailwindcss/postcss", () => {
+  const appCss = join(appDir, 'app.css');
+  const packageImports = [
+    "@import '@ship-it-ui/boards/tailwind.css';\n",
+    "@import '@ship-it-ui/markdown/tailwind.css';\n",
+  ];
+  let entry = '';
+  let withoutPackages = '';
+  let compiled = '';
+  let compiledWithout = '';
+
+  beforeAll(async () => {
+    // The override file app.css imports must exist; the first beforeAll deletes it.
+    buildTokens(appDir);
+    entry = readFileSync(appCss, 'utf8');
+    withoutPackages = packageImports.reduce((css, line) => css.replace(line, ''), entry);
+    // Automatic source detection scans `base`, by default the working directory:
+    // this app, whose test file names the classes looked for. An empty directory
+    // leaves the @source lines in the CSS as the only sources.
+    const scanDir = await mkdtemp(join(tmpdir(), 'branded-fixture-scan-'));
+    try {
+      const run = async (css: string) =>
+        (await postcss([tailwindcss({ base: scanDir })]).process(css, { from: appCss })).css;
+      compiled = await run(entry);
+      compiledWithout = await run(withoutPackages);
+    } finally {
+      rmSync(scanDir, { recursive: true, force: true });
+    }
+  });
+
+  it('imports both packages in app.css, and the copy without them has neither line', () => {
+    for (const line of packageImports) {
+      expect(entry).toContain(line);
+      expect(withoutPackages).not.toContain(line);
+    }
+  });
+
+  it("compiles a class of each package from its tailwind.css's @source", () => {
+    expect(compiled).toContain('list-decimal');
+    expect(compiled).toContain('data-dragging');
+  });
+
+  it('compiles neither class once the two imports are removed, and still compiles ui', () => {
+    expect(compiledWithout).not.toContain('list-decimal');
+    expect(compiledWithout).not.toContain('data-dragging');
+    expect(compiledWithout).toContain('.bg-primary');
+  });
+
+  it('depends on both packages and on no copy of mermaid', () => {
+    const manifest = JSON.parse(readFileSync(join(appDir, 'package.json'), 'utf8')) as Record<
+      string,
+      Record<string, string> | undefined
+    >;
+    expect(Object.keys(manifest.devDependencies ?? {})).toEqual(
+      expect.arrayContaining(['@ship-it-ui/boards', '@ship-it-ui/markdown']),
+    );
+    for (const field of [
+      'dependencies',
+      'devDependencies',
+      'peerDependencies',
+      'optionalDependencies',
+    ]) {
+      expect(Object.keys(manifest[field] ?? {})).not.toContain('mermaid');
+    }
+  });
+
+  it('renders from the markdown entry and not from its mermaid entry', () => {
+    const page = readFileSync(join(appDir, 'app.tsx'), 'utf8');
+    expect(page).toContain("'@ship-it-ui/markdown'");
+    expect(page).not.toContain('@ship-it-ui/markdown/mermaid');
   });
 });

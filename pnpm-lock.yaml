@@ -54,6 +54,12 @@ importers:
 
   apps/branded-fixture:
     devDependencies:
+      '@ship-it-ui/boards':
+        specifier: workspace:*
+        version: link:../../packages/boards
+      '@ship-it-ui/markdown':
+        specifier: workspace:*
+        version: link:../../packages/markdown
       '@ship-it-ui/tokens':
         specifier: workspace:*
         version: link:../../packages/tokens
@@ -66,6 +72,9 @@ importers:
       '@tailwindcss/node':
         specifier: ^4.3.3
         version: 4.3.3
+      '@tailwindcss/postcss':
+        specifier: ^4.3.2
+        version: 4.3.3
       '@types/node':
         specifier: ^24
         version: 24.12.2
@@ -75,6 +84,9 @@ importers:
       '@types/react-dom':
         specifier: ^19.2.4
         version: 19.3.0(@types/react@19.3.3)
+      postcss:
+        specifier: ^8.5.34
+        version: 8.5.34
       react:
         specifier: ^19.2.8
         version: 19.3.1
