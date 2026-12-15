@@ -1,9 +1,23 @@
+import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
 import { THEME_COOKIE_NAME } from './theme-cookie';
-import { buildBootstrapScript } from './ThemeBootstrap';
+import { buildBootstrapScript, ThemeBootstrap } from './ThemeBootstrap';
+
+// Captured from the code at 19fd134. Existing Next.js apps must see no new hydration warning on
+// a patch, so ThemeBootstrap's output may not change by a single byte: never edit these to make
+// the test pass.
+const PINNED_SCRIPT =
+  "(function(){try{var m=document.cookie.match(/(?:^|; )ship-it-theme=(dark|light)/);var t=m&&m[1];if(t==='light'){document.documentElement.setAttribute('data-theme','light');}else if(t==='dark'){document.documentElement.removeAttribute('data-theme');}}catch(_){}})();";
+const PINNED_MARKUP =
+  "<script>(function(){try{var m=document.cookie.match(/(?:^|; )ship-it-theme=(dark|light)/);var t=m&&m[1];if(t==='light'){document.documentElement.setAttribute('data-theme','light');}else if(t==='dark'){document.documentElement.removeAttribute('data-theme');}}catch(_){}})();</script>";
 
 describe('ThemeBootstrap', () => {
+  it('renders exactly the markup and script captured before the theme controller', () => {
+    expect(buildBootstrapScript()).toBe(PINNED_SCRIPT);
+    expect(renderToStaticMarkup(<ThemeBootstrap />)).toBe(PINNED_MARKUP);
+  });
+
   it('the script references the canonical cookie name', () => {
     const script = buildBootstrapScript();
     expect(script).toContain(THEME_COOKIE_NAME);

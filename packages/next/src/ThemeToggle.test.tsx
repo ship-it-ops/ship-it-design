@@ -1,6 +1,7 @@
-import { render, screen } from '@testing-library/react';
+import { createThemeController, getThemeController } from '@ship-it-ui/ui/theme';
+import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 
 import { THEME_COOKIE_NAME } from './theme-cookie';
@@ -41,5 +42,33 @@ describe('ThemeToggle', () => {
   it('has no a11y violations', async () => {
     const { container } = render(<ThemeToggle label="Theme" />);
     expect(await axe(container)).toHaveNoViolations();
+  });
+
+  describe('with a running theme controller', () => {
+    const setupMatchMedia = window.matchMedia;
+
+    // cleanup() runs first, so no toggle still observes <html> while the attribute is removed.
+    afterEach(() => {
+      cleanup();
+      getThemeController()?.destroy();
+      localStorage.clear();
+      document.cookie = `${THEME_COOKIE_NAME}=; path=/; max-age=0`;
+      document.documentElement.removeAttribute('data-theme');
+      delete (window as unknown as Record<string, unknown>).__shipItThemeScript;
+      window.matchMedia = setupMatchMedia;
+    });
+
+    it('sets the mode through the controller, which stores it in the cookie', async () => {
+      createThemeController({ storage: 'cookie' }).start();
+      const user = userEvent.setup();
+      render(<ThemeToggle label="Theme" />);
+      expect(getThemeController()!.getMode()).toBe('dark');
+
+      await user.click(screen.getByRole('switch', { name: 'Theme' }));
+
+      expect(getThemeController()!.getMode()).toBe('light');
+      expect(document.cookie).toContain('ship-it-theme=light');
+      expect(document.documentElement.getAttribute('data-theme')).toBe('light');
+    });
   });
 });
