@@ -11,6 +11,9 @@ import { useTheme } from '@ship-it-ui/ui';
 const { theme, toggle } = useTheme();
 ```
 
+For a light, dark and system choice that is stored and set on `<html>` before the first paint, see
+[Theme modes](/get-started/theme-modes/).
+
 ## Accent
 
 A single `--accent-h` knob drives the accent in both themes. Override it on
@@ -157,3 +160,5 @@ variant; dev builds log a `console.warn` naming the offending value.
 The prop is intentionally a distinct name so it's greppable in PR review and
 easy to lint against with `no-restricted-syntax` if your team wants to
 restrict the escape hatch.
+
+<EditOnGithub source="apps/docs-site/app/(docs)/get-started/theming/page.mdx" />

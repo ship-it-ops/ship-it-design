@@ -66,6 +66,87 @@ The toggle writes a year-long cookie (`SameSite=Lax`, non-sensitive). The
 `onThemeChange` callback fires after persistence, which is handy for
 analytics.
 
+## Light, dark and system
+
+To offer System as well as Light and Dark, use the theme controller from
+`@ship-it-ui/ui` (see [Theme modes](/get-started/theme-modes/)). Keep its
+options in one constant. A cookie lets the server read the choice, and the
+default name, `ship-it-theme`, is the cookie this package already writes:
+
+```ts
+// app/theme.ts
+export const theme = { storage: 'cookie', defaultMode: 'system' } as const;
+```
+
+Render `ThemeScript` from `@ship-it-ui/ui` in `<head>` instead of
+`ThemeBootstrap`. Put `suppressHydrationWarning` on `<html>`, and render no
+`data-theme` there from the server:
+
+```tsx
+// app/layout.tsx
+import { ThemeScript } from '@ship-it-ui/ui';
+import { headers } from 'next/headers';
+import type { ReactNode } from 'react';
+
+import { StartThemeController } from './start-theme-controller';
+import { theme } from './theme';
+
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  const nonce = (await headers()).get('x-nonce') ?? undefined;
+  return (
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <ThemeScript {...theme} nonce={nonce} />
+      </head>
+      <body>
+        <StartThemeController />
+        {children}
+      </body>
+    </html>
+  );
+}
+```
+
+`nonce` is your Content-Security-Policy's nonce, read here from the
+`x-nonce` request header that Next.js's CSP guide sets. Without such a
+policy, leave it out.
+
+The script sets `data-theme` before React hydrates, and the server must not
+set it too. Once someone chooses System, the server has no theme to render.
+If it rendered `data-theme`, React would own the attribute and remove it on
+the next refresh, undoing what the script set.
+
+Start the controller from a client component, with
+`createThemeController` from `@ship-it-ui/ui/theme`:
+
+```tsx
+// app/start-theme-controller.tsx
+'use client';
+
+import { createThemeController } from '@ship-it-ui/ui/theme';
+import { useEffect } from 'react';
+
+import { theme } from './theme';
+
+export function StartThemeController() {
+  useEffect(() => {
+    const controller = createThemeController(theme);
+    controller.start();
+    return () => controller.stop();
+  }, []);
+
+  return null;
+}
+```
+
+`ThemeToggle` and `useTheme` go through the running controller, so their
+choice is stored in the same cookie.
+
+`ThemeBootstrap` reads only `dark` and `light`, as before, so under it a
+`system` cookie shows dark. An app that keeps `ThemeBootstrap` may keep
+seeding `data-theme` from `getThemeFromCookies`, which never returns
+`system`.
+
 ## Plain React fallback
 
 `next` is an optional peer dependency — the package works in non-Next React

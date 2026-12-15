@@ -45,6 +45,7 @@ export const navigation: NavSection[] = [
           { title: 'Introduction', slug: 'get-started/introduction' },
           { title: 'Installation', slug: 'get-started/installation' },
           { title: 'Theming', slug: 'get-started/theming' },
+          { title: 'Theme modes', slug: 'get-started/theme-modes' },
           { title: 'Routing', slug: 'get-started/routing' },
           { title: 'Next.js', slug: 'get-started/next' },
         ],
@@ -105,6 +106,7 @@ export const navigation: NavSection[] = [
           { title: 'SplitButton', slug: 'components/split-button' },
           { title: 'Switch', slug: 'components/switch' },
           { title: 'Textarea', slug: 'components/textarea' },
+          { title: 'ThemeModeControl', slug: 'components/theme-mode-control' },
         ],
       },
       {

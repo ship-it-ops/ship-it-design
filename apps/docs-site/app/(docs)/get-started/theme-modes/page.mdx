@@ -1,0 +1,478 @@
+# Theme modes
+
+Let people choose a light theme, a dark theme, or the theme their system uses. The choice is
+kept, and the page shows it from the first paint.
+
+## What it does
+
+The theme controller has three modes: `light`, `dark` and `system`. It stores the chosen mode in
+`localStorage` by default, or in a cookie. A small inline script reads the stored mode and sets
+`data-theme="light"` or `data-theme="dark"` on `<html>` before the page paints, so the wrong theme
+never flashes. In System mode the page follows the operating system, and changes as soon as the
+system setting does.
+
+With `localStorage`, other open tabs follow a change at once. With a cookie, they show it on their
+next load.
+
+| Option        | Default           | What it sets                                                                                                                                                                       |
+| ------------- | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `storage`     | `'local'`         | Where the mode is kept: `'local'` (`localStorage`) or `'cookie'`, which the server can read too.                                                                                   |
+| `storageKey`  | `'ship-it-theme'` | The `localStorage` key or the cookie name: 1 to 100 letters, digits, `_`, `.`, `:` or `-`. It may not start with `__Host-` or `__Secure-`: the cookie is written without `Secure`. |
+| `defaultMode` | `'dark'`          | The mode used when nothing valid is stored: `'light'`, `'dark'` or `'system'`.                                                                                                     |
+
+An option that is not valid throws a `TypeError` that names it.
+
+The functions `themeScript`, `createThemeController` and `getThemeController` come from
+`@ship-it-ui/ui/theme`. That entry has no React, so it is safe in server code and in build scripts.
+The components and hooks, such as `ThemeScript`, `ThemeModeControl` and `useThemeMode`, come from
+`@ship-it-ui/ui`.
+
+Keep the options in one constant and pass it to both the script and the controller. If they
+differ, the page paints one theme and then switches to another. In development, `start()` warns
+when the controller's options differ from the script's.
+
+## A single-page app (Vite)
+
+A Vite app serves a static `index.html`, so the script goes into that file. Keep the options in a
+file of their own, so the Vite config and the app share them:
+
+```ts
+// src/theme.config.ts
+import type { ThemeControllerOptions } from '@ship-it-ui/ui/theme';
+
+export const theme = {
+  storageKey: 'my-app-theme',
+  defaultMode: 'system',
+} as const satisfies ThemeControllerOptions;
+```
+
+Add a small plugin to `vite.config.ts`. It puts the script first in `<head>` of the page Vite
+serves and builds. `themeScript` comes from `@ship-it-ui/ui/theme`, which has no React, so the
+config can import it in Node. This is the plugin the design system's own test builds a page with:
+
+```ts
+// vite.config.ts
+import { themeScript } from '@ship-it-ui/ui/theme';
+import react from '@vitejs/plugin-react';
+import { defineConfig, type Plugin } from 'vite';
+
+import { theme } from './src/theme.config';
+
+const themeScriptPlugin: Plugin = {
+  name: 'ship-it-theme-script',
+  transformIndexHtml: () => [
+    { tag: 'script', children: themeScript(theme), injectTo: 'head-prepend' },
+  ],
+};
+
+export default defineConfig({
+  plugins: [react(), themeScriptPlugin],
+});
+```
+
+Start the controller in `src/main.tsx`, before React renders, so the first render already knows
+the mode:
+
+```tsx
+// src/main.tsx
+import { createThemeController } from '@ship-it-ui/ui/theme';
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+
+import { App } from './App';
+import { theme } from './theme.config';
+
+createThemeController(theme).start();
+
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <App />
+  </StrictMode>,
+);
+```
+
+## react-router (framework mode)
+
+In framework mode the server renders the document. Render `ThemeScript` first in `<head>` of the
+root `Layout`, and put `suppressHydrationWarning` on `<html>`. `app/theme.config.ts` holds the same
+options constant as above.
+
+```tsx
+// app/root.tsx
+import { ThemeScript } from '@ship-it-ui/ui';
+import type { ReactNode } from 'react';
+import { Links, Meta, Outlet, Scripts, ScrollRestoration } from 'react-router';
+
+import { theme } from './theme.config';
+
+export function Layout({ children }: { children: ReactNode }) {
+  return (
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <ThemeScript {...theme} />
+        <meta charSet="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <Meta />
+        <Links />
+      </head>
+      <body>
+        {children}
+        <ScrollRestoration />
+        <Scripts />
+      </body>
+    </html>
+  );
+}
+
+export default function App() {
+  return <Outlet />;
+}
+```
+
+Start the controller in `app/entry.client.tsx`, before `hydrateRoot`:
+
+```tsx
+// app/entry.client.tsx
+import { createThemeController } from '@ship-it-ui/ui/theme';
+import { startTransition, StrictMode } from 'react';
+import { hydrateRoot } from 'react-dom/client';
+import { HydratedRouter } from 'react-router/dom';
+
+import { theme } from './theme.config';
+
+createThemeController(theme).start();
+
+startTransition(() => {
+  hydrateRoot(
+    document,
+    <StrictMode>
+      <HydratedRouter />
+    </StrictMode>,
+  );
+});
+```
+
+## A hand-written page
+
+A page whose HTML you write by hand needs the script's text pasted in. Print it with your options,
+from the folder where `@ship-it-ui/ui` is installed:
+
+```bash
+node --input-type=module -e "import('@ship-it-ui/ui/theme').then(({ themeScript }) => console.log(themeScript({ storageKey: 'my-app-theme' })))"
+```
+
+Paste what it prints into a `<script>` at the top of `<head>`, before any stylesheet. The text can
+change between releases, so print it again after each upgrade.
+
+Only that script must be inline. The controller comes from the page's own bundle: a
+`<script type="module">` built from code that imports it.
+
+```html
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <script>
+      /* the printed script */
+    </script>
+    <title>My app</title>
+    <link rel="stylesheet" href="/app.css" />
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <button type="button" id="dark-theme">Dark</button>
+  </body>
+</html>
+```
+
+```ts
+// app.ts, which your bundler builds into /app.js
+import { createThemeController, getThemeController } from '@ship-it-ui/ui/theme';
+
+const theme = { storageKey: 'my-app-theme' } as const;
+
+createThemeController(theme).start();
+
+document.getElementById('dark-theme')?.addEventListener('click', () => {
+  getThemeController()?.setMode('dark');
+});
+```
+
+## Next.js
+
+With `localStorage`, render `ThemeScript` in `<head>` of the root layout and put
+`suppressHydrationWarning` on `<html>`. Start the controller in a small client component: in
+`useEffect`, and stop it in the clean-up. This site does exactly this.
+
+```ts
+// app/theme.ts
+import type { ThemeControllerOptions } from '@ship-it-ui/ui/theme';
+
+export const theme = {
+  storageKey: 'my-app-theme',
+  defaultMode: 'system',
+} as const satisfies ThemeControllerOptions;
+```
+
+```tsx
+// app/start-theme-controller.tsx
+'use client';
+
+import { createThemeController } from '@ship-it-ui/ui/theme';
+import { useEffect } from 'react';
+
+import { theme } from './theme';
+
+export function StartThemeController() {
+  useEffect(() => {
+    const controller = createThemeController(theme);
+    controller.start();
+    return () => controller.stop();
+  }, []);
+
+  return null;
+}
+```
+
+```tsx
+// app/layout.tsx
+import { ThemeScript } from '@ship-it-ui/ui';
+import type { ReactNode } from 'react';
+
+import { StartThemeController } from './start-theme-controller';
+import { theme } from './theme';
+
+export default function RootLayout({ children }: { children: ReactNode }) {
+  return (
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <ThemeScript {...theme} />
+      </head>
+      <body>
+        <StartThemeController />
+        {children}
+      </body>
+    </html>
+  );
+}
+```
+
+For a choice the server can read, store it in a cookie. Only the constant changes; the layout
+passes it to `ThemeScript` and the client component to `createThemeController`, as before:
+
+```ts
+// app/theme.ts
+import type { ThemeControllerOptions } from '@ship-it-ui/ui/theme';
+
+export const theme = {
+  storage: 'cookie',
+  storageKey: 'my-app-theme',
+  defaultMode: 'system',
+} as const satisfies ThemeControllerOptions;
+```
+
+Never render `data-theme` on `<html>` from the server beside this script. React would then own
+the attribute. Once someone chooses System, the server has no theme to render, and on the next
+refresh React removes the attribute the script set. For `@ship-it-ui/next`, see
+[Next.js](/get-started/next/#light-dark-and-system).
+
+## Choosing a mode
+
+[`ThemeModeControl`](/components/theme-mode-control/) is a ready-made control with Light, Dark and
+System.
+
+For a control of your own, `useThemeMode()` returns:
+
+- `mode`: the chosen mode, `'light'`, `'dark'` or `'system'`;
+- `resolved`: the theme on `<html>`, `'light'` or `'dark'`;
+- `setMode(mode)`: stores a mode and applies it.
+
+`mode` and `resolved` are `undefined` on the server and until the controller has started, so the
+server's markup matches the first render in the browser.
+
+```tsx
+'use client';
+
+import { Switch, useThemeMode } from '@ship-it-ui/ui';
+
+export function DarkModeSwitch() {
+  const { resolved, setMode } = useThemeMode();
+  return (
+    <Switch
+      aria-label="Dark mode"
+      checked={resolved === 'dark'}
+      onCheckedChange={(on) => setMode(on ? 'dark' : 'light')}
+    />
+  );
+}
+```
+
+In a menu, put a `MenuRadioItem` for each mode in a `DropdownMenuRadioGroup` (see
+[DropdownMenu → Radio items](/components/dropdown-menu/#radio-items)):
+
+```tsx
+'use client';
+
+import {
+  Button,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuTrigger,
+  MenuRadioItem,
+  useThemeMode,
+} from '@ship-it-ui/ui';
+
+export function ThemeMenu() {
+  const { mode, setMode } = useThemeMode();
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="secondary">Theme</Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent>
+        <DropdownMenuRadioGroup
+          // '' keeps the group controlled with nothing checked until the controller has started.
+          value={mode ?? ''}
+          onValueChange={(value) => {
+            if (value === 'light' || value === 'dark' || value === 'system') setMode(value);
+          }}
+        >
+          <MenuRadioItem value="light">Light</MenuRadioItem>
+          <MenuRadioItem value="dark">Dark</MenuRadioItem>
+          <MenuRadioItem value="system">System</MenuRadioItem>
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+```
+
+Until a controller has started nothing is checked, and with no controller on the page `setMode`
+does nothing and warns in development.
+
+## Moving to the controller
+
+If the app already stores the choice as `light`, `dark` or `system`, pass the key it uses. An app
+on `@ship-it-ui/next` keeps it in the `ship-it-theme` cookie, so it passes `storage: 'cookie'` and
+keeps the default key.
+
+If the old values are different, run a few lines before `start()`. They read the old value, set
+the matching mode and remove the old key:
+
+```ts
+import { createThemeController } from '@ship-it-ui/ui/theme';
+
+import { theme } from './theme.config';
+
+const controller = createThemeController(theme);
+const old = localStorage.getItem('color-scheme');
+if (old === 'day' || old === 'night') {
+  controller.setMode(old === 'day' ? 'light' : 'dark');
+}
+localStorage.removeItem('color-scheme');
+controller.start();
+```
+
+The script reads only the new key, so the first load after the move paints the default once.
+
+## In tests
+
+There is one controller per page, and it outlives a test. Destroy it after each test, after the
+testing library's clean-up:
+
+```ts
+import { getThemeController } from '@ship-it-ui/ui/theme';
+import { cleanup } from '@testing-library/react';
+import { afterEach } from 'vitest';
+
+afterEach(() => {
+  cleanup();
+  getThemeController()?.destroy();
+});
+```
+
+`destroy()` stops the controller and removes it, so the next `createThemeController` makes a new
+one. It leaves the stored mode and `data-theme` in place: clear them too when a test needs a fresh
+page.
+
+## Content-Security-Policy
+
+The script is inline, so a Content-Security-Policy must allow it. Pass the policy's nonce to
+`ThemeScript`:
+
+```tsx
+<ThemeScript {...theme} nonce={nonce} />
+```
+
+Or allow the script by its hash. Compute it at build time, from the same options:
+
+```ts
+import { createHash } from 'node:crypto';
+
+import { themeScript } from '@ship-it-ui/ui/theme';
+
+import { theme } from './theme.config';
+
+const hash = createHash('sha256').update(themeScript(theme)).digest('base64');
+const scriptSrc = `script-src 'self' 'sha256-${hash}'`;
+```
+
+The policy allows it as `'sha256-<hash>'`. The text is the same for the same options. When a
+release changes it, its changelog says so.
+
+## `suppressHydrationWarning`
+
+The script sets `data-theme` on `<html>` before React hydrates the page. The HTML from the server
+did not have that attribute, so React would report a mismatch. `suppressHydrationWarning` on
+`<html>` tells React to expect the difference. `ThemeScript` cannot add it there for you.
+
+`ThemeScript` works only when the server renders it. React does not run a script it creates in the
+browser, so a `ThemeScript` that first appears on the client does nothing. An app with no server
+rendering uses the Vite plugin or the pasted script instead.
+
+## With `useTheme`
+
+`useTheme` keeps working. While a controller runs, `setTheme` and `toggle` go through it, so the
+choice is stored. When other code changes `data-theme` itself, the change is shown but not stored.
+
+## Recipes
+
+### Keep `theme-color` in step
+
+The `theme-color` meta tag colours the browser's own interface. Update it whenever the theme
+changes:
+
+```ts
+import { getThemeController } from '@ship-it-ui/ui/theme';
+
+const THEME_COLORS = { light: '#ffffff', dark: '#0b0d12' } as const;
+
+function syncThemeColor() {
+  const resolved = getThemeController()?.getResolved();
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (resolved && meta) meta.setAttribute('content', THEME_COLORS[resolved]);
+}
+
+// After createThemeController(theme).start():
+syncThemeColor();
+getThemeController()?.subscribe(syncThemeColor);
+```
+
+## Out of scope
+
+The controller does not:
+
+- turn off transitions while the theme changes;
+- update other tabs at once when the choice is in a cookie (they follow on their next load);
+- keep the choice anywhere but `localStorage` or a cookie;
+- set the theme on any element but `<html>`;
+- set the theme without script: with JavaScript off, the page shows the default, dark.
+
+Theme scopes, `data-theme` on an element inside the page, are not affected.
+
+## `ThemeScript` props
+
+<PropsTable component="ThemeScript" />
+
+<EditOnGithub source="apps/docs-site/app/(docs)/get-started/theme-modes/page.mdx" />
