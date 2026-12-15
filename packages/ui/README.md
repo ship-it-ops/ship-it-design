@@ -49,11 +49,14 @@ files, so without that, the DS components would render **unstyled** (a silent
 failure — nothing throws). The published `globals.css` handles `@ship-it-ui/ui`'s
 own classes for you.
 
-You must add `@source` lines yourself for anything Tailwind can't see from this
-file:
+You must add lines yourself for anything Tailwind can't see from this file:
 
 ```css
 @import '@ship-it-ui/ui/styles/globals.css';
+
+/* if you also use @ship-it-ui/boards or @ship-it-ui/markdown */
+@import '@ship-it-ui/boards/tailwind.css';
+@import '@ship-it-ui/markdown/tailwind.css';
 
 /* if you also use @ship-it-ui/shipit */
 @source '../node_modules/@ship-it-ui/shipit/dist/**/*.js';
@@ -61,6 +64,11 @@ file:
 /* your own components that use DS/Tailwind classes */
 @source './src/**/*.{ts,tsx}';
 ```
+
+`@ship-it-ui/boards` and `@ship-it-ui/markdown` ship a `tailwind.css` holding
+their own `@source` line, so one `@import` each compiles their classes. It must
+be a CSS `@import` in this file, because importing it from JavaScript compiles
+nothing.
 
 `@source` paths are relative to the CSS file that contains them.
 

@@ -115,12 +115,15 @@ export const navigation: NavSection[] = [
           { title: 'Badge', slug: 'components/badge' },
           { title: 'Card', slug: 'components/card' },
           { title: 'Chip', slug: 'components/chip' },
+          { title: 'CodeBlock', slug: 'components/code-block' },
+          { title: 'CopyButton', slug: 'components/copy-button' },
           { title: 'DescriptionList', slug: 'components/description-list' },
           { title: 'Kbd', slug: 'components/kbd' },
           { title: 'Rating', slug: 'components/rating' },
           { title: 'ScrollArea', slug: 'components/scroll-area' },
           { title: 'Skeleton', slug: 'components/skeleton' },
           { title: 'StatusDot', slug: 'components/status-dot' },
+          { title: 'StatusRegion', slug: 'components/status-region' },
           { title: 'Tag', slug: 'components/tag' },
           { title: 'TextLink', slug: 'components/text-link' },
         ],
@@ -196,6 +199,21 @@ export const navigation: NavSection[] = [
           { title: 'RecordRow', slug: 'patterns/record-row' },
           { title: 'Timeline', slug: 'patterns/timeline' },
           { title: 'Tree', slug: 'patterns/tree' },
+        ],
+      },
+      {
+        label: 'Drag and drop',
+        items: [
+          { title: 'SortableList', slug: 'patterns/sortable-list' },
+          { title: 'Board', slug: 'patterns/board' },
+        ],
+      },
+      {
+        label: 'Content',
+        items: [
+          { title: 'Markdown', slug: 'patterns/markdown' },
+          { title: 'MarkdownField', slug: 'patterns/markdown-field' },
+          { title: 'MermaidDiagram', slug: 'patterns/mermaid-diagram' },
         ],
       },
       {

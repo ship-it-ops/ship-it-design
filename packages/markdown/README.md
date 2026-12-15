@@ -1,5 +1,160 @@
 # @ship-it-ui/markdown
 
-Markdown for the Ship-It design system: a renderer drawn with the system's tokens and a write and preview field.
+`<Markdown>` renders GitHub-flavoured Markdown drawn with the system's tokens. Its text is often written by someone other than the application (a colleague, an AI tool), so it shows raw HTML as text and drops unsafe link and image addresses. `<MarkdownField>` is a write and preview field for Markdown. And, from a second entry, `@ship-it-ui/markdown/mermaid`, `<MermaidDiagram>` draws Mermaid diagrams in the colours of the theme around them.
 
-The [docs site](https://ship-it-ops.github.io/ship-it-design/) documents this package.
+## How this fits in
+
+An optional package of the [Ship-It Design System](../../docs/architecture.md), built on `@ship-it-ui/ui`. The parser (`react-markdown` with `remark-gfm`) is inside the package and not part of its API. `Markdown` is a client component in this release.
+
+## Install
+
+```bash
+pnpm add @ship-it-ui/markdown
+```
+
+Its peers are `@ship-it-ui/ui`, `@ship-it-ui/icons` (the task-list boxes are drawn with `IconGlyph`), `react` and `react-dom` 19, and, for the `@ship-it-ui/markdown/mermaid` entry only, the optional peer `mermaid`. Install every `@ship-it-ui/*` package from the same release: each names, as a peer, the exact `@ship-it-ui/ui` version it was built with.
+
+## Compile its classes
+
+In the CSS file where your app sets Tailwind up, after the `ui` stylesheet:
+
+```css
+@import '@ship-it-ui/ui/styles/globals.css';
+@import '@ship-it-ui/markdown/tailwind.css';
+```
+
+It must be a CSS `@import` in the file where Tailwind is set up, after the `ui` stylesheet. Importing the file from JavaScript compiles nothing, and the Markdown, the field and the diagrams then render unstyled without an error.
+
+## Quick start
+
+```tsx
+'use client';
+
+import { Markdown, MarkdownField } from '@ship-it-ui/markdown';
+import { Field } from '@ship-it-ui/ui';
+import { useState } from 'react';
+
+export function ReleaseNotes() {
+  const [text, setText] = useState('# Release notes\n\n1. Faster search\n2. A new board');
+  return (
+    <>
+      <Field label="Notes" hint="Markdown: # for a heading, - for a list.">
+        <MarkdownField name="notes" value={text} onValueChange={setText} />
+      </Field>
+      <Markdown>{text}</Markdown>
+    </>
+  );
+}
+```
+
+The field's value is submitted with its form whichever tab is shown. Images in the text load by default, so for text written by someone other than the application, such as text from an AI tool, write `<Markdown images={false}>` (see [What is not rendered](#what-is-not-rendered)).
+
+## What is not rendered
+
+- **Raw HTML** in the text is shown as text, never run.
+- **A link or image address** is kept only if it is relative or uses `http`, `https`, `mailto` or `tel`, so `javascript:` and `data:` links become plain text. A `transformUrl` the caller passes runs first, and the check always runs after it.
+- **Images load by default**, lazily, sending no referrer. For text written by someone other than the application, such as text from an AI tool, turn them off with `images={false}`, which draws each image as a link to it, or allow only your own site's images with `images={isInternalHref}` (from `@ship-it-ui/ui`). A remote image in such text tells its host who read the page, and can carry data out in its address.
+- **Links** go through `LinkProvider` from `@ship-it-ui/ui`; a link to another site opens in a new tab. An internal link renders the app's router link, and Next.js's `Link` fetches its target as soon as the link comes into view. For text from others, wrap `Markdown` in a nested `LinkProvider` whose adapter passes `prefetch={false}`:
+
+```tsx
+// app/untrusted-markdown.tsx
+'use client';
+
+import { Markdown } from '@ship-it-ui/markdown';
+import { LinkProvider, type LinkComponentProps } from '@ship-it-ui/ui';
+import Link from 'next/link';
+import { forwardRef } from 'react';
+
+const NoPrefetchLink = forwardRef<HTMLAnchorElement, LinkComponentProps>((props, ref) => (
+  <Link ref={ref} prefetch={false} {...props} />
+));
+NoPrefetchLink.displayName = 'NoPrefetchLink';
+
+export function UntrustedMarkdown({ text }: { text: string }) {
+  return (
+    <LinkProvider component={NoPrefetchLink}>
+      <Markdown>{text}</Markdown>
+    </LinkProvider>
+  );
+}
+```
+
+The nearest `LinkProvider` wins, so the links in that text use this adapter and every other link in your app keeps its own.
+
+## Mermaid diagrams
+
+Install `mermaid` (version 12.4.1 or a later 12.x):
+
+```bash
+pnpm add mermaid
+```
+
+An app that does not import `@ship-it-ui/markdown/mermaid` needs neither `mermaid` nor any of its code. This entry imports Mermaid lazily, in the browser.
+
+Use it as a fence renderer. Define the `fences` object outside the component, so `Markdown`'s memo holds:
+
+```tsx
+import { Markdown } from '@ship-it-ui/markdown';
+import { mermaidFence } from '@ship-it-ui/markdown/mermaid';
+
+const fences = { mermaid: mermaidFence };
+
+export function Doc({ text }: { text: string }) {
+  return <Markdown fences={fences}>{text}</Markdown>;
+}
+```
+
+Or render `<MermaidDiagram chart={source} />` directly.
+
+### What a diagram's text cannot do
+
+- Run script.
+- Change the security level, theme, colours, CSS, fonts, look, layout, HTML labels or any other Mermaid setting through front matter or `%%{init}%%` directives. Every setting written in the text is ignored, including per-diagram options such as gantt's `displayMode`.
+- Put an image, a link, an inline style, a nested SVG, a frame or embedded object, a form control, a media element, an image map, a dialog or a disclosure (`details`, `summary`) in a label, or give an element in it an `id`, a `name`, a `tabindex` or a `popover`. A label keeps its `class`, so it can use the page's CSS classes inside the diagram's box.
+- Load anything from another host through a style, unless `allowImages` is set: the check below refuses such text before Mermaid draws, and the drawn SVG is cleaned to keep no `@import`, no `image-set()` or other image function, and no `url()` but one pointing inside the diagram.
+- Turn a `click` line into a working link or callback.
+
+Some requests are made while Mermaid draws, before the drawn SVG is cleaned, and no Mermaid setting stops them: an image shape (`A@{ img: "…" }`) fetches its image, and a style the text defines (`classDef`, applied with `class` or `:::`, and `style`, `linkStyle` or `cssClass`) is put into the page as live CSS while Mermaid draws, so an address in it is fetched at once. So a check runs before Mermaid is even loaded, and a diagram whose text holds any of these is not drawn; its source is shown with the reason:
+
+- an image key (`img:`, quoted or not);
+- a CSS function that loads from an address (`url(`, `src(`, `image(`, `image-set(`, `-webkit-image-set(` or `cross-fade(`, spaced from its parenthesis or not), or an `@import`;
+- a backslash on a line that defines a style (`classDef`, `style`, `linkStyle`, `cssClass`), because a CSS escape can spell a function's name;
+- shape data (`@{ … }`) together with the word `img` or a backslash anywhere in the text.
+
+The check reads the whole text and is broad on purpose: a chart that merely mentions one of these, such as a label that says `url(` or `img:`, is refused too. `allowImages` turns the whole check off: the browser then fetches an image shape's image, and Mermaid may fetch an address in a style the text defines while it draws, so set it only for text you trust. It is the diagram's own setting, off by default: `Markdown`'s `images`, which is on by default, does not reach a diagram, and `mermaidFence` never sets `allowImages`.
+
+### The limit, said plainly
+
+This was checked against a list of known attacks in a real browser on Mermaid 12.4.1, and the drawn SVG is cleaned a second time before it enters the page, which protects the copy in the page but cannot stop a request Mermaid makes while it draws. That is not a promise that no diagram text can make the browser fetch something: Mermaid is large and changes between releases, and a route not on that list may exist. One such route was found after the first list was written (a style definition loading from another host), which is why this is said so plainly.
+
+For text written by others, a Content-Security-Policy is needed, not optional: send one whose `img-src`, `font-src`, `style-src`, `media-src` and `form-action` list only hosts you trust, and watch its reports when you upgrade `mermaid`.
+
+If you find a way around these protections, report it privately, not in a public issue: use GitHub's [private vulnerability reporting](https://github.com/ship-it-ops/ship-it-design/security/advisories/new) (the repository's Security tab, "Report a vulnerability"), as the repository's security policy asks.
+
+### Other users of Mermaid in your app
+
+This entry sets Mermaid's global settings. Mermaid keeps one set of settings for the page, and the entry calls `mermaid.initialize` with its own before every diagram it draws. Other code in the same app that uses Mermaid finds those settings changed, and a diagram may take wrong colours if that code changes them in between. The second cleaning still cleans the copy put in the page whatever the settings are, but it cannot stop a request Mermaid makes while it draws: if your app shows diagrams written by others, do not call `mermaid.initialize`, `mermaid.run` or `mermaid.render` anywhere else.
+
+## Upgrading Mermaid
+
+For the maintainers of this repository. A Mermaid bump arrives in a Dependabot pull request of its own (`.github/dependabot.yml` gives `mermaid` its own group). Before merging one:
+
+1. Run `pnpm install --frozen-lockfile` and `pnpm exec turbo run build --filter=docs-site`.
+2. Serve the built site: `cd apps/docs-site/out && python3 -m http.server 4173 --bind 127.0.0.1`.
+3. Open `http://127.0.0.1:4173/patterns/mermaid-diagram/` with the browser's network tab open.
+4. At the example "Text you do not trust", check that no request goes to any host other than the page's own, then press "Check the probe" and see that the probe is not set.
+5. Update the version in the comment beside `SECURE_KEYS` in `packages/markdown/src/mermaid/render.ts`.
+
+A regression found this way is answered by a patch release that narrows the `mermaid` peer range to the versions that pass, before the fix itself.
+
+## Module format
+
+The package is ES modules only, because its parser is. Bundlers handle that as usual. On Node, `import` works, and CommonJS `require('@ship-it-ui/markdown')` works from Node 22.12. Mermaid 12 itself needs Node 22.12 or later.
+
+## Docs
+
+For every prop and live examples:
+
+- [Markdown](https://ship-it-ops.github.io/ship-it-design/patterns/markdown/)
+- [MarkdownField](https://ship-it-ops.github.io/ship-it-design/patterns/markdown-field/)
+- [MermaidDiagram](https://ship-it-ops.github.io/ship-it-design/patterns/mermaid-diagram/)
