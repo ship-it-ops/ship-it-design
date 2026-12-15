@@ -186,7 +186,8 @@ describe('asksForImage, for CSS that could load from another host', () => {
     ['a message with src(1) in a path', 'sequenceDiagram\n  Alice->>Bob: GET /img/src(1)'],
     ['a label that mentions @import', 'flowchart TD\n  A["Uses @import in the build"]'],
     // The earlier check refused these too. Nothing in them can name another host: a relative
-    // address reaches only the page's own host.
+    // address is requested from the page's own host (or its `<base>` address), which this check
+    // does not try to stop.
     ['a label that holds url(x)', 'flowchart TD\n  A["url(x)"]'],
     ['a style line with an escaped, relative url', 'flowchart TD\n  A\n  style A fill:\\75rl(x)'],
     [
@@ -200,6 +201,29 @@ describe('asksForImage, for CSS that could load from another host', () => {
     ],
   ])('draws %s', (_name, text) => {
     expect(asksForImage(text)).toBe(false);
+  });
+
+  // Harmless text the rules refuse all the same: the docs list these, and tell the reader to
+  // reword the text or pass `allowImages` for text they wrote themselves.
+  it.each([
+    [
+      'a gantt task with image( before its colon',
+      'gantt\n  dateFormat YYYY-MM-DD\n  section Build\n  Optimise image(s) :a1, 2026-01-01, 3d',
+    ],
+    [
+      'a journey task with image ( before its colon',
+      'journey\n  title Upload\n  section Pick\n    Choose image (PNG): 3: User',
+    ],
+    [
+      'a method with typed parameters',
+      'classDiagram\n  class Link {\n    +url(base: string): string\n  }',
+    ],
+    ['an edge label with a colon after image (', 'flowchart TD\n  A -->|image (PNG): resized| B'],
+    ['a label that quotes an import rule', `flowchart TD\n  A["Avoid @import 'theme.css'"]`],
+    ['a label with a word that starts with @import', 'flowchart TD\n  A["Mark it @important"]'],
+    ['an apostrophe between the parentheses', `flowchart TD\n  A["image (Bob's)"]`],
+  ])('refuses %s (accepted false positive)', (_name, text) => {
+    expect(asksForImage(text)).toBe(true);
   });
 });
 
@@ -223,7 +247,7 @@ describe('decodeCssEscapes', () => {
 });
 
 describe('isTooLong', () => {
-  it('is Mermaid’s own limit, 50,000 characters', () => {
+  it('is 50,000 characters of the whole text, the same number as Mermaid’s default maxTextSize', () => {
     expect(MAX_TEXT_SIZE).toBe(50_000);
     expect(isTooLong('a'.repeat(50_000))).toBe(false);
     expect(isTooLong('a'.repeat(50_001))).toBe(true);

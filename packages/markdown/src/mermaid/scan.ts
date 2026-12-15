@@ -17,16 +17,24 @@
 // What each rule stops, and what it lets through on purpose:
 // - Escapes. CSS reads `\75rl(`, `u\72l(` and `\u\r\l(` as `url(`, so the text is also read with
 //   its escapes decoded as CSS decodes them. A rule that matches either reading refuses the text.
-// - A loading call: `url`, `src`, `image`, `image-set`, `-webkit-image-set` or `cross-fade`, then
-//   optional whitespace and `(`. It is refused when what follows its parenthesis, to the end of
-//   that line, could name another host: it holds `//` (a host, with or without a scheme), a `:` (a
-//   scheme, `https:` or `data:`) or a backslash (a URL parser reads `\` as `/`, so `/\host` is
-//   `//host`). It is refused too when the line ends before the call does, or when the parenthesis
-//   that seems to close it is inside quotes or a comment: a C4 style value may run over several
-//   lines, so the address may sit on the next one. It lets through a call that is closed on its
-//   line with none of these after it: a relative address reaches only the page's own host, which
-//   is not what this check is for, and ordinary text looks like such a call: a node `url(Home)`, a
-//   method `+url(String) String`, a label "Paste the url (full)", a path `/img/src(1)`.
+// - A loading call: `url`, `src`, `image`, `image-set` or `cross-fade` where a word starts (so
+//   `-webkit-image-set` and `-webkit-cross-fade` too), in any case, then optional whitespace and
+//   `(`. It is refused when anything from its parenthesis to the end of that line holds `//` (a
+//   host, with or without a scheme), a `:` (a scheme, `https:` or `data:`) or a backslash (a URL
+//   parser reads `\` as `/`, so `/\host` is `//host`). It is refused too when it is still open at
+//   the end of its line, and when a quote or a `/*` comment stands between its parentheses, even
+//   around a relative address: a C4 style value may run over several lines, so the parenthesis
+//   that seems to close the call may be inside a string or a comment, and the address on the next
+//   line. It lets through a call that closes on its line with no quote or comment inside it and
+//   none of `//`, `:` or `\` after its parenthesis on that line. Such a call holds at most a
+//   relative address, which this check does not try to stop: while Mermaid draws, the browser
+//   requests it from the page's own host (or from the page's `<base>` address, if it sets one),
+//   with the reader's cookies, and an address there that redirects elsewhere can pass the request
+//   on. A Content-Security-Policy's `img-src` still limits where such a redirect may go. And
+//   ordinary text looks like such a call: a node `url(Home)`, a method `+url(String) String`, a
+//   label "Paste the url (full)", a path `/img/src(1)`. Some harmless text is refused all the
+//   same: a method with typed parameters, `+url(base: string): string`, or a gantt task
+//   `Optimise image(s) :a1, …`, whose colon comes after the call.
 // - An import rule: `@import` is refused unless a space and a word other than `url` follow it, as
 //   in a label that says "Uses @import in the build". So `@import "…"`, `@import url(…)`, an
 //   `@import` followed by a comment and one at the end of its line are all refused.
@@ -36,17 +44,24 @@
 //   "img:", and so is a diagram with shape data whose text has a backslash or the word "img"
 //   anywhere.
 //
-// Text over 50,000 characters, Mermaid's own limit, is refused before any of this is read, with or
-// without `allowImages`: Mermaid itself would not draw it, and every rule here takes time that grows
-// with the text's length.
+// Text over 50,000 characters is refused before any of this is read, with or without
+// `allowImages`, because every rule here takes time that grows with the text's length. That is the
+// length of the whole text. It is the same number as Mermaid's default `maxTextSize`, but Mermaid
+// measures the text after removing its front matter, directives and comment lines, so a diagram
+// with many comments can be refused here that Mermaid itself would draw.
 //
-// A list of known routes cannot prove there are no others. For text written by others, a
-// Content-Security-Policy is needed as well.
+// What neither reading sees: text that Mermaid itself decodes after this check, such as its entity
+// codes (`#40;`) or an escape its parser collapses. No route through that is known in Mermaid
+// 12.4.1, but a list of known routes cannot prove there are no others. For text written by others,
+// a Content-Security-Policy is needed as well.
 
-/** Mermaid's own limit on a diagram's text. Longer text is never drawn. */
+/**
+ * The most characters a diagram's whole text may hold, the same number as Mermaid's default
+ * `maxTextSize`. Longer text is never drawn.
+ */
 export const MAX_TEXT_SIZE = 50_000;
 
-/** Whether the text is longer than Mermaid draws. Checked before anything else reads it. */
+/** Whether the whole text is longer than `MAX_TEXT_SIZE`. Checked before anything else reads it. */
 export function isTooLong(text: string): boolean {
   return text.length > MAX_TEXT_SIZE;
 }

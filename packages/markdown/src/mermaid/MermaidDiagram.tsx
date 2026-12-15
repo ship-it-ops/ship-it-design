@@ -50,7 +50,9 @@ export interface MermaidDiagramProps extends Omit<
    * it draws, so their host learns who read the page. It permits nothing else: labels still cannot
    * load images, links are still removed, the drawing put in the page keeps no such style, and text
    * over 50,000 characters is still not drawn. With it off, such a diagram is not drawn and its
-   * source is shown. Keep it off for text you did not write. It is separate from `Markdown`'s
+   * source is shown. The check also refuses some harmless text that looks like these, such as a
+   * method `+url(base: string)`: reword such text, or set this for text you wrote yourself. Keep it
+   * off for text you did not write. It is separate from `Markdown`'s
    * `images` prop, which is on by default and does not reach a diagram: `mermaidFence` never sets
    * `allowImages`. Defaults to `false`.
    */
@@ -115,9 +117,9 @@ const FOCUS_RING =
  * peer dependency, and loads it only when a diagram is on the page, in the browser.
  *
  * The text of a diagram is often written by someone other than the person reading it, so the
- * text cannot change any of Mermaid's settings, a diagram that asks for an image or holds CSS that
- * could load from another host is refused unless `allowImages` is set, text over 50,000 characters
- * is never drawn, and the SVG is cleaned again before it is put in the page.
+ * text cannot change any of Mermaid's settings, a diagram whose text looks as if it could load an
+ * image or a style from another host is refused unless `allowImages` is set, text over 50,000
+ * characters is never drawn, and the SVG is cleaned again before it is put in the page.
  *
  * Mermaid's settings are global, and this component sets all of them before every draw, so
  * another caller of `mermaid.initialize` in the same app should not rely on its own settings. An

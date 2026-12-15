@@ -7,6 +7,7 @@ import { Markdown } from '../Markdown';
 
 import { MermaidDiagram, mermaidFence } from './MermaidDiagram';
 import { drawDiagram, idle, mermaidModule, withTimeout } from './render';
+import { asksForImage } from './scan';
 
 const mocks = vi.hoisted(() => ({
   initialize: vi.fn(),
@@ -73,7 +74,8 @@ const MESSAGES = {
   load: 'This diagram could not be loaded, so its source is shown.',
   parse: 'This diagram did not parse: Parse error on line 2',
   draw: 'This diagram could not be drawn, so its source is shown.',
-  blocked: 'This diagram asks for an image, which is not allowed here, so its source is shown.',
+  blocked:
+    'This diagram was not drawn because its text looks as if it could load an image or a style from another place. Its source is shown instead.',
   tooLong: 'This diagram is too long to draw, so its source is shown.',
 };
 
@@ -561,6 +563,24 @@ describe('MermaidDiagram: what it shows (AC-22)', () => {
     await waitFor(() => expect(figure).toHaveAttribute('data-state', 'failed'));
     expect(within(figure!).getByText(MESSAGES.tooLong, { selector: 'p' })).toBeVisible();
     expect(figure!.querySelector('pre')?.textContent).toBe(chart);
+    await expectStatus(MESSAGES.tooLong);
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(onError).toHaveBeenCalledWith('blocked', undefined);
+    expect(load).not.toHaveBeenCalled();
+  });
+
+  it('shows the too-long message, not the refusal, for long text the check would refuse too', async () => {
+    const load = vi.spyOn(mermaidModule, 'load');
+    const onError = vi.fn();
+    const chart = `flowchart TD\n  A\n  style A fill:url(https://example.invalid/a.png)\n%% ${'x'.repeat(50_000)}`;
+    // The check before drawing refuses this text too, so only the order of the two checks
+    // decides which message is shown.
+    expect(asksForImage(chart)).toBe(true);
+    const { container } = render(<MermaidDiagram chart={chart} onError={onError} />);
+    const [figure] = figures(container);
+    await waitFor(() => expect(figure).toHaveAttribute('data-state', 'failed'));
+    expect(within(figure!).getByText(MESSAGES.tooLong, { selector: 'p' })).toBeVisible();
+    expect(within(figure!).queryByText(MESSAGES.blocked)).toBeNull();
     await expectStatus(MESSAGES.tooLong);
     expect(onError).toHaveBeenCalledTimes(1);
     expect(onError).toHaveBeenCalledWith('blocked', undefined);
