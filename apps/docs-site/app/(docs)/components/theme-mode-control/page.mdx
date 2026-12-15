@@ -2,7 +2,8 @@
 
 A segmented control for the theme mode: Light, Dark or System. It shows the mode of the page's
 theme controller and sets it, so the choice is stored and applied to the whole page. Pass `labels`
-to rename the options, and `onModeChange` to hear about a choice once it is stored.
+to rename the options, and `onModeChange` to hear about a choice once the controller has stored
+it. With no controller nothing is stored, and `onModeChange` is not called.
 
 It needs a started theme controller (see [Theme modes](/get-started/theme-modes/)). Until one has
 started, no option is checked. This site runs one, so the example below changes the theme of the

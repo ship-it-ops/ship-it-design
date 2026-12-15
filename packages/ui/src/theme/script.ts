@@ -12,7 +12,7 @@ const DARK: Theme = 'dark';
 const LIGHT: Theme = 'light';
 
 /**
- * A value written into the script as a JavaScript literal. Every `<` becomes `<`, so
+ * A value written into the script as a JavaScript literal. Every `<` becomes `\u003c`, so
  * the text cannot close the `<script>` element it sits in. Valid options hold no `<`; this
  * is a second guard behind `resolveThemeOptions`.
  */

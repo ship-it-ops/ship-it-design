@@ -14,11 +14,11 @@ system setting does.
 With `localStorage`, other open tabs follow a change at once. With a cookie, they show it on their
 next load.
 
-| Option        | Default           | What it sets                                                                                                                                                                       |
-| ------------- | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `storage`     | `'local'`         | Where the mode is kept: `'local'` (`localStorage`) or `'cookie'`, which the server can read too.                                                                                   |
-| `storageKey`  | `'ship-it-theme'` | The `localStorage` key or the cookie name: 1 to 100 letters, digits, `_`, `.`, `:` or `-`. It may not start with `__Host-` or `__Secure-`: the cookie is written without `Secure`. |
-| `defaultMode` | `'dark'`          | The mode used when nothing valid is stored: `'light'`, `'dark'` or `'system'`.                                                                                                     |
+| Option        | Default           | What it sets                                                                                                                                                                                                                                       |
+| ------------- | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `storage`     | `'local'`         | Where the mode is kept: `'local'` (`localStorage`) or `'cookie'`, which the server can read too.                                                                                                                                                   |
+| `storageKey`  | `'ship-it-theme'` | The `localStorage` key or the cookie name: 1 to 100 letters, digits, `_`, `.`, `:` or `-`. It may not start with `__Host-`, `__Secure-` or `__Http-`, in any case: the cookie is written from script without `Secure`, and browsers would drop it. |
+| `defaultMode` | `'dark'`          | The mode used when nothing valid is stored: `'light'`, `'dark'` or `'system'`.                                                                                                                                                                     |
 
 An option that is not valid throws a `TypeError` that names it.
 
@@ -433,8 +433,9 @@ rendering uses the Vite plugin or the pasted script instead.
 
 ## With `useTheme`
 
-`useTheme` keeps working. While a controller runs, `setTheme` and `toggle` go through it, so the
-choice is stored. When other code changes `data-theme` itself, the change is shown but not stored.
+`useTheme` keeps working. While the page has a controller, made with `createThemeController` and
+started or not, `setTheme` and `toggle` go through it, so the choice is stored. When other code
+changes `data-theme` itself, the change is shown but not stored.
 
 ## Recipes
 
@@ -467,7 +468,8 @@ The controller does not:
 - update other tabs at once when the choice is in a cookie (they follow on their next load);
 - keep the choice anywhere but `localStorage` or a cookie;
 - set the theme on any element but `<html>`;
-- set the theme without script: with JavaScript off, the page shows the default, dark.
+- set the theme without script: with JavaScript off, the page shows dark, the tokens' default,
+  whatever `defaultMode` is.
 
 Theme scopes, `data-theme` on an element inside the page, are not affected.
 

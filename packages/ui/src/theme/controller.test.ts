@@ -109,7 +109,32 @@ function mockMatchMedia(matches: boolean) {
       else listener.handleEvent(event);
     }
   }
-  return { matchMedia, changeListeners, change };
+  return { matchMedia, list, changeListeners, change };
+}
+
+/**
+ * Installs a fresh `matchMedia` whose list lacks `addEventListener`: with `'addListener'` it
+ * has only the older `addListener` and `removeListener` (Safari before 14), with `'neither'`
+ * it has no way to listen at all. Keeps the attached listeners, as `mockMatchMedia` does.
+ */
+function mockOlderMatchMedia(matches: boolean, api: 'addListener' | 'neither') {
+  const changeListeners = new Set<(event: MediaQueryListEvent) => void>();
+  const list: Record<string, unknown> = { matches, media: PREFERS_DARK_QUERY, onchange: null };
+  const addListener = vi.fn((listener: (event: MediaQueryListEvent) => void) => {
+    changeListeners.add(listener);
+  });
+  const removeListener = vi.fn((listener: (event: MediaQueryListEvent) => void) => {
+    changeListeners.delete(listener);
+  });
+  if (api === 'addListener') Object.assign(list, { addListener, removeListener });
+  window.matchMedia = vi.fn(() => list as unknown as MediaQueryList);
+  /** Plays a change of the system theme to every attached listener. */
+  function change(prefersDark: boolean): void {
+    list.matches = prefersDark;
+    const event = { matches: prefersDark, media: PREFERS_DARK_QUERY } as MediaQueryListEvent;
+    for (const listener of [...changeListeners]) listener(event);
+  }
+  return { addListener, removeListener, changeListeners, change };
 }
 
 /** Keeps the `storage` listeners attached to `window`, by watching add and remove. */
@@ -636,6 +661,124 @@ describe('system', () => {
     controller.setMode('light');
     expect(() => controller.setMode('system')).not.toThrow();
     expect(theme()).toBe('dark');
+  });
+
+  it('counts a matches that is not a boolean as not preferring dark, at start and on a change', () => {
+    localStorage.setItem(KEY, 'system');
+    const { list, change } = mockMatchMedia(true);
+    (list as Record<string, unknown>).matches = undefined;
+    const controller = createThemeController();
+    controller.start();
+    expect(theme()).toBe('light');
+    expect(controller.getResolved()).toBe('light');
+    change(true);
+    expect(theme()).toBe('dark');
+    change(undefined as unknown as boolean);
+    expect(theme()).toBe('light');
+  });
+});
+
+describe('older and broken matchMedia', () => {
+  it('with only addListener, attaches with it, follows a change, and detaches on stop() and destroy()', () => {
+    localStorage.setItem(KEY, 'system');
+    const { addListener, removeListener, changeListeners, change } = mockOlderMatchMedia(
+      true,
+      'addListener',
+    );
+    const controller = createThemeController();
+    expect(() => controller.start()).not.toThrow();
+    expect(addListener).toHaveBeenCalledTimes(1);
+    expect(changeListeners.size).toBe(1);
+    expect(theme()).toBe('dark');
+
+    change(false);
+    expect(theme()).toBe('light');
+    expect(controller.getResolved()).toBe('light');
+
+    expect(() => controller.stop()).not.toThrow();
+    expect(removeListener).toHaveBeenCalledTimes(1);
+    expect(removeListener).toHaveBeenCalledWith(addListener.mock.calls[0]?.[0]);
+    expect(changeListeners.size).toBe(0);
+    change(true);
+    expect(theme()).toBe('light');
+
+    controller.start();
+    expect(changeListeners.size).toBe(1);
+    expect(() => controller.destroy()).not.toThrow();
+    expect(changeListeners.size).toBe(0);
+    expect(getThemeController()).toBeUndefined();
+  });
+
+  it('with only addListener, detaches when the mode leaves system', () => {
+    localStorage.setItem(KEY, 'system');
+    const { changeListeners, change } = mockOlderMatchMedia(true, 'addListener');
+    const controller = createThemeController();
+    controller.start();
+    expect(changeListeners.size).toBe(1);
+    controller.setMode('dark');
+    expect(changeListeners.size).toBe(0);
+    change(false);
+    expect(theme()).toBe('dark');
+  });
+
+  it.each([
+    [true, 'dark'],
+    [false, 'light'],
+  ] as const)(
+    'with no way to listen, starts, resolves from matches %s to %s, and stops and is destroyed',
+    (prefersDark, expected) => {
+      localStorage.setItem(KEY, 'system');
+      mockOlderMatchMedia(prefersDark, 'neither');
+      const controller = createThemeController();
+      expect(() => controller.start()).not.toThrow();
+      expect(theme()).toBe(expected);
+      expect(controller.getResolved()).toBe(expected);
+      expect(() => controller.setMode('system')).not.toThrow();
+      expect(() => controller.stop()).not.toThrow();
+      expect(() => controller.destroy()).not.toThrow();
+      expect(getThemeController()).toBeUndefined();
+    },
+  );
+
+  it('when matchMedia throws, starts and resolves system to dark as the script does, and is destroyed', () => {
+    localStorage.setItem(KEY, 'system');
+    window.matchMedia = vi.fn(() => {
+      throw new DOMException('denied', 'SecurityError');
+    });
+    const controller = createThemeController({ defaultMode: 'light' });
+    expect(() => controller.start()).not.toThrow();
+    expect(theme()).toBe('dark');
+    expect(controller.getResolved()).toBe('dark');
+    controller.setMode('light');
+    expect(() => controller.setMode('system')).not.toThrow();
+    expect(theme()).toBe('dark');
+    expect(() => controller.stop()).not.toThrow();
+    expect(() => controller.destroy()).not.toThrow();
+    expect(getThemeController()).toBeUndefined();
+  });
+
+  it('is left stopped, with nothing attached, when something inside start() throws, and starts again', () => {
+    localStorage.setItem(KEY, 'system');
+    const { changeListeners } = mockMatchMedia(true);
+    const storageListeners = trackStorageListeners();
+    const observers = trackObservers();
+    const failure = new Error('observe failed');
+    vi.mocked(MutationObserver.prototype.observe).mockImplementationOnce(() => {
+      throw failure;
+    });
+    const controller = createThemeController();
+
+    expect(() => controller.start()).toThrow(failure);
+    expect(changeListeners.size).toBe(0);
+    expect(storageListeners.size).toBe(0);
+    expect(observers.size).toBe(0);
+
+    expect(() => controller.start()).not.toThrow();
+    expect(changeListeners.size).toBe(1);
+    expect(storageListeners.size).toBe(1);
+    expect(observers.size).toBe(1);
+    expect(() => controller.destroy()).not.toThrow();
+    expect(changeListeners.size).toBe(0);
   });
 });
 

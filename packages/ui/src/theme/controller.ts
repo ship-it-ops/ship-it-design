@@ -107,8 +107,45 @@ function writeStoredMode(options: ResolvedOptions, mode: ThemeMode): void {
   }
 }
 
-function canMatchMedia(): boolean {
-  return typeof window.matchMedia === 'function';
+/**
+ * The system theme query's list, and whether the system prefers dark, as the pre-paint
+ * script finds them: without `matchMedia`, or when it throws, there is no list and no answer
+ * (system then shows dark); a `matches` that is not a boolean counts as `false`.
+ */
+function querySystemTheme(): {
+  list: MediaQueryList | undefined;
+  prefersDark: boolean | undefined;
+} {
+  if (typeof window.matchMedia !== 'function') return { list: undefined, prefersDark: undefined };
+  try {
+    const list = window.matchMedia(PREFERS_DARK_QUERY);
+    return { list, prefersDark: Boolean(list.matches) };
+  } catch {
+    return { list: undefined, prefersDark: undefined };
+  }
+}
+
+type MediaChangeListener = (event: MediaQueryListEvent) => void;
+
+/**
+ * Attaches `listener` to the list's changes with `addEventListener`, or with the older
+ * `addListener` where that is all there is (Safari before 14). Returns the function that
+ * detaches it with the matching method, or `undefined` when the list offers neither and
+ * nothing was attached.
+ */
+function listenToMediaChanges(
+  list: MediaQueryList,
+  listener: MediaChangeListener,
+): (() => void) | undefined {
+  if (typeof list.addEventListener === 'function') {
+    list.addEventListener('change', listener);
+    return () => list.removeEventListener('change', listener);
+  }
+  if (typeof list.addListener === 'function') {
+    list.addListener(listener);
+    return () => list.removeListener(listener);
+  }
+  return undefined;
 }
 
 /** A short description of a rejected mode, for a warning. */
@@ -122,7 +159,8 @@ function buildController(options: ResolvedOptions): ThemeController {
   let warnedAboutScript = false;
   let observer: MutationObserver | undefined;
   let storageListening = false;
-  let mediaList: MediaQueryList | undefined;
+  /** Detaches the system theme listener; set only once one is attached. */
+  let detachMedia: (() => void) | undefined;
 
   /** Replaces the snapshot when the mode or the resolved theme changed, and notifies. */
   function setSnapshot(mode: ThemeMode, resolved: Theme): void {
@@ -142,20 +180,20 @@ function buildController(options: ResolvedOptions): ThemeController {
   /** Follows the system theme while the mode is system and the controller is started. */
   function onMediaChange(event: MediaQueryListEvent): void {
     if (snapshot.mode !== 'system') return;
-    const resolved = resolveTheme('system', event.matches);
+    const resolved = resolveTheme('system', Boolean(event.matches));
     writeAttribute(resolved);
     setSnapshot('system', resolved);
   }
 
   function attachMediaListener(list: MediaQueryList): void {
-    if (mediaList) return;
-    mediaList = list;
-    list.addEventListener('change', onMediaChange);
+    if (detachMedia) return;
+    detachMedia = listenToMediaChanges(list, onMediaChange);
   }
 
   function detachMediaListener(): void {
-    mediaList?.removeEventListener('change', onMediaChange);
-    mediaList = undefined;
+    const detach = detachMedia;
+    detachMedia = undefined;
+    detach?.();
   }
 
   /**
@@ -165,9 +203,9 @@ function buildController(options: ResolvedOptions): ThemeController {
    */
   function applyMode(mode: ThemeMode, { write }: { write: boolean }): void {
     if (write) writeStoredMode(options, mode);
-    const list =
-      mode === 'system' && canMatchMedia() ? window.matchMedia(PREFERS_DARK_QUERY) : undefined;
-    const resolved = resolveTheme(mode, list?.matches);
+    const { list, prefersDark } =
+      mode === 'system' ? querySystemTheme() : { list: undefined, prefersDark: undefined };
+    const resolved = resolveTheme(mode, prefersDark);
     writeAttribute(resolved);
     if (started && list) attachMediaListener(list);
     else detachMediaListener();
@@ -203,16 +241,23 @@ function buildController(options: ResolvedOptions): ThemeController {
     start() {
       if (!inBrowser() || started) return;
       warnIfScriptOptionsDiffer();
+      // `applyMode` attaches the system listener only while started, so set it first and
+      // undo everything if a step throws: a half-started controller could not start again.
       started = true;
-      applyMode(readStoredMode(options), { write: false });
-      observer = new MutationObserver(onAttributeChange);
-      observer.observe(document.documentElement, {
-        attributes: true,
-        attributeFilter: [THEME_ATTRIBUTE],
-      });
-      if (options.storage === 'local') {
-        window.addEventListener('storage', onStorage);
-        storageListening = true;
+      try {
+        applyMode(readStoredMode(options), { write: false });
+        observer = new MutationObserver(onAttributeChange);
+        observer.observe(document.documentElement, {
+          attributes: true,
+          attributeFilter: [THEME_ATTRIBUTE],
+        });
+        if (options.storage === 'local') {
+          window.addEventListener('storage', onStorage);
+          storageListening = true;
+        }
+      } catch (error) {
+        controller.stop();
+        throw error;
       }
     },
     stop() {

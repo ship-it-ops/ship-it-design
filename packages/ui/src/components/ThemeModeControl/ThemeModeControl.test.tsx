@@ -76,6 +76,19 @@ describe('ThemeModeControl', () => {
     expect(localStorage.getItem(KEY)).toBeNull();
   });
 
+  it('does not call onModeChange when no controller stored the choice', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const onModeChange = vi.fn();
+    render(<ThemeModeControl onModeChange={onModeChange} />);
+
+    await user.click(radio('Light'));
+    await user.click(radio('System'));
+
+    expect(getThemeController()).toBeUndefined();
+    expect(onModeChange).not.toHaveBeenCalled();
+  });
+
   it('renders none checked on the server, although a started controller holds system', () => {
     startWithStored('system');
     expect(getThemeController()?.getMode()).toBe('system');

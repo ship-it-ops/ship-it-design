@@ -37,6 +37,9 @@ function stored(storage: ThemeStorage, value: string): StoredValue {
 
 const ABSENT: StoredValue = { label: 'absent', seed: () => {} };
 
+/** Cookies whose names only contain the key: neither reader may take their value. */
+const DECOY_COOKIES = [`x${KEY}`, `${KEY}-x`];
+
 const LOCAL_VALUES: StoredValue[] = [
   ABSENT,
   ...['light', 'dark', 'system', 'blue', ''].map((value) => stored('local', value)),
@@ -59,6 +62,12 @@ const LOCAL_VALUES: StoredValue[] = [
 const COOKIE_VALUES: StoredValue[] = [
   ABSENT,
   ...['light', 'dark', 'system', 'blue', ''].map((value) => stored('cookie', value)),
+  ...DECOY_COOKIES.map((name) => ({
+    label: `only a cookie ${name}=light`,
+    seed: () => {
+      document.cookie = `${name}=light; path=/`;
+    },
+  })),
   {
     label: 'a throwing document.cookie getter',
     seed: () => {
@@ -68,15 +77,19 @@ const COOKIE_VALUES: StoredValue[] = [
   },
 ];
 
-type MatchMedia = 'missing' | 'matching dark' | 'not matching';
+type MatchMedia = 'missing' | 'throwing' | 'matching dark' | 'not matching' | 'matches undefined';
 
-/** Installs a fresh `matchMedia`, or removes it. */
+/** Installs a fresh `matchMedia`, one that throws, or removes it. */
 function seedMatchMedia(kind: MatchMedia): void {
   if (kind === 'missing') {
     (window as unknown as Record<string, unknown>).matchMedia = undefined;
     return;
   }
-  const matches = kind === 'matching dark';
+  if (kind === 'throwing') {
+    window.matchMedia = vi.fn(denied);
+    return;
+  }
+  const matches = kind === 'matches undefined' ? undefined : kind === 'matching dark';
   window.matchMedia = vi.fn(
     (query: string) =>
       ({
@@ -98,7 +111,13 @@ interface Case {
   seed: () => void;
 }
 
-const MATCH_MEDIA: MatchMedia[] = ['missing', 'matching dark', 'not matching'];
+const MATCH_MEDIA: MatchMedia[] = [
+  'missing',
+  'throwing',
+  'matching dark',
+  'not matching',
+  'matches undefined',
+];
 const DEFAULT_MODES: ThemeMode[] = ['light', 'dark', 'system'];
 
 function casesFor(storage: ThemeStorage, values: StoredValue[]): Case[] {
@@ -126,7 +145,7 @@ function cleanUp(): void {
   if (localStorageDescriptor) Object.defineProperty(window, 'localStorage', localStorageDescriptor);
   delete (document as unknown as Record<string, unknown>).cookie;
   localStorage.clear();
-  document.cookie = `${KEY}=; path=/; max-age=0`;
+  for (const name of [KEY, ...DECOY_COOKIES]) document.cookie = `${name}=; path=/; max-age=0`;
   html.removeAttribute(THEME_ATTRIBUTE);
   delete (window as unknown as Record<string, unknown>)[SCRIPT_OPTIONS_GLOBAL];
   window.matchMedia = setupMatchMedia;
@@ -135,11 +154,11 @@ function cleanUp(): void {
 afterEach(cleanUp);
 
 describe('the script and the controller', () => {
-  it('cover 135 cases: 72 for localStorage and 63 for the cookie', () => {
-    expect(LOCAL_CASES).toHaveLength(72);
-    expect(COOKIE_CASES).toHaveLength(63);
-    expect(CASES).toHaveLength(135);
-    expect(new Set(CASES.map(({ name }) => name)).size).toBe(135);
+  it('cover 255 cases: 120 for localStorage and 135 for the cookie', () => {
+    expect(LOCAL_CASES).toHaveLength(120);
+    expect(COOKIE_CASES).toHaveLength(135);
+    expect(CASES).toHaveLength(255);
+    expect(new Set(CASES.map(({ name }) => name)).size).toBe(255);
   });
 
   it.each(CASES)('agree for $name', ({ options, seed }) => {

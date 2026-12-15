@@ -13,9 +13,10 @@ export type { Theme };
  * `dark` is the default — when the attribute is absent, dark theme applies.
  * `light` is the opt-in: setting it adds `data-theme="light"` to the document root.
  *
- * When a theme controller is running (`createThemeController` from `@ship-it-ui/ui/theme`),
- * `setTheme` and `toggle` go through it: the choice is stored, and dark is written as
- * `data-theme="dark"`. Without one, they write the attribute themselves, as above.
+ * When the page has a theme controller (made with `createThemeController` from
+ * `@ship-it-ui/ui/theme`, even one not yet started), `setTheme` and `toggle` go through it:
+ * the choice is stored, and dark is written as `data-theme="dark"`. Without one, they write
+ * the attribute themselves, as above.
  *
  * Usage:
  *   const { theme, setTheme, toggle } = useTheme();

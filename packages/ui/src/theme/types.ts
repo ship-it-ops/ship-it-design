@@ -7,7 +7,8 @@ export interface ThemeControllerOptions {
   /**
    * The localStorage key or the cookie name. Default 'ship-it-theme', the cookie name
    * @ship-it-ui/next reads. Letters, digits, '_', '.', ':' and '-', 1 to 100 characters.
-   * Not starting with `__Host-` or `__Secure-` (the cookie is written without `Secure`).
+   * Not starting with `__Host-`, `__Secure-` or `__Http-`, in any case (the cookie is written
+   * from script without `Secure`, and browsers would drop it).
    */
   storageKey?: string;
   /** The mode used when nothing valid is stored. Default 'dark'. */

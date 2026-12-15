@@ -101,8 +101,13 @@ export const SegmentedControl = forwardRef<HTMLDivElement, SegmentedControlProps
               // checked item takes the system highlight colours and keeps them.
               'forced-colors:data-[state=checked]:bg-[Highlight] forced-colors:data-[state=checked]:text-[HighlightText] forced-colors:data-[state=checked]:forced-color-adjust-none',
               // The ring is a box-shadow, which forced colours drop too; there
-              // `outline-hidden` draws an outline the browser repaints visibly.
+              // `outline-hidden` draws a transparent outline, which the browser
+              // repaints visibly on an unchecked item. The checked item opts out
+              // of forced colours above, so its outline would stay transparent:
+              // it takes CanvasText. Arrow keys check the item they focus, so
+              // focus is usually on the checked item.
               'focus-visible:ring-focus-ring outline-none focus-visible:ring-[3px] focus-visible:outline-hidden',
+              'forced-colors:data-[state=checked]:focus-visible:outline-[CanvasText]',
               'transition-colors duration-(--duration-micro)',
               'disabled:cursor-not-allowed disabled:opacity-40',
               itemSizeClasses[size],

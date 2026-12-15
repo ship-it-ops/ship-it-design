@@ -50,7 +50,9 @@ afterEach(() => {
   if (localStorageDescriptor) Object.defineProperty(window, 'localStorage', localStorageDescriptor);
   delete (document as unknown as Record<string, unknown>).cookie;
   localStorage.clear();
-  for (const name of [KEY, OTHER_KEY]) document.cookie = `${name}=; path=/; max-age=0`;
+  for (const name of [KEY, OTHER_KEY, `x${KEY}`, `${KEY}-x`]) {
+    document.cookie = `${name}=; path=/; max-age=0`;
+  }
   html.removeAttribute('data-theme');
   delete (window as unknown as Record<string, unknown>)[SCRIPT_OPTIONS_GLOBAL];
   window.matchMedia = setupMatchMedia;
@@ -116,6 +118,7 @@ describe('themeScript text', () => {
     ['an unknown defaultMode', { defaultMode: 'blue' }],
     ['a storageKey with a closing script tag', { storageKey: 'a</script>' }],
     ['a storageKey with a __Host- prefix', { storageKey: '__Host-x' }],
+    ['a storageKey with a __Http- prefix', { storageKey: '__Http-x' }],
     ['a storageKey that is an object with a toString', { storageKey: { toString: () => 'ok' } }],
   ])('throws a TypeError for %s', (_label, options) => {
     expect(() => themeScript(options as ThemeControllerOptions)).toThrow(TypeError);
@@ -175,6 +178,17 @@ describe('themeScript run in the page', () => {
     run({ storage: 'cookie' });
     expect(html.getAttribute('data-theme')).toBe('light');
   });
+
+  it.each(['xship-it-theme=light', 'ship-it-theme-x=light'])(
+    'applies the default for the cookie %s, whose name only contains the key',
+    (cookie) => {
+      document.cookie = `${cookie}; path=/`;
+      run({ storage: 'cookie' });
+      expect(html.getAttribute('data-theme')).toBe('dark');
+      run({ storage: 'cookie', defaultMode: 'light' });
+      expect(html.getAttribute('data-theme')).toBe('light');
+    },
+  );
 
   it('ignores the cookie with localStorage, and localStorage with the cookie', () => {
     setCookie(KEY, 'light');

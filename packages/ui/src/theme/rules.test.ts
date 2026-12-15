@@ -147,24 +147,37 @@ describe('resolveThemeOptions', () => {
     expect((error as TypeError).message).toContain('storageKey');
   });
 
-  it.each(['__Host-x', '__secure-x', '__HOST-theme', '__Secure-theme'])(
-    'rejects the storageKey %s and says the cookie is written without Secure',
-    (storageKey) => {
-      for (const storage of ['local', 'cookie']) {
-        const error = errorFor({ storage, storageKey });
-        expect(error).toBeInstanceOf(TypeError);
-        expect((error as TypeError).message).toContain('storageKey');
-        expect((error as TypeError).message).toContain('without Secure');
-      }
-    },
-  );
+  it.each([
+    '__Host-x',
+    '__secure-x',
+    '__HOST-theme',
+    '__Secure-theme',
+    '__Http-x',
+    '__http-theme',
+    '__HTTP-x',
+    '__Host-Http-x',
+  ])('rejects the storageKey %s and says the cookie is written without Secure', (storageKey) => {
+    for (const storage of ['local', 'cookie']) {
+      const error = errorFor({ storage, storageKey });
+      expect(error).toBeInstanceOf(TypeError);
+      expect((error as TypeError).message).toContain('storageKey');
+      expect((error as TypeError).message).toContain('without Secure');
+      expect((error as TypeError).message).toContain('__Http-');
+    }
+  });
 
-  it.each(['ship-it-theme', 'theme', 'app.theme:v1', 'A_1', '_Host-x', 'k'.repeat(100)])(
-    'accepts the storageKey %s',
-    (storageKey) => {
-      expect(resolveThemeOptions({ storageKey }).storageKey).toBe(storageKey);
-    },
-  );
+  it.each([
+    'ship-it-theme',
+    'theme',
+    'app.theme:v1',
+    'A_1',
+    '_Host-x',
+    '_Http-x',
+    'Http-x',
+    'k'.repeat(100),
+  ])('accepts the storageKey %s', (storageKey) => {
+    expect(resolveThemeOptions({ storageKey }).storageKey).toBe(storageKey);
+  });
 });
 
 describe('themeOptionsEqual', () => {

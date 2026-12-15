@@ -63,6 +63,18 @@ describe('SegmentedControl', () => {
     );
   });
 
+  // The checked item opts out of forced colours, so the transparent outline that
+  // `outline-hidden` draws there stays transparent on it: arrow keys check the item
+  // they focus, so that is where focus usually is. It takes a CanvasText outline.
+  it('in forced colours, outlines the focused checked item in CanvasText', () => {
+    render(<SegmentedControl options={[...options]} defaultValue="day" aria-label="Rate period" />);
+    for (const name of ['Daily', 'Weekly']) {
+      expect(screen.getByRole('radio', { name })).toHaveClass(
+        'forced-colors:data-[state=checked]:focus-visible:outline-[CanvasText]',
+      );
+    }
+  });
+
   it('has no a11y violations', async () => {
     const { container } = render(
       <SegmentedControl options={[...options]} defaultValue="day" aria-label="Rate period" />,

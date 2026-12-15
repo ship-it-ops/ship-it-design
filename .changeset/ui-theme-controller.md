@@ -13,21 +13,23 @@ flashes. See
   plain pages can import it.
 - `ThemeScript` renders the script in the `<head>` of server-rendered HTML. It takes a `nonce`.
 - `useThemeMode` returns the chosen mode, the theme on `<html>` and a `setMode`.
-- `ThemeModeControl` is a segmented control with Light, Dark and System.
+- `ThemeModeControl` is a segmented control with Light, Dark and System. Its `onModeChange` runs
+  once the controller has stored the choice, and not at all on a page with no controller.
 - `MenuRadioItem` is a radio item for dropdown menus, such as a menu of themes.
 - These come from `@ship-it-ui/ui`, with the types `ThemeMode`, `ThemeStorage`,
   `ThemeControllerOptions`, `ThemeSnapshot` and `ThemeController`.
 - `destroy()` removes the controller, so the next test makes a new one. It is for test suites.
 
-While a controller runs, `useTheme` goes through it. `setTheme` and `toggle` store the choice, and
-dark is written as `data-theme="dark"` instead of no attribute. The styles are the same. Code that
-reads the attribute now sees `dark`: the move menu of `@ship-it-ui/boards`, for example, gets
-`data-theme="dark"`. Apps without a controller see no change.
+While the page has a controller, started or not, `useTheme` goes through it. `setTheme` and
+`toggle` store the choice, and dark is written as `data-theme="dark"` instead of no attribute. The
+styles are the same. Code that reads the attribute now sees `dark`: the move menu of
+`@ship-it-ui/boards`, for example, gets `data-theme="dark"`. Apps without a controller see no
+change.
 
 `useTheme` no longer misses an outside change of `data-theme` after `setTheme('dark')`.
 
 The script's text is new. If your Content-Security-Policy allows it by its hash, compute the hash
 from `themeScript(options)`. A release that changes the text will say so in its changelog.
 
-In forced colours, `SegmentedControl` now shows its checked item and its keyboard focus, and a
-highlighted dropdown menu item shows an outline.
+In forced colours, `SegmentedControl` now shows its checked item, and keyboard focus on any item,
+the checked one included; a highlighted dropdown menu item shows an outline.

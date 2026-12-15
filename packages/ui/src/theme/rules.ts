@@ -24,7 +24,11 @@ export const DEFAULT_THEME_OPTIONS: Readonly<Required<ThemeControllerOptions>> =
 });
 
 const STORAGE_KEY_PATTERN = /^[A-Za-z0-9_.:-]{1,100}$/;
-const SECURE_COOKIE_PREFIX = /^__(?:host|secure)-/i;
+/**
+ * Cookie name prefixes browsers keep only for a cookie set with `Secure`; `__Http-` also
+ * needs a server to set it, with `HttpOnly`. The theme cookie is neither.
+ */
+const SECURE_COOKIE_PREFIX = /^__(?:host|secure|http)-/i;
 
 /** `value` if it is exactly `'light'`, `'dark'` or `'system'`, otherwise `undefined`. */
 export function parseThemeMode(value: unknown): ThemeMode | undefined {
@@ -86,7 +90,7 @@ export function resolveThemeOptions(
   if (SECURE_COOKIE_PREFIX.test(resolvedKey)) {
     throw invalidOption(
       'storageKey',
-      'it may not start with __Host- or __Secure-, because the theme cookie is written without Secure and browsers would drop it',
+      'it may not start with __Host-, __Secure- or __Http-, because the theme cookie is written from script without Secure and browsers would drop it',
       storageKey,
     );
   }

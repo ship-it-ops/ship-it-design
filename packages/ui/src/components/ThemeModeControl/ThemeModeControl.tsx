@@ -3,6 +3,7 @@
 import { forwardRef } from 'react';
 
 import { useThemeMode } from '../../hooks/useThemeMode';
+import { getThemeController } from '../../theme/controller';
 import { parseThemeMode } from '../../theme/rules';
 import type { ThemeMode } from '../../theme/types';
 import {
@@ -26,7 +27,10 @@ export interface ThemeModeControlProps extends Omit<
 > {
   /** Replace the option names. */
   labels?: Partial<ThemeModeControlLabels>;
-  /** Called after a mode the user chose has been stored and applied. */
+  /**
+   * Called after the page's theme controller has stored and applied a mode the user chose.
+   * Not called when the page has no controller, since nothing was stored.
+   */
   onModeChange?: (mode: ThemeMode) => void;
 }
 
@@ -56,7 +60,8 @@ export const ThemeModeControl = forwardRef<HTMLDivElement, ThemeModeControlProps
       const next = parseThemeMode(value);
       if (next === undefined) return;
       setMode(next);
-      onModeChange?.(next);
+      // Without a controller `setMode` only warned: nothing was stored, so there is no change.
+      if (getThemeController()) onModeChange?.(next);
     }
 
     return (
