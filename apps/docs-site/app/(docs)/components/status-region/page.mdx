@@ -25,6 +25,13 @@ rather than mounting it only when there is something to say.
 The same text twice in a row is announced once, since the region's text does not change. To say
 it again, set an empty message between the two.
 
+A message stays in the region until `message` changes, so a screen reader user reading the page
+line by line meets it again beside the visible text it announced. Pass `clearAfter`, in
+milliseconds, such as `clearAfter={1500}`, to remove each message that long after it appears. The
+wait starts again whenever `message` changes, and rendering again with the same `message` does not
+bring it back, so an empty message between two identical ones is still how to say the same text
+twice. A value of 0 or less is ignored.
+
 ## When to use something else
 
 A status region waits its turn and is never seen. When the user must see the message, such as an

@@ -65,6 +65,85 @@ describe('StatusRegion', () => {
     expect(region.textContent).toBe('');
   });
 
+  it('without clearAfter, still holds its message long after it appeared', () => {
+    render(<StatusRegion message="Saved" />);
+    advance(100);
+    advance(60_000);
+    expect(screen.getByRole('status')).toHaveTextContent('Saved');
+  });
+
+  describe('with clearAfter', () => {
+    it('removes a message clearAfter ms after it appears', () => {
+      render(<StatusRegion message="Saved" clearAfter={1500} />);
+      advance(100);
+      const region = screen.getByRole('status');
+      expect(region).toHaveTextContent('Saved');
+      advance(1499);
+      expect(region).toHaveTextContent('Saved');
+      advance(1);
+      expect(region.textContent).toBe('');
+    });
+
+    it('restarts the wait when a new message arrives before the old one is removed', () => {
+      const { rerender } = render(<StatusRegion message="Saved 1 time" clearAfter={1500} />);
+      advance(100);
+      advance(1000);
+      const region = screen.getByRole('status');
+      rerender(<StatusRegion message="Saved 2 times" clearAfter={1500} />);
+      expect(region.textContent).toBe('Saved 2 times');
+      advance(1499);
+      expect(region.textContent).toBe('Saved 2 times');
+      advance(1);
+      expect(region.textContent).toBe('');
+    });
+
+    it('stays empty when rendered again with the message it removed', () => {
+      const { rerender } = render(<StatusRegion message="Saved" clearAfter={1500} />);
+      advance(100);
+      advance(1500);
+      const region = screen.getByRole('status');
+      expect(region.textContent).toBe('');
+      rerender(<StatusRegion message="Saved" clearAfter={1500} />);
+      expect(region.textContent).toBe('');
+      advance(5000);
+      expect(region.textContent).toBe('');
+    });
+
+    it("shows the same text again after an empty message: 'Saved', '', 'Saved'", () => {
+      const { rerender } = render(<StatusRegion message="Saved" clearAfter={1500} />);
+      advance(100);
+      advance(1500);
+      const region = screen.getByRole('status');
+      expect(region.textContent).toBe('');
+      rerender(<StatusRegion message="" clearAfter={1500} />);
+      rerender(<StatusRegion message="Saved" clearAfter={1500} />);
+      expect(region).toHaveTextContent('Saved');
+      advance(1500);
+      expect(region.textContent).toBe('');
+    });
+
+    it('ignores a value of 0 or less', () => {
+      render(
+        <>
+          <StatusRegion message="Saved" clearAfter={0} />
+          <StatusRegion message="Copied" clearAfter={-1} />
+        </>,
+      );
+      advance(100);
+      advance(60_000);
+      const [first, second] = screen.getAllByRole('status');
+      expect(first).toHaveTextContent('Saved');
+      expect(second).toHaveTextContent('Copied');
+    });
+
+    it('leaves no timer running once unmounted', () => {
+      const { unmount } = render(<StatusRegion message="Saved" clearAfter={1500} />);
+      advance(100);
+      unmount();
+      expect(vi.getTimerCount()).toBe(0);
+    });
+  });
+
   it('passes className and a data- attribute to the element, and stays visually hidden', () => {
     render(<StatusRegion message="Saved" className="custom" data-testid="announcer" />);
     const region = screen.getByRole('status');

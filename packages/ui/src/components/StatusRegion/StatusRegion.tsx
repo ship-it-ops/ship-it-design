@@ -21,6 +21,14 @@ export interface StatusRegionProps extends Omit<
 > {
   /** The text to announce. An empty string announces nothing. */
   message: string;
+  /**
+   * When given, a message is removed this many milliseconds after it appears,
+   * so a screen reader reading line by line does not meet it again. The wait
+   * starts when `message` changes; rendering again with the same `message`
+   * does not show it again. To say the same text twice, set a different
+   * message, such as `''`, in between. A value of 0 or less is ignored.
+   */
+  clearAfter?: number;
 }
 
 /**
@@ -41,19 +49,35 @@ export interface StatusRegionProps extends Omit<
  * identical ones.
  */
 export const StatusRegion = forwardRef<HTMLSpanElement, StatusRegionProps>(function StatusRegion(
-  { message, ...props },
+  { message, clearAfter, ...props },
   ref,
 ) {
   const [ready, setReady] = useState(false);
+  // Whether `clearAfter` has removed the current message. A new message
+  // resets it during render, so it shows in the render that changes it.
+  const [cleared, setCleared] = useState(false);
+  const [prevMessage, setPrevMessage] = useState(message);
+  if (message !== prevMessage) {
+    setPrevMessage(message);
+    setCleared(false);
+  }
 
   useEffect(() => {
     const timer = setTimeout(() => setReady(true), ANNOUNCE_DELAY_MS);
     return () => clearTimeout(timer);
   }, []);
 
+  // The wait starts once the message is in the region: 100ms after mount for
+  // the first one, and in the render that changes it for each one after.
+  useEffect(() => {
+    if (!ready || message === '' || clearAfter === undefined || clearAfter <= 0) return;
+    const timer = setTimeout(() => setCleared(true), clearAfter);
+    return () => clearTimeout(timer);
+  }, [ready, message, clearAfter]);
+
   return (
     <VisuallyHidden ref={ref} role="status" {...props}>
-      {ready ? message : ''}
+      {ready && !cleared ? message : ''}
     </VisuallyHidden>
   );
 });
