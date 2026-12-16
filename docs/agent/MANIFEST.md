@@ -13,6 +13,7 @@
 
 ## Plans
 
+- [accessibility-defect-fixes](plans/accessibility-defect-fixes.md) — Fix four reported defects before the release: a named Combobox submits only its value; FormDrawer keeps focus on Save and announces that it is saving; DataState moves focus into the content after a successful retry, re-… _(approved)_
 - [app-shell-and-section-navigation](plans/app-shell-and-section-navigation.md) — AppShell (skip link, a dark rail that collapses to icons, a mobile drawer, an account slot, the main landmark); SectionNav, tab-styled links sharing Tabs' styles; MenuLinkItem; NavItem counts, disabled links and forced-… _(approved, completed)_
 - [boards-and-markdown-packages](plans/boards-and-markdown-packages.md) — Two optional packages: `@ship-it-ui/boards` (SortableList and Board, moved by pointer drag or by a move menu and dialog) and `@ship-it-ui/markdown` (Markdown, MarkdownField, a hardened Mermaid subpath); plus CodeBlock,… _(approved, completed)_
 - [branded-consumer-theming-and-links](plans/branded-consumer-theming-and-links.md) — Let a branded app adopt the design system through config alone: Tailwind stable, a `primary` action role split from `accent`, `info`, a heading font, radius and shadow keys, nested theme scopes, a contrast check in the… _(approved, completed)_
