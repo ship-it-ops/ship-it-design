@@ -5,7 +5,9 @@ Cancel and a submit button. While idle, the submit button or Enter in a
 field calls `onSubmit`, and Escape, a click outside, the close button and
 Cancel close it. While `submitting`, the submit button shows a spinner and
 the drawer can be neither submitted again nor closed: the close button is
-hidden, Escape and a click outside do nothing, and Cancel is disabled. Clear
+hidden, Escape and a click outside do nothing, and Cancel is disabled. Save
+keeps its focus while saving, marked busy rather than disabled, and a screen
+reader hears the `submittingLabel` (by default "Saving your changes."). Clear
 `submitting` when the request ends, whether it succeeded or failed (in a
 `finally`), or the drawer stays locked.
 

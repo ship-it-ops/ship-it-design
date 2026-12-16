@@ -4,7 +4,9 @@ import { forwardRef, type FormEvent, type FormHTMLAttributes, type ReactNode } f
 
 import { Button } from '../../components/Button';
 import { Drawer, type DrawerProps } from '../../components/Dialog';
+import { StatusRegion } from '../../components/StatusRegion';
 import { useControllableState } from '../../hooks/useControllableState';
+import { Spinner } from '../Spinner';
 
 /**
  * FormDrawer — a `Drawer` that holds a form: the fields in its body, and a
@@ -12,6 +14,11 @@ import { useControllableState } from '../../hooks/useControllableState';
  * `submitting`, it cannot be closed or submitted again: the close button is
  * hidden, Escape and a click outside do nothing, Cancel is disabled and the
  * submit button shows a spinner.
+ *
+ * While `submitting` the submit button keeps its focus: it is `aria-disabled`
+ * and `aria-busy` rather than natively disabled, and a submit from it is
+ * ignored. A status region in the footer tells a screen reader that the form is
+ * being saved (`submittingLabel`).
  *
  * The caller owns the values, their validation and `submitting`.
  */
@@ -52,13 +59,16 @@ export interface FormDrawerProps {
   /** Label of the Cancel button. Defaults to `'Cancel'`. */
   cancelLabel?: ReactNode;
   /**
-   * The form is being submitted. The submit button shows a spinner, and the
-   * drawer cannot be submitted again or closed: no close button, Escape and a
-   * click outside do nothing, and Cancel is disabled. Clear it when the
-   * request ends, whether it succeeded or failed (in a `finally`), or the
-   * drawer stays locked.
+   * The form is being submitted. The submit button shows a spinner, is
+   * `aria-disabled` and `aria-busy`, and keeps its focus; a screen reader hears
+   * `submittingLabel`. The drawer cannot be submitted again or closed: no
+   * close button, Escape and a click outside do nothing, and Cancel is
+   * disabled. Clear it when the request ends, whether it succeeded or failed
+   * (in a `finally`), or the drawer stays locked.
    */
   submitting?: boolean;
+  /** Announced to screen readers while `submitting`. Default `'Saving your changes.'`. */
+  submittingLabel?: string;
   /** Disables the submit button, for example until the values are valid. */
   submitDisabled?: boolean;
   /** Content at the start of the footer, before Cancel, such as a Delete button. */
@@ -93,6 +103,7 @@ export const FormDrawer = forwardRef<HTMLDivElement, FormDrawerProps>(function F
     submitLabel = 'Save',
     cancelLabel = 'Cancel',
     submitting = false,
+    submittingLabel = 'Saving your changes.',
     submitDisabled = false,
     footerStart,
     formProps,
@@ -146,9 +157,21 @@ export const FormDrawer = forwardRef<HTMLDivElement, FormDrawerProps>(function F
           <Button variant="ghost" onClick={requestClose} disabled={submitting}>
             {cancelLabel}
           </Button>
-          <Button type="submit" loading={submitting} disabled={submitDisabled}>
+          <Button
+            type="submit"
+            icon={submitting ? <Spinner decorative size="sm" /> : undefined}
+            disabled={submitDisabled}
+            // Not `loading`: it disables the button natively, and a button
+            // that becomes disabled while it has focus drops the user's focus.
+            // A submit from it while `submitting` is ignored by `handleSubmit`.
+            aria-disabled={submitting || undefined}
+            aria-busy={submitting || undefined}
+            className="aria-disabled:cursor-not-allowed aria-disabled:opacity-40"
+          >
             {submitLabel}
           </Button>
+          {/* Always rendered, so it is in the page before its message changes. */}
+          <StatusRegion message={submitting ? submittingLabel : ''} />
         </>
       }
     >

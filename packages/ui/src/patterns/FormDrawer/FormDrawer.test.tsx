@@ -1,7 +1,7 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { type FormEvent } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 
 import { Field } from '../../components/Field';
@@ -33,6 +33,16 @@ function formPropsTakeNoOnSubmitCapture() {
       formProps={{ onSubmitCapture: () => {} }}
     />
   );
+}
+
+/**
+ * Moves fake time on by `ms` and lets React apply what the timers set. The
+ * status region takes its first message 100ms after it mounts.
+ */
+function advance(ms: number) {
+  act(() => {
+    vi.advanceTimersByTime(ms);
+  });
 }
 
 function renderDrawer(props: Partial<FormDrawerProps> = {}) {
@@ -107,13 +117,30 @@ describe('FormDrawer', () => {
   });
 
   describe('while submitting', () => {
-    it('disables the submit button and marks it busy, disables Cancel, and has no close button', () => {
+    // A natively disabled button drops the focus of the user who pressed it,
+    // so the submit button is only `aria-disabled` while submitting.
+    it('keeps the submit button enabled but aria-disabled and busy, disables Cancel, and has no close button', () => {
       renderDrawer({ submitting: true });
       const submit = screen.getByRole('button', { name: 'Save' });
-      expect(submit).toBeDisabled();
+      expect(submit).not.toBeDisabled();
+      expect(submit).toHaveAttribute('aria-disabled', 'true');
       expect(submit).toHaveAttribute('aria-busy', 'true');
       expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled();
       expect(screen.queryByRole('button', { name: 'Close' })).not.toBeInTheDocument();
+    });
+
+    it('keeps focus on the submit button and ignores a click on it', async () => {
+      const { onOpenChange, onSubmit } = renderDrawer({ submitting: true });
+      const submit = screen.getByRole('button', { name: 'Save' });
+      await userEvent.click(submit);
+      expect(submit).toHaveFocus();
+      expect(onSubmit).not.toHaveBeenCalled();
+      expect(onOpenChange).not.toHaveBeenCalled();
+    });
+
+    it('still disables the submit button natively with submitDisabled', () => {
+      renderDrawer({ submitting: true, submitDisabled: true });
+      expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
     });
 
     it('does not close on Escape', async () => {
@@ -130,6 +157,8 @@ describe('FormDrawer', () => {
       expect(onSubmit).not.toHaveBeenCalled();
     });
 
+    // The submit button is not natively disabled, so Enter still submits the
+    // form: the drawer's own submit handler is what ignores it.
     it('does not submit again on Enter in a field', async () => {
       const { onOpenChange, onSubmit, field } = renderDrawer({ submitting: true });
       await userEvent.type(field, 'x{Enter}');
@@ -154,6 +183,43 @@ describe('FormDrawer', () => {
       });
       await userEvent.click(screen.getByRole('button', { name: 'Save and add another' }));
       expect(onSubmit).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('what it announces', () => {
+    beforeEach(() => vi.useFakeTimers());
+    afterEach(() => vi.useRealTimers());
+
+    it('has an empty status region while not submitting', () => {
+      renderDrawer();
+      advance(100);
+      expect(screen.getByRole('status').textContent).toBe('');
+    });
+
+    it("says 'Saving your changes.' while submitting", () => {
+      renderDrawer({ submitting: true });
+      advance(100);
+      expect(screen.getByRole('status')).toHaveTextContent('Saving your changes.');
+    });
+
+    it('says submittingLabel while submitting', () => {
+      renderDrawer({ submitting: true, submittingLabel: 'Saving the service.' });
+      advance(100);
+      expect(screen.getByRole('status')).toHaveTextContent('Saving the service.');
+    });
+
+    // The region is in the page before its message changes, which is what
+    // gets a status region announced reliably.
+    it('fills the same status region when submitting starts, and empties it when it ends', () => {
+      const props = { open: true, title: 'Edit service', onOpenChange: () => {} };
+      const { rerender } = render(<FormDrawer {...props} />);
+      advance(100);
+      const region = screen.getByRole('status');
+      expect(region.textContent).toBe('');
+      rerender(<FormDrawer {...props} submitting />);
+      expect(region).toHaveTextContent('Saving your changes.');
+      rerender(<FormDrawer {...props} />);
+      expect(region.textContent).toBe('');
     });
   });
 
