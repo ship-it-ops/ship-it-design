@@ -32,6 +32,26 @@ describe('cn', () => {
   it('lets a later arbitrary font size replace a named one', () => {
     expect(cn('text-h1', 'text-[20px]')).toBe('text-[20px]');
   });
+
+  it('keeps outline-hidden beside an outline colour under the same variant', () => {
+    expect(cn('focus-visible:outline-hidden', 'focus-visible:outline-focus-ring')).toBe(
+      'focus-visible:outline-hidden focus-visible:outline-focus-ring',
+    );
+  });
+
+  it('lets a later outline-hidden replace outline-none', () => {
+    expect(cn('outline-none', 'outline-hidden')).toBe('outline-hidden');
+  });
+
+  it('lets a later outline-none replace outline-hidden', () => {
+    expect(cn('outline-hidden', 'outline-none')).toBe('outline-none');
+  });
+
+  it('keeps outline-hidden under a variant beside a plain outline-none', () => {
+    expect(cn('focus-visible:outline-hidden', 'outline-none')).toBe(
+      'focus-visible:outline-hidden outline-none',
+    );
+  });
 });
 
 describe('cn knows every token key in globals.base.css', () => {
