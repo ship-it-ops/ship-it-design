@@ -1,7 +1,7 @@
 'use client';
 
 import { IconGlyph } from '@ship-it-ui/icons';
-import { forwardRef, type HTMLAttributes, type ReactNode } from 'react';
+import { forwardRef, type HTMLAttributes, type Key, type ReactNode } from 'react';
 
 import { Button } from '../../components/Button';
 import { type HeadingLevel } from '../../utils/Heading';
@@ -17,8 +17,9 @@ import { Spinner } from '../Spinner';
  * are a `role="alert"` region, read as soon as the state appears. It does not
  * move focus. The retry button sits outside the region, so its change while
  * `retrying` does not announce the error a second time. A retry that fails again
- * changes no text, so it is not announced again unless the caller changes the
- * `description`.
+ * changes no text, so it is not announced again on its own: change
+ * `announceKey` to announce it. Only the alert region mounts anew, so the retry
+ * button keeps its element and its focus.
  *
  * While `retrying` the button keeps its focus: it is `aria-disabled` and
  * `aria-busy` rather than natively disabled, and a click on it does nothing.
@@ -66,6 +67,14 @@ export interface ErrorStateProps extends Omit<HTMLAttributes<HTMLDivElement>, 't
    * renders no live region.
    */
   live?: 'off' | 'polite' | 'assertive';
+  /**
+   * Change it to announce the title and description again: only the live
+   * region mounts anew; the icon, chips and action keep their elements, and
+   * focus. With `live` `'assertive'` (`role="alert"`, read when inserted) the
+   * text is announced again; a remounted `'polite'` region is not reliably
+   * read; with `'off'` it does nothing.
+   */
+  announceKey?: Key;
 }
 
 export const ErrorState = forwardRef<HTMLDivElement, ErrorStateProps>(function ErrorState(
@@ -81,6 +90,7 @@ export const ErrorState = forwardRef<HTMLDivElement, ErrorStateProps>(function E
     retrying = false,
     action,
     live = 'assertive',
+    announceKey,
     ...props
   },
   ref,
@@ -126,6 +136,7 @@ export const ErrorState = forwardRef<HTMLDivElement, ErrorStateProps>(function E
       ref={ref}
       tone="err"
       live={live}
+      announceKey={announceKey}
       icon={icon}
       title={title}
       titleAs={titleAs}

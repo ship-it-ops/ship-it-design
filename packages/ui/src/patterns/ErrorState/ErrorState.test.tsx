@@ -178,6 +178,36 @@ describe('ErrorState', () => {
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
+  it('a new announceKey mounts a new alert while Retry keeps its focus', () => {
+    const onRetry = () => {};
+    const { rerender } = render(
+      <ErrorState
+        description="The service catalogue did not answer."
+        onRetry={onRetry}
+        announceKey={1}
+      />,
+    );
+    const alertBefore = screen.getByRole('alert');
+    const button = screen.getByRole('button', { name: 'Retry' });
+    button.focus();
+    expect(button).toHaveFocus();
+
+    rerender(
+      <ErrorState
+        description="The service catalogue did not answer."
+        onRetry={onRetry}
+        announceKey={2}
+      />,
+    );
+
+    const alertAfter = screen.getByRole('alert');
+    expect(alertAfter).not.toBe(alertBefore);
+    expect(alertBefore).not.toBeInTheDocument();
+    expect(alertAfter).toHaveTextContent('The service catalogue did not answer.');
+    expect(screen.getByRole('button', { name: 'Retry' })).toBe(button);
+    expect(button).toHaveFocus();
+  });
+
   it('forwards its ref to the root div and merges className', () => {
     const ref = createRef<HTMLDivElement>();
     const { container } = render(<ErrorState ref={ref} className="min-h-[200px]" />);

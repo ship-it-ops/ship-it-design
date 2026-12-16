@@ -87,3 +87,41 @@ describe('EmptyState live', () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 });
+
+describe('EmptyState announceKey', () => {
+  function renderKeyed(announceKey: number) {
+    return (
+      <EmptyState
+        live="assertive"
+        announceKey={announceKey}
+        icon="!"
+        title="Sync failed"
+        description="The code source did not answer."
+        action={<button type="button">Retry</button>}
+      />
+    );
+  }
+
+  it('with live="assertive", a new announceKey mounts a new alert and keeps the action button', () => {
+    const { rerender } = render(renderKeyed(1));
+    const alertBefore = screen.getByRole('alert');
+    const actionBefore = screen.getByRole('button', { name: 'Retry' });
+
+    rerender(renderKeyed(2));
+
+    const alertAfter = screen.getByRole('alert');
+    expect(alertAfter).not.toBe(alertBefore);
+    expect(alertBefore).not.toBeInTheDocument();
+    expect(within(alertAfter).getByRole('heading', { name: 'Sync failed' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Retry' })).toBe(actionBefore);
+  });
+
+  it('with the same announceKey keeps the alert', () => {
+    const { rerender } = render(renderKeyed(1));
+    const alertBefore = screen.getByRole('alert');
+
+    rerender(renderKeyed(1));
+
+    expect(screen.getByRole('alert')).toBe(alertBefore);
+  });
+});

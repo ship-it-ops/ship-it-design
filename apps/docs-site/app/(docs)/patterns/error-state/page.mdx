@@ -27,9 +27,12 @@ button is not read as a second error. While `retrying` the button is
 `aria-disabled` and `aria-busy` rather than natively disabled, because a button
 that becomes disabled while it has focus drops the keyboard user's focus. Clear
 `retrying` when the request ends, whether it succeeded or failed. A retry that
-fails again changes no text, so it is not announced again: change the
-`description` when the second failure should be read. `live="polite"` makes the
-region a `role="status"`, and `live="off"` renders no region.
+fails again changes no text, so it is not announced again on its own: give
+`announceKey` a new value, such as a count of failures, when the second failure
+should be read. Only the alert region mounts anew, so the retry button keeps its
+element and its focus. `live="polite"` makes the region a `role="status"`, and
+`live="off"` renders no region; a remounted `role="status"` is not reliably
+read, and with `live="off"` `announceKey` does nothing.
 
 The default title, `'We lost the thread.'`, and the default retry label follow
 the site's [voice guide](/foundations/voice-and-content); an application with

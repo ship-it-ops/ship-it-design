@@ -1,7 +1,7 @@
 'use client';
 
 import { cva, type VariantProps } from 'class-variance-authority';
-import { forwardRef, type HTMLAttributes, type ReactNode } from 'react';
+import { forwardRef, type HTMLAttributes, type Key, type ReactNode } from 'react';
 
 import { cn } from '../../utils/cn';
 import { Heading, type HeadingLevel } from '../../utils/Heading';
@@ -65,6 +65,14 @@ export interface EmptyStateProps extends Omit<HTMLAttributes<HTMLDivElement>, 't
    * result reliably keeps its own status region mounted and changes its text.
    */
   live?: 'off' | 'polite' | 'assertive';
+  /**
+   * Change it to announce the title and description again: only the live
+   * region mounts anew; the icon, chips and action keep their elements, and
+   * focus. With `live` `'assertive'` (`role="alert"`, read when inserted) the
+   * text is announced again; a remounted `'polite'` region is not reliably
+   * read; with `'off'` it does nothing.
+   */
+  announceKey?: Key;
 }
 
 export const EmptyState = forwardRef<HTMLDivElement, EmptyStateProps>(function EmptyState(
@@ -77,6 +85,7 @@ export const EmptyState = forwardRef<HTMLDivElement, EmptyStateProps>(function E
     chips,
     tone,
     live = 'off',
+    announceKey,
     className,
     ...props
   },
@@ -112,6 +121,7 @@ export const EmptyState = forwardRef<HTMLDivElement, EmptyStateProps>(function E
         text
       ) : (
         <div
+          key={announceKey}
           role={live === 'assertive' ? 'alert' : 'status'}
           className="flex flex-col items-center gap-[10px]"
         >
