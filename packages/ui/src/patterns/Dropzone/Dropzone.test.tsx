@@ -45,4 +45,14 @@ describe('Dropzone', () => {
     );
     expect(await axe(container)).toHaveNoViolations();
   });
+
+  it('shows the forced-colours focus outline on the drop area, since its input is visually hidden', () => {
+    render(<Dropzone title="Drop files to ingest" />);
+    const input = screen.getByLabelText('Drop files to ingest');
+    expect(input).toHaveClass('sr-only');
+    expect(input.closest('label')).toHaveClass(
+      'focus-within:ring-[3px]',
+      'focus-within:outline-hidden',
+    );
+  });
 });

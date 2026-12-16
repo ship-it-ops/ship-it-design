@@ -9,7 +9,7 @@ import { useFieldControl } from '../Field';
 const inputWrapperStyles = cva(
   [
     'flex items-center gap-[6px] font-sans transition-[border-color,box-shadow] duration-(--duration-micro)',
-    'border focus-within:ring-[3px]',
+    'border focus-within:ring-[3px] focus-within:outline-hidden',
     'has-[:disabled]:opacity-50 has-[:disabled]:bg-panel-2',
   ],
   {
@@ -93,7 +93,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
         ref={ref}
         disabled={disabled}
         className={cn(
-          'text-text min-w-0 flex-1 border-none bg-transparent font-sans outline-none',
+          'text-text min-w-0 flex-1 border-none bg-transparent font-sans outline-none forced-colors:!outline-none',
           'placeholder:text-text-dim',
           'disabled:cursor-not-allowed',
         )}

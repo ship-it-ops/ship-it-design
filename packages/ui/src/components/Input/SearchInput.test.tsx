@@ -51,6 +51,13 @@ describe('SearchInput', () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 
+  it('shows the forced-colours focus outline on its frame, not on the input inside it', () => {
+    render(<SearchInput aria-label="Search docs" />);
+    const input = screen.getByRole('searchbox', { name: 'Search docs' });
+    expect(wrapperOf(input)).toHaveClass('focus-within:ring-[3px]', 'focus-within:outline-hidden');
+    expect(input).toHaveClass('forced-colors:!outline-none');
+  });
+
   describe('in a Field', () => {
     it('is named by the label, described by the error, invalid, and in its error tone', () => {
       render(

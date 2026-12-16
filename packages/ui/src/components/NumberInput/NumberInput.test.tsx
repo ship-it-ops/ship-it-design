@@ -58,6 +58,23 @@ describe('NumberInput', () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 
+  it('shows the forced-colours focus outline on its frame, not on the input inside it', () => {
+    render(<NumberInput aria-label="Guests" />);
+    const input = screen.getByRole('spinbutton', { name: 'Guests' });
+    expect(wrapperOf(input)).toHaveClass('focus-within:ring-[3px]', 'focus-within:outline-hidden');
+    expect(input).toHaveClass('forced-colors:!outline-none');
+  });
+
+  it("draws its steppers' focus outline inside them, where the clipping frame leaves it whole", () => {
+    render(<NumberInput defaultValue={2} aria-label="Guests" />);
+    expect(screen.getByRole('button', { name: 'Decrement' })).toHaveClass(
+      'focus-visible:-outline-offset-2',
+    );
+    expect(screen.getByRole('button', { name: 'Increment' })).toHaveClass(
+      'focus-visible:-outline-offset-2',
+    );
+  });
+
   describe('in a Field', () => {
     it('is named by the label, described by the error, invalid, and in its error tone', () => {
       render(

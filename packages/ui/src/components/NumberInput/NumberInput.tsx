@@ -152,7 +152,7 @@ export const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(functi
     <div
       className={cn(
         'bg-panel inline-flex items-stretch overflow-hidden rounded-[var(--field-radius)] border',
-        'focus-within:ring-[3px]',
+        'focus-within:ring-[3px] focus-within:outline-hidden',
         invalid
           ? 'border-err focus-within:border-err focus-within:ring-err/30'
           : 'border-border focus-within:border-focus-ring focus-within:ring-accent-dim',
@@ -172,6 +172,8 @@ export const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(functi
         onPointerCancel={stopRepeat}
         className={cn(
           'text-text-muted hover:bg-panel-2 inline-grid cursor-pointer place-items-center disabled:cursor-not-allowed disabled:opacity-30',
+          // The frame hides its overflow, so the outline is drawn inside the button.
+          'focus-visible:-outline-offset-2',
           buttonSizes[size],
         )}
       >
@@ -190,7 +192,7 @@ export const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(functi
         onChange={handleChange}
         onKeyDown={handleKey}
         disabled={disabled}
-        className="text-text min-w-0 flex-1 [appearance:textfield] border-x-0 bg-transparent px-1 text-center font-medium outline-none [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+        className="text-text min-w-0 flex-1 [appearance:textfield] border-x-0 bg-transparent px-1 text-center font-medium outline-none forced-colors:!outline-none [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
         {...rest}
         {...controlProps}
       />
@@ -205,6 +207,7 @@ export const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(functi
         onPointerCancel={stopRepeat}
         className={cn(
           'text-text-muted hover:bg-panel-2 inline-grid cursor-pointer place-items-center disabled:cursor-not-allowed disabled:opacity-30',
+          'focus-visible:-outline-offset-2',
           buttonSizes[size],
         )}
       >

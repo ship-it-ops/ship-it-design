@@ -163,7 +163,7 @@ export const PhoneInput = forwardRef<HTMLInputElement, PhoneInputProps>(function
       data-density="comfortable"
       className={cn(
         'bg-panel inline-flex items-center overflow-hidden rounded-md border',
-        'focus-within:ring-[3px]',
+        'focus-within:ring-[3px] focus-within:outline-hidden',
         invalid
           ? 'border-err focus-within:border-err focus-within:ring-err/30'
           : 'border-border focus-within:border-focus-ring focus-within:ring-accent-dim',
@@ -178,6 +178,8 @@ export const PhoneInput = forwardRef<HTMLInputElement, PhoneInputProps>(function
           onValueChange={handleCountry}
           disabled={disabled}
           aria-label="Country"
+          // The frame hides its overflow, so the ring and outline are drawn inside the trigger.
+          className="focus-visible:-outline-offset-2 focus-visible:ring-inset"
         />
       </FieldBoundary>
       <input
@@ -192,7 +194,7 @@ export const PhoneInput = forwardRef<HTMLInputElement, PhoneInputProps>(function
         onChange={(e) => handleNational(e.target.value)}
         placeholder={placeholder}
         disabled={disabled}
-        className="text-text placeholder:text-text-dim text-body min-w-0 flex-1 bg-transparent px-3 py-2 outline-none"
+        className="text-text placeholder:text-text-dim text-body min-w-0 flex-1 bg-transparent px-3 py-2 outline-none forced-colors:!outline-none"
       />
     </div>
   );

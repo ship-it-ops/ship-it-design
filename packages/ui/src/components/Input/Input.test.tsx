@@ -69,6 +69,13 @@ describe('Input', () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 
+  it('shows the forced-colours focus outline on its frame, not on the input inside it', () => {
+    render(<Input aria-label="Email" />);
+    const input = screen.getByRole('textbox', { name: 'Email' });
+    expect(wrapperOf(input)).toHaveClass('focus-within:ring-[3px]', 'focus-within:outline-hidden');
+    expect(input).toHaveClass('forced-colors:!outline-none');
+  });
+
   describe('in a Field', () => {
     it('is named by the label, described by the error, invalid, and in its error tone', () => {
       render(

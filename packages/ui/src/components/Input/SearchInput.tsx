@@ -68,7 +68,7 @@ export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(functi
       className={cn(
         'flex items-center gap-2 font-sans',
         'h-[var(--search-h)] rounded-[var(--search-radius)] px-[var(--search-px)]',
-        'bg-panel-2 border focus-within:ring-[3px]',
+        'bg-panel-2 border focus-within:ring-[3px] focus-within:outline-hidden',
         invalid
           ? 'border-err focus-within:border-err focus-within:ring-err/30'
           : 'border-border focus-within:border-focus-ring focus-within:ring-accent-dim',
@@ -87,7 +87,7 @@ export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(functi
         placeholder={placeholder}
         aria-label={defaultLabel}
         className={cn(
-          'text-text placeholder:text-text-dim min-w-0 flex-1 border-none bg-transparent outline-none',
+          'text-text placeholder:text-text-dim min-w-0 flex-1 border-none bg-transparent outline-none forced-colors:!outline-none',
           'text-[length:var(--search-text)]',
         )}
         {...props}

@@ -106,6 +106,22 @@ describe('PhoneInput', () => {
     render(<PhoneInput />);
     expect(nationalInput()).toHaveAccessibleName('Phone number');
   });
+
+  it('shows the forced-colours focus outline on its frame, not on the input inside it', () => {
+    render(<PhoneInput />);
+    expect(frame()).toHaveClass('focus-within:ring-[3px]', 'focus-within:outline-hidden');
+    expect(screen.getByRole('textbox', { name: 'Phone number' })).toHaveClass(
+      'forced-colors:!outline-none',
+    );
+  });
+
+  it("draws the country trigger's focus ring and outline inside it, where the clipping frame leaves them whole", () => {
+    render(<PhoneInput />);
+    expect(screen.getByRole('combobox', { name: 'Country' })).toHaveClass(
+      'focus-visible:ring-inset',
+      'focus-visible:-outline-offset-2',
+    );
+  });
 });
 
 describe('PhoneInput in a Field', () => {
