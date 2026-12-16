@@ -32,6 +32,7 @@ afterEach(() => {
   getThemeController()?.destroy();
   vi.restoreAllMocks();
   vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
   if (localStorageDescriptor) Object.defineProperty(window, 'localStorage', localStorageDescriptor);
   delete (document as unknown as Record<string, unknown>).cookie;
   localStorage.clear();
@@ -135,6 +136,51 @@ function mockOlderMatchMedia(matches: boolean, api: 'addListener' | 'neither') {
     for (const listener of [...changeListeners]) listener(event);
   }
   return { addListener, removeListener, changeListeners, change };
+}
+
+/**
+ * Installs a stand-in for `BroadcastChannel` and returns every channel made with it, in order.
+ * A test reads what a channel posted and whether it was closed, and plays a message another
+ * tab posted with `receive` (two controllers cannot share one page's slot, so the other tab is
+ * played on the channel itself). A closed channel hears nothing and cannot post, as in a
+ * browser.
+ */
+function mockBroadcastChannel() {
+  const channels: FakeBroadcastChannel[] = [];
+  class FakeBroadcastChannel {
+    readonly posted: unknown[] = [];
+    readonly listeners = new Set<EventListenerOrEventListenerObject>();
+    onmessage: ((event: MessageEvent) => void) | null = null;
+    closed = false;
+    constructor(readonly name: string) {
+      channels.push(this);
+    }
+    postMessage(data: unknown): void {
+      if (this.closed) throw new DOMException('closed', 'InvalidStateError');
+      this.posted.push(data);
+    }
+    addEventListener(type: string, listener: EventListenerOrEventListenerObject): void {
+      if (type === 'message') this.listeners.add(listener);
+    }
+    removeEventListener(type: string, listener: EventListenerOrEventListenerObject): void {
+      if (type === 'message') this.listeners.delete(listener);
+    }
+    close(): void {
+      this.closed = true;
+    }
+    /** A message another tab posted on a channel of the same name. */
+    receive(data: unknown): void {
+      if (this.closed) return;
+      const event = new MessageEvent('message', { data });
+      this.onmessage?.(event);
+      for (const listener of [...this.listeners]) {
+        if (typeof listener === 'function') listener(event);
+        else listener.handleEvent(event);
+      }
+    }
+  }
+  vi.stubGlobal('BroadcastChannel', FakeBroadcastChannel);
+  return channels;
 }
 
 /** Keeps the `storage` listeners attached to `window`, by watching add and remove. */
@@ -853,6 +899,119 @@ describe('other tabs', () => {
     expect(theme()).toBe('light');
   });
 
+  it('with cookie storage, opens a channel named from the key on start(), and posts each mode setMode stores, after writing the cookie', () => {
+    const channels = mockBroadcastChannel();
+    const controller = createThemeController({ storage: 'cookie', storageKey: OTHER_KEY });
+    controller.setMode('light');
+    expect(channels).toHaveLength(0);
+    controller.start();
+    expect(channels.map((channel) => channel.name)).toEqual([`ship-it-theme:${OTHER_KEY}`]);
+    const channel = channels[0]!;
+    const cookieWhenPosted: Array<string | undefined> = [];
+    const postMessage = channel.postMessage.bind(channel);
+    vi.spyOn(channel, 'postMessage').mockImplementation((data: unknown) => {
+      cookieWhenPosted.push(readCookieValue(document.cookie, OTHER_KEY));
+      postMessage(data);
+    });
+    controller.setMode('dark');
+    controller.setMode('system');
+    expect(channel.posted).toEqual(['dark', 'system']);
+    expect(cookieWhenPosted).toEqual(['dark', 'system']);
+  });
+
+  it('with cookie storage, applies a message from another tab by reading the cookie again, and writes nothing', () => {
+    const channels = mockBroadcastChannel();
+    const controller = createThemeController({ storage: 'cookie' });
+    controller.start();
+    const listener = listen(controller);
+    expect(theme()).toBe('dark');
+    setCookie(KEY, 'light');
+    const writeCookie = vi.spyOn(document, 'cookie', 'set');
+    const channel = channels[0]!;
+    // The message's data is not trusted: the cookie is read again.
+    channel.receive('dark');
+    expect(controller.getMode()).toBe('light');
+    expect(theme()).toBe('light');
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(writeCookie).not.toHaveBeenCalled();
+    expect(channel.posted).toEqual([]);
+  });
+
+  it('with cookie storage, follows the system after a message to system', () => {
+    const channels = mockBroadcastChannel();
+    const { change, changeListeners } = mockMatchMedia(true);
+    const controller = createThemeController({ storage: 'cookie' });
+    controller.start();
+    setCookie(KEY, 'system');
+    channels[0]!.receive('system');
+    expect(controller.getMode()).toBe('system');
+    expect(changeListeners.size).toBe(1);
+    change(false);
+    expect(theme()).toBe('light');
+  });
+
+  it('closes the channel on stop() and destroy(), hears nothing while stopped, and opens one again on start()', () => {
+    const channels = mockBroadcastChannel();
+    const controller = createThemeController({ storage: 'cookie' });
+    controller.start();
+    controller.stop();
+    expect(channels).toHaveLength(1);
+    expect(channels[0]!.closed).toBe(true);
+    expect(() => controller.setMode('light')).not.toThrow();
+    expect(channels[0]!.posted).toEqual([]);
+
+    controller.start();
+    expect(channels).toHaveLength(2);
+    expect(channels[1]!.closed).toBe(false);
+    controller.setMode('dark');
+    expect(channels[1]!.posted).toEqual(['dark']);
+    controller.destroy();
+    expect(channels[1]!.closed).toBe(true);
+  });
+
+  it('with cookie storage, posts the mode even when a subscriber throws on setMode', () => {
+    const channels = mockBroadcastChannel();
+    const failure = new Error('subscriber failed');
+    const controller = createThemeController({ storage: 'cookie' });
+    controller.start();
+    unsubscribers.push(
+      controller.subscribe(() => {
+        throw failure;
+      }),
+    );
+    expect(() => controller.setMode('light')).toThrow(failure);
+    expect(channels[0]!.posted).toEqual(['light']);
+  });
+
+  it('with cookie storage, opens one channel when start() is called twice', () => {
+    const channels = mockBroadcastChannel();
+    const controller = createThemeController({ storage: 'cookie' });
+    controller.start();
+    controller.start();
+    expect(channels).toHaveLength(1);
+  });
+
+  it('opens no channel with local storage, which keeps the storage event', () => {
+    const channels = mockBroadcastChannel();
+    const storageListeners = trackStorageListeners();
+    const controller = createThemeController();
+    controller.start();
+    controller.setMode('light');
+    expect(channels).toHaveLength(0);
+    expect(storageListeners.size).toBe(1);
+  });
+
+  it('with cookie storage and no BroadcastChannel, starts, stores, stops and is destroyed as before', () => {
+    vi.stubGlobal('BroadcastChannel', undefined);
+    const controller = createThemeController({ storage: 'cookie' });
+    expect(() => controller.start()).not.toThrow();
+    expect(() => controller.setMode('light')).not.toThrow();
+    expect(readCookieValue(document.cookie, KEY)).toBe('light');
+    expect(theme()).toBe('light');
+    expect(() => controller.stop()).not.toThrow();
+    expect(() => controller.destroy()).not.toThrow();
+  });
+
   it('follows the system after a storage event to system, and stops after one to light', () => {
     const { change, changeListeners } = mockMatchMedia(true);
     const controller = createThemeController();
@@ -1098,6 +1257,73 @@ describe('the store the React hook reads', () => {
     unsubscribe();
     createThemeController().setMode('dark');
     expect(listener).toHaveBeenCalledTimes(1);
+  });
+
+  it('tells every subscriber of start() when the first throws, and its error reaches the caller', () => {
+    const failure = new Error('first subscriber failed');
+    const controller = createThemeController();
+    const first = vi.fn(() => {
+      throw failure;
+    });
+    const second = vi.fn();
+    const unsubscribeFirst = controller.subscribe(first);
+    unsubscribers.push(unsubscribeFirst, subscribeThemeStore(second));
+    expect(() => controller.start()).toThrow(failure);
+    expect(first).toHaveBeenCalledTimes(1);
+    expect(second).toHaveBeenCalledTimes(1);
+    expect(getThemeStoreSnapshot()).toEqual({ mode: 'dark', resolved: 'dark' });
+    expect(theme()).toBe('dark');
+
+    // Like any failed start(), it is left stopped and starts again, telling no one twice.
+    expect(() => controller.start()).not.toThrow();
+    expect(second).toHaveBeenCalledTimes(1);
+    unsubscribeFirst();
+    localStorage.setItem(KEY, 'light');
+    storageEvent(KEY, 'light');
+    expect(theme()).toBe('light');
+    expect(second).toHaveBeenCalledTimes(2);
+  });
+
+  it('tells every subscriber of setMode when two throw, and the first error reaches the caller', () => {
+    const firstFailure = new Error('first');
+    const controller = createThemeController();
+    const first = vi.fn(() => {
+      throw firstFailure;
+    });
+    const second = vi.fn(() => {
+      throw new Error('second');
+    });
+    const third = vi.fn();
+    unsubscribers.push(
+      controller.subscribe(first),
+      controller.subscribe(second),
+      controller.subscribe(third),
+    );
+    expect(() => controller.setMode('light')).toThrow(firstFailure);
+    expect([first, second, third].map((listener) => listener.mock.calls.length)).toEqual([1, 1, 1]);
+    expect(controller.getSnapshot()).toEqual({ mode: 'light', resolved: 'light' });
+    expect(localStorage.getItem(KEY)).toBe('light');
+    expect(theme()).toBe('light');
+  });
+
+  it('rethrows what a subscriber threw even when it is undefined', () => {
+    const controller = createThemeController();
+    const later = vi.fn();
+    unsubscribers.push(
+      controller.subscribe(() => {
+        throw undefined;
+      }),
+      controller.subscribe(later),
+    );
+    let threw = false;
+    try {
+      controller.setMode('light');
+    } catch (error) {
+      threw = true;
+      expect(error).toBeUndefined();
+    }
+    expect(threw).toBe(true);
+    expect(later).toHaveBeenCalledTimes(1);
   });
 
   it('does nothing on a second destroy()', () => {

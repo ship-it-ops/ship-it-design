@@ -90,9 +90,9 @@ nothing.
   [Theming](https://ship-it-ops.github.io/ship-it-design/get-started/theming/)
   and [`docs/customizing-tokens.md`](../../docs/customizing-tokens.md).
 - **Theme modes**: light, dark and system, stored and set on `<html>` before
-  the first paint, through the React-free controller and script in
-  `@ship-it-ui/ui/theme`, with `ThemeScript`, `useThemeMode` and
-  `ThemeModeControl` from `@ship-it-ui/ui`. See
+  the first paint, through the React-free controller, script and
+  `theme-color` helper in `@ship-it-ui/ui/theme`, with `ThemeScript`,
+  `useThemeMode` and `ThemeModeControl` from `@ship-it-ui/ui`. See
   [Theme modes](https://ship-it-ops.github.io/ship-it-design/get-started/theme-modes/).
 - **Routing**: wrap the app in `LinkProvider` with your router's link so the
   links components render navigate without a page reload. See

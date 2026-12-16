@@ -11,8 +11,8 @@ The theme controller has three modes: `light`, `dark` and `system`. It stores th
 never flashes. In System mode the page follows the operating system, and changes as soon as the
 system setting does.
 
-With `localStorage`, other open tabs follow a change at once. With a cookie, they show it on their
-next load.
+Other open tabs follow a change at once. With a cookie, that needs `BroadcastChannel`, which
+current browsers have; without it, other tabs show the change on their next load.
 
 | Option        | Default           | What it sets                                                                                                                                                                                                                                       |
 | ------------- | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -22,10 +22,10 @@ next load.
 
 An option that is not valid throws a `TypeError` that names it.
 
-The functions `themeScript`, `createThemeController` and `getThemeController` come from
-`@ship-it-ui/ui/theme`. That entry has no React, so it is safe in server code and in build scripts.
-The components and hooks, such as `ThemeScript`, `ThemeModeControl` and `useThemeMode`, come from
-`@ship-it-ui/ui`.
+The functions `themeScript`, `createThemeController`, `getThemeController` and `syncThemeColor`
+come from `@ship-it-ui/ui/theme`. That entry has no React, so it is safe in server code and in
+build scripts. The components and hooks, such as `ThemeScript`, `ThemeModeControl` and
+`useThemeMode`, come from `@ship-it-ui/ui`.
 
 Keep the options in one constant and pass it to both the script and the controller. If they
 differ, the page paints one theme and then switches to another. In development, `start()` warns
@@ -442,23 +442,15 @@ changes `data-theme` itself, the change is shown but not stored.
 
 ### Keep `theme-color` in step
 
-The `theme-color` meta tag colours the browser's own interface. Update it whenever the theme
-changes:
+The `theme-color` meta tag colours the browser's own interface. `syncThemeColor` sets it to the
+colour of the theme on `<html>`, and again on every change. Call it once on the client, before or
+after `start()`. It uses the page's `<meta name="theme-color">`, or adds one to `<head>`:
 
 ```ts
-import { getThemeController } from '@ship-it-ui/ui/theme';
+import { syncThemeColor } from '@ship-it-ui/ui/theme';
 
-const THEME_COLORS = { light: '#ffffff', dark: '#0b0d12' } as const;
-
-function syncThemeColor() {
-  const resolved = getThemeController()?.getResolved();
-  const meta = document.querySelector('meta[name="theme-color"]');
-  if (resolved && meta) meta.setAttribute('content', THEME_COLORS[resolved]);
-}
-
-// After createThemeController(theme).start():
-syncThemeColor();
-getThemeController()?.subscribe(syncThemeColor);
+const stop = syncThemeColor({ light: '#ffffff', dark: '#0b0d12' });
+// stop() stops following, and leaves the tag as it is.
 ```
 
 ## Out of scope
@@ -466,7 +458,6 @@ getThemeController()?.subscribe(syncThemeColor);
 The controller does not:
 
 - turn off transitions while the theme changes;
-- update other tabs at once when the choice is in a cookie (they follow on their next load);
 - keep the choice anywhere but `localStorage` or a cookie;
 - set the theme on any element but `<html>`;
 - set the theme without script: with JavaScript off, the page shows dark, the tokens' default,

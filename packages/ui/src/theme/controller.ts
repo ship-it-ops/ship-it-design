@@ -74,10 +74,27 @@ function addSubscriber(listener: () => void): () => void {
   };
 }
 
+/**
+ * Calls every subscriber, even after one throws, then rethrows the first error, so one
+ * subscriber's failure keeps no other from hearing of the change.
+ */
 function notify(): void {
   const hub = findHub();
   if (!hub) return;
-  for (const listener of [...hub.subscribers]) listener();
+  // A flag, not `firstError !== undefined`: a subscriber may throw `undefined`.
+  let failed = false;
+  let firstError: unknown;
+  for (const listener of [...hub.subscribers]) {
+    try {
+      listener();
+    } catch (error) {
+      if (!failed) {
+        failed = true;
+        firstError = error;
+      }
+    }
+  }
+  if (failed) throw firstError;
 }
 
 /** The stored mode, or the default when nothing valid is stored or storage cannot be read. */
@@ -148,6 +165,15 @@ function listenToMediaChanges(
   return undefined;
 }
 
+/**
+ * A channel to this origin's other tabs, for cookie storage, which has no `storage` event.
+ * `undefined` where the browser has no `BroadcastChannel`.
+ */
+function openChannel(options: ResolvedOptions): BroadcastChannel | undefined {
+  if (typeof BroadcastChannel !== 'function') return undefined;
+  return new BroadcastChannel(`ship-it-theme:${options.storageKey}`);
+}
+
 /** A short description of a rejected mode, for a warning. */
 function describeMode(value: unknown): string {
   return typeof value === 'string' ? JSON.stringify(value) : `a value of type ${typeof value}`;
@@ -159,6 +185,8 @@ function buildController(options: ResolvedOptions): ThemeController {
   let warnedAboutScript = false;
   let observer: MutationObserver | undefined;
   let storageListening = false;
+  /** Open while started with cookie storage, where the browser has `BroadcastChannel`. */
+  let channel: BroadcastChannel | undefined;
   /** Detaches the system theme listener; set only once one is attached. */
   let detachMedia: (() => void) | undefined;
 
@@ -202,7 +230,11 @@ function buildController(options: ResolvedOptions): ThemeController {
    * replace the snapshot. `matchMedia` is called only for system, and only if it exists.
    */
   function applyMode(mode: ThemeMode, { write }: { write: boolean }): void {
-    if (write) writeStoredMode(options, mode);
+    if (write) {
+      writeStoredMode(options, mode);
+      // Before the snapshot, so a subscriber that throws cannot keep other tabs from hearing.
+      channel?.postMessage(mode);
+    }
     const { list, prefersDark } =
       mode === 'system' ? querySystemTheme() : { list: undefined, prefersDark: undefined };
     const resolved = resolveTheme(mode, prefersDark);
@@ -224,6 +256,22 @@ function buildController(options: ResolvedOptions): ThemeController {
   function onStorage(event: StorageEvent): void {
     if (event.key !== null && event.key !== options.storageKey) return;
     applyMode(readStoredMode(options), { write: false });
+  }
+
+  /**
+   * Another tab stored a mode in the cookie. The message's data is not trusted: the cookie is
+   * read again, and applied without writing, as for a `storage` event.
+   */
+  function onChannelMessage(): void {
+    applyMode(readStoredMode(options), { write: false });
+  }
+
+  function closeChannel(): void {
+    const open = channel;
+    channel = undefined;
+    if (!open) return;
+    open.removeEventListener('message', onChannelMessage);
+    open.close();
   }
 
   function warnIfScriptOptionsDiffer(): void {
@@ -254,6 +302,9 @@ function buildController(options: ResolvedOptions): ThemeController {
         if (options.storage === 'local') {
           window.addEventListener('storage', onStorage);
           storageListening = true;
+        } else {
+          channel = openChannel(options);
+          channel?.addEventListener('message', onChannelMessage);
         }
       } catch (error) {
         // Undo, but keep the first error: one from the undo would hide what went wrong.
@@ -274,6 +325,7 @@ function buildController(options: ResolvedOptions): ThemeController {
         window.removeEventListener('storage', onStorage);
         storageListening = false;
       }
+      closeChannel();
       detachMediaListener();
     },
     getMode: () => snapshot.mode,

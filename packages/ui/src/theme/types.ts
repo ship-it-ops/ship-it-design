@@ -2,7 +2,11 @@ export type Theme = 'dark' | 'light';
 export type ThemeMode = Theme | 'system';
 export type ThemeStorage = 'local' | 'cookie';
 export interface ThemeControllerOptions {
-  /** Where the chosen mode is kept: 'local' (localStorage, the default) or 'cookie' (also sent to a server). */
+  /**
+   * Where the chosen mode is kept: 'local' (localStorage, the default) or 'cookie' (also sent
+   * to a server). Either way, other open tabs follow a change at once; with 'cookie', where the
+   * browser has `BroadcastChannel`.
+   */
   storage?: ThemeStorage;
   /**
    * The localStorage key or the cookie name. Default 'ship-it-theme', the cookie name
@@ -25,7 +29,7 @@ export interface ThemeController {
   readonly options: Readonly<Required<ThemeControllerOptions>>;
   /** Apply the stored or default mode and start listening. A second call does nothing. Does nothing on the server. */
   start(): void;
-  /** Remove the DOM observer and the storage and media listeners. Subscribers, the attribute and the snapshot stay. */
+  /** Remove the DOM observer and the storage and media listeners, and close the channel to other tabs. Subscribers, the attribute and the snapshot stay. */
   stop(): void;
   getMode(): ThemeMode | undefined;
   getResolved(): Theme | undefined;
@@ -33,7 +37,11 @@ export interface ThemeController {
   getSnapshot(): ThemeSnapshot;
   /** Store the mode and apply it. */
   setMode(mode: ThemeMode): void;
-  /** Called after each change of the snapshot. Returns a function that unsubscribes. */
+  /**
+   * Called after each change of the snapshot. Returns a function that unsubscribes. When a
+   * listener throws, the others are still called, then the first error is thrown to the code
+   * that made the change.
+   */
   subscribe(listener: () => void): () => void;
   /** Stop, and remove this controller from the document so a later createThemeController makes a new one. For test suites. */
   destroy(): void;

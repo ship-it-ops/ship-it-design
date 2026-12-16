@@ -4,8 +4,8 @@
  * can import it.
  *
  * It is the only entry that exports the functions `createThemeController`,
- * `getThemeController` and `themeScript`; the root `@ship-it-ui/ui` exports the types, the
- * hooks and the components.
+ * `getThemeController`, `syncThemeColor` and `themeScript`; the root `@ship-it-ui/ui` exports
+ * the types, the hooks and the components.
  */
 export type {
   Theme,
@@ -17,3 +17,4 @@ export type {
 } from './theme/types';
 export { themeScript } from './theme/script';
 export { createThemeController, getThemeController } from './theme/controller';
+export { syncThemeColor } from './theme/theme-color';
