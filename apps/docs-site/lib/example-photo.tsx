@@ -11,7 +11,7 @@ const GRADIENT_ID = 'ship-example-photo-gradient';
  *   - Panel uses a `var(--color-panel-2)` → `var(--color-panel)` gradient
  *   - Icon body uses `currentColor`, which we set to `var(--color-text-muted)`
  *
- * Result: the placeholder follows the theme toggle without rebuilding.
+ * Result: the placeholder follows the theme without rebuilding.
  *
  * Pair with `<ListingCard renderPhoto={…}>` / `<ListingDetail renderPhoto={…}>`
  * to bypass the components' default `<img src>` wrapper.
