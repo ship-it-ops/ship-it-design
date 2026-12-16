@@ -52,11 +52,13 @@ export const ReasoningBlock = forwardRef<HTMLDivElement, ReasoningBlockProps>(
         className={cn('border-border bg-panel-2 overflow-hidden rounded-md border', className)}
         {...props}
       >
+        {/* The frame hides its overflow, so the header draws its focus ring (and
+            its forced-colours outline) inside its own box. */}
         <button
           type="button"
           aria-expanded={open}
           onClick={() => setOpen(!open)}
-          className="focus-visible:ring-focus-ring flex w-full cursor-pointer items-center gap-[10px] border-0 bg-transparent px-[14px] py-[10px] text-left outline-none focus-visible:ring-[3px]"
+          className="focus-visible:ring-focus-ring flex w-full cursor-pointer items-center gap-[10px] border-0 bg-transparent px-[14px] py-[10px] text-left outline-none focus-visible:ring-[3px] focus-visible:-outline-offset-2 focus-visible:ring-inset"
         >
           <span aria-hidden className="text-text-dim font-mono text-[11px]">
             {open ? '▾' : '▸'}

@@ -29,6 +29,21 @@ describe('ReasoningBlock', () => {
     expect(screen.getByRole('button')).toHaveTextContent('Reasoning · 3 steps');
   });
 
+  // The frame hides its overflow, so the header's focus indicator is drawn
+  // inside the header: the ring in normal colours, the outline in forced colours.
+  it("draws the header's focus ring and outline inside the header, which the frame clips", () => {
+    render(
+      <ReasoningBlock>
+        <ReasoningStep step={1}>One</ReasoningStep>
+      </ReasoningBlock>,
+    );
+    expect(screen.getByRole('button', { name: /Reasoning/ })).toHaveClass(
+      'focus-visible:ring-[3px]',
+      'focus-visible:ring-inset',
+      'focus-visible:-outline-offset-2',
+    );
+  });
+
   it('has no a11y violations', async () => {
     const { container } = render(
       <ReasoningBlock defaultOpen duration="1.8s">

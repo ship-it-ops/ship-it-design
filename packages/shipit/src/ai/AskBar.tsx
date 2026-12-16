@@ -103,6 +103,9 @@ export const AskBar = forwardRef<HTMLFormElement, AskBarProps>(function AskBar(
         'border-border-strong bg-panel w-full border',
         isTouch ? 'rounded-m-card p-3' : 'rounded-xl p-[14px] shadow',
         'focus-within:border-focus-ring focus-within:ring-accent-dim focus-within:ring-[3px]',
+        // Forced colours drop the ring, a shadow; there `outline-hidden` draws an
+        // outline the system repaints, on the frame, where the ring is.
+        'focus-within:outline-hidden',
         className,
       )}
       data-density={density}
@@ -125,6 +128,8 @@ export const AskBar = forwardRef<HTMLFormElement, AskBarProps>(function AskBar(
           rows={1}
           className={cn(
             'text-text flex-1 resize-none border-0 bg-transparent leading-[1.5] outline-none',
+            // The frame shows focus in forced colours; the textarea draws no second outline.
+            'forced-colors:!outline-none',
             'placeholder:text-text-dim',
             isTouch ? 'text-m-body leading-[1.5]' : 'text-title-sm',
           )}

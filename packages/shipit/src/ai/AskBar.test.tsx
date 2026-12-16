@@ -74,6 +74,17 @@ describe('AskBar', () => {
     expect(screen.getByRole('search').style.maxWidth).toBe('620px');
   });
 
+  // The ring is a shadow on the frame, which forced colours drop. There the
+  // frame draws the outline instead, and the textarea inside it draws none.
+  it('in forced colours, outlines the frame, where the ring is, and not the textarea', () => {
+    render(<AskBar />);
+    expect(screen.getByRole('search')).toHaveClass(
+      'focus-within:ring-[3px]',
+      'focus-within:outline-hidden',
+    );
+    expect(screen.getByRole('textbox')).toHaveClass('outline-none', 'forced-colors:!outline-none');
+  });
+
   it('has no a11y violations', async () => {
     const { container } = render(<AskBar placeholder="Ask anything…" />);
     expect(await axe(container)).toHaveNoViolations();
