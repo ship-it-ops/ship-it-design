@@ -34,6 +34,47 @@ function sourceFiles(dir: string, found: string[] = []): string[] {
   return found;
 }
 
+interface Block {
+  /** The headers of the blocks that enclose this one, outermost first. */
+  ancestors: string[];
+  header: string;
+  body: string;
+}
+
+/**
+ * Every block in `css` with the headers of the blocks around it. A header is
+ * the trimmed text before its `{`, cut at the last `;` so a statement such as
+ * `@layer theme, base, components, utilities;` is not read as part of it.
+ */
+function blocks(css: string): Block[] {
+  const found: Block[] = [];
+  const open: Block[] = [];
+  let text = '';
+  for (const char of css.replace(/\/\*[\s\S]*?\*\//g, '')) {
+    if (char === '{') {
+      const cut = text.lastIndexOf(';') + 1;
+      const parent = open.at(-1);
+      if (parent) parent.body += text.slice(0, cut);
+      open.push({
+        ancestors: open.map((block) => block.header),
+        header: text.slice(cut).trim(),
+        body: '',
+      });
+      text = '';
+    } else if (char === '}') {
+      const block = open.pop();
+      if (block) {
+        block.body += text;
+        found.push(block);
+      }
+      text = '';
+    } else {
+      text += char;
+    }
+  }
+  return found;
+}
+
 /** 1-based numbers of the lines that turn a border `accent` on focus or when open. */
 function accentFocusBorders(source: string): number[] {
   const pattern = /(?:focus(?:-visible|-within)?|data-\[state=open\]):border-accent(?![\w-])/;
@@ -85,6 +126,20 @@ describe('focus ring', () => {
   it('`border-focus-ring` reads the focus-ring colour token', async () => {
     const css = await compileClasses(['border-focus-ring']);
     expect(ruleFor(css, 'border-focus-ring')).toContain('border-color: var(--color-focus-ring)');
+  });
+
+  /**
+   * Forced colours drop box-shadows, so a `ring-*` beside `outline-none` shows
+   * nothing there. An unlayered rule turns the base layer's focus outline back
+   * on in that mode; inside a layer, Tailwind's `utilities` layer would win.
+   */
+  it('turns the focus outline back on in forced colours, outside every layer', async () => {
+    const focusOutline = /^:focus-visible:not\(\[tabindex=(['"])-1\1\]\)$/;
+    const matching = blocks(await compileClasses([])).filter((block) =>
+      focusOutline.test(block.header),
+    );
+    expect(matching.map((block) => block.ancestors)).toEqual([['@media (forced-colors: active)']]);
+    expect(matching[0]?.body).toContain('outline-style: solid');
   });
 
   /**

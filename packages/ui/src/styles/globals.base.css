@@ -306,3 +306,17 @@
     outline-offset: 2px;
   }
 }
+
+/* Forced colours drop box-shadows, so the `ring-*` most controls draw beside
+ * `outline-none` disappears there. This turns the base layer's focus outline
+ * back on in that mode (width, offset and colour still come from that rule and
+ * from any utility on the element). It sits outside every layer because
+ * unlayered styles beat Tailwind's `utilities` layer, where `outline-none`
+ * lives. An element with `tabindex="-1"` takes focus only from script and keeps
+ * none. To move the outline to a container, put `forced-colors:!outline-none`
+ * on the control and `outline-hidden` under the container's focus variant. */
+@media (forced-colors: active) {
+  :focus-visible:not([tabindex='-1']) {
+    outline-style: solid;
+  }
+}
