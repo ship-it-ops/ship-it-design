@@ -5,7 +5,7 @@
 
 ## Unfinished work
 
-- [branded-consumer-support-handoff](status/branded-consumer-support-handoff.md) — Hand-off. A branded consumer is to be rebuilt on these packages. Nine plans are built on `next-release`, the last on 2026-12-15 (a theme controller not tied to Next.js). Every item is built; what is left is the one pull…
+- [branded-consumer-support-handoff](status/branded-consumer-support-handoff.md) — Hand-off, read its Start here first. All nine plans for the branded consumer are built and pushed on `next-release` (head bc05fc7, no pull request); what is left is the maintainer's pull request, checks only a person ca…
 
 ## Instructions
 

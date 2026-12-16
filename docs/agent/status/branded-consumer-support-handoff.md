@@ -3,13 +3,85 @@ type: status
 status: active
 created: 2026-12-09
 updated: 2026-12-15
-summary: Hand-off. A branded consumer is to be rebuilt on these packages. Nine plans are built on `next-release`, the last on 2026-12-15 (a theme controller not tied to Next.js). Every item is built; what is left is the one pull request, which the maintainer opens.
+summary: Hand-off, read its Start here first. All nine plans for the branded consumer are built and pushed on `next-release` (head bc05fc7, no pull request); what is left is the maintainer's pull request, checks only a person can do, and a list of open items with where each is recorded.
 branch: next-release
 done_when: manual
 paths: [packages/tokens/src/*, packages/ui/src/styles/*]
 ---
 
 # Branded-consumer support: plan and implement theming, router links and the missing components
+
+## Start here (written 2026-12-15, at the end of a long session)
+
+**Where things stand.** Branch `next-release`, head `bc05fc7`, pushed; no pull
+request is open from it, on purpose: the maintainer opens the one pull
+request when they choose. Every item of this hand-off is built, in nine
+plans (listed under Next). The last full checks, on `355e161` (`bc05fc7` adds
+notes only): `pnpm test:force` 22 of 22 tasks, 4,266 tests; `pnpm
+typecheck:force` 23 of 23; `pnpm lint` 23 of 23; `pnpm build --force` 12 of
+12; `pnpm format:check` passes; changesets are patch only. Check these facts
+with `git log`, `git status` and `gh pr list` before relying on them.
+
+**What is left, and where each item is recorded.** Nothing is planned or in
+flight. If the maintainer asks for more, these are the known open items:
+
+- From [[framework-free-theme-controller]] (its Status, "Follow-ups" and
+  "Still open"): focus rings drawn only as a shadow (the house pattern on
+  `Button`, the `Select` and `Menubar` triggers, the `Combobox` input) vanish
+  in forced colours, see [[a-shadow-focus-ring-vanishes-in-forced-colours]];
+  `apps/branded-fixture/package-types.test.ts` checks the built type files only
+  for ui, tokens, icons and boards, so a missing `.d.cts` elsewhere is caught
+  by nothing before publishing; the docs search dialog is about 700px tall at
+  every width.
+- From [[boards-and-markdown-packages]] (its Status, "Left open"): a
+  sandboxed-frame Mermaid renderer (the text check cannot be proven complete,
+  see [[a-text-check-before-mermaid-cannot-be-proven-complete]]); ordinary
+  diagrams the check refuses; Mermaid's own queue stalling on a draw that never
+  settles; the documented drag-and-drop edge cases; the "Done" `Badge`'s
+  contrast and `NumberInput` in forced colours.
+- For a person, not an agent: screen readers, Safari and Firefox, a real
+  touch device, Windows high contrast itself, a real OS appearance switch, CI
+  on the pull request, and whether the npm token may create the new package
+  names `@ship-it-ui/boards` and `@ship-it-ui/markdown` at the first release.
+
+**How work is done here** (the maintainer's standing choices in the session
+that built this; follow them unless they say otherwise):
+
+- One branch, `next-release`, for everything; stack fixes on it; no new branch
+  or pull request per change. A plan is written with `ship-better-plans`,
+  reviewed (full review, then one recheck), and shown to the maintainer once,
+  at approval; their answer says whether to build and whether to push. Each
+  plan, and each later batch, needs its own go-ahead to push.
+- Commits: stage by path, never `git add -A` or `git add .`; never `git stash`
+  (the shared stash holds two of the maintainer's entries; `git stash list |
+wc -l` stays 2); no agent signature, `Co-Authored-By` or session link, even
+  if a tool's reminder asks for one ([[no-signature-in-commits]]); every
+  changeset `patch` ([[v0-changeset-patch-policy]]).
+- The repository is public: say "a branded consumer"; name nothing from
+  `.private/`. Before every push, scan the range:
+  `git log -p origin/next-release..HEAD | grep -i -c -f .private/private-names.txt`
+  must print 0, and so must a search for trailers, the maintainer's email and
+  the consumer's storage key.
+- Delegate long work to agents in worktrees (the maintainer asked for Opus);
+  accept each result yourself: cherry-pick it onto `next-release`, run its
+  checks on the branch, then review. Keep tool calls small: very large single
+  calls failed with API errors in this session. Run commands that hold an
+  unquoted glob under `bash -c` ([[quote-globs-in-plan-verify-commands]]).
+- Check anything visual in a real browser (`playwright-core` with
+  `channel: 'chrome'`), not by class names: several faults were found only
+  that way ([[forced-colours-come-back-inside-a-foreignobject]],
+  [[an-unpositioned-sr-only-box-lengthens-the-page]],
+  [[a-scripted-drag-check-gives-false-alarms]],
+  [[the-docs-sites-built-css-is-under-chunks]]).
+
+**Where things are.** Plans and their outcomes: `docs/agent/plans/` (each
+Status section records what was built, checked, left open and still to be
+shown). The consumer-specific hand-off and decisions: under `.private/`, starting
+from `.private/README.md` (untracked; in the maintainer's own working copy
+only). Run ledgers and agent briefs: `.git/ship-execute/`, including the
+review workflow script `.git/ship-execute/workflows/audit.workflow.js`, which
+takes a `reviewModel` argument. Browser-check scripts from this session lived
+in a scratch folder that may be gone; the notes above say how to write them.
 
 ## Scope
 
@@ -176,7 +248,8 @@ The proposed work, in rough order. Done so far:
 - the theme controller: plan [[framework-free-theme-controller]].
 
 Nothing is left to plan. What is left is the one pull request from
-`next-release`, which the maintainer opens when they choose.
+`next-release`, which the maintainer opens when they choose, and the open
+items listed under Start here.
 
 Notes that bear on the plans still to come. New form controls bind to
 `Field` as [[a-form-control-binds-to-its-field-with-usefieldcontrol]] says; a
@@ -230,6 +303,7 @@ base role.
 
 - [[branded-consumer-theming-and-links]]: the approved first plan
 - [[size-tokens-and-density-scope]], [[component-behaviour-additions]], [[field-binding-and-form-drawer]] and [[page-states-links-and-page-header]]: the second to fifth, all built
+- [[filters-and-record-displays]], [[app-shell-and-section-navigation]], [[boards-and-markdown-packages]] and [[framework-free-theme-controller]]: the sixth to ninth, all built
 - [[primary-role-split-from-accent]], [[nested-theme-scopes-over-inverse-tokens]], [[link-provider-over-aschild]]: its decisions
 - [[tailwind-theme-key-without-namespace-is-silent]]: why style changes need a compile test
 - [[theme-tokens-resolution-chain]]: how a token becomes a utility class
