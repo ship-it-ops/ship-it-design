@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createRef, type MouseEvent } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -79,7 +79,7 @@ describe('CopyButton', () => {
     expect(region.textContent).toBe('');
 
     await user.click(button);
-    expect(region).toHaveTextContent('Copied');
+    await waitFor(() => expect(region).toHaveTextContent('Copied'));
     expect(button).toHaveAttribute('data-state', 'copied');
     expect(onCopy).toHaveBeenCalledWith('abc');
     expect(onError).not.toHaveBeenCalled();
@@ -97,7 +97,7 @@ describe('CopyButton', () => {
     const { user } = setup();
     renderReady(<CopyButton value="abc" />);
     await user.click(screen.getByRole('button', { name: 'Copy' }));
-    expect(screen.getByRole('status')).toHaveTextContent('Copied');
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Copied'));
     expect(screen.getByRole('button')).toHaveAccessibleName('Copy');
   });
 
@@ -108,7 +108,7 @@ describe('CopyButton', () => {
     const region = screen.getByRole('status');
 
     await user.click(button);
-    expect(region).toHaveTextContent('Copied');
+    await waitFor(() => expect(region).toHaveTextContent('Copied'));
     advance(1500);
 
     let resolveSecond!: () => void;
@@ -149,7 +149,7 @@ describe('CopyButton', () => {
 
     await user.click(button);
     expect(writeText).toHaveBeenCalledWith('abc');
-    expect(region).toHaveTextContent('Copy failed');
+    await waitFor(() => expect(region).toHaveTextContent('Copy failed'));
     expect(onError).toHaveBeenCalledTimes(1);
     expect(onError).toHaveBeenCalledWith(error);
     expect(onCopy).not.toHaveBeenCalled();
@@ -173,7 +173,7 @@ describe('CopyButton', () => {
       const button = screen.getByRole('button', { name: 'Copy' });
 
       await user.click(button);
-      expect(screen.getByRole('status')).toHaveTextContent('Copy failed');
+      await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Copy failed'));
       expect(onError).toHaveBeenCalledTimes(1);
       expect(onError).toHaveBeenCalledWith(expect.any(Error));
       expect(onCopy).not.toHaveBeenCalled();
@@ -216,7 +216,7 @@ describe('CopyButton', () => {
       </CopyButton>,
     );
     await user.click(screen.getByRole('button', { name: 'Copy link' }));
-    expect(screen.getByRole('status')).toHaveTextContent('Link copied');
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Link copied'));
   });
 
   it('announces failedLabel in place of "Copy failed"', async () => {
@@ -224,7 +224,7 @@ describe('CopyButton', () => {
     writeText.mockRejectedValue(new Error('denied'));
     renderReady(<CopyButton value="abc" failedLabel="Could not copy" />);
     await user.click(screen.getByRole('button', { name: 'Copy' }));
-    expect(screen.getByRole('status')).toHaveTextContent('Could not copy');
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Could not copy'));
   });
 
   it('keeps the confirmation for resetAfter milliseconds', async () => {
@@ -232,7 +232,7 @@ describe('CopyButton', () => {
     renderReady(<CopyButton value="abc" resetAfter={500} />);
     const region = screen.getByRole('status');
     await user.click(screen.getByRole('button', { name: 'Copy' }));
-    expect(region).toHaveTextContent('Copied');
+    await waitFor(() => expect(region).toHaveTextContent('Copied'));
     advance(500);
     expect(region.textContent).toBe('');
   });
@@ -241,7 +241,7 @@ describe('CopyButton', () => {
     const { user } = setup();
     const { unmount } = renderReady(<CopyButton value="abc" />);
     await user.click(screen.getByRole('button', { name: 'Copy' }));
-    expect(screen.getByRole('status')).toHaveTextContent('Copied');
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Copied'));
     expect(vi.getTimerCount()).toBeGreaterThan(0);
     unmount();
     expect(vi.getTimerCount()).toBe(0);
@@ -319,7 +319,7 @@ describe('CopyButton', () => {
     );
     expect(await axe(container)).toHaveNoViolations();
     await user.click(screen.getByRole('button', { name: 'Copy' }));
-    expect(screen.getAllByRole('status')[0]).toHaveTextContent('Copied');
+    await waitFor(() => expect(screen.getAllByRole('status')[0]).toHaveTextContent('Copied'));
     vi.useRealTimers();
     expect(await axe(container)).toHaveNoViolations();
   });
