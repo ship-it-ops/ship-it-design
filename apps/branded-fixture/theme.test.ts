@@ -83,9 +83,8 @@ describe('the built @ship-it-ui/ui/theme entry', () => {
   it('is published with types, import and require', () => {
     const pkg = require('@ship-it-ui/ui/package.json') as { exports: Record<string, unknown> };
     expect(pkg.exports['./theme']).toEqual({
-      types: './dist/theme.d.ts',
-      import: './dist/theme.js',
-      require: './dist/theme.cjs',
+      import: { types: './dist/theme.d.ts', default: './dist/theme.js' },
+      require: { types: './dist/theme.d.cts', default: './dist/theme.cjs' },
     });
   });
 
