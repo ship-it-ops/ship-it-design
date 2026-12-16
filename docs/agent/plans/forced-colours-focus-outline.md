@@ -1,6 +1,6 @@
 ---
 type: plan
-status: active
+status: completed
 approval: approved
 created: 2026-12-15
 updated: 2026-12-16
@@ -477,6 +477,25 @@ Approved, 2026-12-16: the maintainer chose "Approve and build now". Written afte
 Correction, 2026-12-16, during the build: T1's sweep found that the docs example `apps/docs-site/examples/number-input/sizes.tsx` is wider than the preview at 1280px, so the preview frame clips its "Small" field and T5's Verify could not pass. The maintainer chose to add that file to T5, which lets the row wrap.
 
 Correction, 2026-12-16, during the build: T2's all-page triage found TabBar's tab buttons clipped at the bottom of the docs' phone bezel on `/mobile/showcase`, in both colour modes, before and after the rule; no card owned TabBar. The maintainer chose to fix it in TabBar: T6 owns it and draws its ring and outline inside, and TabBar joins FR-6, SC-2, AC-5 and AC-13.
+
+Built, 2026-12-16: all 11 tasks done on `next-release`, each verified by the executor on the branch, then the whole change reviewed. Still to be shown, and by whom: Windows High Contrast itself, forced colours in Firefox and Safari, and a screen-reader pass over the changed controls (the maintainer, before release); CI, which runs on pull requests only, first sees this work on the pull request from `next-release`.
+
+Commits, `427a5fe` (this plan) to `a1095f5`: T1 `649e3b9` · T3 `e608a57` · T2 `6640a4a` · T4 `06086ee` · T5 `1438972` · T6 `57081c9` · T7 `035f4d7` · T8 `b1d839b` · T9 `bbb30cf` · T10 `5417060` · T11 `a1095f5`. Plan corrections: `cf03ce4`, `9a4a02f` (above). Fixes from the review of the whole change: `bfb2f59` (the sweep: `--compare` now reports `MISSING` for a recorded control it did not measure and `NEW` for an unrecorded one, the entry check works through a symlinked path, overlay lines are found by their trigger not its name, WebSockets and service workers are blocked, recordings never overwrite an existing file) and `7df0802` (LivePreview's Code panel draws its focus inside; the accessibility page says to add `outline-solid` to a width-only outline on a container that shows the forced-colours outline).
+
+Checks on `a1095f5`, run by the executor:
+
+- The sweep over all 148 pages of the export, overlays and full-page demos included: `--forced --scheme light`, `--forced --scheme dark`, `--normal` and `--normal --theme light` each checked 3,285 controls with 0 failed and no warning (1 exemption in forced colours, the SkipLink example; 7 in normal colours, the SkipLink example and the menu items of OQ-1). The shell runs on `/` and `/components/button`: 126 checked, 0 failed, in all three modes.
+- Normal colours against a build of `9fdbb80`, in the dark and the light docs theme: 94 controls changed, 0 missing, 0 new, the same in both themes. Every one is on SC-2's list: ButtonGroup buttons (7), NumberInput steppers (14) and the sizes example's inputs (3), Carousel thumbnails (4), the ListingCard overlay link and buttons (6), ReasoningBlock's header (2), graph-editor nodes (12), CodeBlock's CopyButton (19), PhoneInput's country trigger (3), TabBar's tab buttons (12), the map canvas (1), NavBar's sidebar items (11).
+- `pnpm test:force` 22 of 22 tasks, 4,288 tests (baseline 4,266); `pnpm typecheck:force` 23 of 23; `pnpm lint` 23 of 23; `pnpm build --force` 12 of 12; `pnpm format:check` passes; the docs build has no "Unknown example" and 7 "No props metadata"; the changeset names ui, shipit, graph-editor and map at `patch`, and `pnpm changeset status` bumps nothing at minor or major.
+- Before its change, each card's sweep was seen failing on the controls it fixes, and each new unit test failing on the unchanged code; the forced-colours rule's test also fails with the rule deleted or put in a layer.
+
+Done differently from the cards:
+
+- T10 also moved `bg-bg` from the preview pane onto its panel, so the panel's inset ring is not painted over (same area, same unfocused look); the docs site has no test runner, so its check is the sweep alone.
+- T9's test fake now creates a canvas the way MapLibre does. T11 replaced the scar note's "Still open" heading with "Closed".
+- T11's own screenshot comparison ran with `--compare` before the review fix; the executor ran it again on the tip with the fixed one (the figures above).
+
+Left open, none blocking (from the reviews): in ListingCard's spec variant with `onClick`, the footer covers the bottom of the overlay button's inset ring, so its focus shows on the top and sides only; in normal colours the Code panel's ring is covered at the top by the code block's header bar; the sweep counts any visible change within 24px of a control, so a side effect of focus (a tooltip that opens, the graph's connection handles, a caret at 18px and up, Chrome's own border on native fields in forced colours) can pass a control whose indicator is gone; `--compare` labels a missing overlay control by its trigger's number, reports nothing for a page deleted from the export, and with `--no-overlays` lists every recorded overlay control as missing; a container that carries `outline-hidden` resets the outline style, so a consumer's width-only outline on it needs `outline-solid` (now on the accessibility page). OQ-1, the menu highlight's contrast in normal colours, stays with the maintainer.
 
 ## Related
 
