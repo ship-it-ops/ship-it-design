@@ -305,6 +305,17 @@ describe('Card', () => {
       expect(button.className).not.toMatch(/ring/);
     });
 
+    it('draws the forced-colours focus outline of its button on its root, beside the ring', () => {
+      render(<Card data-testid="card" title="Deploys" onClick={() => {}} />);
+      expect(screen.getByTestId('card')).toHaveClass(
+        '[&:where(:has(>[data-card-activator]:focus-visible))]:ring-[3px]',
+        '[&:where(:has(>[data-card-activator]:focus-visible))]:outline-hidden',
+      );
+      expect(screen.getByRole('button', { name: 'Deploys' })).toHaveClass(
+        'forced-colors:!outline-none',
+      );
+    });
+
     it('calls onActivate for a programmatic click() on its button or its root', () => {
       const onActivate = vi.fn();
       const onClick = vi.fn();

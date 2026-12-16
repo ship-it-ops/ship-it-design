@@ -173,6 +173,20 @@ describe('CodeBlock', () => {
     expect(screen.getByRole('group')).toHaveStyle({ maxHeight: '50vh' });
   });
 
+  it('draws the focus indicators of the code area and the copy button inside them, where the root cannot clip them', () => {
+    render(<CodeBlock code={command} />);
+    // The root hides its overflow, so a ring or an outline drawn outside a
+    // control would be cut off.
+    expect(screen.getByRole('group', { name: 'Code' })).toHaveClass(
+      'focus-visible:ring-inset',
+      'focus-visible:-outline-offset-2',
+    );
+    expect(screen.getByRole('button', { name: 'Copy' })).toHaveClass(
+      'focus-visible:ring-inset',
+      'focus-visible:-outline-offset-2',
+    );
+  });
+
   it('merges className onto the root, spreads other props on it, and forwards a ref', () => {
     const ref = createRef<HTMLDivElement>();
     const { container } = render(

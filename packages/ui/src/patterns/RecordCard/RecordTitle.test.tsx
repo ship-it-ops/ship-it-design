@@ -132,6 +132,17 @@ describe('RecordTitle', () => {
       render(<RecordTitle title="payment-webhook-v2" href="/services/1" />);
       expect(screen.getByRole('link', { name: 'payment-webhook-v2' })).toHaveClass('outline-none');
     });
+
+    it('keeps the forced-colours focus outline off the link and the button, for the record to draw', () => {
+      const { rerender } = render(<RecordTitle title="payment-webhook-v2" href="/services/1" />);
+      expect(screen.getByRole('link', { name: 'payment-webhook-v2' })).toHaveClass(
+        'forced-colors:!outline-none',
+      );
+      rerender(<RecordTitle title="payment-webhook-v2" onClick={() => {}} />);
+      expect(screen.getByRole('button', { name: 'payment-webhook-v2' })).toHaveClass(
+        'forced-colors:!outline-none',
+      );
+    });
   });
 
   describe('lines', () => {

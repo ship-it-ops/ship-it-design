@@ -260,8 +260,11 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
         // selector sits in `:where()`, which adds no specificity, so this
         // default weighs no more than a plain utility and a caller's own
         // `has-[:focus-visible]:` or `focus-within:` ring class wins over it.
+        // Forced colours remove the ring, a box-shadow, so the same selector
+        // sets `outline-hidden`, which is invisible normally and a
+        // system-colour outline in forced colours; the button keeps none.
         isInteractive &&
-          '[&:where(:has(>[data-card-activator]:focus-visible))]:ring-focus-ring relative [&:where(:has(>[data-card-activator]:focus-visible))]:ring-[3px]',
+          '[&:where(:has(>[data-card-activator]:focus-visible))]:ring-focus-ring relative [&:where(:has(>[data-card-activator]:focus-visible))]:ring-[3px] [&:where(:has(>[data-card-activator]:focus-visible))]:outline-hidden',
         'p-[var(--card-pad)]',
         className,
       )}
@@ -279,7 +282,7 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
           aria-label={ariaLabel}
           aria-labelledby={buttonLabelledBy}
           aria-describedby={buttonDescribedBy}
-          className="pointer-events-none absolute -inset-px rounded-[inherit] outline-none"
+          className="pointer-events-none absolute -inset-px rounded-[inherit] outline-none forced-colors:!outline-none"
         />
       )}
       {(title || actions) && (

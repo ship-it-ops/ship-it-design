@@ -53,6 +53,9 @@ export const ButtonGroup = forwardRef<HTMLDivElement, ButtonGroupProps>(function
           className: cn(
             childProps.className,
             'rounded-none border-none',
+            // The group hides its overflow, so a focus ring or outline drawn
+            // outside a button would be cut off: both are drawn inside it.
+            'focus-visible:-outline-offset-2 focus-visible:ring-inset',
             !isFirst &&
               (orientation === 'horizontal'
                 ? 'border-l border-l-border'

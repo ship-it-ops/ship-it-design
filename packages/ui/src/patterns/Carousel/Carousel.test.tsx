@@ -65,6 +65,22 @@ describe('Carousel', () => {
     expect(dots[0]).not.toHaveAttribute('aria-current');
   });
 
+  it('draws the focus outline of each thumbnail inside it, where the strip cannot clip it', () => {
+    render(
+      <Carousel
+        items={items}
+        renderItem={(v) => <div>{v}</div>}
+        renderThumbnail={(v) => <span>{v}</span>}
+        aria-label="Photos"
+      />,
+    );
+    const thumbnails = screen.getAllByRole('button', { name: /Show slide/ });
+    expect(thumbnails).toHaveLength(3);
+    for (const thumbnail of thumbnails) {
+      expect(thumbnail).toHaveClass('focus-visible:-outline-offset-2');
+    }
+  });
+
   it('repositions the mount viewport via horizontal scrollTo, never scrollIntoView (cold-load window-scroll fix)', () => {
     const intoView = vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(() => {});
     const scrollTo = vi.spyOn(Element.prototype, 'scrollTo').mockImplementation(() => {});

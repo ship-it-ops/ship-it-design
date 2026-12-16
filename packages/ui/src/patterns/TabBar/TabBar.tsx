@@ -129,7 +129,11 @@ export const TabBar = forwardRef<HTMLElement, TabBarProps>(function TabBar(
             className={cn(
               'flex flex-col items-center justify-center gap-[3px] border-0 bg-transparent',
               'h-full cursor-pointer outline-none',
-              'focus-visible:ring-focus-ring focus-visible:ring-[3px]',
+              // The bar sits at the bottom edge of a screen, which cuts off
+              // whatever is drawn past the button: the ring and the
+              // forced-colours outline are drawn inside it.
+              'focus-visible:ring-focus-ring focus-visible:ring-[3px] focus-visible:ring-inset',
+              'focus-visible:-outline-offset-2',
               'disabled:cursor-not-allowed disabled:opacity-40',
               isActive ? 'text-accent-text' : 'text-text-muted hover:text-text',
             )}

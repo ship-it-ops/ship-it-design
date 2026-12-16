@@ -242,7 +242,13 @@ export const NavBar = forwardRef<HTMLElement, NavBarProps>(function NavBar(
         {...props}
       >
         {brand && <div className="text-body px-2 py-1 font-medium">{brand}</div>}
-        <nav aria-label="Sidebar navigation" className="flex flex-1 flex-col gap-1 overflow-y-auto">
+        {/* The list scrolls, so it clips whatever overhangs it: the padding
+            holds the items' 3px focus rings, and the negative margin gives
+            the room back so the items stay where they were. */}
+        <nav
+          aria-label="Sidebar navigation"
+          className="-m-[3px] flex flex-1 flex-col gap-1 overflow-y-auto p-[3px]"
+        >
           {items.map((item) => (
             <VerticalItem
               key={item.id}
@@ -501,6 +507,9 @@ function VerticalItem({ item, activeId, onActivate }: VerticalItemProps) {
           'text-body flex w-full items-center gap-[10px] rounded-xs px-2 py-[6px] text-left outline-none',
           'transition-colors duration-(--duration-micro)',
           'focus-visible:ring-focus-ring focus-visible:ring-[3px]',
+          // The list's 3px of room does not hold the forced-colours outline
+          // (2px wide, 2px out), so it is drawn inside the button.
+          'focus-visible:-outline-offset-2',
           treeActive ? 'text-text' : 'text-text-muted',
           'hover:bg-panel-2',
           item.disabled && 'pointer-events-none opacity-50',

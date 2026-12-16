@@ -155,6 +155,21 @@ describe('NavBar', () => {
       expect(onValueChange).not.toHaveBeenCalled();
     });
 
+    it('gives the sidebar list room for the focus rings of its items, and draws the outline of a group button inside it', () => {
+      render(<NavBar orientation="vertical" items={items} />);
+      // The list scrolls, so it clips whatever overhangs it: the padding holds
+      // the 3px rings, and the negative margin gives the room back.
+      expect(screen.getByRole('navigation', { name: 'Sidebar navigation' })).toHaveClass(
+        'overflow-y-auto',
+        'p-[3px]',
+        '-m-[3px]',
+      );
+      const group = screen
+        .getAllByRole('button', { name: /Settings/ })
+        .find((el) => el.hasAttribute('aria-expanded'));
+      expect(group).toHaveClass('focus-visible:-outline-offset-2');
+    });
+
     it('has no a11y violations', async () => {
       const { container } = render(
         <NavBar

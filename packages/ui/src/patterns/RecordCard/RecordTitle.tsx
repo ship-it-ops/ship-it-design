@@ -57,7 +57,9 @@ export interface RecordTitleProps {
  * since a screen reader announces it when focus reaches the element that
  * carries it. It has no focus outline of its own: the record around it draws
  * the ring, because the title is often truncated and a truncating element
- * clips an outline.
+ * clips an outline. The record draws the forced-colours outline too, so
+ * `forced-colors:!outline-none` keeps off the one the global focus rule would
+ * turn on here.
  */
 export function RecordTitle({
   title,
@@ -76,7 +78,7 @@ export function RecordTitle({
         href={href}
         data-record-control=""
         aria-current={current ? 'page' : undefined}
-        className="text-inherit no-underline outline-none hover:underline"
+        className="text-inherit no-underline outline-none hover:underline forced-colors:!outline-none"
       >
         {title}
       </Anchor>
@@ -91,7 +93,7 @@ export function RecordTitle({
         onClick={onClick}
         aria-current={current ? 'true' : undefined}
         className={cn(
-          'block max-w-full cursor-pointer border-0 bg-transparent p-0 text-left text-inherit outline-none [font:inherit] hover:underline',
+          'block max-w-full cursor-pointer border-0 bg-transparent p-0 text-left text-inherit outline-none [font:inherit] hover:underline forced-colors:!outline-none',
           linesClass,
         )}
       >

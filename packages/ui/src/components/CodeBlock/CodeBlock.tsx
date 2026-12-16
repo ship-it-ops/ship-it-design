@@ -99,11 +99,15 @@ export const CodeBlock = forwardRef<HTMLDivElement, CodeBlockProps>(function Cod
           ) : null}
           <span aria-hidden="true" className="flex-1" />
           {copyable ? (
+            // The root hides its overflow and the header has no vertical
+            // padding, so a ring or an outline drawn outside the button would
+            // be cut off: both are drawn inside it.
             <CopyButton
               value={code}
               copyLabel={copyLabel}
               copiedLabel={copiedLabel}
               failedLabel={failedLabel}
+              className="focus-visible:-outline-offset-2 focus-visible:ring-inset"
             />
           ) : null}
         </div>
@@ -124,7 +128,9 @@ export const CodeBlock = forwardRef<HTMLDivElement, CodeBlockProps>(function Cod
         // header stays in the page's direction, for a title written in it.
         dir="ltr"
         style={maxHeight === undefined ? undefined : { maxHeight }}
-        className="focus-visible:ring-focus-ring overflow-auto outline-none focus-visible:ring-[3px] focus-visible:outline-hidden focus-visible:ring-inset"
+        // The ring and the forced-colours outline sit inside the code area,
+        // where the root, which hides its overflow, cannot cut them off.
+        className="focus-visible:ring-focus-ring overflow-auto outline-none focus-visible:ring-[3px] focus-visible:outline-hidden focus-visible:-outline-offset-2 focus-visible:ring-inset"
       >
         <pre
           className={cn(

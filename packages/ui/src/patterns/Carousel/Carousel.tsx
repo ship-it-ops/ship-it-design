@@ -510,6 +510,9 @@ export const Carousel = forwardRef<HTMLDivElement, CarouselProps<unknown>>(funct
               data-active={i === activeIdx ? 'true' : undefined}
               className={cn(
                 'shrink-0 cursor-pointer transition-opacity',
+                // The strip's `p-0.5` has no room for the focus outline (2px
+                // wide, 2px out), so the outline is drawn inside the button.
+                'focus-visible:-outline-offset-2',
                 '[&[data-active]>*]:ring-primary [&[data-active]>*]:ring-2',
                 i === activeIdx ? 'opacity-100' : 'opacity-60 hover:opacity-100',
               )}

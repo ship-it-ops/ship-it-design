@@ -549,12 +549,16 @@ export const ListingCard = forwardRef<HTMLDivElement, ListingCardProps>(function
        * nested-interactive). In the spec variant the CTA button IS the
        * primary affordance, so we skip the stretched link when a CTA is
        * present and let the title link (if any) live inline instead.
+       *
+       * The card hides its overflow, so the focus indicators of the overlay
+       * link and the overlay button are drawn inside them: one drawn outside
+       * would be cut off at the card's edge.
        */}
       {href && stretchedLinkSupported && !onClick && (
         <Anchor
           href={href}
           aria-label={typeof title === 'string' ? title : undefined}
-          className="absolute inset-0 z-0 no-underline"
+          className="absolute inset-0 z-0 no-underline focus-visible:-outline-offset-2"
         />
       )}
 
@@ -563,7 +567,7 @@ export const ListingCard = forwardRef<HTMLDivElement, ListingCardProps>(function
           type="button"
           onClick={onClick}
           aria-label={typeof title === 'string' ? `View ${title}` : 'View listing'}
-          className="focus-visible:ring-focus-ring absolute inset-0 z-0 cursor-pointer bg-transparent outline-none focus-visible:ring-[3px]"
+          className="focus-visible:ring-focus-ring absolute inset-0 z-0 cursor-pointer bg-transparent outline-none focus-visible:ring-[3px] focus-visible:-outline-offset-2 focus-visible:ring-inset"
         />
       )}
 
