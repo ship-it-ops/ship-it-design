@@ -41,7 +41,10 @@ export const Sample = ({ token, size, weight = 500, tracking = 'normal' }) => (
     style={{
       display: 'flex',
       alignItems: 'baseline',
-      gap: 24,
+      // Wraps on a narrow screen, where a large sample would not fit beside the two labels.
+      flexWrap: 'wrap',
+      columnGap: 24,
+      rowGap: 4,
       padding: '10px 0',
       borderBottom: '1px solid var(--color-border)',
     }}
