@@ -22,6 +22,7 @@
  * `--record` and `--compare` exit 0 once they have run.
  */
 /* global window, document, getComputedStyle, requestAnimationFrame, SVGElement, OffscreenCanvas, createImageBitmap -- used by the functions that run in the page */
+import { realpathSync } from 'node:fs';
 import { mkdir, readFile, readdir, realpath, stat, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import path from 'node:path';
@@ -87,6 +88,8 @@ const USAGE = `usage: node apps/docs-site/scripts/focus-sweep.mjs [--forced | --
   [--out <dir>] [--record <dir> | --compare <dir>]`;
 
 class UsageError extends Error {}
+/** A recording file that could not be written: it ends the run instead of warning about a page. */
+class RecordError extends Error {}
 
 /**
  * The file a request path names inside the export, or `null` when the decoded path leaves it
@@ -315,6 +318,43 @@ async function startServer(rootReal) {
   });
   const { address, port } = server.address();
   return { server, base: `http://${address}:${port}` };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Recordings
+
+/** Why `--record` cannot write into `dir`, or `null` when it is new or an empty directory. */
+async function recordDirProblem(dir) {
+  let entries;
+  try {
+    entries = await readdir(dir);
+  } catch (error) {
+    if (error.code === 'ENOENT') return null;
+    if (error.code === 'ENOTDIR') return `${dir} exists and is not a directory`;
+    throw error;
+  }
+  return entries.length > 0
+    ? `${dir} already exists and is not empty: record into a new or empty directory`
+    : null;
+}
+
+/** The entries of a recording's `index.json`, or `null` when it has none that can be read. */
+async function readRecordingIndex(dir) {
+  let entries;
+  try {
+    entries = JSON.parse(await readFile(path.join(dir, 'index.json'), 'utf8'));
+  } catch {
+    return null;
+  }
+  const valid =
+    Array.isArray(entries) &&
+    entries.every(
+      (entry) =>
+        typeof entry?.key === 'string' &&
+        typeof entry.page === 'string' &&
+        Number.isInteger(entry.n),
+    );
+  return valid ? entries : null;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -625,11 +665,28 @@ function pageKey(page) {
   return page.replaceAll('/', '_');
 }
 
+/** Whether the control was measured inside an overlay a trigger opened (whatever its name). */
+function inOverlay(ctx) {
+  return ctx.trigger !== undefined;
+}
+
+/** ` via "<trigger name>"` for an overlay's control, `#<trigger n>` when the trigger has no name. */
+function viaOf(ctx) {
+  return inOverlay(ctx) ? ` via "${ctx.via || `#${ctx.trigger}`}"` : '';
+}
+
+/** The trigger number of a recorded overlay control's key, or `undefined` for a preview's. */
+function triggerOfKey(page, key) {
+  const prefix = pageKey(page);
+  if (!key.startsWith(prefix)) return undefined;
+  const match = /^__via(\d+)__\d+$/.exec(key.slice(prefix.length));
+  return match ? Number(match[1]) : undefined;
+}
+
 function lineFor(word, ctx, n, control, reason) {
-  const via = ctx.via ? ` via "${ctx.via}"` : '';
   const why = reason ? ` [${reason}]` : '';
   const role = control.role ? ` role=${control.role}` : '';
-  return `${word} ${ctx.page}${via} #${n}${why} ${control.tag}${role} "${control.name}" ${control.cls.slice(0, 90)}`.trimEnd();
+  return `${word} ${ctx.page}${viaOf(ctx)} #${n}${why} ${control.tag}${role} "${control.name}" ${control.cls.slice(0, 90)}`.trimEnd();
 }
 
 function exemptionFor(control, ctx, mode) {
@@ -639,7 +696,7 @@ function exemptionFor(control, ctx, mode) {
       (entry.name === undefined || entry.name === control.name) &&
       (entry.roles === undefined || entry.roles.includes(control.role)) &&
       (entry.mode === undefined || entry.mode === mode) &&
-      (entry.overlay === undefined || entry.overlay === Boolean(ctx.via)),
+      (entry.overlay === undefined || entry.overlay === inOverlay(ctx)),
   );
 }
 
@@ -681,6 +738,27 @@ async function main(argv) {
     shell: shellSet.has(page) || page.startsWith('/demo/'),
   }));
 
+  if (opts.record) {
+    // Never write into what is already there: a link planted in it would redirect a write.
+    const problem = await recordDirProblem(opts.record);
+    if (problem) return usageError(problem);
+    await mkdir(opts.record, { recursive: true });
+  }
+  /** The recording's entries by page, to report the recorded controls this run does not measure. */
+  const recordedByPage = new Map();
+  if (opts.compare) {
+    const index = await readRecordingIndex(opts.compare);
+    if (index === null) {
+      return usageError(
+        `${opts.compare} holds no readable index.json: record into a new directory with --record first`,
+      );
+    }
+    for (const entry of index) {
+      if (!recordedByPage.has(entry.page)) recordedByPage.set(entry.page, []);
+      recordedByPage.get(entry.page).push(entry);
+    }
+  }
+
   const mode = opts.forced ? 'forced' : 'normal';
   const { chromium } = await import('playwright-core');
   const { server, base } = await startServer(rootReal);
@@ -688,8 +766,14 @@ async function main(argv) {
   let browser;
   try {
     browser = await chromium.launch({ channel: 'chrome', chromiumSandbox: true });
-    const context = await browser.newContext({ viewport: VIEWPORT, reducedMotion: 'reduce' });
+    // A service worker's requests would not pass the context's route: allow none.
+    const context = await browser.newContext({
+      viewport: VIEWPORT,
+      reducedMotion: 'reduce',
+      serviceWorkers: 'block',
+    });
     let aborted = 0;
+    let closedSockets = 0;
     await context.route('**/*', (route) => {
       let local;
       try {
@@ -701,6 +785,15 @@ async function main(argv) {
       aborted++;
       return route.abort();
     });
+    // WebSockets do not pass the route above. A handler that never connects to the server closes
+    // every socket before it reaches any origin (the static export serves none of its own).
+    await context.routeWebSocket(
+      () => true,
+      (ws) => {
+        closedSockets++;
+        return ws.close().catch(() => {});
+      },
+    );
     // The docs site starts dark whatever the scheme: set its theme before any of its scripts run.
     await context.addInitScript((theme) => {
       try {
@@ -724,7 +817,6 @@ async function main(argv) {
     };
     const helper = await newPage();
 
-    if (opts.record) await mkdir(opts.record, { recursive: true });
     console.log(
       `focus sweep: ${opts.forced ? 'forced' : 'normal'} colours, scheme ${opts.scheme}, theme ${opts.theme}, ${units.length} page${units.length === 1 ? '' : 's'}, ${base}`,
     );
@@ -737,9 +829,22 @@ async function main(argv) {
       empty: 0,
       changed: 0,
       missing: 0,
+      new: 0,
     };
     const recorded = [];
+    /** The keys this run measured, to find the recorded controls it did not. */
+    const measuredKeys = new Set();
     let namedProblem = false;
+
+    /** Writes a file of the recording; `wx` fails on any path that exists, a symlink included. */
+    const writeRecording = async (name, data) => {
+      const file = path.join(opts.record, name);
+      try {
+        await writeFile(file, data, { flag: 'wx' });
+      } catch (error) {
+        throw new RecordError(`cannot write ${file}: ${error.message}`);
+      }
+    };
 
     /** Changed pixels between two PNGs, decoded on a canvas in the browser; -1 when sizes differ. */
     const countChanged = (a, b) =>
@@ -914,20 +1019,21 @@ async function main(argv) {
           ? `${pageKey(unit.page)}__via${ctx.trigger}__${n}`
           : `${pageKey(unit.page)}__${n}`;
         if (opts.record) {
-          await writeFile(path.join(opts.record, `${key}.png`), result.shot);
+          await writeRecording(`${key}.png`, result.shot);
           recorded.push({ key, page: unit.page, n, name: control.name });
         }
         if (opts.compare) {
+          measuredKeys.add(key);
           let saved;
           try {
             saved = await readFile(path.join(opts.compare, `${key}.png`));
           } catch {
             saved = null;
           }
-          const via = ctx.via ? ` via "${ctx.via}"` : '';
+          const via = viaOf(ctx);
           if (saved === null) {
-            totals.missing++;
-            console.log(`MISSING ${unit.page}${via} #${n}`);
+            totals.new++;
+            console.log(`NEW ${unit.page}${via} #${n} "${control.name}"`);
           } else if (isChange(await countChanged(saved, result.shot))) {
             totals.changed++;
             console.log(
@@ -975,11 +1081,18 @@ async function main(argv) {
           }
         }
       } catch (error) {
+        if (error instanceof RecordError) throw error;
         warn(`error: ${error.message.split('\n')[0]}`);
       } finally {
         await page.close().catch(() => {});
       }
 
+      for (const entry of recordedByPage.get(unit.page) ?? []) {
+        if (measuredKeys.has(entry.key)) continue;
+        totals.missing++;
+        const trigger = triggerOfKey(entry.page, entry.key);
+        console.log(`MISSING ${entry.page}${viaOf({ trigger, via: '' })} #${entry.n}`);
+      }
       console.log(
         `${unit.page}: ${state.checked} checked, ${state.failed} failed, ${state.overlays} overlays`,
       );
@@ -996,19 +1109,18 @@ async function main(argv) {
     console.log(
       `total: ${units.length} page${units.length === 1 ? '' : 's'}, ${totals.checked} checked, ${totals.failed} failed, ${totals.exempt} exempt, ${totals.overlays} overlays, ${totals.empty} page${totals.empty === 1 ? '' : 's'} checked no control`,
     );
-    console.log(`aborted ${aborted} request${aborted === 1 ? '' : 's'} to other origins`);
+    console.log(
+      `aborted ${aborted} request${aborted === 1 ? '' : 's'} to other origins, closed ${closedSockets} WebSocket${closedSockets === 1 ? '' : 's'}`,
+    );
 
     if (opts.record) {
-      await writeFile(
-        path.join(opts.record, 'index.json'),
-        `${JSON.stringify(recorded, null, 2)}\n`,
-      );
+      await writeRecording('index.json', `${JSON.stringify(recorded, null, 2)}\n`);
       console.log(`recorded ${recorded.length} controls in ${opts.record}`);
       return 0;
     }
     if (opts.compare) {
       console.log(
-        `compared with ${opts.compare}: ${totals.changed} changed, ${totals.missing} missing`,
+        `compared with ${opts.compare}: ${totals.changed} changed, ${totals.missing} missing, ${totals.new} new`,
       );
       return 0;
     }
@@ -1025,13 +1137,25 @@ function usageError(message) {
   return 2;
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+/** Whether node was asked to run this file, also through a symlinked path (macOS `/tmp`). */
+function isEntryPoint() {
+  if (!process.argv[1]) return false;
+  try {
+    return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return false;
+  }
+}
+
+if (isEntryPoint()) {
   main(process.argv.slice(2)).then(
     (code) => {
       process.exitCode = code;
     },
     (error) => {
-      console.error(`focus-sweep: ${error?.stack ?? error}`);
+      console.error(
+        `focus-sweep: ${error instanceof RecordError ? error.message : (error?.stack ?? error)}`,
+      );
       process.exitCode = 2;
     },
   );
