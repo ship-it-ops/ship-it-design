@@ -84,6 +84,11 @@ body {
   line-height: 1.4;
   margin: var(--space-5) 0 var(--space-2);
 }
+/* A word longer than the line, such as an API name in a heading or in inline
+ * code, breaks at the edge instead of pushing the page sideways on a phone. */
+.docs-prose :where(h1, h2, h3, h4, p, li, blockquote):not(:where(.docs-preview *)) {
+  overflow-wrap: break-word;
+}
 .docs-prose > :where(*:first-child) {
   margin-top: 0;
 }
@@ -199,6 +204,17 @@ body {
 }
 .docs-prose :where(td code, th code):not(:where(.docs-preview *)) {
   font-size: 12px;
+}
+/* Below `md` a long word or API name in a cell of a Markdown table (the
+ * article's own child) breaks anywhere, so the table narrows to the column
+ * instead of pushing the page sideways. Only there: the rule changes how a
+ * table shares out its width even when it fits. `PropsTable` is left out: its
+ * box scrolls instead and takes focus while it does, which a Markdown table's
+ * markup cannot. */
+@media (width < 48rem) {
+  .docs-prose > :where(table) :where(td, th) {
+    overflow-wrap: anywhere;
+  }
 }
 
 /* Blockquote — used by Callout? Callout is a JSX component, but raw `>`

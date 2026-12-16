@@ -12,7 +12,7 @@ import { AppShell } from '@/components/shell/AppShell';
 export default function NotFound() {
   return (
     <AppShell>
-      <div className="mx-auto max-w-5xl px-8 py-16">
+      <div className="mx-auto max-w-5xl px-4 py-16 md:px-8">
         <h1 className="text-text text-h2 font-semibold tracking-tight">Page not found</h1>
         <p className="text-text-muted text-title-sm mt-3">This page does not exist.</p>
         <p className="text-title-sm mt-4">

@@ -1,6 +1,8 @@
 'use client';
 
-import { DataTable, type DataTableColumn } from '@ship-it-ui/ui';
+import { DataTable, cn, type DataTableColumn } from '@ship-it-ui/ui';
+
+import { SCROLL_FOCUS_CLASS, useScrollsSideways } from './useScrollsSideways';
 
 import docgen from '@/.generated/docgen.json';
 
@@ -48,6 +50,7 @@ const columns: DataTableColumn<PropEntry>[] = [
 ];
 
 export function PropsTable({ component }: { component: string }) {
+  const [scrollerRef, scrolls] = useScrollsSideways();
   const props = DOCGEN[component];
   if (!props || props.length === 0) {
     return (
@@ -56,14 +59,20 @@ export function PropsTable({ component }: { component: string }) {
       </div>
     );
   }
+  const label = `Props for ${component}`;
   return (
-    <div className="my-6">
-      <DataTable<PropEntry>
-        data={props}
-        columns={columns}
-        rowKey={(r) => r.name}
-        caption={`Props for ${component}`}
-      />
+    // The columns' fixed widths add up to more than a phone's width: the table
+    // scrolls sideways inside this box instead of widening the page, and the
+    // box takes focus while it scrolls. A group, not a region: a region is a
+    // landmark.
+    <div
+      ref={scrollerRef}
+      tabIndex={scrolls ? 0 : undefined}
+      role={scrolls ? 'group' : undefined}
+      aria-label={scrolls ? label : undefined}
+      className={cn('my-6 overflow-x-auto', SCROLL_FOCUS_CLASS)}
+    >
+      <DataTable<PropEntry> data={props} columns={columns} rowKey={(r) => r.name} caption={label} />
     </div>
   );
 }

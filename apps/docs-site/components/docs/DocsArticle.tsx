@@ -14,7 +14,7 @@ import { TableOfContents } from './TableOfContents';
  */
 export function DocsArticle({ children }: { children: ReactNode }) {
   return (
-    <div className="mx-auto flex w-full max-w-6xl gap-8 px-8 py-10">
+    <div className="mx-auto flex w-full max-w-6xl gap-8 px-4 py-10 md:px-8">
       <div className="min-w-0 flex-1">
         <DocsCrumbs />
         <article className="docs-prose">{children}</article>

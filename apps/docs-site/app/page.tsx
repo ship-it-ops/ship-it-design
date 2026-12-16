@@ -16,7 +16,7 @@ export default function HomePage() {
 
 function HomeContent() {
   return (
-    <div className="mx-auto max-w-5xl px-8 py-16">
+    <div className="mx-auto max-w-5xl px-4 py-16 md:px-8">
       <div className="mb-3 flex items-center gap-2">
         <span aria-hidden className="text-accent inline-flex">
           <IconGlyph name="brand" size={20} />

@@ -1,9 +1,10 @@
 'use client';
 
-import { Tab, Tabs, TabsContent, TabsList } from '@ship-it-ui/ui';
+import { Tab, Tabs, TabsContent, TabsList, cn } from '@ship-it-ui/ui';
 import { Suspense } from 'react';
 
 import { CodeBlockStatic } from './CodeBlockStatic';
+import { SCROLL_FOCUS_CLASS, useScrollsSideways } from './useScrollsSideways';
 
 import { examples } from '@/.generated/examples';
 
@@ -19,6 +20,7 @@ interface Props {
  * slug — never an import path.
  */
 export function LivePreview({ example }: Props) {
+  const [paneRef, scrolls] = useScrollsSideways();
   const entry = examples[example];
   if (!entry) {
     return (
@@ -38,7 +40,23 @@ export function LivePreview({ example }: Props) {
           </TabsList>
         </div>
         <TabsContent value="preview">
-          <div className="docs-preview bg-bg flex min-h-[140px] items-center justify-center p-6">
+          {/* Below `md` an example wider than the pane scrolls inside it, and
+              the pane takes focus while it scrolls. `safe` centring starts an
+              overflowing example at the pane's left edge, so all of it can be
+              scrolled to; plain centring would push its left part out of
+              reach. Only below `md`: a scroller counts its end padding, so an
+              example that now sits partly in the padding, fully visible,
+              would start to scroll on a wide window. */}
+          <div
+            ref={paneRef}
+            tabIndex={scrolls ? 0 : undefined}
+            role={scrolls ? 'group' : undefined}
+            aria-label={scrolls ? 'Example' : undefined}
+            className={cn(
+              'docs-preview bg-bg flex min-h-[140px] items-center justify-center p-4 max-md:justify-center-safe max-md:overflow-x-auto md:p-6',
+              SCROLL_FOCUS_CLASS,
+            )}
+          >
             <Suspense fallback={<div className="text-text-dim text-[12px]">Loading…</div>}>
               <Component />
             </Suspense>
