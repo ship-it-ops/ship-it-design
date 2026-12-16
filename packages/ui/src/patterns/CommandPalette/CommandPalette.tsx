@@ -210,8 +210,15 @@ function CommandGroups({ groups, cursor, setCursor, onSelect, optionId }: Comman
                   onClick={() => onSelect(item.id)}
                   onMouseEnter={() => setCursor(myIndex)}
                   className={cn(
-                    'flex w-full cursor-pointer items-center gap-[10px] rounded-md border-0 bg-transparent px-[10px] py-2 text-left outline-none',
-                    isActive ? 'bg-accent-dim text-accent-text' : 'text-text hover:bg-panel-2',
+                    'flex w-full cursor-pointer items-center gap-[10px] rounded-md border-0 bg-transparent px-[10px] py-2 text-left',
+                    // Forced colours drop the background; there `outline-hidden`
+                    // draws an outline the browser repaints visibly, kept inside
+                    // the list by the offset. Both classes remove the outline
+                    // otherwise, but `outline-none` comes later in the stylesheet
+                    // and would cancel `outline-hidden`, so only one is given.
+                    isActive
+                      ? 'bg-accent-dim text-accent-text outline-hidden -outline-offset-2'
+                      : 'text-text hover:bg-panel-2 outline-none',
                   )}
                 >
                   {item.glyph != null && (

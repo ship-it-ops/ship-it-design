@@ -380,7 +380,14 @@ function TreeItemRow({
             {item.icon}
           </span>
         )}
-        <span className="flex-1 truncate">{item.label}</span>
+        {/* Forced colours drop the selected background. Focus here is a ring,
+            which forced colours drop too; this package shows focus in that
+            mode with an outline (`focus-visible:outline-hidden`). So selection
+            underlines the label in forced colours instead: it looks unlike
+            focus and leaves the outline free for it. */}
+        <span className={cn('flex-1 truncate', isSelected && 'forced-colors:underline')}>
+          {item.label}
+        </span>
         {item.trailing}
       </div>
       {hasChildren && isExpanded && (

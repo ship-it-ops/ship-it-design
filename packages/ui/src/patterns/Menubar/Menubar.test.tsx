@@ -64,6 +64,16 @@ describe('Menubar', () => {
     expect(item).toHaveAccessibleDescription('Saves the open file ⌘S');
   });
 
+  // Forced colours drop the highlighted item's background; an outline shows.
+  it('in forced colours, draws an outline inside an item when highlighted', async () => {
+    render(<Sample />);
+    await userEvent.click(screen.getByRole('menuitem', { name: 'File' }));
+    expect(await screen.findByRole('menuitem', { name: 'New' })).toHaveClass(
+      'data-[highlighted]:outline-hidden',
+      'data-[highlighted]:-outline-offset-2',
+    );
+  });
+
   it('has no a11y violations (closed)', async () => {
     const { container } = render(<Sample />);
     expect(await axe(container)).toHaveNoViolations();

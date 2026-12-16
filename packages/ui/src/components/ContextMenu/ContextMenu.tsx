@@ -45,6 +45,9 @@ ContextMenuContent.displayName = 'ContextMenuContent';
 const itemBase = cn(
   'flex items-center gap-2 px-[10px] py-[6px] rounded-sm text-body-sm cursor-pointer outline-none',
   'data-[highlighted]:bg-panel-2',
+  // Forced colours drop the background above; there `outline-hidden` draws an
+  // outline the browser repaints visibly, kept inside the item by the offset.
+  'data-[highlighted]:outline-hidden data-[highlighted]:-outline-offset-2',
   'data-[disabled]:opacity-40 data-[disabled]:cursor-not-allowed',
 );
 

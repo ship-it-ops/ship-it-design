@@ -116,6 +116,9 @@ export const SelectItem = forwardRef<HTMLDivElement, RadixSelect.SelectItemProps
         className={cn(
           'text-body relative flex cursor-pointer items-center rounded-sm px-2 py-[6px] outline-none',
           'data-[highlighted]:bg-accent-dim data-[highlighted]:text-accent-text',
+          // Forced colours drop the background above; there `outline-hidden` draws
+          // an outline the browser repaints visibly, kept inside the item by the offset.
+          'data-[highlighted]:outline-hidden data-[highlighted]:-outline-offset-2',
           'data-[state=checked]:font-medium',
           'data-[disabled]:cursor-not-allowed data-[disabled]:opacity-40',
           className,

@@ -116,6 +116,16 @@ describe('ContextMenu', () => {
     expect(item).toHaveAccessibleDescription('Copies the entity ID ⌘C');
   });
 
+  // Forced colours drop the highlighted item's background; an outline shows.
+  it('in forced colours, draws an outline inside an item when highlighted', async () => {
+    render(<DecoratedSample />);
+    await openMenu();
+    expect(screen.getByRole('menuitem', { name: 'Open' })).toHaveClass(
+      'data-[highlighted]:outline-hidden',
+      'data-[highlighted]:-outline-offset-2',
+    );
+  });
+
   // Radix joins the keys typed within one second into one search, so each key
   // gets its own freshly opened menu.
   it('reaches an item with an icon by the first letter of its label', async () => {

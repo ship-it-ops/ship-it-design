@@ -55,6 +55,21 @@ describe('Combobox', () => {
     expect(screen.getByText('No matches')).toBeInTheDocument();
   });
 
+  // Forced colours drop the active option's background; an outline shows. Focus
+  // stays in the input, so the option is marked by its class, not by :focus.
+  it('in forced colours, draws an outline inside the active option only', async () => {
+    render(<Combobox options={repos} aria-label="Repos" />);
+    const input = screen.getByRole('combobox');
+    await userEvent.click(input);
+    await userEvent.keyboard('{ArrowDown}');
+    const active = screen.getByRole('option', { name: 'repo:shipit-web' });
+    expect(input).toHaveAttribute('aria-activedescendant', active.id);
+    expect(active).toHaveClass('outline-hidden', '-outline-offset-2');
+    expect(screen.getByRole('option', { name: 'repo:shipit-api' })).not.toHaveClass(
+      'outline-hidden',
+    );
+  });
+
   it('Escape closes the listbox', async () => {
     render(<Combobox options={repos} aria-label="Repos" />);
     const input = screen.getByRole('combobox');

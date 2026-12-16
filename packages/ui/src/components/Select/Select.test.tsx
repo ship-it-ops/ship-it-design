@@ -62,6 +62,16 @@ describe('Select', () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 
+  // Forced colours drop the highlighted option's background; an outline shows.
+  it('in forced colours, draws an outline inside an option when highlighted', async () => {
+    render(<Select aria-label="Env" options={['A', 'B']} placeholder="Choose" />);
+    await userEvent.click(screen.getByRole('combobox'));
+    expect(await screen.findByRole('option', { name: 'A' })).toHaveClass(
+      'data-[highlighted]:outline-hidden',
+      'data-[highlighted]:-outline-offset-2',
+    );
+  });
+
   describe('an option whose value is the empty string', () => {
     it('renders without throwing', () => {
       expect(() =>
