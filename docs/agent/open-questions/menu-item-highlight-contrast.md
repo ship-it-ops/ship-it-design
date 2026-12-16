@@ -1,0 +1,22 @@
+---
+type: open-question
+status: active
+created: 2026-12-16
+updated: 2026-12-16
+summary: 'A focused menu item (DropdownMenu, ContextMenu, Menubar menus) is shown in normal colours only by bg-panel-2 on bg-panel, #16161a on #111113 in dark: far below 3:1. Changing it changes how menus look; the maintainer dec…'
+paths: [packages/ui/src/components/DropdownMenu/DropdownMenu.tsx]
+---
+
+# Is a focused menu item visible enough in normal colours?
+
+## What is known
+
+In normal colours, the only focus indicator of a highlighted menu item is `data-[highlighted]:bg-panel-2` (`packages/ui/src/components/DropdownMenu/DropdownMenu.tsx:70`; ContextMenu and Menubar's menus use the same pattern) on a menu drawn in `bg-panel`. The tokens are `#16161a` on `#111113` in the dark theme and `#f5f5f3` on `#ffffff` in the light one (`packages/tokens/styles/tokens.css:129-130`, `:182-183`): a few levels per channel, far below the 3:1 non-text contrast WCAG 1.4.11 asks of a focus indicator. Forced colours are fine: those items already show an outline there (`84c79f2`).
+
+## How it was found
+
+The planning prototype for [forced-colours-focus-outline](../plans/forced-colours-focus-outline.md) opened every overlay a docs preview launches (2026-12-16). In normal colours, six menu items showed no measurable change on focus; nothing else inside an overlay failed. That plan leaves menus as they are, since changing them changes how menus look in normal colours, and its sweep exempts menu items inside an opened overlay in normal colours, pointing here.
+
+## Who can answer
+
+The maintainer: whether to give highlighted menu items a stronger indicator in normal colours (a stronger background, a ring, or an outline), and in which themes. If they do, remove the sweep's menu-item exemption in `apps/docs-site/scripts/focus-sweep.mjs`.
