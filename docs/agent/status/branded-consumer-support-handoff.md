@@ -27,8 +27,9 @@ flight. If the maintainer asks for more, these are the known open items:
 
 - From [[framework-free-theme-controller]] (its Status, "Follow-ups" and
   "Still open"): focus rings drawn only as a shadow (the house pattern on
-  `Button`, the `Select` and `Menubar` triggers, the `Combobox` input) vanish
-  in forced colours, see [[a-shadow-focus-ring-vanishes-in-forced-colours]];
+  `Button`, the `Select` and `Menubar` triggers, the `Combobox` input) vanished
+  in forced colours, see [[a-shadow-focus-ring-vanishes-in-forced-colours]],
+  closed by [[forced-colours-focus-outline]];
   `apps/branded-fixture/package-types.test.ts` checks the built type files only
   for ui, tokens, icons and boards, so a missing `.d.cts` elsewhere is caught
   by nothing before publishing; the docs search dialog is about 700px tall at
@@ -38,7 +39,8 @@ flight. If the maintainer asks for more, these are the known open items:
   see [[a-text-check-before-mermaid-cannot-be-proven-complete]]); ordinary
   diagrams the check refuses; Mermaid's own queue stalling on a draw that never
   settles; the documented drag-and-drop edge cases; the "Done" `Badge`'s
-  contrast and `NumberInput` in forced colours.
+  contrast; and `NumberInput` in forced colours, closed by
+  [[forced-colours-focus-outline]].
 - For a person, not an agent: screen readers, Safari and Firefox, a real
   touch device, Windows high contrast itself, a real OS appearance switch, CI
   on the pull request, and whether the npm token may create the new package

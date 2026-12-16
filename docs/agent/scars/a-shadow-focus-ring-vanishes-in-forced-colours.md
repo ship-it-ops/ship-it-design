@@ -25,6 +25,7 @@ Forced-colours mode removes `box-shadow`, and Tailwind's `ring-*` utilities are 
 
 ## What to do
 
+- Since the plan `forced-colours-focus-outline`, an unlayered rule in `globals.base.css` (`@media (forced-colors: active) { :focus-visible:not([tabindex='-1']) { outline-style: solid; } }`) gives every Tab-reachable control the base layer's focus outline in forced colours, `outline-none` or not. A new control needs per-element work only when a container draws its indicator (move the outline there, and give the control `forced-colors:!outline-none`), an ancestor clips it (pull it inside with a negative `outline-offset`), or it uses `forced-color-adjust: none` (give it a system-colour outline). The bullets below describe those cases and the classes that predate the rule.
 - Next to `outline-none` and a ring, add `focus-visible:outline-hidden`. Tailwind 4's `outline-hidden` sets `outline-style: none` normally, and `outline: 2px solid transparent; outline-offset: 2px` inside `@media (forced-colors: active)`. Forced colours repaint a transparent outline in a system colour, so it shows.
 - Keep the `focus-visible:` prefix (or put it under the same focus selector as the ring). Plain `outline-hidden` applies in forced colours whether or not the element has focus, so every button would carry a permanent outline and focusing one would change nothing. The fix agent found this by compiling both forms with Tailwind 4.3.3.
 - For a ring drawn on a container through `:has(... :focus-visible)`, put `outline-hidden` under the same selector. Inside a list that hides its overflow, add a negative `outline-offset` so the outline sits inside the row (see `RecordRow`).
@@ -32,6 +33,6 @@ Forced-colours mode removes `box-shadow`, and Tailwind's `ring-*` utilities are 
 
 - An element that also carries plain `outline-none` loses the forced-colours outline: Tailwind emits `.outline-none` after `.outline-hidden` and its forced-colours rule, at the same specificity, so it wins. Give an item one or the other, never both (CommandPalette's active option, `84c79f2`). Variant forms such as `data-[highlighted]:outline-hidden` come later in the CSS and are safe. Updated 2026-12-15.
 
-## Still open
+## Closed
 
-Every `Button` in the package, and other controls that use `outline-none` plus a ring, have the same gap. That was left alone here because it is the existing house pattern and outside the plan.
+The plan `forced-colours-focus-outline` closed the gap this note left open: every `Button` in the package, and the other controls that use `outline-none` plus a ring, now show the forced-colours focus outline.
