@@ -30,6 +30,8 @@ Forced-colours mode removes `box-shadow`, and Tailwind's `ring-*` utilities are 
 - For a ring drawn on a container through `:has(... :focus-visible)`, put `outline-hidden` under the same selector. Inside a list that hides its overflow, add a negative `outline-offset` so the outline sits inside the row (see `RecordRow`).
 - If the element also has `forced-color-adjust: none` (for example a checked item drawn in `Highlight`), the browser no longer repaints the transparent outline that `outline-hidden` draws, so it stays invisible. Give that state an outline colour that is a system colour, which survives `none`: `SegmentedControl` uses `forced-colors:data-[state=checked]:focus-visible:outline-[CanvasText]` (`8536d65`). Add `forced-colors:transition-none` where the element eases its colours, or the outline fades in from the item's own colour (`5847c03`). Updated 2026-12-15.
 
+- An element that also carries plain `outline-none` loses the forced-colours outline: Tailwind emits `.outline-none` after `.outline-hidden` and its forced-colours rule, at the same specificity, so it wins. Give an item one or the other, never both (CommandPalette's active option, `84c79f2`). Variant forms such as `data-[highlighted]:outline-hidden` come later in the CSS and are safe. Updated 2026-12-15.
+
 ## Still open
 
 Every `Button` in the package, and other controls that use `outline-none` plus a ring, have the same gap. That was left alone here because it is the existing house pattern and outside the plan.

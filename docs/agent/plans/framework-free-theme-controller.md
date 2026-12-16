@@ -1005,6 +1005,16 @@ Left open:
 - **A store subscriber that throws during `start()`** leaves later subscribers un-notified until the next change (seen in a probe; it was so before the fixes).
 - **Cookie storage does not update other tabs live,** and there is no `theme-color` helper (OQ-6); the docs give a recipe.
 
+Follow-ups, 2026-12-15: the maintainer asked for the items left open above to be completed ("go ahead and complete the items you left open"), and gave the push go-ahead. Done on `next-release`, each verified on the branch, then one review of the batch (nothing blocking):
+
+- **The theme wording:** the 76 component pages, the colour page and the script that writes the pages now point at the Theme menu (`ec2fa6b`).
+- **Forced colours in other menus and lists:** ContextMenu, Menubar and Select show the highlighted item with an outline; Combobox and CommandPalette show the active option with one; Tree underlines the selected item's label, so selection never looks like focus (`84c79f2`).
+- **CommonJS type declarations:** every package that ships CommonJS gives `require` its `.d.cts` file, for 13 entries in 10 packages; a test type-checks a CommonJS and an ES consumer on `node16` resolution, which failed on the old entries with TS1471 (`175e29b`).
+- **The controller:** every store subscriber is told even if one throws (the first error is rethrown after); cookie storage now updates other tabs live through `BroadcastChannel`; `syncThemeColor` keeps `<meta name="theme-color">` in step (`9190a58`).
+- **The docs site at phone widths:** below `md` the sidebar moves into a navigation drawer, the topbar fits at 320px, previews and props tables scroll inside themselves, and prose wraps; at 1280px the page is pixel-identical to before; no page of 149 scrolls sideways at 320 or 375 (`76b4eff`, `359e410`).
+
+The review of the batch found nothing blocking; its small findings were fixed in the next commit (Tree's keyboard focus shown in forced colours, the follow-ups changeset reworded, a note on media-scoped `theme-color` tags). Still open after the follow-ups: the package-type test checks the built files only for the packages the test app's test builds first (ui, tokens, icons, boards), so a missing `.d.cts` in another package is not caught before publishing; focus rings drawn only as a shadow (the house pattern on `Button`, the Select and Menubar triggers, the Combobox input) still vanish in forced colours, as the note `a-shadow-focus-ring-vanishes-in-forced-colours` records; the search dialog is about 700px tall at every width.
+
 ## Related
 
 - [branded-consumer-support-handoff](../status/branded-consumer-support-handoff.md): the hand-off; this is its last item
