@@ -75,7 +75,11 @@ export function LivePreview({ example }: Props) {
             </Suspense>
           </div>
         </TabsContent>
-        <TabsContent value="code">
+        {/* As in the preview, the panel paints the code block's background, so
+            the block, which fills the panel, does not cover its inset ring.
+            The block's header bar still covers the ring's top edge; the
+            forced-colours outline, drawn above the block, shows on all sides. */}
+        <TabsContent value="code" className={cn('bg-panel-2 *:bg-transparent', INSET_FOCUS_CLASS)}>
           <CodeBlockStatic source={source} language="tsx" />
         </TabsContent>
       </Tabs>

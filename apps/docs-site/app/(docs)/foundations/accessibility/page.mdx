@@ -24,7 +24,11 @@ ring-focus-ring` rings. The `focus-ring` colour is measured at 3:1 or better
   - To show the outline on a container instead of the control, put
     `outline-hidden` on the container under the same focus variant as its ring
     (`focus-within:outline-hidden` beside `focus-within:ring-[3px]`), and
-    `forced-colors:!outline-none` on the control.
+    `forced-colors:!outline-none` on the control. The container's
+    `outline-hidden` also resets its outline style, so if you draw your own
+    focus outline on the container with only a width class
+    (`focus-within:outline-2`), add `outline-solid` under the same variant
+    (`focus-within:outline-solid`).
   - To opt a control out, add `forced-colors:!outline-none` to it.
   - An element with `forced-color-adjust: none` keeps its own colours, so the
     system does not repaint its outline. Give it a system-colour outline, such
