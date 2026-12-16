@@ -14,6 +14,13 @@ interface Props {
 }
 
 /**
+ * The frame hides its overflow, which would clip a focus indicator drawn
+ * outside the tabs and the preview panel: the ring and the forced-colours
+ * outline are drawn inside their boxes instead.
+ */
+const INSET_FOCUS_CLASS = 'focus-visible:ring-inset focus-visible:-outline-offset-2';
+
+/**
  * Renders an example component side-by-side with its real source. The registry
  * (`.generated/examples.ts`, written by `scripts/build-examples-registry.ts`)
  * maps slugs to `{ Component, source }` so MDX authors only ever reference a
@@ -35,11 +42,17 @@ export function LivePreview({ example }: Props) {
       <Tabs defaultValue="preview">
         <div className="border-border bg-panel-2 border-b px-3">
           <TabsList>
-            <Tab value="preview">Preview</Tab>
-            <Tab value="code">Code</Tab>
+            <Tab value="preview" className={INSET_FOCUS_CLASS}>
+              Preview
+            </Tab>
+            <Tab value="code" className={INSET_FOCUS_CLASS}>
+              Code
+            </Tab>
           </TabsList>
         </div>
-        <TabsContent value="preview">
+        {/* The panel, not the pane, paints the background: the pane fills the
+            panel, and a background on it would cover the panel's inset ring. */}
+        <TabsContent value="preview" className={cn('bg-bg', INSET_FOCUS_CLASS)}>
           {/* Below `md` an example wider than the pane scrolls inside it, and
               the pane takes focus while it scrolls. `safe` centring starts an
               overflowing example at the pane's left edge, so all of it can be
@@ -53,7 +66,7 @@ export function LivePreview({ example }: Props) {
             role={scrolls ? 'group' : undefined}
             aria-label={scrolls ? 'Example' : undefined}
             className={cn(
-              'docs-preview bg-bg flex min-h-[140px] items-center justify-center p-4 max-md:justify-center-safe max-md:overflow-x-auto md:p-6',
+              'docs-preview flex min-h-[140px] items-center justify-center p-4 max-md:justify-center-safe max-md:overflow-x-auto md:p-6',
               SCROLL_FOCUS_CLASS,
             )}
           >
