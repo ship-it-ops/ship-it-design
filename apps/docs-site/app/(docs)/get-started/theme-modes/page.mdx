@@ -453,6 +453,10 @@ const stop = syncThemeColor({ light: '#ffffff', dark: '#0b0d12' });
 // stop() stops following, and leaves the tag as it is.
 ```
 
+It updates the first such tag only. Remove any `theme-color` tags that carry a `media` attribute
+(for example one per `prefers-color-scheme`): the browser may pick one of those instead, which
+shows the system's colour when the chosen mode differs from it.
+
 ## Out of scope
 
 The controller does not:

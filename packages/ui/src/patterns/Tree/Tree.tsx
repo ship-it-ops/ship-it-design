@@ -368,7 +368,8 @@ function TreeItemRow({
         style={{ paddingLeft: 4 + (level - 1) * 16 }}
         className={cn(
           'flex cursor-pointer items-center gap-[6px] rounded-xs py-[5px] pr-2 outline-none',
-          'focus-visible:ring-focus-ring focus-visible:ring-[3px]',
+          // The ring is a shadow, which forced colours drop; the outline shows focus there.
+          'focus-visible:ring-focus-ring focus-visible:ring-[3px] focus-visible:outline-hidden focus-visible:-outline-offset-2',
           isSelected ? 'bg-accent-dim text-accent-text' : 'text-text hover:bg-panel-2',
         )}
       >
@@ -380,11 +381,10 @@ function TreeItemRow({
             {item.icon}
           </span>
         )}
-        {/* Forced colours drop the selected background. Focus here is a ring,
-            which forced colours drop too; this package shows focus in that
-            mode with an outline (`focus-visible:outline-hidden`). So selection
-            underlines the label in forced colours instead: it looks unlike
-            focus and leaves the outline free for it. */}
+        {/* Forced colours drop the selected background. Focus shows in that
+            mode as the row's outline (`focus-visible:outline-hidden`), so
+            selection underlines the label instead: it looks unlike focus and
+            leaves the outline free for it. */}
         <span className={cn('flex-1 truncate', isSelected && 'forced-colors:underline')}>
           {item.label}
         </span>
