@@ -13,7 +13,10 @@ under that name now gets the value.
 `DataState` moves focus into the content after a retry succeeds from the focused error state: to the
 element of the new `focusAfterRetry` ref, or else to the content's first control. When the content
 has no control, it announces the new `loadedLabel` (default "Loaded."). A retry that fails again is
-announced again when `error` takes a new value. Its status text clears a moment after it is read.
+announced again when `error` takes a new value, so keep the same `error` value for as long as a
+failure stands: a caller that builds a new error object on every render now hears it announced on
+every render, and a custom `errorState` is remounted each time. Its status text clears a moment
+after it is read.
 
 `StatusRegion` takes `clearAfter`, in milliseconds, to remove a message that long after it appears.
 `ErrorState` and `EmptyState` take `announceKey`: a new value announces the state again without
