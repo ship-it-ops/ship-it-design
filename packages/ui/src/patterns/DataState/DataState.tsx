@@ -37,8 +37,9 @@ import { LoadingState } from '../LoadingState';
  * the page until the content arrives; a data library that clears its error when
  * it refetches needs the caller to hold on to the last one. When the error state
  * goes while it has focus, focus does not stay on the page: once the content
- * shows, it moves to `focusAfterRetry`, or else to the content's first control;
- * when the content has none, focus stays where it is and `loadedLabel` is
+ * shows, it moves to `focusAfterRetry`, or else to the content's first control
+ * that takes focus (of a radio group or a tab list, the checked or selected
+ * item); when none does, focus stays where it is and `loadedLabel` is
  * announced. An empty state shown instead takes focus on its first control, if
  * it has one. Focus moved to another control in the meantime is left where it
  * is. A click on empty page space while the loading state shows is treated like
@@ -88,8 +89,8 @@ export interface DataStateProps {
    * The element to focus when the error state goes while it has focus and the
    * content shows, such as the region's heading (give it `tabIndex={-1}`).
    * Without it, or while it holds no element in the page or one that does not
-   * take focus, focus moves to the content's first control; when there is none,
-   * `loadedLabel` is announced.
+   * take focus, focus moves to the content's first control that takes focus;
+   * when none does, `loadedLabel` is announced.
    */
   focusAfterRetry?: RefObject<HTMLElement | null>;
   /**
@@ -148,12 +149,23 @@ type Shown = 'error' | 'loading' | 'empty' | 'content';
 const CLEAR_STATUS_AFTER_MS = 1500;
 
 /**
- * What a keyboard user can reach with Tab, before the visibility checks: no
- * control disabled by its own attribute or by a disabled `fieldset`, and no item
- * of a roving group (a radio group, a toolbar) other than its tab stop.
+ * What can take focus, before the visibility checks: no control disabled by its
+ * own attribute or by a disabled `fieldset`. Elements with tabindex -1 are kept:
+ * a roving group gives it to every item but its tab stop, and the package's
+ * Radix groups (`Tabs`, `RadioGroup`, `SegmentedControl`) give it to every item,
+ * and to the group itself, in the render that mounts them, which is the one
+ * DataState decides in. `focusFirstControl` sorts them out.
  */
-const FOCUSABLE =
-  'a[href]:not([tabindex="-1"]), button:not(:disabled):not([tabindex="-1"]), input:not(:disabled):not([type=hidden]):not([tabindex="-1"]), select:not(:disabled):not([tabindex="-1"]), textarea:not(:disabled):not([tabindex="-1"]), [tabindex]:not([tabindex="-1"])';
+const CANDIDATES =
+  'a[href], button:not(:disabled), input:not(:disabled):not([type=hidden]), select:not(:disabled), textarea:not(:disabled), [tabindex]:not(:disabled)';
+
+/** A group that keeps one of its items in the Tab order and moves between them with arrow keys. */
+const ROVING_GROUP =
+  '[role=radiogroup], [role=tablist], [role=toolbar], [role=menubar], [role=listbox], [role=grid], [role=tree]';
+
+/** Sorts nodes into document order. */
+const byDocumentOrder = (a: Node, b: Node) =>
+  a === b ? 0 : a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1;
 
 const isFailure = (error: unknown) => error !== undefined && error !== null && error !== false;
 
@@ -189,21 +201,77 @@ function isShown(element: Element, stop: Node | null) {
 }
 
 /**
- * The first element that can take focus among the siblings after `start` and
- * before `end`, that is in what DataState renders between its status region
- * and its end marker; `null` when there is none.
+ * The item of a roving group that takes focus when the group does: its tab
+ * stop, else its checked or selected item, else its first.
  */
-function firstFocusable(start: Element | null, end: Element | null): HTMLElement | null {
-  if (!start || !end) return null;
+function preferredItem(items: ReadonlyArray<HTMLElement>): HTMLElement | undefined {
+  const has = (name: string, values: ReadonlyArray<string>) =>
+    items.find((item) => values.includes(item.getAttribute(name) ?? ''));
+  return (
+    has('tabindex', ['0']) ??
+    has('aria-checked', ['true']) ??
+    has('aria-selected', ['true']) ??
+    has('data-state', ['active', 'on', 'checked']) ??
+    items[0]
+  );
+}
+
+/**
+ * Focuses `element` and says whether it took focus: focus is on it, or inside
+ * it (a group that hands focus to one of its items). An element can refuse
+ * focus, such as a heading without `tabIndex` or a control a closed `details`
+ * hides.
+ */
+function takesFocus(element: HTMLElement | null | undefined) {
+  if (!element?.isConnected) return false;
+  element.focus();
+  const active = document.activeElement;
+  return active !== null && element.contains(active);
+}
+
+/**
+ * Focuses the first control that takes focus among the siblings after `start`
+ * and before `end`, that is in what DataState renders between its status
+ * region and its end marker, trying them in document order; says whether one
+ * did. An element out of the Tab order (a negative tabindex) that is an item of
+ * a roving group in that output is tried as its group's preferred item, and
+ * the group's other items are not tried; any other element out of the Tab
+ * order is not tried.
+ */
+function focusFirstControl(start: Element | null, end: Element | null): boolean {
+  if (!start || !end) return false;
   const parent = start.parentNode;
+  const shown = (element: HTMLElement) => isShown(element, parent);
+  const resolved = new Set<Element>();
   for (let node = start.nextElementSibling; node && node !== end; node = node.nextElementSibling) {
-    const candidates = Array.from(node.querySelectorAll(FOCUSABLE));
-    if (node.matches(FOCUSABLE)) candidates.unshift(node);
+    const root = node;
+    // Sorted: jsdom's `querySelectorAll` on an element can return a list of
+    // selectors one selector at a time rather than in document order.
+    const found = Array.from(root.querySelectorAll(CANDIDATES));
+    if (root.matches(CANDIDATES)) found.push(root);
+    const candidates = found
+      .sort(byDocumentOrder)
+      .filter((element): element is HTMLElement => element instanceof HTMLElement);
+    const groupOf = (element: Element) => {
+      const group = element.parentElement?.closest(ROVING_GROUP);
+      return group && root.contains(group) ? group : null;
+    };
+    // Styles are read only for the candidates reached, so a long list whose
+    // first control takes focus costs little.
     for (const candidate of candidates) {
-      if (candidate instanceof HTMLElement && isShown(candidate, parent)) return candidate;
+      const group = groupOf(candidate);
+      // A roving group is tried once, through its preferred item.
+      if (group && resolved.has(group)) continue;
+      if (candidate.tabIndex >= 0) {
+        if (shown(candidate) && takesFocus(candidate)) return true;
+      } else if (group && shown(candidate)) {
+        resolved.add(group);
+        const items = candidates.filter((element) => groupOf(element) === group && shown(element));
+        if (takesFocus(preferredItem(items))) return true;
+      }
     }
   }
-  return null;
+  return false;
 }
 
 interface RetryFocusProps {
@@ -293,7 +361,7 @@ function RetryFocus({
         insideRef.current &&
         focusIsOnPage()
       ) {
-        firstFocusable(statusRef.current, endRef.current)?.focus();
+        focusFirstControl(statusRef.current, endRef.current);
       }
       return;
     }
@@ -305,17 +373,11 @@ function RetryFocus({
       // Focus is still on the page, or on a modal's container that took it
       // while the content loaded; anywhere else, the user has moved on.
       if (focusIsOnPage() || (status && document.activeElement?.contains(status))) {
-        // An element can refuse focus (a heading without `tabIndex`), so check
-        // where focus landed: `focusAfterRetry` falls back to the first
-        // control, and that to the announcement made when there is none.
-        const takesFocus = (element: HTMLElement | null | undefined) => {
-          if (!element?.isConnected) return false;
-          element.focus();
-          return document.activeElement === element;
-        };
+        // An element can refuse focus, so check where focus landed:
+        // `focusAfterRetry` falls back to the first control that takes focus,
+        // and that to the announcement made when none does.
         const target = shown === 'content' ? focusAfterRetry?.current : null;
-        const moved =
-          takesFocus(target) || takesFocus(firstFocusable(statusRef.current, endRef.current));
+        const moved = takesFocus(target) || focusFirstControl(statusRef.current, endRef.current);
         if (!moved && shown === 'content') onLoaded(loadedLabel);
       }
     }

@@ -82,14 +82,15 @@ When the error state goes while it has focus, `DataState` does not leave focus
 on the page. Once the content shows, focus moves to the element of
 `focusAfterRetry`, a ref you can point at the region's heading (give it
 `tabIndex={-1}`), or, without one or when its element does not take focus, to
-the content's first control. When the content has no control, focus stays
-where it is and `loadedLabel` is announced, so the user still hears that the
-retry worked. If the empty state shows instead, its first control takes focus,
-and with none, `emptyLabel` is what is announced. Focus moved to another
-control in the meantime is left where it is. A click on empty page space while
-the loading state shows is treated like focus that fell to the page. In a
-dialog or a drawer, whose focus trap holds focus on itself while the content
-loads, focus moves on in the same way.
+the content's first control that takes focus. Of a radio group or a set of
+tabs, that is the item Tab reaches: the checked radio or the selected tab. When
+no control takes focus, focus stays where it is and `loadedLabel` is announced,
+so the user still hears that the retry worked. If the empty state shows
+instead, its first control takes focus, and with none, `emptyLabel` is what is
+announced. Focus moved to another control in the meantime is left where it is.
+A click on empty page space while the loading state shows is treated like focus
+that fell to the page. In a dialog or a drawer, whose focus trap holds focus on
+itself while the content loads, focus moves on in the same way.
 
 A retry that fails again is announced again when `error` takes a new value: the
 default error state's alert is read again while Retry keeps focus, and a custom

@@ -6,7 +6,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 
 import { Drawer } from '../../components/Dialog';
+import { Radio, RadioGroup } from '../../components/Radio';
 import { Rating } from '../../components/Rating';
+import { SegmentedControl } from '../../components/SegmentedControl';
+import { Tab, Tabs, TabsContent, TabsList } from '../Tabs';
 
 import { DataState, type DataStateProps } from './DataState';
 
@@ -525,6 +528,129 @@ describe('DataState', () => {
       focusOn(button('Retry'));
       rerender(<Page>{content}</Page>);
       expect(button('Open service')).toHaveFocus();
+    });
+
+    it('does not try a control disabled by its fieldset', () => {
+      const content = (
+        <section>
+          <fieldset disabled>
+            <legend>Filters</legend>
+            <button type="button">Apply</button>
+          </fieldset>
+          <button type="button">Open service</button>
+        </section>
+      );
+      const { rerender } = render(<Page error={failure}>{content}</Page>);
+      focusOn(button('Retry'));
+      const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+      rerender(<Page>{content}</Page>);
+      expect(button('Open service')).toHaveFocus();
+      // Left out by the choice of target, not by a `focus()` that did nothing.
+      expect(focus.mock.contexts).not.toContain(button('Apply'));
+    });
+
+    it('tries the next control when the first one does not take focus', () => {
+      // Chrome does not focus what a closed `details` hides, though its styles
+      // do not hide it; jsdom does, so here `focus()` ignores it as Chrome does.
+      const focus = HTMLElement.prototype.focus;
+      vi.spyOn(HTMLElement.prototype, 'focus').mockImplementation(function (
+        this: HTMLElement,
+        options?: FocusOptions,
+      ) {
+        if (this.closest('details:not([open]) > :not(summary)')) return;
+        focus.call(this, options);
+      });
+      const content = (
+        <section>
+          <details>
+            <summary>Filters</summary>
+            <button type="button">Apply</button>
+          </details>
+          <button type="button">Open service</button>
+        </section>
+      );
+      const { rerender } = render(<Page error={failure}>{content}</Page>);
+      focusOn(button('Retry'));
+      rerender(<Page>{content}</Page>);
+      expect(button('Open service')).toHaveFocus();
+    });
+
+    it('moves focus to the first control in document order, whatever its kind', () => {
+      const content = (
+        <section>
+          <input aria-label="Owner" />
+          <button type="button">Open service</button>
+        </section>
+      );
+      const { rerender } = render(<Page error={failure}>{content}</Page>);
+      focusOn(button('Retry'));
+      rerender(<Page>{content}</Page>);
+      expect(screen.getByRole('textbox', { name: 'Owner' })).toHaveFocus();
+    });
+
+    describe('in a roving group whose items have not yet taken their tab stop', () => {
+      // A Radix group's items register in a layout effect whose update lands in
+      // the next render, so when DataState decides, the group and every item
+      // in it have tabindex -1.
+
+      const visibleTo = (
+        <RadioGroup value="admins" onValueChange={noop} aria-label="Visible to">
+          <Radio value="team" label="Everyone on team" />
+          <Radio value="admins" label="Admins only" />
+        </RadioGroup>
+      );
+
+      /** Shows the error, focuses Retry and shows `content` in its place. */
+      function retryInto(content: ReactElement) {
+        const { rerender } = render(<Page error={failure}>{content}</Page>);
+        focusOn(button('Retry'));
+        rerender(<Page>{content}</Page>);
+      }
+
+      it('moves focus to the checked radio of a RadioGroup that is the whole content', () => {
+        retryInto(visibleTo);
+        expect(screen.getByRole('radio', { name: 'Admins only' })).toHaveFocus();
+      });
+
+      it('moves focus to the selected segment of a SegmentedControl that is the whole content', () => {
+        retryInto(
+          <SegmentedControl
+            aria-label="View"
+            value="grid"
+            onValueChange={noop}
+            options={[
+              { value: 'list', label: 'List' },
+              { value: 'grid', label: 'Grid' },
+            ]}
+          />,
+        );
+        expect(screen.getByRole('radio', { name: 'Grid' })).toHaveFocus();
+      });
+
+      it('moves focus to the active tab of Tabs', () => {
+        retryInto(
+          <Tabs defaultValue="owners">
+            <TabsList aria-label="Views">
+              <Tab value="services">Services</Tab>
+              <Tab value="owners">Owners</Tab>
+            </TabsList>
+            <TabsContent value="services">All services</TabsContent>
+            <TabsContent value="owners">All owners</TabsContent>
+          </Tabs>,
+        );
+        expect(screen.getByRole('tab', { name: 'Owners' })).toHaveFocus();
+      });
+
+      it('moves focus to a RadioGroup that comes before a button, not to the button', () => {
+        retryInto(
+          <section>
+            {visibleTo}
+            <button type="button">Open service</button>
+          </section>,
+        );
+        expect(screen.getByRole('radio', { name: 'Admins only' })).toHaveFocus();
+        expect(button('Open service')).not.toHaveFocus();
+      });
     });
 
     it('moves focus to the tab stop of a roving group that starts the content, not its first item', () => {

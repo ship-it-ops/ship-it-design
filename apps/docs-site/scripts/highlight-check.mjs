@@ -15,10 +15,12 @@
  *
  *   node apps/docs-site/scripts/highlight-check.mjs
  *
- * It prints `ok <list> <theme>`, `FAIL <list> <theme> <box-shadow>` (the focused item has no
- * ring) or `FAIL <list> <theme> (unfocused item has the ring)` for each list and theme. It
- * serves the export on 127.0.0.1 only and the browser loads nothing from any other origin. Exit
- * status: 0 when every list passes, 1 when one fails or cannot be opened.
+ * For each list and theme it prints one line: `ok <list> <theme>`; `FAIL <list> <theme>
+ * <box-shadow>` (the focused item has no ring); `FAIL <list> <theme> (unfocused item has the
+ * ring)`; `FAIL <list> <theme> (no unfocused item to compare)` (the list has no other item to
+ * check, so a ring on every item could not be ruled out); or `FAIL <list> <theme> (could not
+ * open: <reason>)`. It serves the export on 127.0.0.1 only and the browser loads nothing from any
+ * other origin. Exit status: 0 when every list passes, 1 when one fails or cannot be opened.
  */
 /* global window, document, getComputedStyle, requestAnimationFrame, OffscreenCanvas -- used by the functions that run in the page */
 import { readFile, realpath, stat } from 'node:fs/promises';
