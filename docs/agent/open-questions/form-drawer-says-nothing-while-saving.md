@@ -44,6 +44,18 @@ dump in jsdom; not tried with a screen reader.
 
 The maintainer, who also has the screen-reader checks for this plan.
 
+## Answer
+
+The maintainer decided on 2026-12-16 that the drawer announces the save and
+that Save keeps its focus: options 1 and 2, with option 2 confined to
+`FormDrawer` so `Button`'s `loading` is unchanged for every other caller. Built
+by plan [[accessibility-defect-fixes]] (`b88956e`): while `submitting`, the
+submit button is `aria-disabled` and `aria-busy` with a decorative spinner, in
+place of `loading`, so it keeps focus, and a submit from it is ignored;
+`submitDisabled` still disables it natively. A `StatusRegion` in the footer,
+always in the page, announces the new `submittingLabel` prop (default "Saving
+your changes.") while submitting. The FormDrawer docs page describes both.
+
 ## Related
 
 - [[field-binding-and-form-drawer]]

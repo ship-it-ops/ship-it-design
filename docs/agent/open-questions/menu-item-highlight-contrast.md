@@ -20,3 +20,7 @@ The planning prototype for [forced-colours-focus-outline](../plans/forced-colour
 ## Who can answer
 
 The maintainer: whether to give highlighted menu items a stronger indicator in normal colours (a stronger background, a ring, or an outline), and in which themes. If they do, remove the sweep's menu-item exemption in `apps/docs-site/scripts/focus-sweep.mjs`.
+
+## Answer
+
+The maintainer decided on 2026-12-16 to add a ring, in both themes, and to give the same indicator to every list whose focused item showed only a background tint. Built by plan [accessibility-defect-fixes](../plans/accessibility-defect-fixes.md) (`68625dd`): the highlighted item of `DropdownMenu`, `ContextMenu` and `Menubar`, `Select`'s item, and the active option of `Combobox` and `CommandPalette` now draw a 2px inset ring in the focus-ring colour (`ring-2 ring-inset ring-focus-ring`) besides the tint, which stays, as do the forced-colours outline classes. The sweep's menu-item exemption is removed, and `apps/docs-site/scripts/highlight-check.mjs` opens each of the six lists by keyboard in the dark and light docs themes and checks that the focused item draws the ring.

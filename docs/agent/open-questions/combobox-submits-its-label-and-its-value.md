@@ -35,5 +35,10 @@ the label.
 
 ## Answer
 
-None yet. It is the maintainer's call; it was reported to the maintainer with the plan's
-outcome.
+The maintainer decided on 2026-12-16 that the label under `name` is an
+accident: a named Combobox submits only the chosen option's value. Built by
+plan [[accessibility-defect-fixes]] (`ee82c5a`): the text input no longer takes
+`name`, so the form gets the hidden input's value alone, and an empty string
+when nothing is chosen. The `name` prop's JSDoc and the Combobox docs page say
+so, and the plan's changeset tells consumers that a form which read the label
+under that name now gets the value.

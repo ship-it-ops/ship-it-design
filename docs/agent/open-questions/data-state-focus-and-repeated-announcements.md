@@ -49,6 +49,28 @@ set, which changes what the tests read.
 
 The maintainer, with the screen-reader checks listed in the plan's Status.
 
+## Answer
+
+The maintainer decided on 2026-12-16 to settle all three in `DataState`. Built
+by plan [[accessibility-defect-fixes]]:
+
+1. **Focus after a successful retry** (`5ca2a9d`). When the error state goes
+   while it has focus and the content shows, focus moves to the element of the
+   new `focusAfterRetry` ref, or else to the content's first control. When the
+   content has no control, focus stays where it is and the new `loadedLabel`
+   (default "Loaded.") is announced. Focus the user has moved elsewhere in the
+   meantime is left alone.
+2. **A retry that fails again** (`d6bdba6`, `5ca2a9d`). `ErrorState` and
+   `EmptyState` take `announceKey`: a new value mounts only the live region
+   anew, so the state is read again while the retry button keeps its element
+   and focus. `DataState` passes one that changes when `error` takes a new
+   value, and mounts a custom `errorState` anew.
+3. **Read twice** (`a05fbcc`, `5ca2a9d`). `StatusRegion` takes `clearAfter`, in
+   milliseconds, and `DataState`'s region clears its text about 1.5 seconds
+   after it appears.
+
+The DataState, StatusRegion and ErrorState docs pages describe each.
+
 ## Related
 
 - [[page-states-links-and-page-header]]
