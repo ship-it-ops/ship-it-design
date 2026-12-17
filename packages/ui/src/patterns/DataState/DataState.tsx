@@ -40,9 +40,10 @@ import { LoadingState } from '../LoadingState';
  * shows, it moves to `focusAfterRetry`, or else to the content's first control;
  * when the content has none, focus stays where it is and `loadedLabel` is
  * announced. An empty state shown instead takes focus on its first control, if
- * it has one. Focus the user has moved elsewhere in the meantime is left where
- * it is. A retry that fails again is announced again when `error` takes a new
- * value.
+ * it has one. Focus moved to another control in the meantime is left where it
+ * is. A click on empty page space while the loading state shows is treated like
+ * focus that fell to the page. A retry that fails again is announced again when
+ * `error` takes a new value.
  *
  * A custom `loadingState` that is itself a status region (a `LoadingState`, a
  * `SkeletonGroup`, a `Spinner`) is announced twice, so pass one that is not: a
@@ -86,8 +87,9 @@ export interface DataStateProps {
   /**
    * The element to focus when the error state goes while it has focus and the
    * content shows, such as the region's heading (give it `tabIndex={-1}`).
-   * Without it, or while it holds no element in the page, focus moves to the
-   * content's first control; when there is none, `loadedLabel` is announced.
+   * Without it, or while it holds no element in the page or one that does not
+   * take focus, focus moves to the content's first control; when there is none,
+   * `loadedLabel` is announced.
    */
   focusAfterRetry?: RefObject<HTMLElement | null>;
   /**
@@ -145,9 +147,13 @@ type Shown = 'error' | 'loading' | 'empty' | 'content';
  */
 const CLEAR_STATUS_AFTER_MS = 1500;
 
-/** What a keyboard user can reach, before the visibility checks. */
+/**
+ * What a keyboard user can reach with Tab, before the visibility checks: no
+ * control disabled by its own attribute or by a disabled `fieldset`, and no item
+ * of a roving group (a radio group, a toolbar) other than its tab stop.
+ */
 const FOCUSABLE =
-  'a[href], button:not([disabled]), input:not([disabled]):not([type=hidden]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+  'a[href]:not([tabindex="-1"]), button:not(:disabled):not([tabindex="-1"]), input:not(:disabled):not([type=hidden]):not([tabindex="-1"]), select:not(:disabled):not([tabindex="-1"]), textarea:not(:disabled):not([tabindex="-1"]), [tabindex]:not([tabindex="-1"])';
 
 const isFailure = (error: unknown) => error !== undefined && error !== null && error !== false;
 
@@ -299,12 +305,18 @@ function RetryFocus({
       // Focus is still on the page, or on a modal's container that took it
       // while the content loaded; anywhere else, the user has moved on.
       if (focusIsOnPage() || (status && document.activeElement?.contains(status))) {
+        // An element can refuse focus (a heading without `tabIndex`), so check
+        // where focus landed: `focusAfterRetry` falls back to the first
+        // control, and that to the announcement made when there is none.
+        const takesFocus = (element: HTMLElement | null | undefined) => {
+          if (!element?.isConnected) return false;
+          element.focus();
+          return document.activeElement === element;
+        };
         const target = shown === 'content' ? focusAfterRetry?.current : null;
-        const next = target?.isConnected
-          ? target
-          : firstFocusable(statusRef.current, endRef.current);
-        if (next) next.focus();
-        else if (shown === 'content') onLoaded(loadedLabel);
+        const moved =
+          takesFocus(target) || takesFocus(firstFocusable(statusRef.current, endRef.current));
+        if (!moved && shown === 'content') onLoaded(loadedLabel);
       }
     }
     // Nothing waits, so the end marker goes. Whether a move waits depends on

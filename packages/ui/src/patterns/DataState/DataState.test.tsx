@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 
 import { Drawer } from '../../components/Dialog';
+import { Rating } from '../../components/Rating';
 
 import { DataState, type DataStateProps } from './DataState';
 
@@ -421,13 +422,13 @@ describe('DataState', () => {
       },
     );
 
-    function WithTarget({ failed }: { failed: boolean }) {
+    function WithTarget({ failed, focusable = true }: { failed: boolean; focusable?: boolean }) {
       const heading = useRef<HTMLHeadingElement>(null);
       return (
         <DataState error={failed ? failure : undefined} onRetry={noop} focusAfterRetry={heading}>
           <section>
             <button type="button">Open service</button>
-            <h2 ref={heading} tabIndex={-1}>
+            <h2 ref={heading} tabIndex={focusable ? -1 : undefined}>
               Services
             </h2>
           </section>
@@ -440,6 +441,14 @@ describe('DataState', () => {
       focusOn(button('Retry'));
       rerender(<WithTarget failed={false} />);
       expect(screen.getByRole('heading', { name: 'Services' })).toHaveFocus();
+    });
+
+    it('moves focus to the first control when the element of focusAfterRetry cannot take focus', () => {
+      // A heading without `tabIndex` ignores `focus()`.
+      const { rerender } = render(<WithTarget failed focusable={false} />);
+      focusOn(button('Retry'));
+      rerender(<WithTarget failed={false} focusable={false} />);
+      expect(button('Open service')).toHaveFocus();
     });
 
     it.each<{ name: string; target: RefObject<HTMLElement | null> }>([
@@ -516,6 +525,22 @@ describe('DataState', () => {
       focusOn(button('Retry'));
       rerender(<Page>{content}</Page>);
       expect(button('Open service')).toHaveFocus();
+    });
+
+    it('moves focus to the tab stop of a roving group that starts the content, not its first item', () => {
+      const content = (
+        <section>
+          <Rating value={3} onValueChange={noop} aria-label="Score" />
+          <button type="button">Open service</button>
+        </section>
+      );
+      const { rerender } = render(<Page error={failure}>{content}</Page>);
+      focusOn(button('Retry'));
+      rerender(<Page>{content}</Page>);
+      expect(screen.getByRole('radio', { name: '1 star' })).toHaveAttribute('tabindex', '-1');
+      const checked = screen.getByRole('radio', { name: '3 stars' });
+      expect(checked).toHaveAttribute('tabindex', '0');
+      expect(checked).toHaveFocus();
     });
 
     it('(d) leaves focus on a control outside that the user moved to before the error went', () => {
@@ -633,6 +658,22 @@ describe('DataState', () => {
         },
       );
 
+      it('announces loadedLabel when every control of the content is disabled by its fieldset', () => {
+        const content = (
+          <fieldset disabled>
+            <legend>Filters</legend>
+            <button type="button">Apply</button>
+            <input aria-label="Owner" />
+          </fieldset>
+        );
+        const { rerender } = render(<Page error={failure}>{content}</Page>);
+        advance(100);
+        focusOn(button('Retry'));
+        rerender(<Page>{content}</Page>);
+        expect(document.body).toHaveFocus();
+        expect(screen.getByRole('status').textContent).toBe('Loaded.');
+      });
+
       it('(g) leaves focus alone on an empty state with nothing to focus, and announces emptyLabel', () => {
         const { rerender } = render(<Page error={failure} />);
         advance(100);
@@ -682,14 +723,28 @@ describe('DataState', () => {
     });
 
     describe('when the browser reports the removal of the focused element', () => {
-      // Chrome fires a `focusout` with no `relatedTarget` on the focused
-      // element when it is removed, while it is still in the page; jsdom fires
-      // none.
+      // Chrome fires a bubbling `focusout` with no `relatedTarget` on the
+      // focused element when it is removed, while it is still in the page and
+      // after focus has already gone to the body; jsdom fires none.
       const removeChild = Node.prototype.removeChild;
+
+      /** Moves focus from `element` to the body without the events jsdom's `blur()` fires. */
+      function blurSilently(element: HTMLElement) {
+        const swallow = (event: Event) => event.stopImmediatePropagation();
+        window.addEventListener('blur', swallow, true);
+        window.addEventListener('focusout', swallow, true);
+        element.blur();
+        window.removeEventListener('blur', swallow, true);
+        window.removeEventListener('focusout', swallow, true);
+      }
+
       beforeEach(() => {
         Node.prototype.removeChild = function <T extends Node>(this: Node, child: T): T {
           const active = document.activeElement;
-          if (active && active !== document.body && child.contains(active)) {
+          if (active instanceof HTMLElement && active !== document.body && child.contains(active)) {
+            blurSilently(active);
+            // As in Chrome, focus is on the body when the event fires.
+            expect(document.activeElement).toBe(document.body);
             active.dispatchEvent(
               new FocusEvent('focusout', { bubbles: true, relatedTarget: null }),
             );

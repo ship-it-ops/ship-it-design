@@ -4,8 +4,10 @@
  * opens the first example on the list's docs page by keyboard, moves the highlight with ArrowDown,
  * and reads the highlighted item (`[data-highlighted]`) or active option (the one the input's
  * `aria-activedescendant` names). The item passes when its computed `box-shadow` holds an inset
- * layer of 2px in the computed `--color-focus-ring`. It runs in normal colours, once in the dark
- * docs theme and once in the light one.
+ * layer of 2px in the computed `--color-focus-ring`. The list passes when, besides, another item
+ * of the same list that is neither highlighted nor active holds no inset layer in that colour, so
+ * a ring drawn on every item fails. It runs in normal colours, once in the dark docs theme and
+ * once in the light one.
  *
  * It needs a docs build (`pnpm exec turbo run build --filter=docs-site`, which writes
  * `apps/docs-site/out`) and Google Chrome installed locally. It is run by hand, from the
@@ -13,7 +15,8 @@
  *
  *   node apps/docs-site/scripts/highlight-check.mjs
  *
- * It prints `ok <list> <theme>` or `FAIL <list> <theme> <box-shadow>` for each list and theme. It
+ * It prints `ok <list> <theme>`, `FAIL <list> <theme> <box-shadow>` (the focused item has no
+ * ring) or `FAIL <list> <theme> (unfocused item has the ring)` for each list and theme. It
  * serves the export on 127.0.0.1 only and the browser loads nothing from any other origin. Exit
  * status: 0 when every list passes, 1 when one fails or cannot be opened.
  */
@@ -163,9 +166,11 @@ async function waitFor(page, selector, problem) {
 // In the page
 
 /**
- * The focused item's computed `box-shadow` and whether one of its layers is an inset 2px ring in
- * the computed `--color-focus-ring`, or `null` when there is no focused item. It is serialised
- * into the page, so it uses nothing from this module.
+ * The focused item's computed `box-shadow`, whether one of its layers is an inset 2px ring in the
+ * computed `--color-focus-ring`, and whether another item of the same list that is neither
+ * highlighted nor active has an inset layer in that colour (`null` when the list has no such
+ * item); or `null` when there is no focused item. It is serialised into the page, so it uses
+ * nothing from this module.
  */
 async function readItem(find) {
   await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
@@ -199,31 +204,52 @@ async function readItem(find) {
   const ringColor = style.getPropertyValue('--color-focus-ring').trim();
   const ring = ringColor ? toRgba(ringColor) : null;
 
-  const layers = [];
-  let depth = 0;
-  let start = 0;
-  for (let i = 0; i < shadow.length; i++) {
-    const c = shadow[i];
-    if (c === '(') depth++;
-    else if (c === ')') depth--;
-    else if (c === ',' && depth === 0) {
-      layers.push(shadow.slice(start, i));
-      start = i + 1;
+  /** `[x, y, blur, spread]` of each inset layer of `element`'s box-shadow in the ring colour. */
+  const ringLayers = (element) => {
+    const value = getComputedStyle(element).boxShadow;
+    const layers = [];
+    let depth = 0;
+    let start = 0;
+    for (let i = 0; i < value.length; i++) {
+      const c = value[i];
+      if (c === '(') depth++;
+      else if (c === ')') depth--;
+      else if (c === ',' && depth === 0) {
+        layers.push(value.slice(start, i));
+        start = i + 1;
+      }
     }
-  }
-  layers.push(shadow.slice(start));
+    layers.push(value.slice(start));
+    return layers.flatMap((layer) => {
+      if (!/\binset\b/.test(layer)) return [];
+      const color = layer.match(/[a-z-]+\([^()]*\)/i)?.[0];
+      if (!color) return [];
+      const rgba = toRgba(color);
+      if (!(rgba?.[3] > 0 && close(rgba, ring))) return [];
+      const lengths = layer.replace(color, '').match(/-?\d*\.?\d+(?:e[+-]?\d+)?px/gi) ?? [];
+      return [lengths.map(parseFloat)];
+    });
+  };
 
-  const passes = layers.some((layer) => {
-    if (!/\binset\b/.test(layer)) return false;
-    const color = layer.match(/[a-z-]+\([^()]*\)/i)?.[0];
-    if (!color) return false;
-    const lengths = layer.replace(color, '').match(/-?\d*\.?\d+(?:e[+-]?\d+)?px/gi) ?? [];
-    if (lengths.length !== 4) return false;
-    const [x, y, blur, spread] = lengths.map(parseFloat);
-    const rgba = toRgba(color);
-    return x === 0 && y === 0 && blur === 0 && spread === 2 && rgba?.[3] > 0 && close(rgba, ring);
-  });
-  return { shadow, ringColor, passes };
+  // No offset, no blur and a spread of 2px.
+  const passes = ringLayers(item).some((lengths) => lengths.join(' ') === '0 0 0 2');
+
+  // An item of the same list that is neither highlighted nor active must draw no ring, so a ring
+  // drawn on every item does not pass.
+  const list = item.closest('[role=menu], [role=listbox]');
+  const items = list
+    ? list.querySelectorAll(
+        '[role=menuitem], [role=menuitemcheckbox], [role=menuitemradio], [role=option]',
+      )
+    : [];
+  const other = Array.from(items).find(
+    (candidate) =>
+      candidate !== item &&
+      !candidate.hasAttribute('data-highlighted') &&
+      candidate.closest('[role=menu], [role=listbox]') === list,
+  );
+  const unfocusedRinged = other ? ringLayers(other).length > 0 : null;
+  return { shadow, ringColor, passes, unfocusedRinged };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -343,11 +369,17 @@ async function main() {
             if (item === null) await page.waitForTimeout(100);
           }
           if (item === null) throw new OpenError('no highlighted or active item');
-          if (item.passes) {
-            console.log(`ok ${list.name} ${theme}`);
-          } else {
+          if (!item.passes) {
             failed++;
             console.log(`FAIL ${list.name} ${theme} ${item.shadow}`);
+          } else if (item.unfocusedRinged === null) {
+            failed++;
+            console.log(`FAIL ${list.name} ${theme} (no unfocused item to compare)`);
+          } else if (item.unfocusedRinged) {
+            failed++;
+            console.log(`FAIL ${list.name} ${theme} (unfocused item has the ring)`);
+          } else {
+            console.log(`ok ${list.name} ${theme}`);
           }
         } catch (error) {
           failed++;
