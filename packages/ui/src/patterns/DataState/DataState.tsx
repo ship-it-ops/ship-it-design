@@ -37,9 +37,9 @@ import { LoadingState } from '../LoadingState';
  * the page until the content arrives; a data library that clears its error when
  * it refetches needs the caller to hold on to the last one. When the error state
  * goes while it has focus, focus does not stay on the page: once the content
- * shows, it moves to `focusAfterRetry`, or else to the content's first control
- * that takes focus (of a radio group or a tab list, the checked or selected
- * item); when none does, focus stays where it is and `loadedLabel` is
+ * shows, it moves to `focusAfterRetry`, or else to the content's first link,
+ * button, form field or element with a `tabindex` that takes focus (of a radio
+ * group or a tab list, the checked or selected item); when none does, focus stays where it is and `loadedLabel` is
  * announced. An empty state shown instead takes focus on its first control, if
  * it has one. Focus moved to another control in the meantime is left where it
  * is. A click on empty page space while the loading state shows is treated like
@@ -89,8 +89,9 @@ export interface DataStateProps {
    * The element to focus when the error state goes while it has focus and the
    * content shows, such as the region's heading (give it `tabIndex={-1}`).
    * Without it, or while it holds no element in the page or one that does not
-   * take focus, focus moves to the content's first control that takes focus;
-   * when none does, `loadedLabel` is announced.
+   * take focus, focus moves to the content's first link, button, form field or
+   * element with a `tabindex` that takes focus; when none does, `loadedLabel` is
+   * announced.
    */
   focusAfterRetry?: RefObject<HTMLElement | null>;
   /**
@@ -256,8 +257,9 @@ function focusFirstControl(start: Element | null, end: Element | null): boolean 
       const group = element.parentElement?.closest(ROVING_GROUP);
       return group && root.contains(group) ? group : null;
     };
-    // Styles are read only for the candidates reached, so a long list whose
-    // first control takes focus costs little.
+    // Styles are read for the candidates reached and, once a roving group is
+    // reached, for every item of that group, so a long list whose first control
+    // takes focus costs little and a large group costs one pass over its items.
     for (const candidate of candidates) {
       const group = groupOf(candidate);
       // A roving group is tried once, through its preferred item.

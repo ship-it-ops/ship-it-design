@@ -82,8 +82,9 @@ When the error state goes while it has focus, `DataState` does not leave focus
 on the page. Once the content shows, focus moves to the element of
 `focusAfterRetry`, a ref you can point at the region's heading (give it
 `tabIndex={-1}`), or, without one or when its element does not take focus, to
-the content's first control that takes focus. Of a radio group or a set of
-tabs, that is the item Tab reaches: the checked radio or the selected tab. When
+the content's first control that takes focus: a link, a button, a form field or
+an element with a `tabindex`. Of a radio group or a set of tabs, that is the item
+Tab reaches: the checked radio or the selected tab. When
 no control takes focus, focus stays where it is and `loadedLabel` is announced,
 so the user still hears that the retry worked. If the empty state shows
 instead, its first control takes focus, and with none, `emptyLabel` is what is
