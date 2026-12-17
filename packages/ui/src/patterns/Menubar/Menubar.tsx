@@ -91,9 +91,13 @@ MenubarContent.displayName = 'MenubarContent';
 
 const itemBase = cn(
   'flex items-center gap-2 rounded-sm px-[10px] py-[6px] text-body-sm cursor-pointer outline-none',
+  // The background alone is too faint to see, so a ring in the focus colour,
+  // drawn inside the item, marks the highlighted item too.
   'data-[highlighted]:bg-panel-2',
-  // Forced colours drop the background above; there `outline-hidden` draws an
-  // outline the browser repaints visibly, kept inside the item by the offset.
+  'data-[highlighted]:ring-2 data-[highlighted]:ring-inset data-[highlighted]:ring-focus-ring',
+  // Forced colours drop the background and the ring above; there
+  // `outline-hidden` draws an outline the browser repaints visibly, kept inside
+  // the item by the offset.
   'data-[highlighted]:outline-hidden data-[highlighted]:-outline-offset-2',
   'data-[disabled]:opacity-40 data-[disabled]:cursor-not-allowed',
 );

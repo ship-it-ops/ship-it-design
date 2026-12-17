@@ -60,13 +60,6 @@ const EXEMPT = [
     reason:
       'a fixed-position link shown inside a docs preview that clips it; on a real page nothing clips it',
   },
-  {
-    roles: ['menuitem', 'menuitemcheckbox', 'menuitemradio'],
-    mode: 'normal',
-    overlay: true,
-    reason:
-      'menu items show focus in normal colours by a background highlight only a few levels from the menu (bg-panel-2 on bg-panel); its contrast is an open question for the maintainer, not changed by this plan',
-  },
 ];
 
 const CONTENT_TYPES = {

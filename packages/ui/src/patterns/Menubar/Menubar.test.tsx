@@ -74,6 +74,17 @@ describe('Menubar', () => {
     );
   });
 
+  // The highlighted item's background is too faint to see alone; a ring shows it.
+  it('draws a ring in the focus colour inside an item when highlighted', async () => {
+    render(<Sample />);
+    await userEvent.click(screen.getByRole('menuitem', { name: 'File' }));
+    expect(await screen.findByRole('menuitem', { name: 'New' })).toHaveClass(
+      'data-[highlighted]:ring-2',
+      'data-[highlighted]:ring-inset',
+      'data-[highlighted]:ring-focus-ring',
+    );
+  });
+
   it('has no a11y violations (closed)', async () => {
     const { container } = render(<Sample />);
     expect(await axe(container)).toHaveNoViolations();

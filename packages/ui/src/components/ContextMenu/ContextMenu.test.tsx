@@ -126,6 +126,17 @@ describe('ContextMenu', () => {
     );
   });
 
+  // The highlighted item's background is too faint to see alone; a ring shows it.
+  it('draws a ring in the focus colour inside an item when highlighted', async () => {
+    render(<DecoratedSample />);
+    await openMenu();
+    expect(screen.getByRole('menuitem', { name: 'Open' })).toHaveClass(
+      'data-[highlighted]:ring-2',
+      'data-[highlighted]:ring-inset',
+      'data-[highlighted]:ring-focus-ring',
+    );
+  });
+
   // Radix joins the keys typed within one second into one search, so each key
   // gets its own freshly opened menu.
   it('reaches an item with an icon by the first letter of its label', async () => {

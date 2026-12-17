@@ -194,6 +194,17 @@ describe('DropdownMenu', () => {
         'data-[highlighted]:-outline-offset-2',
       );
     });
+
+    // The highlighted item's background is too faint to see alone; a ring shows it.
+    it('draws a ring in the focus colour inside itself when highlighted', async () => {
+      render(<DecoratedSample />);
+      await openMenu();
+      expect(screen.getByRole('menuitem', { name: 'Open' })).toHaveClass(
+        'data-[highlighted]:ring-2',
+        'data-[highlighted]:ring-inset',
+        'data-[highlighted]:ring-focus-ring',
+      );
+    });
   });
 
   describe('MenuLinkItem', () => {
@@ -457,6 +468,16 @@ describe('DropdownMenu', () => {
         'data-[highlighted]:-outline-offset-2',
       );
     });
+
+    it('draws a ring in the focus colour inside itself when highlighted', async () => {
+      render(<DecoratedSample />);
+      await openMenu();
+      expect(screen.getByRole('menuitemcheckbox', { name: 'Owner' })).toHaveClass(
+        'data-[highlighted]:ring-2',
+        'data-[highlighted]:ring-inset',
+        'data-[highlighted]:ring-focus-ring',
+      );
+    });
   });
 
   describe('MenuRadioItem', () => {
@@ -517,6 +538,16 @@ describe('DropdownMenu', () => {
       expect(screen.getByRole('menuitemradio', { name: 'Alpha' })).toHaveClass(
         'data-[highlighted]:outline-hidden',
         'data-[highlighted]:-outline-offset-2',
+      );
+    });
+
+    it('draws a ring in the focus colour inside itself when highlighted', async () => {
+      render(<RadioSample />);
+      await openMenu();
+      expect(screen.getByRole('menuitemradio', { name: 'Alpha' })).toHaveClass(
+        'data-[highlighted]:ring-2',
+        'data-[highlighted]:ring-inset',
+        'data-[highlighted]:ring-focus-ring',
       );
     });
 

@@ -114,6 +114,20 @@ describe('CommandPalette', () => {
     expect(inactive).toHaveClass('outline-none');
   });
 
+  // The active option's background is too faint to see alone; a ring shows it.
+  it('draws a ring in the focus colour inside the active option only', async () => {
+    render(<Harness onSelect={() => {}} />);
+    const input = screen.getByRole('combobox', { name: 'Search' });
+    await userEvent.type(input, '{ArrowDown}');
+    const active = screen.getByRole('option', { name: /payment-webhook-legacy/ });
+    expect(input).toHaveAttribute('aria-activedescendant', active.id);
+    expect(active).toHaveClass('ring-2', 'ring-inset', 'ring-focus-ring');
+    const inactive = screen.getByRole('option', { name: /payment-webhook-v2/ });
+    expect(inactive).not.toHaveClass('ring-2');
+    expect(inactive).not.toHaveClass('ring-inset');
+    expect(inactive).not.toHaveClass('ring-focus-ring');
+  });
+
   it('drops aria-activedescendant when the listbox is empty', async () => {
     render(<Harness onSelect={() => {}} />);
     const input = screen.getByRole('combobox', { name: 'Search' });

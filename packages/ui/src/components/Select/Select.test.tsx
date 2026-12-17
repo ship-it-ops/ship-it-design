@@ -72,6 +72,17 @@ describe('Select', () => {
     );
   });
 
+  // The highlighted option's background is too faint to see alone; a ring shows it.
+  it('draws a ring in the focus colour inside an option when highlighted', async () => {
+    render(<Select aria-label="Env" options={['A', 'B']} placeholder="Choose" />);
+    await userEvent.click(screen.getByRole('combobox'));
+    expect(await screen.findByRole('option', { name: 'A' })).toHaveClass(
+      'data-[highlighted]:ring-2',
+      'data-[highlighted]:ring-inset',
+      'data-[highlighted]:ring-focus-ring',
+    );
+  });
+
   describe('an option whose value is the empty string', () => {
     it('renders without throwing', () => {
       expect(() =>

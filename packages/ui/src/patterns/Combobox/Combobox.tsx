@@ -343,10 +343,13 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
                   }}
                   className={cn(
                     'text-text text-body-sm cursor-pointer rounded-sm px-[10px] py-2',
-                    // Forced colours drop the background; there `outline-hidden`
-                    // draws an outline the browser repaints visibly, kept inside
-                    // the scrolling list by the offset.
-                    isActive && 'bg-accent-dim text-accent-text outline-hidden -outline-offset-2',
+                    // The background alone is too faint to see, so a ring in the
+                    // focus colour, drawn inside the option, marks it too. Forced
+                    // colours drop both; there `outline-hidden` draws an outline
+                    // the browser repaints visibly, kept inside the scrolling
+                    // list by the offset.
+                    isActive &&
+                      'bg-accent-dim text-accent-text ring-focus-ring ring-2 outline-hidden -outline-offset-2 ring-inset',
                     option.disabled && 'pointer-events-none opacity-40',
                   )}
                 >

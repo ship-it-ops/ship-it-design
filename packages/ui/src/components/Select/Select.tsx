@@ -115,9 +115,13 @@ export const SelectItem = forwardRef<HTMLDivElement, RadixSelect.SelectItemProps
         ref={ref}
         className={cn(
           'text-body relative flex cursor-pointer items-center rounded-sm px-2 py-[6px] outline-none',
+          // The background alone is too faint to see, so a ring in the focus
+          // colour, drawn inside the item, marks the highlighted item too.
           'data-[highlighted]:bg-accent-dim data-[highlighted]:text-accent-text',
-          // Forced colours drop the background above; there `outline-hidden` draws
-          // an outline the browser repaints visibly, kept inside the item by the offset.
+          'data-[highlighted]:ring-focus-ring data-[highlighted]:ring-2 data-[highlighted]:ring-inset',
+          // Forced colours drop the background and the ring above; there
+          // `outline-hidden` draws an outline the browser repaints visibly, kept
+          // inside the item by the offset.
           'data-[highlighted]:outline-hidden data-[highlighted]:-outline-offset-2',
           'data-[state=checked]:font-medium',
           'data-[disabled]:cursor-not-allowed data-[disabled]:opacity-40',

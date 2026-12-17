@@ -211,13 +211,15 @@ function CommandGroups({ groups, cursor, setCursor, onSelect, optionId }: Comman
                   onMouseEnter={() => setCursor(myIndex)}
                   className={cn(
                     'flex w-full cursor-pointer items-center gap-[10px] rounded-md border-0 bg-transparent px-[10px] py-2 text-left',
-                    // Forced colours drop the background; there `outline-hidden`
-                    // draws an outline the browser repaints visibly, kept inside
-                    // the list by the offset. Both classes remove the outline
-                    // otherwise, but `outline-none` comes later in the stylesheet
-                    // and would cancel `outline-hidden`, so only one is given.
+                    // The background alone is too faint to see, so a ring in the
+                    // focus colour, drawn inside the option, marks it too. Forced
+                    // colours drop both; there `outline-hidden` draws an outline
+                    // the browser repaints visibly, kept inside the list by the
+                    // offset. Both classes remove the outline otherwise, but
+                    // `outline-none` comes later in the stylesheet and would
+                    // cancel `outline-hidden`, so only one is given.
                     isActive
-                      ? 'bg-accent-dim text-accent-text outline-hidden -outline-offset-2'
+                      ? 'bg-accent-dim text-accent-text ring-focus-ring ring-2 outline-hidden -outline-offset-2 ring-inset'
                       : 'text-text hover:bg-panel-2 outline-none',
                   )}
                 >

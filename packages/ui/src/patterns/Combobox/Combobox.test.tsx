@@ -70,6 +70,21 @@ describe('Combobox', () => {
     );
   });
 
+  // The active option's background is too faint to see alone; a ring shows it.
+  it('draws a ring in the focus colour inside the active option only', async () => {
+    render(<Combobox options={repos} aria-label="Repos" />);
+    const input = screen.getByRole('combobox');
+    await userEvent.click(input);
+    await userEvent.keyboard('{ArrowDown}');
+    const active = screen.getByRole('option', { name: 'repo:shipit-web' });
+    expect(input).toHaveAttribute('aria-activedescendant', active.id);
+    expect(active).toHaveClass('ring-2', 'ring-inset', 'ring-focus-ring');
+    const inactive = screen.getByRole('option', { name: 'repo:shipit-api' });
+    expect(inactive).not.toHaveClass('ring-2');
+    expect(inactive).not.toHaveClass('ring-inset');
+    expect(inactive).not.toHaveClass('ring-focus-ring');
+  });
+
   it('Escape closes the listbox', async () => {
     render(<Combobox options={repos} aria-label="Repos" />);
     const input = screen.getByRole('combobox');
