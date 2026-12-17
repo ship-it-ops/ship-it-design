@@ -500,7 +500,7 @@ Left open, none blocking (from the reviews): in ListingCard's spec variant with 
 ## Related
 
 - [forced-colours-focus-comes-from-one-unlayered-rule](../decisions/forced-colours-focus-comes-from-one-unlayered-rule.md): the decision this plan records
-- [menu-item-highlight-contrast](../open-questions/menu-item-highlight-contrast.md): OQ-1, left to the maintainer
+- [menu-item-highlight-contrast](../archive/menu-item-highlight-contrast.md): OQ-1, left to the maintainer
 - [branded-consumer-support-handoff](../status/branded-consumer-support-handoff.md): the hand-off whose open items list this gap
 - [framework-free-theme-controller](framework-free-theme-controller.md): the plan whose follow-ups left it open, and whose browser checks this sweep generalises
 - [a-shadow-focus-ring-vanishes-in-forced-colours](../scars/a-shadow-focus-ring-vanishes-in-forced-colours.md): the per-element fallback, its traps, and the gap T11 closes in the note

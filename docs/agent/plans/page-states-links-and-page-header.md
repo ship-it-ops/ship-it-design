@@ -50,7 +50,7 @@ None for an application that changes nothing. Each change to an existing compone
 - Section navigation, an application shell, a `<main>` landmark and a skip link: the app-shell plan. `PageContainer` renders no landmark.
 - A copy button for an error's reference: it belongs with the Markdown package plan. `reference` and `action` take nodes, so a caller can add one.
 - Moving focus to an error when it appears. `ErrorState` announces itself and leaves focus where it is.
-- Changing `Button`'s `loading`, which disables the button natively ([form-drawer-says-nothing-while-saving](../open-questions/form-drawer-says-nothing-while-saving.md)). `ErrorState` keeps its own retry button focusable without touching `Button`.
+- Changing `Button`'s `loading`, which disables the button natively ([form-drawer-says-nothing-while-saving](../archive/form-drawer-says-nothing-while-saving.md)). `ErrorState` keeps its own retry button focusable without touching `Button`.
 - A "refreshing" mode, or showing a failed refresh above data that is still on screen. `DataState` is for a region with nothing to show yet; its docs page shows the pattern for a failed refresh.
 - An error or loading prop on `EntityList` or any other component in `@ship-it-ui/shipit`. `EntityTable` inherits `DataTable`'s loading props through its props type, and that is accepted.
 - Keeping the rest of the docs page's text styles (paragraphs, lists, code, the inherited font size) out of the live examples. T12 does it for links and headings only.
@@ -461,7 +461,7 @@ T1 comes first because every component task needs its folder's line in the packa
 - OQ-3 (non-blocking): should `ErrorState` be able to take focus when it appears? Owner: a follow-on, if a use appears — default if unanswered: no; moving focus on a failure the user did not trigger is disruptive, and the alert is announced.
 - OQ-4 (non-blocking): should `DataState` have a mode for a refresh, with the content kept and marked busy? Owner: a follow-on — default if unanswered: no; the docs show an `Alert` above the content for a failed refresh.
 - OQ-5 (non-blocking): should `DataTable` take an `error` prop too, to show a failure under its header? Owner: a follow-on — default if unanswered: no; an error state replaces the table.
-- OQ-6 (non-blocking): should `Button`'s `loading` keep the button focusable, as `ErrorState`'s retry button now does by itself? It is the same question as [form-drawer-says-nothing-while-saving](../open-questions/form-drawer-says-nothing-while-saving.md). Owner: the maintainer — default if unanswered: `Button` is left as it is.
+- OQ-6 (non-blocking): should `Button`'s `loading` keep the button focusable, as `ErrorState`'s retry button now does by itself? It is the same question as [form-drawer-says-nothing-while-saving](../archive/form-drawer-says-nothing-while-saving.md). Owner: the maintainer — default if unanswered: `Button` is left as it is.
 - OQ-7 (non-blocking): where should focus go when a retry succeeds and the content replaces the error state that held the focused button? Owner: the maintainer, with the screen-reader check — default if unanswered: nowhere; the application moves focus if its page needs it, and the docs say so.
 
 ## Audit
@@ -553,10 +553,10 @@ Left open, none blocking:
 - [density-is-a-scope-attribute](../decisions/density-is-a-scope-attribute.md) and [type-scale-is-for-words-not-glyphs](../decisions/type-scale-is-for-words-not-glyphs.md): how sizes are written
 - [component-authoring-shape](../patterns/component-authoring-shape.md): the shape of a component folder
 - [layout-that-changes-at-a-breakpoint](../patterns/layout-that-changes-at-a-breakpoint.md): why the two layouts here use no media query
-- [form-drawer-says-nothing-while-saving](../open-questions/form-drawer-says-nothing-while-saving.md): the open question `ErrorState`'s retry button sidesteps
+- [form-drawer-says-nothing-while-saving](../archive/form-drawer-says-nothing-while-saving.md): the open question `ErrorState`'s retry button sidesteps
 - [new-components-default-labels-follow-the-voice-guide](../decisions/new-components-default-labels-follow-the-voice-guide.md): the maintainer's choice of default labels
 - [a-live-region-filled-as-it-mounts-is-not-announced](../scars/a-live-region-filled-as-it-mounts-is-not-announced.md) and [docs-page-styles-and-broken-examples-pass-the-build](../scars/docs-page-styles-and-broken-examples-pass-the-build.md): two traps this build met
 - [columns-that-follow-an-elements-own-width](../patterns/columns-that-follow-an-elements-own-width.md): how the description list sizes its columns
-- [data-state-focus-and-repeated-announcements](../open-questions/data-state-focus-and-repeated-announcements.md): left for the maintainer
+- [data-state-focus-and-repeated-announcements](../archive/data-state-focus-and-repeated-announcements.md): left for the maintainer
 - [git-stash-is-shared-by-every-worktree](../scars/git-stash-is-shared-by-every-worktree.md) and [docs-props-data-is-stale-after-a-cached-build](../scars/docs-props-data-is-stale-after-a-cached-build.md): two rules for task agents
 - [tailwind-theme-key-without-namespace-is-silent](../scars/tailwind-theme-key-without-namespace-is-silent.md): why a class that should produce CSS is checked in a browser

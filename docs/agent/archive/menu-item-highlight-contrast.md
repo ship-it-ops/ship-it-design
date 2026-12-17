@@ -1,6 +1,6 @@
 ---
 type: open-question
-status: active
+status: answered
 created: 2026-12-16
 updated: 2026-12-16
 summary: 'A focused menu item (DropdownMenu, ContextMenu, Menubar menus) is shown in normal colours only by bg-panel-2 on bg-panel, #16161a on #111113 in dark: far below 3:1. Changing it changes how menus look; the maintainer dec…'
@@ -8,6 +8,8 @@ paths: [packages/ui/src/components/DropdownMenu/DropdownMenu.tsx]
 ---
 
 # Is a focused menu item visible enough in normal colours?
+
+> Answered: Answered and fixed by plan accessibility-defect-fixes on next-release (completed 2026-12-17)
 
 ## What is known
 

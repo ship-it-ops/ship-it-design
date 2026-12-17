@@ -13,7 +13,7 @@
 
 ## Plans
 
-- [accessibility-defect-fixes](plans/accessibility-defect-fixes.md) — Fix four reported defects before the release: a named Combobox submits only its value; FormDrawer keeps focus on Save and announces that it is saving; DataState moves focus into the content after a successful retry, re-… _(approved)_
+- [accessibility-defect-fixes](plans/accessibility-defect-fixes.md) — Fix four reported defects before the release: a named Combobox submits only its value; FormDrawer keeps focus on Save and announces that it is saving; DataState moves focus into the content after a successful retry, re-… _(approved, completed)_
 - [app-shell-and-section-navigation](plans/app-shell-and-section-navigation.md) — AppShell (skip link, a dark rail that collapses to icons, a mobile drawer, an account slot, the main landmark); SectionNav, tab-styled links sharing Tabs' styles; MenuLinkItem; NavItem counts, disabled links and forced-… _(approved, completed)_
 - [boards-and-markdown-packages](plans/boards-and-markdown-packages.md) — Two optional packages: `@ship-it-ui/boards` (SortableList and Board, moved by pointer drag or by a move menu and dialog) and `@ship-it-ui/markdown` (Markdown, MarkdownField, a hardened Mermaid subpath); plus CodeBlock,… _(approved, completed)_
 - [branded-consumer-theming-and-links](plans/branded-consumer-theming-and-links.md) — Let a branded app adopt the design system through config alone: Tailwind stable, a `primary` action role split from `accent`, `info`, a heading font, radius and shadow keys, nested theme scopes, a contrast check in the… _(approved, completed)_
@@ -78,13 +78,9 @@
 ## Open questions
 
 - [1-0-stability-promise](open-questions/1-0-stability-promise.md) — When does the system cut 1.0, and what's the stability/deprecation promise?
-- [combobox-submits-its-label-and-its-value](open-questions/combobox-submits-its-label-and-its-value.md) — A Combobox with `name` submits two form entries under that name: the typed label (its text input) and the chosen value (a hidden input), so FormData.get() returns the label. Fixing it changes what forms receive; the mai…
-- [data-state-focus-and-repeated-announcements](open-questions/data-state-focus-and-repeated-announcements.md) — Open for the maintainer on DataState and ErrorState: focus falls to the page body after a retry succeeds, a second failure is not announced again, and the loading label is met twice when reading line by line
 - [ds-css-publishing-approach](open-questions/ds-css-publishing-approach.md) — #2 — Which CSS-publishing approach for npm consumers: documented `@source` (C) or precompiled CSS entry (A)? _(answered)_
 - [ds-display-font-choice](open-questions/ds-display-font-choice.md) — #1 — Which sanctioned display/heading font family to add? _(answered)_
 - [ds-vehicle-logo-licensing](open-questions/ds-vehicle-logo-licensing.md) — #16 — Source & self-host 7 trademark make SVGs, or accept text fallback? _(answered)_
-- [form-drawer-says-nothing-while-saving](open-questions/form-drawer-says-nothing-while-saving.md) — While FormDrawer is submitting, a screen reader hears nothing: Save becomes disabled and busy, with no live region. Announcing it needs a new prop for the status text; the maintainer decides whether to add one
-- [menu-item-highlight-contrast](open-questions/menu-item-highlight-contrast.md) — A focused menu item (DropdownMenu, ContextMenu, Menubar menus) is shown in normal colours only by bg-panel-2 on bg-panel, #16161a on #111113 in dark: far below 3:1. Changing it changes how menus look; the maintainer dec…
 - [spacing-step-sizes-to-audit](open-questions/spacing-step-sizes-to-audit.md) — Eleven components size themselves with `h-5`, `h-6`, `h-8` or `w-8`, which are 22, 28 and 40px here. Some look unintended (touch Chip 40px, documented 32px). The maintainer decides which to change; nothing was changed
 - [variant-tone-callback-vocabulary-consolidation](open-questions/variant-tone-callback-vocabulary-consolidation.md) — Should `variant`/`tone`/`info`/`danger`/`muted`/`onSelect`/`onChange` be migrated to one consolidated vocabulary before 1.0?
 

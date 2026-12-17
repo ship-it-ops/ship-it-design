@@ -1,6 +1,6 @@
 ---
 type: open-question
-status: active
+status: answered
 created: 2026-12-12
 updated: 2026-12-12
 summary: 'While FormDrawer is submitting, a screen reader hears nothing: Save becomes disabled and busy, with no live region. Announcing it needs a new prop for the status text; the maintainer decides whether to add one'
@@ -8,6 +8,8 @@ paths: [packages/ui/src/patterns/FormDrawer/*]
 ---
 
 # Should FormDrawer announce that it is saving?
+
+> Answered: Answered and fixed by plan accessibility-defect-fixes on next-release (completed 2026-12-17)
 
 ## Question
 

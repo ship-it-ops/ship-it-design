@@ -56,7 +56,7 @@ Everything a user of an existing app could see or hear change without touching t
 - Hiding the required asterisk from assistive technology. A control that does not bind (a native input given the render prop's props) would then have nothing that says "required".
 - Native validation. `required` on a `Field` still enforces nothing: the control is told `aria-required`, not `required`, so no form starts blocking submission.
 - A form library, validators, a submit hook or an error summary. `FormDrawer` takes `onSubmit` and `submitting` from the caller, and does not support a form `action`.
-- A blank state for `NumberInput`, and the `Combobox` submitting both its label and its value: see [combobox-submits-its-label-and-its-value](../open-questions/combobox-submits-its-label-and-its-value.md).
+- A blank state for `NumberInput`, and the `Combobox` submitting both its label and its value: see [combobox-submits-its-label-and-its-value](../archive/combobox-submits-its-label-and-its-value.md).
 - `dismissible` and a form option on `WizardDialog`, `Dialog` or `Sheet`.
 - Upgrading Radix packages beyond what F-17 needs: two packages move, and the lower bounds of the nine other overlay packages rise to what is installed today, with no resolved version changing.
 - The loading, error and empty states, the page header, the description list, the filter bar, the record card and the app shell: the next plans.
@@ -546,8 +546,8 @@ Left open, none blocking:
 - [hydration-theme-mismatch](../scars/hydration-theme-mismatch.md) and [ssr-controlled-vs-default-attrs](../scars/ssr-controlled-vs-default-attrs.md): why ids come from `useId` and defaults go to state
 - [drawer-sheet-axe-gap](../scars/drawer-sheet-axe-gap.md): how an overlay is tested
 - [git-stash-is-shared-by-every-worktree](../scars/git-stash-is-shared-by-every-worktree.md) and [docs-props-data-is-stale-after-a-cached-build](../scars/docs-props-data-is-stale-after-a-cached-build.md): two rules for task agents
-- [combobox-submits-its-label-and-its-value](../open-questions/combobox-submits-its-label-and-its-value.md): a forms defect this plan leaves to the maintainer
+- [combobox-submits-its-label-and-its-value](../archive/combobox-submits-its-label-and-its-value.md): a forms defect this plan leaves to the maintainer
 - [a-form-control-binds-to-its-field-with-usefieldcontrol](../patterns/a-form-control-binds-to-its-field-with-usefieldcontrol.md): how a new control binds, written from this build
 - [two-copies-of-radix-focus-internals-loop-forever](../scars/two-copies-of-radix-focus-internals-loop-forever.md), [radix-dialog-takes-escape-before-a-controls-own-handler](../scars/radix-dialog-takes-escape-before-a-controls-own-handler.md) and [radix-select-needs-an-undefined-value-to-submit-blank](../scars/radix-select-needs-an-undefined-value-to-submit-blank.md): three traps this build met
-- [form-drawer-says-nothing-while-saving](../open-questions/form-drawer-says-nothing-while-saving.md): left for the maintainer
+- [form-drawer-says-nothing-while-saving](../archive/form-drawer-says-nothing-while-saving.md): left for the maintainer
 - [variant-tone-callback-vocabulary-consolidation](../open-questions/variant-tone-callback-vocabulary-consolidation.md): the naming question this plan does not settle

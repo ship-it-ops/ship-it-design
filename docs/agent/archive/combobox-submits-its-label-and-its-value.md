@@ -1,6 +1,6 @@
 ---
 type: open-question
-status: active
+status: answered
 created: 2026-12-11
 updated: 2026-12-11
 summary: 'A Combobox with `name` submits two form entries under that name: the typed label (its text input) and the chosen value (a hidden input), so FormData.get() returns the label. Fixing it changes what forms receive; the mai…'
@@ -8,6 +8,8 @@ paths: [packages/ui/src/patterns/Combobox/Combobox.tsx]
 ---
 
 # Should a named Combobox submit only its value?
+
+> Answered: Answered and fixed by plan accessibility-defect-fixes on next-release (completed 2026-12-17)
 
 ## Context
 

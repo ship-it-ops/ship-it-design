@@ -1,6 +1,6 @@
 ---
 type: open-question
-status: active
+status: answered
 created: 2026-12-12
 updated: 2026-12-12
 summary: Open for the maintainer on DataState and ErrorState: focus falls to the page body after a retry succeeds, a second failure is not announced again, and the loading label is met twice when reading line by line
@@ -8,6 +8,8 @@ paths: [packages/ui/src/patterns/DataState/*, packages/ui/src/patterns/ErrorStat
 ---
 
 # Where should focus go after a retry succeeds, and should DataState say more?
+
+> Answered: Answered and fixed by plan accessibility-defect-fixes on next-release (completed 2026-12-17)
 
 ## Question
 
