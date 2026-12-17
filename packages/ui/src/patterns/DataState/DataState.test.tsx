@@ -1,8 +1,11 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useRef, useState, type ReactElement, type RefObject } from 'react';
 import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
+
+import { Drawer } from '../../components/Dialog';
 
 import { DataState, type DataStateProps } from './DataState';
 
@@ -28,6 +31,70 @@ function advance(ms: number) {
   act(() => {
     vi.advanceTimersByTime(ms);
   });
+}
+
+const noop = () => {};
+const failure = new Error('The service catalogue did not answer.');
+
+/** Content with one control in it. */
+const services = (
+  <section data-testid="content">
+    <p>checkout-api</p>
+    <button type="button">Open service</button>
+  </section>
+);
+
+/** Content with nothing in it that takes focus. */
+const plainServices = (
+  <ul data-testid="content">
+    <li>checkout-api</li>
+  </ul>
+);
+
+/** A custom error state with its own control. */
+const customError = (
+  <div data-testid="custom-error">
+    <p>The catalogue did not answer.</p>
+    <button type="button">Try again</button>
+  </div>
+);
+
+/** DataState on a page that has a control of its own before it. */
+function Page({ children = services, ...props }: DataStateProps) {
+  return (
+    <>
+      <button type="button">Outside</button>
+      <DataState onRetry={noop} {...props}>
+        {children}
+      </DataState>
+    </>
+  );
+}
+
+/** DataState in an open Drawer, whose focus trap moves focus that falls to the page. */
+function DrawerPage(props: DataStateProps) {
+  return (
+    <Drawer open title="Services">
+      <DataState onRetry={noop} {...props}>
+        {services}
+      </DataState>
+    </Drawer>
+  );
+}
+
+const button = (name: string) => screen.getByRole('button', { name });
+
+/** Moves focus to an element, as a click or Tab would. */
+function focusOn(element: HTMLElement) {
+  act(() => element.focus());
+}
+
+/**
+ * Lets the microtasks queued by focus events run, as a browser runs them
+ * before the next task (the response that ends a retry).
+ */
+async function flushMicrotasks() {
+  await act(async () => {});
 }
 
 afterEach(() => vi.restoreAllMocks());
@@ -268,6 +335,18 @@ describe('DataState', () => {
       expect(after).toBe(before);
       expect(after.textContent).toBe('');
     });
+
+    it('clears the loading label from the status region 1,500ms after it appears, and keeps the visible label', () => {
+      render(<DataState loading />);
+      advance(100);
+      const region = screen.getByRole('status');
+      expect(region.textContent).toBe(LOADING);
+      advance(1499);
+      expect(region.textContent).toBe(LOADING);
+      advance(1);
+      expect(region.textContent).toBe('');
+      expect(screen.getByText(LOADING, shown)).toBeInTheDocument();
+    });
   });
 
   it('keeps one DOM node when the loading state and the child are the same component', () => {
@@ -318,6 +397,453 @@ describe('DataState', () => {
       expect(after).toBe(button);
       expect(after).toHaveFocus();
       expect(after).toHaveAttribute('aria-disabled', 'true');
+    });
+  });
+
+  describe('focus after the error state goes', () => {
+    it('(a) moves focus from Retry to the first control of the content', () => {
+      const { rerender } = render(<Page error={failure} />);
+      focusOn(button('Retry'));
+      rerender(<Page />);
+      expect(button('Open service')).toHaveFocus();
+    });
+
+    it.each<{ name: string; errorState: DataStateProps['errorState'] }>([
+      { name: 'an element', errorState: customError },
+      { name: 'a function', errorState: () => customError },
+    ])(
+      '(a2) moves focus to the first control of the content from a custom error state given as $name',
+      ({ errorState }) => {
+        const { rerender } = render(<Page error={failure} errorState={errorState} />);
+        focusOn(button('Try again'));
+        rerender(<Page errorState={errorState} />);
+        expect(button('Open service')).toHaveFocus();
+      },
+    );
+
+    function WithTarget({ failed }: { failed: boolean }) {
+      const heading = useRef<HTMLHeadingElement>(null);
+      return (
+        <DataState error={failed ? failure : undefined} onRetry={noop} focusAfterRetry={heading}>
+          <section>
+            <button type="button">Open service</button>
+            <h2 ref={heading} tabIndex={-1}>
+              Services
+            </h2>
+          </section>
+        </DataState>
+      );
+    }
+
+    it('(b) moves focus to the element of focusAfterRetry', () => {
+      const { rerender } = render(<WithTarget failed />);
+      focusOn(button('Retry'));
+      rerender(<WithTarget failed={false} />);
+      expect(screen.getByRole('heading', { name: 'Services' })).toHaveFocus();
+    });
+
+    it.each<{ name: string; target: RefObject<HTMLElement | null> }>([
+      { name: 'holds null', target: { current: null } },
+      {
+        name: 'holds an element that is not in the page',
+        target: { current: document.createElement('button') },
+      },
+    ])('(b2) moves focus to the first control when focusAfterRetry $name', ({ target }) => {
+      const { rerender } = render(<Page error={failure} focusAfterRetry={target} />);
+      focusOn(button('Retry'));
+      rerender(<Page focusAfterRetry={target} />);
+      expect(button('Open service')).toHaveFocus();
+    });
+
+    it.each<{ name: string; hidden: ReactElement }>([
+      {
+        name: 'inside a hidden element',
+        hidden: (
+          <div hidden>
+            <button type="button">Hidden</button>
+          </div>
+        ),
+      },
+      {
+        name: 'inside an inert element',
+        hidden: (
+          <div inert>
+            <button type="button">Hidden</button>
+          </div>
+        ),
+      },
+      {
+        name: 'with display: none',
+        hidden: (
+          <button type="button" style={{ display: 'none' }}>
+            Hidden
+          </button>
+        ),
+      },
+      {
+        name: 'inside an element with display: none',
+        hidden: (
+          <div style={{ display: 'none' }}>
+            <button type="button">Hidden</button>
+          </div>
+        ),
+      },
+      {
+        name: 'with visibility: hidden',
+        hidden: (
+          <div style={{ visibility: 'hidden' }}>
+            <button type="button">Hidden</button>
+          </div>
+        ),
+      },
+      {
+        name: 'that is disabled',
+        hidden: (
+          <button type="button" disabled>
+            Hidden
+          </button>
+        ),
+      },
+      { name: 'with tabindex -1', hidden: <span tabIndex={-1}>Hidden</span> },
+    ])('looks past a control $name for the first control', ({ hidden }) => {
+      const content = (
+        <section>
+          {hidden}
+          <button type="button">Open service</button>
+        </section>
+      );
+      const { rerender } = render(<Page error={failure}>{content}</Page>);
+      focusOn(button('Retry'));
+      rerender(<Page>{content}</Page>);
+      expect(button('Open service')).toHaveFocus();
+    });
+
+    it('(d) leaves focus on a control outside that the user moved to before the error went', () => {
+      const { rerender } = render(<Page error={failure} />);
+      focusOn(button('Retry'));
+      focusOn(button('Outside'));
+      rerender(<Page />);
+      expect(button('Outside')).toHaveFocus();
+    });
+
+    it('(d2) does not move focus that left Retry for the page before the error went', async () => {
+      const { rerender } = render(<Page error={failure} />);
+      const retry = button('Retry');
+      focusOn(retry);
+      act(() => retry.blur());
+      await flushMicrotasks();
+      rerender(<Page />);
+      expect(document.body).toHaveFocus();
+    });
+
+    it('(e) does not move focus on a first load from loading to content', () => {
+      const { rerender } = render(<Page loading />);
+      rerender(<Page />);
+      expect(document.body).toHaveFocus();
+    });
+
+    it('(f) moves focus to the content after the error, then loading, then the content', async () => {
+      const { rerender } = render(<Page error={failure} />);
+      focusOn(button('Retry'));
+      rerender(<Page loading />);
+      await flushMicrotasks();
+      rerender(<Page />);
+      expect(button('Open service')).toHaveFocus();
+    });
+
+    it('(f2) leaves focus on a control outside that the user moved to while loading', async () => {
+      const { rerender } = render(<Page error={failure} />);
+      focusOn(button('Retry'));
+      rerender(<Page loading />);
+      await flushMicrotasks();
+      focusOn(button('Outside'));
+      rerender(<Page />);
+      expect(button('Outside')).toHaveFocus();
+    });
+
+    it('drops a waiting move when the error shows again', async () => {
+      const { rerender } = render(<Page error={failure} />);
+      focusOn(button('Retry'));
+      rerender(<Page loading />);
+      await flushMicrotasks();
+      rerender(<Page error={failure} />);
+      rerender(<Page />);
+      expect(document.body).toHaveFocus();
+    });
+
+    it('(g2) moves focus to the first control of an empty state', () => {
+      const emptyState = (
+        <div>
+          <p>No services yet</p>
+          <button type="button">Add a service</button>
+        </div>
+      );
+      const { rerender } = render(<Page error={failure} emptyState={emptyState} />);
+      focusOn(button('Retry'));
+      rerender(<Page empty emptyState={emptyState} />);
+      expect(button('Add a service')).toHaveFocus();
+    });
+
+    describe('with fake timers', () => {
+      beforeEach(() => vi.useFakeTimers());
+      afterEach(() => vi.useRealTimers());
+
+      it.each<{ name: string; props: DataStateProps; message: string }>([
+        { name: 'the default loadedLabel', props: {}, message: 'Loaded.' },
+        {
+          name: 'a given loadedLabel',
+          props: { loadedLabel: 'Services loaded.' },
+          message: 'Services loaded.',
+        },
+      ])(
+        '(c) announces $name when the content has nothing to focus, and clears it 1,500ms later',
+        ({ props, message }) => {
+          const { rerender } = render(
+            <Page error={failure} {...props}>
+              {plainServices}
+            </Page>,
+          );
+          advance(100);
+          focusOn(button('Retry'));
+          rerender(<Page {...props}>{plainServices}</Page>);
+          expect(document.body).toHaveFocus();
+          const region = screen.getByRole('status');
+          expect(region.textContent).toBe(message);
+          advance(1500);
+          expect(region.textContent).toBe('');
+        },
+      );
+
+      it.each<{ name: string; between: DataStateProps; message: string }>([
+        { name: 'loading', between: { loading: true }, message: LOADING },
+        { name: 'empty', between: { empty: true }, message: EMPTY },
+      ])(
+        '(c2) does not announce loadedLabel again for content after $name',
+        ({ between, message }) => {
+          const { rerender } = render(<Page error={failure}>{plainServices}</Page>);
+          advance(100);
+          focusOn(button('Retry'));
+          rerender(<Page>{plainServices}</Page>);
+          const region = screen.getByRole('status');
+          expect(region.textContent).toBe('Loaded.');
+          rerender(<Page {...between}>{plainServices}</Page>);
+          expect(region.textContent).toBe(message);
+          rerender(<Page>{plainServices}</Page>);
+          expect(region.textContent).toBe('');
+        },
+      );
+
+      it('(g) leaves focus alone on an empty state with nothing to focus, and announces emptyLabel', () => {
+        const { rerender } = render(<Page error={failure} />);
+        advance(100);
+        focusOn(button('Retry'));
+        rerender(<Page empty />);
+        expect(document.body).toHaveFocus();
+        expect(screen.getByRole('status').textContent).toBe(EMPTY);
+      });
+    });
+
+    describe('in a Drawer', () => {
+      function RetryInDrawer() {
+        const [error, setError] = useState<unknown>(failure);
+        return (
+          <Drawer open title="Services">
+            <DataState
+              error={error}
+              // The response arrives in a later task, outside act, as in a browser.
+              onRetry={() => {
+                setTimeout(() => setError(null), 0);
+              }}
+            >
+              {services}
+            </DataState>
+          </Drawer>
+        );
+      }
+
+      it('(h) moves focus to the content when the error goes outside act', async () => {
+        render(<RetryInDrawer />);
+        const retry = button('Retry');
+        focusOn(retry);
+        act(() => retry.click());
+        await waitFor(() => expect(button('Open service')).toHaveFocus());
+      });
+
+      it('(h2) moves focus to the content after the error, then loading, then the content', async () => {
+        const { rerender } = render(<DrawerPage error={failure} />);
+        focusOn(button('Retry'));
+        rerender(<DrawerPage loading />);
+        // The drawer's focus trap has moved the focus that fell to the page to
+        // the drawer itself.
+        await waitFor(() => expect(screen.getByRole('dialog')).toHaveFocus());
+        rerender(<DrawerPage />);
+        expect(button('Open service')).toHaveFocus();
+      });
+    });
+
+    describe('when the browser reports the removal of the focused element', () => {
+      // Chrome fires a `focusout` with no `relatedTarget` on the focused
+      // element when it is removed, while it is still in the page; jsdom fires
+      // none.
+      const removeChild = Node.prototype.removeChild;
+      beforeEach(() => {
+        Node.prototype.removeChild = function <T extends Node>(this: Node, child: T): T {
+          const active = document.activeElement;
+          if (active && active !== document.body && child.contains(active)) {
+            active.dispatchEvent(
+              new FocusEvent('focusout', { bubbles: true, relatedTarget: null }),
+            );
+          }
+          return removeChild.call(this, child) as T;
+        };
+      });
+      afterEach(() => {
+        Node.prototype.removeChild = removeChild;
+      });
+
+      it('(k) still moves focus from Retry to the content (a)', () => {
+        const { rerender } = render(<Page error={failure} />);
+        focusOn(button('Retry'));
+        rerender(<Page />);
+        expect(button('Open service')).toHaveFocus();
+      });
+
+      it.each<{ name: string; errorState: DataStateProps['errorState'] }>([
+        { name: 'an element', errorState: customError },
+        { name: 'a function', errorState: () => customError },
+      ])(
+        '(k) still moves focus to the content from a custom error state given as $name (a2)',
+        ({ errorState }) => {
+          const { rerender } = render(<Page error={failure} errorState={errorState} />);
+          focusOn(button('Try again'));
+          rerender(<Page errorState={errorState} />);
+          expect(button('Open service')).toHaveFocus();
+        },
+      );
+
+      it('(k) still moves focus to the content after the error, then loading (f)', async () => {
+        const { rerender } = render(<Page error={failure} />);
+        focusOn(button('Retry'));
+        rerender(<Page loading />);
+        await flushMicrotasks();
+        rerender(<Page />);
+        expect(button('Open service')).toHaveFocus();
+      });
+
+      it('(k) still moves focus into a custom error state remounted for a new failure', async () => {
+        const { rerender } = render(<Page error={new Error('first')} errorState={customError} />);
+        focusOn(button('Try again'));
+        rerender(<Page error={new Error('second')} errorState={customError} />);
+        expect(button('Try again')).toHaveFocus();
+        await flushMicrotasks();
+        rerender(<Page errorState={customError} />);
+        expect(button('Open service')).toHaveFocus();
+      });
+    });
+
+    describe('what it adds to the page', () => {
+      function Row(props: DataStateProps) {
+        return (
+          <>
+            <button type="button">Outside</button>
+            <div data-testid="row">
+              <span>first</span>
+              <DataState onRetry={noop} {...props}>
+                {services}
+              </DataState>
+              <span>last</span>
+            </div>
+          </>
+        );
+      }
+
+      /** Checks that the row holds first, the status span, `state` and last. */
+      function expectSettled(state: HTMLElement) {
+        const children = Array.from(screen.getByTestId('row').children);
+        expect(children).toHaveLength(4);
+        expect(children[0]).toHaveTextContent('first');
+        expect(children[1]).toHaveAttribute('role', 'status');
+        expect(children[2]).toContainElement(state);
+        expect(children[3]).toHaveTextContent('last');
+        expect(document.querySelector('[data-data-state-end]')).toBeNull();
+      }
+
+      /** Checks that a hidden end marker follows the error state. */
+      function expectErrorWithMarker() {
+        const children = Array.from(screen.getByTestId('row').children);
+        expect(children).toHaveLength(5);
+        expect(children[1]).toHaveAttribute('role', 'status');
+        expect(children[2]).toContainElement(screen.getByRole('alert'));
+        expect(children[3]).toHaveAttribute('data-data-state-end', '');
+        expect(children[3]).toHaveAttribute('hidden');
+        expect(children[4]).toHaveTextContent('last');
+      }
+
+      const content = () => screen.getByTestId('content');
+      const emptyHeading = () => screen.getByRole('heading', { name: EMPTY });
+
+      it.each<{
+        name: string;
+        focus: string;
+        steps: ReadonlyArray<DataStateProps>;
+        state: () => HTMLElement;
+      }>([
+        { name: 'error → content, focus on Retry', focus: 'Retry', steps: [{}], state: content },
+        { name: 'error → content, focus elsewhere', focus: 'Outside', steps: [{}], state: content },
+        { name: 'error → empty', focus: 'Retry', steps: [{ empty: true }], state: emptyHeading },
+        {
+          name: 'error → loading → content',
+          focus: 'Retry',
+          steps: [{ loading: true }, {}],
+          state: content,
+        },
+        {
+          name: 'error → content → error → content',
+          focus: 'Retry',
+          steps: [{}, { error: failure }, {}],
+          state: content,
+        },
+      ])('(i) $name leaves only the status span and the state', async ({ focus, steps, state }) => {
+        const { rerender } = render(<Row error={failure} />);
+        expectErrorWithMarker();
+        focusOn(button(focus));
+        for (const step of steps) {
+          rerender(<Row {...step} />);
+          if (step.error) expectErrorWithMarker();
+          await flushMicrotasks();
+        }
+        expectSettled(state());
+      });
+    });
+  });
+
+  describe('a retry that fails again', () => {
+    it('announces the default error state again and keeps focus on Retry', () => {
+      const { rerender } = render(<Page error={new Error('first')} />);
+      const retry = button('Retry');
+      focusOn(retry);
+      const alert = screen.getByRole('alert');
+      rerender(<Page error={new Error('second')} />);
+      expect(screen.getByRole('alert')).not.toBe(alert);
+      expect(button('Retry')).toBe(retry);
+      expect(retry).toHaveFocus();
+    });
+
+    it('keeps the alert while the same error is passed again', () => {
+      const { rerender } = render(<Page error={failure} />);
+      const alert = screen.getByRole('alert');
+      rerender(<Page error={failure} retrying />);
+      rerender(<Page error={failure} />);
+      expect(screen.getByRole('alert')).toBe(alert);
+    });
+
+    it('remounts a custom error state and moves focus to its first control', () => {
+      const { rerender } = render(<Page error={new Error('first')} errorState={customError} />);
+      const before = screen.getByTestId('custom-error');
+      focusOn(button('Try again'));
+      rerender(<Page error={new Error('second')} errorState={customError} />);
+      expect(screen.getByTestId('custom-error')).not.toBe(before);
+      expect(button('Try again')).toHaveFocus();
     });
   });
 

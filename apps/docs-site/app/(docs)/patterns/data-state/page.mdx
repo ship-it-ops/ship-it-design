@@ -50,13 +50,17 @@ component. From a server component, pass elements.
 ## What is announced, and when
 
 `DataState` keeps one visually hidden status region in the page in every state.
-It reads `loadingLabel` while the loading state shows and `emptyLabel` while
+It announces `loadingLabel` when the loading state shows and `emptyLabel` when
 the empty state shows, and is empty otherwise: the error state announces itself,
-and content needs no announcement. A screen reader reads a status region
-reliably only when its text changes while it is already in the page, so the
-region is in the page, empty, when `DataState` mounts (and in the server's
-HTML), takes its words a tenth of a second later, and after that follows the
-state at once.
+and content needs no announcement. The one exception is `loadedLabel`
+("Loaded." by default), announced when a retry succeeds from the focused error
+state and the content has nothing to take focus (see Retrying). A screen reader
+reads a status region reliably only when its text changes while it is already
+in the page, so the region is in the page, empty, when `DataState` mounts (and
+in the server's HTML), takes its words a tenth of a second later, and after
+that follows the state at once. About 1.5 seconds after its text appears, the
+region clears it, so a user reading the page line by line does not meet the
+same words twice, in the region and in the state's visible label.
 
 `emptyLabel` is announced even when you pass your own `emptyState`, so keep the
 two saying the same thing. A `loadingState` that is itself a status region, such
@@ -65,17 +69,32 @@ so pass one that is not: give a `LoadingState` `announce={false}`.
 
 ## Retrying
 
-`onRetry` and `retrying` go to the default error state's Retry button. While a
-retry runs, keep passing the same `error` together with `retrying`. The error
-comes before `loading`, so the error state stays in place, and the Retry button
-keeps the user's focus, until the retry settles. If you clear `error` to show
-the loading state instead, the focused button is removed. A data library that
-clears its error when it fetches again needs you to keep the last one.
+`onRetry` and `retrying` go to the default error state's Retry button; a custom
+`errorState` shows its own progress. While a retry runs, keep passing the same
+`error` together with `retrying`. The error comes before `loading`, so the
+error state stays in place, and the Retry button keeps the user's focus, until
+the retry settles. If you clear `error` to show the loading state instead, the
+focused button is removed and focus is on the page until the content arrives. A
+data library that clears its error when it fetches again needs you to keep the
+last one.
 
-When the retry succeeds, the content replaces the error state and its Retry
-button, so keyboard focus returns to the page and nothing is announced. If your
-users need to keep their place, move focus to the region's heading or its first
-control once the content shows.
+When the error state goes while it has focus, `DataState` does not leave focus
+on the page. Once the content shows, focus moves to the element of
+`focusAfterRetry`, a ref you can point at the region's heading (give it
+`tabIndex={-1}`), or, without one, to the content's first control. When the
+content has no control, focus stays where it is and `loadedLabel` is announced,
+so the user still hears that the retry worked. If the empty state shows instead,
+its first control takes focus, and with none, `emptyLabel` is what is
+announced. Focus that the user has moved elsewhere in the meantime stays where
+they put it. In a dialog or a drawer, whose focus trap holds focus on itself
+while the content loads, focus moves on in the same way.
+
+A retry that fails again is announced again when `error` takes a new value: the
+default error state's alert is read again while Retry keeps focus, and a custom
+`errorState` is mounted anew, with focus on its first control if it had focus.
+So pass a new value for each failure, and keep the same value for as long as a
+failure stands, through its retry too. An error you build during render, such
+as `new Error(message)`, is a new value on every render: memoise it.
 
 ## A failed refresh
 
@@ -95,7 +114,10 @@ Put `DataState` around a list or a table, never directly inside a `ul`, `ol`,
 `div`s, which are not valid children of those elements. That is why the
 example's function returns the whole `ul`. It renders no wrapper element of its
 own, so in a flex or grid parent its state is laid out as a direct item; for the
-same reason it takes no `className` and no ref.
+same reason it takes no `className` and no ref. While an error shows, and until
+focus has moved on after it, it also adds an empty, `hidden` `span` after the
+state, which marks where its output ends. It takes no space, but the error state
+is not the `:last-child` of its parent while it shows.
 
 ## A list page
 

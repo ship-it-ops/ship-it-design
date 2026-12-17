@@ -1,6 +1,6 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { Fragment, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 
 import { StatusRegion } from '../../components/StatusRegion';
 import { EmptyState } from '../EmptyState';
@@ -18,8 +18,10 @@ import { LoadingState } from '../LoadingState';
  * The status region announces loading and empty. It is in the page, empty, when
  * the component mounts, because a status region that is inserted already
  * holding its text is often not read; it takes its text a tenth of a second
- * later, and after that follows the state at once. The error state announces
- * itself, and content needs no announcement.
+ * later, and after that follows the state at once. It clears its text about
+ * 1.5 seconds after the text appears, so a user reading line by line does not
+ * meet it beside the visible label. The error state announces itself, and
+ * content needs no announcement.
  *
  * Pass `error` only while there is nothing to show. For a refresh that fails
  * while data is on screen, keep the content and show an `Alert` above it. The
@@ -31,12 +33,16 @@ import { LoadingState } from '../LoadingState';
  * While a retry runs, keep passing the same `error` together with `retrying`.
  * The error takes precedence over `loading`, so the error state, and the retry
  * button the user has focus on, stay in place until the retry settles. Clearing
- * `error` to show the loading state removes the focused button; a data library
- * that clears its error when it refetches needs the caller to hold on to the
- * last one. When the retry succeeds, the content replaces the error state and
- * its retry button, so keyboard focus returns to the page and nothing is
- * announced; to keep the user's place, move focus to the region's heading or
- * first control.
+ * `error` to show the loading state removes the focused button, and focus is on
+ * the page until the content arrives; a data library that clears its error when
+ * it refetches needs the caller to hold on to the last one. When the error state
+ * goes while it has focus, focus does not stay on the page: once the content
+ * shows, it moves to `focusAfterRetry`, or else to the content's first control;
+ * when the content has none, focus stays where it is and `loadedLabel` is
+ * announced. An empty state shown instead takes focus on its first control, if
+ * it has one. Focus the user has moved elsewhere in the meantime is left where
+ * it is. A retry that fails again is announced again when `error` takes a new
+ * value.
  *
  * A custom `loadingState` that is itself a status region (a `LoadingState`, a
  * `SkeletonGroup`, a `Spinner`) is announced twice, so pass one that is not: a
@@ -49,7 +55,10 @@ import { LoadingState } from '../LoadingState';
  *
  * Put it around a list or a table, never directly inside a `ul`, `ol`, `dl`,
  * `table`, `tbody` or `tr`: it adds a status `span`, and its states are `div`s,
- * which are not valid children of those elements.
+ * which are not valid children of those elements. From the moment an error
+ * shows until focus has moved on after it, it also adds an empty, `hidden`
+ * `span` after the state, which marks where its output ends; so the error state
+ * is not the `:last-child` of its parent while it shows.
  */
 
 export interface DataStateProps {
@@ -58,6 +67,10 @@ export interface DataStateProps {
   /**
    * The failure. Any value other than `null`, `undefined` and `false` counts as
    * an error, and the error takes precedence over `loading` and `empty`.
+   *
+   * A failure is announced again when `error` takes a new value, so pass a new
+   * value for each failure, and keep the same value for as long as a failure
+   * stands, through its retry too (memoise an error derived during render).
    */
   error?: unknown;
   /** The data arrived and there is none. */
@@ -65,10 +78,24 @@ export interface DataStateProps {
   /** Called by the default error state's retry button, which is shown only when this is given. */
   onRetry?: () => void;
   /**
-   * Whether a retry is under way, passed to the default error state. Keep
-   * passing the same `error` while it is true.
+   * Whether a retry is under way. It drives only the default error state's
+   * Retry button, which shows a spinner and ignores a click meanwhile; a custom
+   * `errorState` shows its own. Keep passing the same `error` while it is true.
    */
   retrying?: boolean;
+  /**
+   * The element to focus when the error state goes while it has focus and the
+   * content shows, such as the region's heading (give it `tabIndex={-1}`).
+   * Without it, or while it holds no element in the page, focus moves to the
+   * content's first control; when there is none, `loadedLabel` is announced.
+   */
+  focusAfterRetry?: RefObject<HTMLElement | null>;
+  /**
+   * Announced when the error state goes while it has focus and the content that
+   * replaces it has nothing to focus, so the user hears that the retry worked.
+   * Default `'Loaded.'`.
+   */
+  loadedLabel?: string;
   /**
    * What is loading, in words: the default loading state's label and the text
    * announced while the loading state shows. Default `'Reading your world.'`.
@@ -91,7 +118,8 @@ export interface DataStateProps {
    * Shown in place of the default error state. A function is called with the
    * error; it can only be passed from a client component. `null` shows nothing
    * for the error, and nothing is announced, since the default error state is
-   * what announces it.
+   * what announces it. It is mounted anew when `error` takes a new value, and
+   * if it had focus, its first control takes it.
    */
   errorState?: ReactNode | ((error: unknown) => ReactNode);
   /**
@@ -108,12 +136,193 @@ export interface DataStateProps {
   children?: ReactNode | (() => ReactNode);
 }
 
+/** The state DataState shows. */
+type Shown = 'error' | 'loading' | 'empty' | 'content';
+
+/**
+ * How long the status region keeps a message, so a user reading line by line
+ * does not meet it beside the state's own visible label.
+ */
+const CLEAR_STATUS_AFTER_MS = 1500;
+
+/** What a keyboard user can reach, before the visibility checks. */
+const FOCUSABLE =
+  'a[href], button:not([disabled]), input:not([disabled]):not([type=hidden]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+const isFailure = (error: unknown) => error !== undefined && error !== null && error !== false;
+
+/** Focus is on no element: it fell to the page when the element that had it was removed. */
+function focusIsOnPage() {
+  const active = document.activeElement;
+  return active === null || active === document.body;
+}
+
+/** Whether `target` lies after `start` and before `end` in the document. */
+function isBetween(target: EventTarget | null, start: Node | null, end: Node | null) {
+  if (!(target instanceof Node) || !start || !end) return false;
+  return (
+    (start.compareDocumentPosition(target) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0 &&
+    (end.compareDocumentPosition(target) & Node.DOCUMENT_POSITION_PRECEDING) !== 0
+  );
+}
+
+/**
+ * Whether a candidate is drawn: not inside an element that is `hidden` or
+ * `inert`, not `display: none` itself or through an ancestor below `stop`, and
+ * not `visibility: hidden`, which is inherited. It reads styles, not layout
+ * boxes, which a server render or a test environment does not have.
+ */
+function isShown(element: Element, stop: Node | null) {
+  if (element.closest('[hidden], [inert]')) return false;
+  const visibility = getComputedStyle(element).visibility;
+  if (visibility === 'hidden' || visibility === 'collapse') return false;
+  for (let node: Element | null = element; node && node !== stop; node = node.parentElement) {
+    if (getComputedStyle(node).display === 'none') return false;
+  }
+  return true;
+}
+
+/**
+ * The first element that can take focus among the siblings after `start` and
+ * before `end`, that is in what DataState renders between its status region
+ * and its end marker; `null` when there is none.
+ */
+function firstFocusable(start: Element | null, end: Element | null): HTMLElement | null {
+  if (!start || !end) return null;
+  const parent = start.parentNode;
+  for (let node = start.nextElementSibling; node && node !== end; node = node.nextElementSibling) {
+    const candidates = Array.from(node.querySelectorAll(FOCUSABLE));
+    if (node.matches(FOCUSABLE)) candidates.unshift(node);
+    for (const candidate of candidates) {
+      if (candidate instanceof HTMLElement && isShown(candidate, parent)) return candidate;
+    }
+  }
+  return null;
+}
+
+interface RetryFocusProps {
+  shown: Shown;
+  /** Changes when a failure follows another, which remounts a custom error state. */
+  failureKey: number;
+  statusRef: RefObject<HTMLSpanElement | null>;
+  focusAfterRetry: RefObject<HTMLElement | null> | undefined;
+  loadedLabel: string;
+  /** Sets the text DataState's status region holds while the content shows. */
+  onLoaded: (notice: string) => void;
+}
+
+/**
+ * Keeps keyboard focus from falling to the page when the error state it is on
+ * goes. While an error shows, it renders an end marker after the state and
+ * records whether focus is between the status region and that marker. When
+ * the error goes with focus there and focus has fallen to the page, a move is
+ * waiting; it is made at the first render that shows the content or the empty
+ * state, or dropped if the error shows again first. Once nothing waits, it
+ * removes the marker with its own state, so DataState does not render again for
+ * it.
+ */
+function RetryFocus({
+  shown,
+  failureKey,
+  statusRef,
+  focusAfterRetry,
+  loadedLabel,
+  onLoaded,
+}: RetryFocusProps) {
+  const failed = shown === 'error';
+  const endRef = useRef<HTMLSpanElement>(null);
+  // Whether focus is between the status region and the end marker while the
+  // error shows. Only the effects below read and write it.
+  const insideRef = useRef(false);
+  // Whether the error went while it had focus and focus has not moved since.
+  const waitingRef = useRef(false);
+  // What the last run of the deciding effect saw.
+  const lastRef = useRef({ shown, failureKey });
+
+  const [marked, setMarked] = useState(failed);
+  if (failed && !marked) setMarked(true);
+
+  // A layout effect, so its cleanup removes the listeners in the same commit
+  // that removes the error state: the focus a modal's trap then moves to its
+  // own container is never recorded.
+  useLayoutEffect(() => {
+    if (!failed) return;
+    const isInside = (target: EventTarget | null) =>
+      isBetween(target, statusRef.current, endRef.current);
+    insideRef.current = isInside(document.activeElement);
+    const onFocusIn = (event: FocusEvent) => {
+      insideRef.current = isInside(event.target);
+    };
+    const onFocusOut = (event: FocusEvent) => {
+      if (event.relatedTarget !== null) return;
+      // Focus left for no element. Chrome reports this too when React removes
+      // the focused element, before the effect below decides, and while that
+      // element is still in the page; a microtask later React has finished its
+      // commit, and an element still in the page means the user clicked away.
+      const target = event.target;
+      queueMicrotask(() => {
+        if (target instanceof Node && target.isConnected) insideRef.current = false;
+      });
+    };
+    document.addEventListener('focusin', onFocusIn);
+    document.addEventListener('focusout', onFocusOut);
+    return () => {
+      document.removeEventListener('focusin', onFocusIn);
+      document.removeEventListener('focusout', onFocusOut);
+    };
+  }, [failed, statusRef]);
+
+  // A layout effect, not `useEffect`: it runs in the commit that removes the
+  // error state, before a modal's focus trap (Radix moves focus that falls to
+  // the page to its container in a microtask) and before the user can act.
+  useLayoutEffect(() => {
+    const last = lastRef.current;
+    lastRef.current = { shown, failureKey };
+    if (shown === 'error') {
+      waitingRef.current = false;
+      // A custom error state remounted for a new failure took focus with it.
+      if (
+        last.shown === 'error' &&
+        last.failureKey !== failureKey &&
+        insideRef.current &&
+        focusIsOnPage()
+      ) {
+        firstFocusable(statusRef.current, endRef.current)?.focus();
+      }
+      return;
+    }
+    if (last.shown === 'error') waitingRef.current = insideRef.current && focusIsOnPage();
+    if (waitingRef.current && shown === 'loading') return;
+    if (waitingRef.current) {
+      waitingRef.current = false;
+      const status = statusRef.current;
+      // Focus is still on the page, or on a modal's container that took it
+      // while the content loaded; anywhere else, the user has moved on.
+      if (focusIsOnPage() || (status && document.activeElement?.contains(status))) {
+        const target = shown === 'content' ? focusAfterRetry?.current : null;
+        const next = target?.isConnected
+          ? target
+          : firstFocusable(statusRef.current, endRef.current);
+        if (next) next.focus();
+        else if (shown === 'content') onLoaded(loadedLabel);
+      }
+    }
+    // Nothing waits, so the end marker goes. Whether a move waits depends on
+    // where focus is, so this cannot be decided during render.
+    setMarked(false);
+  }, [shown, failureKey, statusRef, focusAfterRetry, loadedLabel, onLoaded]);
+
+  return marked ? <span ref={endRef} hidden data-data-state-end="" /> : null;
+}
+
 export function DataState({
   loading = false,
   error,
   empty = false,
   onRetry,
   retrying,
+  focusAfterRetry,
+  loadedLabel = 'Loaded.',
   loadingLabel = 'Reading your world.',
   emptyLabel = 'Nothing to show',
   loadingState,
@@ -121,17 +330,41 @@ export function DataState({
   emptyState,
   children,
 }: DataStateProps) {
-  const failed = error !== undefined && error !== null && error !== false;
+  const failed = isFailure(error);
+  const shown: Shown = failed ? 'error' : loading ? 'loading' : empty ? 'empty' : 'content';
+  const statusRef = useRef<HTMLSpanElement>(null);
+
+  // A new `error` while the error state stays is a retry that failed again: a
+  // new key announces it again.
+  const [prevError, setPrevError] = useState(error);
+  const [failureKey, setFailureKey] = useState(0);
+  if (!Object.is(error, prevError)) {
+    setPrevError(error);
+    if (failed && isFailure(prevError)) setFailureKey((key) => key + 1);
+  }
+
+  // `loadedLabel`, once focus has had nowhere to go in the content. Any other
+  // state clears it, so a later load does not announce it again; those renders
+  // do not call a function child.
+  const [loadedNotice, setLoadedNotice] = useState('');
+  if (shown !== 'content' && loadedNotice !== '') setLoadedNotice('');
 
   let state: ReactNode;
   let message = '';
   // A slot falls back to its default only when it is left out: `null` is a
   // node that shows nothing.
-  if (failed) {
-    if (typeof errorState === 'function') state = errorState(error);
-    else if (errorState !== undefined) state = errorState;
-    else state = <ErrorState onRetry={onRetry} retrying={retrying} />;
-  } else if (loading) {
+  if (shown === 'error') {
+    if (errorState === undefined) {
+      // Only its alert region mounts anew for a new key, so Retry keeps focus.
+      state = <ErrorState onRetry={onRetry} retrying={retrying} announceKey={failureKey} />;
+    } else {
+      state = (
+        <Fragment key={failureKey}>
+          {typeof errorState === 'function' ? errorState(error) : errorState}
+        </Fragment>
+      );
+    }
+  } else if (shown === 'loading') {
     state =
       loadingState === undefined ? (
         <LoadingState label={loadingLabel} announce={false} />
@@ -139,19 +372,30 @@ export function DataState({
         loadingState
       );
     message = loadingLabel;
-  } else if (empty) {
+  } else if (shown === 'empty') {
     state = emptyState === undefined ? <EmptyState title={emptyLabel} /> : emptyState;
     message = emptyLabel;
   } else {
     state = typeof children === 'function' ? children() : children;
+    message = loadedNotice;
   }
 
   // The region holds its own ready flag, so taking its first message does not
-  // render DataState again and call a function child a second time.
+  // render DataState again and call a function child a second time. Only
+  // `loadedNotice` does: when focus has nowhere to go after a retry, setting it
+  // renders DataState once more and calls a function child again, once.
   return (
     <>
-      <StatusRegion message={message} />
+      <StatusRegion ref={statusRef} message={message} clearAfter={CLEAR_STATUS_AFTER_MS} />
       {state}
+      <RetryFocus
+        shown={shown}
+        failureKey={failureKey}
+        statusRef={statusRef}
+        focusAfterRetry={focusAfterRetry}
+        loadedLabel={loadedLabel}
+        onLoaded={setLoadedNotice}
+      />
     </>
   );
 }
