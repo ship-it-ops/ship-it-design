@@ -197,6 +197,36 @@ describe('Combobox', () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 
+  // Labels differ from values, so a form that also received the typed label
+  // would show it here.
+  describe('named, in a form', () => {
+    const countries = [
+      { value: 'us', label: 'United States' },
+      { value: 'jp', label: 'Japan' },
+    ];
+
+    const renderInForm = () => {
+      render(
+        <form aria-label="Shipping">
+          <Combobox options={countries} aria-label="Country" name="country" />
+        </form>,
+      );
+      return screen.getByRole<HTMLFormElement>('form', { name: 'Shipping' });
+    };
+
+    it('submits only the chosen option value under its name', async () => {
+      const form = renderInForm();
+      await userEvent.click(screen.getByRole('combobox', { name: 'Country' }));
+      await userEvent.click(screen.getByRole('option', { name: 'Japan' }));
+      expect(new FormData(form).getAll('country')).toEqual(['jp']);
+    });
+
+    it('submits an empty string when nothing is chosen', () => {
+      const form = renderInForm();
+      expect(new FormData(form).getAll('country')).toEqual(['']);
+    });
+  });
+
   describe('ARIA wiring', () => {
     it('puts aria-labelledby, aria-describedby and aria-invalid on the input', () => {
       render(

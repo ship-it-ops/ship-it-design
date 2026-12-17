@@ -72,6 +72,10 @@ export interface ComboboxProps {
   /** Pixel or CSS width of the wrapper. Default 260. */
   width?: number | string;
   disabled?: boolean;
+  /**
+   * Name under which the chosen option's value is submitted with a form; the
+   * typed text is not submitted.
+   */
   name?: string;
   id?: string;
   'aria-label'?: string;
@@ -279,7 +283,6 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
         ref={ref}
         {...controlProps}
         id={inputId}
-        name={name}
         type="text"
         role="combobox"
         autoComplete="off"
