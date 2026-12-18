@@ -6,15 +6,22 @@
 //   other loading call in it is fetched at once. Many statements do this: `classDef` (applied with
 //   `class` or `:::`), `style`, `linkStyle`, `cssClass`, C4's `UpdateElementStyle` and
 //   `UpdateRelStyle`, gantt's `todayMarker`, a sequence diagram's `rect`, and maybe others.
+// - a sequence diagram's actor icon (`properties Alice: {"icon": "https://…"}`): the icon is an
+//   image too, fetched while the diagram is drawn.
 // So text that may make such a request is refused before Mermaid is even loaded, unless the
 // diagram sets `allowImages`, which turns this whole check off.
 //
-// Two reviews each found a route the check before them missed: first a style definition, then a
+// Three reviews each found a route the check before them missed: first a style definition; then a
 // style statement whose name the check did not know (C4's, which reached another host through a
-// CSS escape). So the rules below are tied to no statement's name: they read the whole text, as it
-// is written and with every CSS escape decoded, and refuse it when either matches.
+// CSS escape); then the actor icon, and a directive written inside a word. So the style rules
+// below are tied to no statement's name: they read the whole text and refuse it when any reading
+// of it matches.
 //
 // What each rule stops, and what it lets through on purpose:
+// - Directives. Mermaid deletes every directive (`%%{init: …}%%`, `%%{wrap}%%`) before it reads
+//   the text, so `u%%{wrap}%%rl(` is `url(` by the time it draws. The text is therefore read twice,
+//   as it is written and as Mermaid reads it (`asMermaidReads`), and every rule below is applied
+//   to both.
 // - Escapes. CSS reads `\75rl(`, `u\72l(` and `\u\r\l(` as `url(`, so the text is also read with
 //   its escapes decoded as CSS decodes them. A rule that matches either reading refuses the text.
 // - A loading call: `url`, `src`, `image`, `image-set` or `cross-fade` where a word starts (so
@@ -43,6 +50,16 @@
 //   `*k :`). So the key is refused wherever it is written, even in a label that merely says
 //   "img:", and so is a diagram with shape data whose text has a backslash or the word "img"
 //   anywhere.
+// - An actor's icon. A sequence diagram's `properties` statement gives an actor an icon, and its
+//   `details` statement reads the same properties from an element of the page. The icon key can be
+//   spelled without the letters `icon` in a row (JSON reads `\u0069con` as `icon`, and Mermaid
+//   decodes an entity before it reads the JSON), so both statements are refused whole, whatever
+//   they set. A statement is found the way Mermaid's lexer finds its keyword: the word, in any
+//   case, then spaces or tabs and the first character of an actor's name, where a statement can
+//   start, with a colon later in that statement. Text that only mentions the words is let through:
+//   a message "Load properties from disk: done", a class member `+details: string`. Some harmless
+//   text is refused all the same: a line of another kind of diagram that starts with one of the
+//   two words and holds a colon, such as a gantt task `Details design :a1, …`.
 //
 // Text over 50,000 characters is refused before any of this is read, with or without
 // `allowImages`, because every rule here takes time that grows with the text's length. That is the
@@ -84,6 +101,31 @@ const CSS_ESCAPE = /\\(?:([0-9a-f]{1,6})(?:\r\n|[ \t\n\r\f])?|([\s\S]))/gi;
 const LOADING_CALL = /\b(?:url|src|image|image-set|cross-fade)\s*\(/gi;
 /** `@import`, unless a space and a word other than `url` follow it. */
 const IMPORT_RULE = /@import(?![ \t]+(?!url)[a-z0-9])/i;
+/**
+ * A directive, `%%{init: …}%%` or `%%{wrap}%%`, closed or left open to the end of the text. This
+ * is Mermaid's own pattern (`directiveRegex` in 12.4.1) without its capture groups, so that what
+ * is removed here is what Mermaid removes.
+ */
+const DIRECTIVE = /%{2}{\s*(?:\w+\s*:|\w+)\s*(?:\w+|(?:(?!}%{2}).|\r?\n)*)?\s*(?:}%{2})?/gi;
+/**
+ * The keyword of a sequence diagram statement that sets an actor's properties, as Mermaid's lexer
+ * finds it: the word, in any case, then spaces or tabs and a character an actor's name may start
+ * with.
+ */
+const ACTOR_DATA = /(?:properties|details)(?=[ \t]+[^/\\+()<>:\n,;\s-])/gi;
+/** A keyword after which a statement may start on the same line, at the end of the text before it. */
+const STATEMENT_OPENER = /(?:^|\W)(?:end|sequenceDiagram)$/i;
+/** White space other than a line break. */
+const INLINE_SPACE = /[^\S\n\r]/;
+
+/**
+ * The text as Mermaid reads it: Mermaid rewrites every line ending as a line feed and then deletes
+ * every directive, joining what stood on either side, before it reads a statement. Front matter
+ * and comment lines, which Mermaid also drops, join nothing and are kept.
+ */
+export function asMermaidReads(text: string): string {
+  return text.replace(/\r\n?/g, '\n').replace(DIRECTIVE, '');
+}
 
 /**
  * The text with every CSS escape decoded as CSS decodes it: `\75` and `\000075 ` are `u`, `\u` is
@@ -144,14 +186,54 @@ function callLoadsFromAnotherHost(text: string): boolean {
 }
 
 /**
- * Whether a diagram's text may make a request while Mermaid draws it: an image in a shape, a CSS
- * loading call that could reach another host, or an import rule, in the text as written or with
- * its CSS escapes decoded. The diagram is then not drawn unless it sets `allowImages`. Takes time
- * that grows in step with the text's length.
+ * Whether a statement can start at `at`: at the start of the text, after a line break, a `;` or a
+ * `}` (the end of an `accDescr { … }` block), or after `end` or `sequenceDiagram`, with any white
+ * space between.
+ */
+function startsStatement(text: string, at: number): boolean {
+  let start = at;
+  while (start > 0 && INLINE_SPACE.test(text.charAt(start - 1))) start--;
+  if (start === 0 || '\n\r;}'.includes(text.charAt(start - 1))) return true;
+  // 16 characters hold the longer keyword and the character before it.
+  return STATEMENT_OPENER.test(text.slice(Math.max(0, start - 16), start));
+}
+
+/**
+ * Whether the text holds a sequence diagram statement that sets an actor's properties: its keyword
+ * where a statement can start, and a colon before that statement ends. Reads the text once,
+ * however many times the keyword is written.
+ */
+function setsActorData(text: string): boolean {
+  // The first `:`, `;` or line break at or after the last keyword looked at.
+  let stop = -1;
+  for (const match of text.matchAll(ACTOR_DATA)) {
+    const from = match.index + match[0].length;
+    if (stop < from) {
+      stop = from;
+      while (stop < text.length && !':;\n\r'.includes(text.charAt(stop))) stop++;
+    }
+    if (text.charAt(stop) === ':' && startsStatement(text, match.index)) return true;
+  }
+  return false;
+}
+
+/**
+ * Whether a diagram's text may make a request while Mermaid draws it: an image in a shape, an
+ * actor's icon, a CSS loading call that could reach another host, or an import rule. The text is
+ * read as it is written and as Mermaid reads it, and for CSS each of those also with its escapes
+ * decoded. The diagram is then not drawn unless it sets `allowImages`. Takes time that grows in
+ * step with the text's length.
  */
 export function asksForImage(text: string): boolean {
-  if (IMAGE_KEY.test(text) || (SHAPE_DATA.test(text) && SUSPECT.test(text))) return true;
-  return [text, decodeCssEscapes(text)].some(
-    (reading) => IMPORT_RULE.test(reading) || callLoadsFromAnotherHost(reading),
+  const read = asMermaidReads(text);
+  const readings = read === text ? [text] : [text, read];
+  return readings.some(
+    (reading) =>
+      IMAGE_KEY.test(reading) ||
+      (SHAPE_DATA.test(reading) && SUSPECT.test(reading)) ||
+      setsActorData(reading) ||
+      [reading, decodeCssEscapes(reading)].some(
+        (css) => IMPORT_RULE.test(css) || callLoadsFromAnotherHost(css),
+      ),
   );
 }

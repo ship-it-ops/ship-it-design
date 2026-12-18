@@ -218,6 +218,10 @@ describe('sanitizeSvg removes', () => {
     ],
     ['@import', svg(`<style>@import url(${EVIL}/i.css); .a { fill: red }</style>`)],
     [
+      '@import written around another @import',
+      svg(`<style>@imp@import x;ort "${EVIL}/i.css"; .a { fill: red }</style>`),
+    ],
+    [
       'a url() spelled with an escape',
       svg(
         `<style>.a { background: u\\72l(${EVIL}/s.png) }</style><rect style="background: u\\72l(${EVIL}/f.png)"/>`,
@@ -448,7 +452,16 @@ describe('cleanCss', () => {
   });
 
   it('removes @import and escapes', () => {
-    expect(cleanCss(`@import url(${EVIL}/a.css); .a{fill:red}`)).toBe(' .a{fill:red}');
+    // A space stands where the rule was.
+    expect(cleanCss(`@import url(${EVIL}/a.css); .a{fill:red}`)).toBe('  .a{fill:red}');
     expect(cleanCss(`.a{background:u\\72l(${EVIL}/x.png)}`)).not.toMatch(/url\(|\\/);
+  });
+
+  it('leaves no @import where one was written around another', () => {
+    // Removing the inner rule must not join `@imp` and `ort` into a rule of their own.
+    const css = cleanCss(`@imp@import x;ort "${EVIL}/a.css"; .a{fill:red}`);
+    expect(css).not.toMatch(/@import/i);
+    expect(css).toContain('.a{fill:red}');
+    expect(cleanCss(`@imp@imp@import x;ort y;ort "${EVIL}/a.css";`)).not.toMatch(/@import/i);
   });
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { asksForImage, decodeCssEscapes, isTooLong, MAX_TEXT_SIZE } from './scan';
+import { asksForImage, asMermaidReads, decodeCssEscapes, isTooLong, MAX_TEXT_SIZE } from './scan';
 
 describe('asksForImage, for an image shape', () => {
   it.each([
@@ -227,6 +227,147 @@ describe('asksForImage, for CSS that could load from another host', () => {
   });
 });
 
+describe('asksForImage, for a sequence diagram actor’s icon', () => {
+  const ICON = '{"icon": "https://example.invalid/p.png"}';
+  const START = 'sequenceDiagram\n  participant Alice';
+
+  it.each([
+    ['an actor’s properties', `${START}\n  properties Alice: ${ICON}`],
+    ['the keyword in capitals', `${START}\n  PROPERTIES Alice: ${ICON}`],
+    ['a tab after the keyword', `${START}\n  properties\tAlice: ${ICON}`],
+    [
+      'the keyword after a semicolon',
+      `sequenceDiagram; participant Alice; properties Alice: ${ICON}`,
+    ],
+    ['the keyword on the diagram’s first line', `sequenceDiagram properties Alice: ${ICON}`],
+    [
+      'the keyword after a block’s end',
+      `${START}\n  loop Daily\n  Alice->>Alice: hi\n  end properties Alice: ${ICON}`,
+    ],
+    [
+      'the keyword after a description block',
+      `${START}\n  accDescr { Who talks } properties Alice: ${ICON}`,
+    ],
+    [
+      'a carriage return as the line ending',
+      `sequenceDiagram\rparticipant Alice\rproperties Alice: ${ICON}`,
+    ],
+    // `\\u0069` in this source is `i` in the text: JSON reads it as the letter `i`.
+    [
+      'the icon key spelled with a JSON escape',
+      `${START}\n  properties Alice: {"\\u0069con": "//x"}`,
+    ],
+    ['the icon key spelled with an entity', `${START}\n  properties Alice: {"&#105;con": "//x"}`],
+    ['properties that set no icon', `${START}\n  properties Alice: {"class": "internal"}`],
+    ['an actor’s details, read from an element of the page', `${START}\n  details Alice: some-id`],
+  ])('refuses %s', (_name, text) => {
+    expect(asksForImage(text)).toBe(true);
+  });
+
+  it.each([
+    [
+      'a message that mentions properties',
+      `${START}\n  Alice->>Alice: Load properties from disk: done`,
+    ],
+    ['a message that starts with the word', `${START}\n  Alice->>Alice: details follow: soon`],
+    ['a note that starts with the word', `${START}\n  Note over Alice: properties are cached: yes`],
+    [
+      'class members with these names',
+      'classDiagram\n  class Order {\n    +details: string\n    properties : Map\n  }',
+    ],
+    [
+      'a line that starts with the word and has no colon',
+      'mindmap\n  root\n    details of the plan',
+    ],
+    ['a statement in a comment', `${START}\n  %% properties Alice: ${ICON}`],
+    [
+      'a task that says "Send details"',
+      'gantt\n  dateFormat YYYY-MM-DD\n  section Build\n  Send details to client :a1, 2026-01-01, 1d',
+    ],
+  ])('lets through %s', (_name, text) => {
+    expect(asksForImage(text)).toBe(false);
+  });
+
+  // Harmless text this rule refuses all the same: the docs list these.
+  it.each([
+    [
+      'a gantt task that starts with the word',
+      'gantt\n  dateFormat YYYY-MM-DD\n  section Build\n  Details design :a1, 2026-01-01, 3d',
+    ],
+    ['a quadrant point that starts with the word', 'quadrantChart\n  Properties panel: [0.3, 0.6]'],
+  ])('refuses %s (accepted false positive)', (_name, text) => {
+    expect(asksForImage(text)).toBe(true);
+  });
+});
+
+describe('asksForImage, for text a directive splices', () => {
+  const STATE = 'stateDiagram-v2\n  [*] --> Still';
+  const ADDRESS = 'https://example.invalid/a.png';
+  const START = 'sequenceDiagram\n  participant Alice';
+
+  // Mermaid deletes every directive before it reads the text, so `u%%{init: {}}%%rl(` is `url(` by
+  // the time it draws.
+  it.each([
+    ['a call name', `${STATE}\n  classDef x fill:u%%{init: {}}%%rl(${ADDRESS})\n  class Still x`],
+    [
+      'a call name, with the short form of a directive',
+      `${STATE}\n  classDef x fill:u%%{wrap}%%rl(${ADDRESS})`,
+    ],
+    ['a call name, twice', `${STATE}\n  classDef x fill:u%%{a}%%r%%{b}%%l(${ADDRESS})`],
+    [
+      'a call name, by a directive that runs over two lines',
+      `${STATE}\n  classDef x fill:u%%{init: {\n}}%%rl(${ADDRESS})`,
+    ],
+    // `\\75` in this source is `\75` in the text, which CSS reads as `u`.
+    ['an escaped call name', `${STATE}\n  classDef x fill:\\7%%{init: {}}%%5rl(${ADDRESS})`],
+    ['a call’s address', `${STATE}\n  classDef x fill:url(/%%{wrap}%%/example.invalid/a.png)`],
+    ['an import rule', `${STATE}\n  classDef x fill:red;}@imp%%{init: {}}%%ort "x.css";{`],
+    ['the image key', 'flowchart TD\n  A@{ i%%{init: {}}%%mg: "https://x" }'],
+    ['the shape data’s opening', 'flowchart TD\n  A@%%{init: {}}%%{ "\\x69mg": "https://x" }'],
+    ['an actor statement’s keyword', `${START}\n  prop%%{init: {}}%%erties Alice: {"icon": "//x"}`],
+    [
+      'an actor statement right after a directive',
+      `${START}\n  %%{init: {}}%%properties Alice: {"icon": "//x"}`,
+    ],
+  ])('refuses %s', (_name, text) => {
+    expect(asksForImage(text)).toBe(true);
+  });
+
+  it.each([
+    ['a directive on a line of its own', `%%{init: {"theme": "dark"}}%%\n${STATE}`],
+    [
+      'a directive that joins nothing harmful',
+      `${STATE}\n  classDef ok fill:#e%%{init: {}}%%ee\n  class Still ok`,
+    ],
+  ])('lets through %s', (_name, text) => {
+    expect(asksForImage(text)).toBe(false);
+  });
+});
+
+describe('asMermaidReads', () => {
+  it.each([
+    ['a directive', 'a%%{init: {"theme": "dark"}}%%b', 'ab'],
+    ['the short form of a directive', 'a%%{wrap}%%b', 'ab'],
+    ['a directive that runs over lines', 'a%%{init: {\n  "theme": "dark"\n}}%%b', 'ab'],
+    ['every directive', 'a%%{x}%%b%%{y: 1}%%c', 'abc'],
+    ['a directive that is never closed, to the end of the text', 'a%%{init: {b\nc', 'a'],
+    // Mermaid's pattern takes one word as the whole value, so an open directive ends after it.
+    ['a directive left open after a one-word value, up to the next line', 'a%%{init: b\nc', 'ac'],
+    ['a carriage return and line feed', 'a\r\nb', 'a\nb'],
+    ['a carriage return alone', 'a\rb', 'a\nb'],
+  ])('removes or rewrites %s', (_name, text, read) => {
+    expect(asMermaidReads(text)).toBe(read);
+  });
+
+  it.each([
+    ['a comment', 'a\n%% note\nb'],
+    ['an opening with no word after it', 'a%%{ }%%b'],
+    ['text without directives', 'flowchart TD; A-->B'],
+  ])('keeps %s as it is', (_name, text) => {
+    expect(asMermaidReads(text)).toBe(text);
+  });
+});
+
 describe('decodeCssEscapes', () => {
   it.each([
     ['a hex escape', '\\75rl(', 'url('],
@@ -278,6 +419,17 @@ describe('asksForImage, on long hostile text', () => {
     ['backslashes', fill('\\')],
     ['hex escapes', fill('\\75')],
     ['escaped call names', fill('\\75rl(a)')],
+    ['directive openings', fill('%%{')],
+    ['directive openings with a word', fill('%%{a')],
+    ['a directive opening and a long run of spaces', after('%%{a', ' ')],
+    ['whole directives', fill('%%{init: {}}%%')],
+    ['a directive that is never closed', after('%%{init: ', 'x')],
+    ['actor keywords with no colon', fill('properties a ')],
+    ['actor keywords on one line, a colon at its end', `${fill('details a ').slice(0, -1)}:`],
+    ['actor keywords after long runs of spaces', fill(`${' '.repeat(60)}properties a`)],
+    ['actor keywords inside words, a colon after each', fill('xproperties a: ')],
+    ['line breaks', fill('\n')],
+    ['semicolons and spaces', fill('; ')],
   ])('answers for %s in under 200 ms', (_name, text) => {
     expect(text.length).toBeGreaterThanOrEqual(SIZE);
     // The fastest of three runs: a pattern that backtracks is slow on every run (the one this

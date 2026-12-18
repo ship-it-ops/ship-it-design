@@ -51,7 +51,9 @@ function callEnd(css: string, start: number): number {
 }
 
 /**
- * Removes from CSS text everything that could load from an address: every `@import`; every
+ * Removes from CSS text everything that could load from an address: every `@import`, with a space
+ * left in its place so the text on either side cannot join into another one
+ * (`@imp@import x;ort "…"`); every
  * `src()`, `image()`, `image-set()`, `-webkit-image-set()` and `cross-fade()` call, whatever its
  * arguments (`image-set()` takes a plain string as an address, so its first argument proves
  * nothing); and every `url()` call except one whose one argument is a `#` reference
@@ -60,7 +62,7 @@ function callEnd(css: string, start: number): number {
  * function name.
  */
 export function cleanCss(text: string): string {
-  const css = text.replace(CSS_ESCAPE, '').replace(IMPORT_RULE, '');
+  const css = text.replace(CSS_ESCAPE, '').replace(IMPORT_RULE, ' ');
   let out = '';
   let from = 0;
   for (const match of css.matchAll(LOADING_CALL)) {

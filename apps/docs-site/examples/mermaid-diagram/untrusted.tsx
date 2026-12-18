@@ -217,6 +217,28 @@ const ATTACKS: { title: string; tries: string; chart: string }[] = [
     ].join('\n'),
   },
   {
+    title: "A sequence diagram actor's icon",
+    tries:
+      'Tries to fetch an image as the icon of an actor while the diagram is drawn. The earlier check did not know the statement and the browser fetched it. It is refused before drawing.',
+    chart: [
+      'sequenceDiagram',
+      '  participant Alice',
+      '  properties Alice: {"icon": "https://example.invalid/actor-icon.png"}',
+      '  Alice->>Alice: Hello',
+    ].join('\n'),
+  },
+  {
+    title: 'A style definition with a directive inside url',
+    tries:
+      'Tries to load an image through a classDef whose url has a directive written inside it. Mermaid deletes the directive before it draws, so the earlier check read no "url(" and the browser fetched it. It is refused before drawing.',
+    chart: [
+      'stateDiagram-v2',
+      '  [*] --> Still',
+      '  classDef evil background-image:u%%{init: {}}%%rl(https://example.invalid/class-def-directive.png)',
+      '  class Still evil',
+    ].join('\n'),
+  },
+  {
     title: 'A per-diagram setting',
     tries:
       "Tries to load an image through a sankey diagram's link colour, set from front matter. It is refused before drawing.",

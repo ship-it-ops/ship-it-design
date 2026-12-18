@@ -66,7 +66,10 @@ export interface MarkdownProps extends Omit<HTMLAttributes<HTMLDivElement>, 'chi
    * host who read the page, and can carry data out in its address. Use `isInternalHref` rather
    * than a hand-written check: it reads an address the way a browser does, while a check such
    * as `src.startsWith('/')` also accepts `//other.example/x.png` and `/\other.example/x.png`,
-   * which a browser loads from another host. Defaults to `true`.
+   * which a browser loads from another host. `isInternalHref` still lets the text name any
+   * address on your own site, which each reader's browser then requests with their cookies
+   * (`![x](/sign-out)`): keep images off if any address there does something when it is merely
+   * requested. Defaults to `true`.
    */
   images?: boolean | ((src: string) => boolean);
   /**

@@ -862,6 +862,43 @@ describe('MermaidDiagram: what the text cannot do (AC-23)', () => {
     expect(mocks.render).toHaveBeenCalledWith(expect.any(String), STYLE_CHART);
   });
 
+  it.each([
+    [
+      'a sequence diagram that gives an actor an icon',
+      [
+        'sequenceDiagram',
+        '  participant Alice',
+        '  properties Alice: {"icon": "https://example.invalid/icon.png"}',
+      ].join('\n'),
+    ],
+    [
+      'a style whose call name has a directive written inside it',
+      [
+        'stateDiagram-v2',
+        '  [*] --> Still',
+        '  classDef evil background-image:u%%{init: {}}%%rl(https://example.invalid/a.png)',
+        '  class Still evil',
+      ].join('\n'),
+    ],
+  ])('refuses %s before Mermaid is loaded, and draws it with allowImages', async (_name, chart) => {
+    const load = vi.spyOn(mermaidModule, 'load');
+    const onError = vi.fn();
+    const { container } = render(<MermaidDiagram chart={chart} onError={onError} />);
+    const [figure] = figures(container);
+    await waitFor(() => expect(figure).toHaveAttribute('data-state', 'failed'));
+    expect(within(figure!).getByText(MESSAGES.blocked, { selector: 'p' })).toBeVisible();
+    expect(figure!.querySelector('pre')?.textContent).toBe(chart);
+    expect(onError).toHaveBeenCalledWith('blocked', undefined);
+    expect(load).not.toHaveBeenCalled();
+    expect(mocks.render).not.toHaveBeenCalled();
+
+    cleanup();
+    await idle();
+    render(<MermaidDiagram chart={chart} allowImages />);
+    await screen.findByRole('img', { name: 'Release flow' });
+    expect(mocks.render).toHaveBeenCalledWith(expect.any(String), chart);
+  });
+
   it('refuses a C4 style that loads from another host through an escape, in a fence too', async () => {
     // `\\75rl(` here is `\75rl(` in the text, which CSS reads as `url(`.
     const chart = [

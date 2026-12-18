@@ -84,6 +84,10 @@ and each reference leads to its own note.
   a check such as `src.startsWith('/')` would also let `//other.example/…` and
   `/\other.example/…` through, which a browser loads from another host.
 
+  It still lets the text name any address on your own site, and each reader's browser then
+  requests that address with their cookies: `![x](/sign-out)` is a request to that path. If any
+  address on your site does something when it is merely requested, keep images off for such text.
+
 - **Text nested more than 64 levels deep**, or that the parser cannot read, is shown as plain text
   instead of breaking the page, on the server and in the browser.
 - **A code block's copy button** copies the fence's exact text. That text can hold invisible or

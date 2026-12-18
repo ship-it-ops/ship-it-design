@@ -429,10 +429,10 @@ async function drawWith(
 /**
  * Draws `request.chart` into `request.host()`, in turn with every other diagram on the page.
  * Text over 50,000 characters is refused first, with or without `allowImages`. Then text that may
- * make a request while Mermaid draws it (an image shape, a CSS call that could load from another
- * host, or an import rule: see `scan.ts`) is refused, unless `allowImages` is set: Mermaid is not
- * even loaded, because the second cleaning sees the SVG only after such a request was made. Never
- * rejects.
+ * make a request while Mermaid draws it (an image shape, an actor's icon, a CSS call that could
+ * load from another host, or an import rule: see `scan.ts`) is refused, unless `allowImages` is
+ * set: Mermaid is not even loaded, because the second cleaning sees the SVG only after such a
+ * request was made. Never rejects.
  */
 export function drawDiagram(request: DrawRequest): Promise<DrawOutcome> {
   if (isTooLong(request.chart)) return Promise.resolve({ kind: 'failed', reason: 'tooLong' });

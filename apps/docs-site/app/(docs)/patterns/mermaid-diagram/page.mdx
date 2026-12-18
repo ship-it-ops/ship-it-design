@@ -97,14 +97,22 @@ Three layers stand between a diagram's text and the page.
   or `style`.
 - **A check before drawing.** Some requests are made while Mermaid draws, before the second
   cleaning sees anything, and no Mermaid setting stops them: an image shape (`A@{ img: "…" }`)
-  fetches its image, and a style the text gives an element is put into the page as live CSS, which
-  fetches any address in it. Many statements do that: `classDef` (applied with `class` or `:::`),
-  `style`, `linkStyle`, `cssClass`, C4's `UpdateElementStyle` and `UpdateRelStyle`, gantt's
-  `todayMarker`, a sequence diagram's `rect`. So the check is tied to no statement's name: it reads
-  the whole text, first as written and then with its CSS escapes decoded (`\75rl(`, `u\72l(` and
-  `\u\r\l(` are all `url(`), and a diagram is not drawn when either reading holds:
+  fetches its image, a sequence diagram's actor icon (`properties Alice: {"icon": "…"}`) is an
+  image too, and a style the text gives an element is put into the page as live CSS, which fetches
+  any address in it. Many statements do that: `classDef` (applied with `class` or `:::`), `style`,
+  `linkStyle`, `cssClass`, C4's `UpdateElementStyle` and `UpdateRelStyle`, gantt's `todayMarker`, a
+  sequence diagram's `rect`. So the style rules are tied to no statement's name. The check reads
+  the whole text twice, as it is written and as Mermaid reads it: Mermaid deletes every directive
+  (`%%{init: …}%%`, `%%{wrap}%%`) before it reads a statement, so `u%%{wrap}%%rl(` is `url(` by the
+  time it draws. For styles each of those is also read with its CSS escapes decoded (`\75rl(`,
+  `u\72l(` and `\u\r\l(` are all `url(`). A diagram is not drawn when any reading holds:
   - an image in a shape: the image key, however it is quoted or escaped, and also a label that
     says `img:`, or shape data in a text that holds a backslash or the word `img` anywhere;
+  - an actor's properties in a sequence diagram: a `properties` statement, or a `details`
+    statement, which reads the same properties from an element of the page. Both are refused
+    whatever they set, because the icon key can be spelled without the letters `icon` in a row
+    (`\u0069con`). A statement is the word, in any case, where a statement can start, then spaces
+    or tabs and a name, with a colon later in that statement;
   - a call that could load from another host: `url()`, `src()`, `image()`, `image-set()` or
     `cross-fade()`, in any case, spaced from its parenthesis or not, and with a prefix such as
     `-webkit-` too. It is refused when anything from its opening parenthesis to the end of that
@@ -124,7 +132,7 @@ Three layers stand between a diagram's text and the page.
   page's own host (or from the page's `<base>` address, if it sets one), with the reader's cookies,
   and an address there that redirects elsewhere can pass the request on. A Content-Security-Policy's
   `img-src` still limits where such a redirect may go. `allowImages` turns off this whole check
-  (images in shapes and addresses in styles), so it is for text you trust. `Markdown`'s `images`
+  (images in shapes, actors' icons and addresses in styles), so it is for text you trust. `Markdown`'s `images`
   prop never reaches a diagram: `Markdown` loads images by default, and a diagram does not.
 
 - **A second cleaning.** The SVG Mermaid returns is cleaned again before it is put in the page:
@@ -137,10 +145,12 @@ Three layers stand between a diagram's text and the page.
   made while Mermaid draws, which is why the check before drawing refuses such text.
 
 This was tested against a list of known routes, shown below, and a list of known routes cannot
-prove there are no others: two reviews each found a route the check before them missed, first a
-style definition, then a C4 style statement that reached another host through a CSS escape.
-Neither reading sees text that Mermaid itself decodes after the check, such as its entity codes
-(`#40;`) or an escape its parser collapses; no route through that is known in Mermaid 12.4.1. A
+prove there are no others: three reviews each found a route the check before them missed, first a
+style definition, then a C4 style statement that reached another host through a CSS escape, then a
+sequence diagram's actor icon and a directive written inside a word, which hid that word from every
+rule. The check reads the text with its directives removed, as Mermaid does, but no reading sees
+text that Mermaid itself decodes later, such as its entity codes (`#40;`) or an escape its parser
+collapses; no route through that is known in Mermaid 12.4.1. A
 relative address is let through, and a redirect on the page's own host can pass it on. The second
 cleaning cannot stop a request made while Mermaid draws. For text written by others, a
 Content-Security-Policy is needed, not optional: send one whose `img-src`, `font-src`,
@@ -158,10 +168,14 @@ source is shown:
 - a label that quotes an import rule, `A["Avoid @import 'theme.css'"]`, or holds a word that
   starts with `@import`, such as `@important`;
 - an apostrophe between a call's parentheses: `A["image (Bob's)"]`;
-- a label that says `img:`, and shape data in a text that holds the word `img` or a backslash.
+- a label that says `img:`, and shape data in a text that holds the word `img` or a backslash;
+- a line that starts with the word `properties` or `details`, then another word, and holds a
+  colon further on: a gantt task `Details design :a1, 2026-01-01, 3d`, a quadrant point
+  `Properties panel: [0.3, 0.6]`. A sequence diagram that uses these two statements for what they
+  are for, an actor's CSS class or its menu, is refused as well.
 
 To draw one, reword the text: `Optimise images`, `+url(String base) String`,
-`A -->|image (PNG), resized| B`. Or, for text you wrote yourself, pass `allowImages`. Never pass it
+`A -->|image (PNG), resized| B`, `Design details`. Or, for text you wrote yourself, pass `allowImages`. Never pass it
 for text written by others: it turns the whole check off.
 
 ### Text you do not trust
@@ -194,6 +208,11 @@ network tab. None succeeds:
   knew.
 - An image shape, and the same with its key written as the escape `\x69mg`: both are refused
   before drawing, and their source is shown.
+- A sequence diagram that gives an actor an icon on another host, and a state diagram's `classDef`
+  whose `url` has a directive written inside it (`u%%{init: {}}%%rl(`): both are refused before
+  drawing. A third review found both making the browser fetch from another host past the earlier
+  check, which knew neither the statement nor that Mermaid deletes a directive before it reads the
+  text.
 - A `sankey` diagram whose front matter sets its `linkColor` to a `url()`: refused before drawing,
   because its text holds a `url()` to another host; drawn with `allowImages`, the per-diagram
   setting would be ignored.
