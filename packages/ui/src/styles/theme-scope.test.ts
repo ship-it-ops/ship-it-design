@@ -1,10 +1,7 @@
 // @vitest-environment node
-import { readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
-
-import { compile } from '@tailwindcss/node';
 import { beforeAll, describe, expect, it } from 'vitest';
+
+import { compileClasses } from '../test/compile-styles';
 
 /**
  * `data-theme` on any element swaps the tokens for its subtree, but `color`
@@ -14,7 +11,6 @@ import { beforeAll, describe, expect, it } from 'vitest';
  * `globals.base.css` imports the generated `@ship-it-ui/tokens/styles/tokens.css`,
  * so the tokens package must be built first (turbo's `test` task does that).
  */
-const stylesDir = dirname(fileURLToPath(import.meta.url));
 
 /**
  * The body of the rule whose selector is exactly `selector` and that sets
@@ -35,9 +31,7 @@ describe('theme scopes', () => {
   let css = '';
 
   beforeAll(async () => {
-    const entry = readFileSync(join(stylesDir, 'globals.base.css'), 'utf8');
-    const compiler = await compile(entry, { base: stylesDir, onDependency: () => {} });
-    css = compiler.build([]);
+    css = await compileClasses([]);
   });
 
   it("restates text colour and color-scheme on [data-theme='dark']", () => {

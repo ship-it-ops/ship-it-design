@@ -1,8 +1,9 @@
 // @vitest-environment node
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { sourceFiles, type SourceKind } from '@ship-it-ui/source-guards';
 import { describe, expect, it } from 'vitest';
 
 /**
@@ -15,15 +16,8 @@ import { describe, expect, it } from 'vitest';
  */
 const srcDir = join(dirname(fileURLToPath(import.meta.url)), '..');
 
-/** Every non-test component source file under `src/`. */
-function sourceFiles(dir: string, found: string[] = []): string[] {
-  for (const name of readdirSync(dir)) {
-    const path = join(dir, name);
-    if (statSync(path).isDirectory()) sourceFiles(path, found);
-    else if (name.endsWith('.tsx') && !name.endsWith('.test.tsx')) found.push(path);
-  }
-  return found;
-}
+/** The scan reads components: every non-test `.tsx` file under `src/`. */
+const kinds: readonly SourceKind[] = ['tsx'];
 
 /** A bracket radius holding a length in any unit: its content starts with a digit or a dot. */
 const literalRadius = /rounded-(?:[a-z]+-)?\[[\d.][^\]]*\]/;
@@ -114,7 +108,7 @@ describe('radius literals', () => {
   });
 
   it('no component bypasses the radius tokens', () => {
-    const offenders = sourceFiles(srcDir).flatMap((file) =>
+    const offenders = sourceFiles(srcDir, kinds).flatMap((file) =>
       radiusLiterals(readFileSync(file, 'utf8')).map((hit) => `${relative(srcDir, file)}:${hit}`),
     );
     expect(offenders).toEqual([]);

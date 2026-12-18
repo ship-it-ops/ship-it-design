@@ -1,8 +1,9 @@
 // @vitest-environment node
-import { readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { sourceFiles as sourceFilesUnder } from '@ship-it-ui/source-guards';
 import { describe, expect, it } from 'vitest';
 
 /**
@@ -37,9 +38,7 @@ function readSource(name: string): string {
  * to `src`.
  */
 function sourceFiles(): string[] {
-  const inFolder = readdirSync(themeDir, { recursive: true, encoding: 'utf8' })
-    .filter((name) => /\.tsx?$/.test(name) && !/\.test\.tsx?$/.test(name))
-    .map((name) => relative(srcDir, join(themeDir, name)));
+  const inFolder = sourceFilesUnder(themeDir, ['ts', 'tsx']).map((path) => relative(srcDir, path));
   return [ENTRY, ...inFolder].sort();
 }
 

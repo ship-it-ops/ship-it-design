@@ -1,11 +1,18 @@
 // @vitest-environment node
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import {
+  ACCENT_FOCUS_BORDER_RULE,
+  accentUses,
+  sourceFiles,
+  type SourceKind,
+} from '@ship-it-ui/source-guards';
 import { zIndex } from '@ship-it-ui/tokens';
-import { compile } from '@tailwindcss/node';
 import { beforeAll, describe, expect, it } from 'vitest';
+
+import { compileClasses } from '../test/compile-styles';
 
 /**
  * These tests compile the real stylesheet with Tailwind, because a class that
@@ -15,24 +22,10 @@ import { beforeAll, describe, expect, it } from 'vitest';
  * `globals.base.css` imports the generated `@ship-it-ui/tokens/styles/tokens.css`,
  * so the tokens package must be built first (turbo's `test` task does that).
  */
-const stylesDir = dirname(fileURLToPath(import.meta.url));
-const srcDir = join(stylesDir, '..');
+const srcDir = join(dirname(fileURLToPath(import.meta.url)), '..');
 
-async function compileClasses(classes: readonly string[]): Promise<string> {
-  const entry = readFileSync(join(stylesDir, 'globals.base.css'), 'utf8');
-  const compiler = await compile(entry, { base: stylesDir, onDependency: () => {} });
-  return compiler.build([...classes]);
-}
-
-/** Every non-test component source file under `src/`. */
-function sourceFiles(dir: string, found: string[] = []): string[] {
-  for (const name of readdirSync(dir)) {
-    const path = join(dir, name);
-    if (statSync(path).isDirectory()) sourceFiles(path, found);
-    else if (name.endsWith('.tsx') && !name.endsWith('.test.tsx')) found.push(path);
-  }
-  return found;
-}
+/** The scans in this file read components: every non-test `.tsx` file under `src/`. */
+const kinds: readonly SourceKind[] = ['tsx'];
 
 interface Block {
   /** The headers of the blocks that enclose this one, outermost first. */
@@ -75,10 +68,12 @@ function blocks(css: string): Block[] {
   return found;
 }
 
-/** 1-based numbers of the lines that turn a border `accent` on focus or when open. */
+/**
+ * 1-based numbers of the lines that turn a border `accent` on focus or when
+ * open. The pattern is the one `packages/shipit` checks in `accent-usage.test.ts`.
+ */
 function accentFocusBorders(source: string): number[] {
-  const pattern = /(?:focus(?:-visible|-within)?|data-\[state=open\]):border-accent(?![\w-])/;
-  return source.split('\n').flatMap((line, index) => (pattern.test(line) ? [index + 1] : []));
+  return accentUses(source, [ACCENT_FOCUS_BORDER_RULE]).map((use) => use.line);
 }
 
 /** A class name as it appears in a CSS selector. */
@@ -104,7 +99,7 @@ describe('z-index layers', () => {
 
   it('every z-index class used by a component generates CSS', async () => {
     const used = new Map<string, string>();
-    for (const file of sourceFiles(srcDir)) {
+    for (const file of sourceFiles(srcDir, kinds)) {
       const source = readFileSync(file, 'utf8');
       for (const match of source.matchAll(/(?<![\w-])z-(?:\[[^\]\s]+\]|[a-z0-9]+)(?![\w-])/g)) {
         // `z-index` is the CSS property named in a comment or a style object.
@@ -151,7 +146,7 @@ describe('focus ring', () => {
    */
   it('no component uses the dim halo as its only focus indicator', () => {
     const offenders: string[] = [];
-    for (const file of sourceFiles(srcDir)) {
+    for (const file of sourceFiles(srcDir, kinds)) {
       readFileSync(file, 'utf8')
         .split('\n')
         .forEach((line, index) => {
@@ -172,7 +167,7 @@ describe('focus ring', () => {
    * to be one. A border that turns `accent` on focus or when open skips that.
    */
   it('no component turns its border accent on focus or when open', () => {
-    const offenders = sourceFiles(srcDir).flatMap((file) =>
+    const offenders = sourceFiles(srcDir, kinds).flatMap((file) =>
       accentFocusBorders(readFileSync(file, 'utf8')).map(
         (line) => `${relative(srcDir, file)}:${line}`,
       ),

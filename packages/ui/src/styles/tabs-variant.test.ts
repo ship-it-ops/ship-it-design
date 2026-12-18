@@ -1,10 +1,7 @@
 // @vitest-environment node
-import { readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
-
-import { compile } from '@tailwindcss/node';
 import { beforeAll, describe, expect, it } from 'vitest';
+
+import { compileClasses } from '../test/compile-styles';
 
 /**
  * The `tabs-vertical:` variant switches the Tabs layout by CSS alone, so the
@@ -15,13 +12,6 @@ import { beforeAll, describe, expect, it } from 'vitest';
  * `globals.base.css` imports the generated `@ship-it-ui/tokens/styles/tokens.css`,
  * so the tokens package must be built first (turbo's `test` task does that).
  */
-const stylesDir = dirname(fileURLToPath(import.meta.url));
-
-async function compileClasses(classes: readonly string[]): Promise<string> {
-  const entry = readFileSync(join(stylesDir, 'globals.base.css'), 'utf8');
-  const compiler = await compile(entry, { base: stylesDir, onDependency: () => {} });
-  return compiler.build([...classes]);
-}
 
 /** A class name as it appears in a CSS selector. */
 const selector = (className: string) => `.${className.replace(/[^a-zA-Z0-9_-]/g, '\\$&')}`;

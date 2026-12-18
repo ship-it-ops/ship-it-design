@@ -1,14 +1,10 @@
 // @vitest-environment node
-import { readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
-
-import { compile } from '@tailwindcss/node';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { SkipLink } from '../patterns/SkipLink';
+import { compileClasses } from '../test/compile-styles';
 
 /**
  * `SkipLink` is hidden until it has focus and then shows fixed at the top
@@ -21,20 +17,12 @@ import { SkipLink } from '../patterns/SkipLink';
  * `globals.base.css` imports the generated `@ship-it-ui/tokens/styles/tokens.css`,
  * so the tokens package must be built first (turbo's `test` task does that).
  */
-const stylesDir = dirname(fileURLToPath(import.meta.url));
 
 /** The classes on the `<a>` that `SkipLink` renders with no props. */
 function renderedClasses(): string[] {
   const markup = renderToStaticMarkup(createElement(SkipLink));
   const classAttribute = /\sclass="([^"]*)"/.exec(markup)?.[1] ?? '';
   return classAttribute.split(/\s+/).filter(Boolean);
-}
-
-async function compileClasses(classes: readonly string[]): Promise<string> {
-  // A fresh compiler: one keeps the classes of its earlier builds.
-  const entry = readFileSync(join(stylesDir, 'globals.base.css'), 'utf8');
-  const compiler = await compile(entry, { base: stylesDir, onDependency: () => {} });
-  return compiler.build([...classes]);
 }
 
 /** A class name as it appears in a CSS selector. */

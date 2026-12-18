@@ -1,11 +1,13 @@
 // @vitest-environment node
 import { execFileSync } from 'node:child_process';
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { compile } from '@tailwindcss/node';
+import { sourceFiles, type SourceKind } from '@ship-it-ui/source-guards';
 import { beforeAll, describe, expect, it } from 'vitest';
+
+import { compileClasses } from '../test/compile-styles';
 
 /**
  * Filled actions and a control's "on" state read the `primary` role, so a
@@ -17,24 +19,10 @@ import { beforeAll, describe, expect, it } from 'vitest';
  * `globals.base.css` imports the generated `@ship-it-ui/tokens/styles/tokens.css`,
  * so the tokens package must be built first (turbo's `test` task does that).
  */
-const stylesDir = dirname(fileURLToPath(import.meta.url));
-const srcDir = join(stylesDir, '..');
+const srcDir = join(dirname(fileURLToPath(import.meta.url)), '..');
 
-async function compileClasses(classes: readonly string[]): Promise<string> {
-  const entry = readFileSync(join(stylesDir, 'globals.base.css'), 'utf8');
-  const compiler = await compile(entry, { base: stylesDir, onDependency: () => {} });
-  return compiler.build([...classes]);
-}
-
-/** Every non-test component source file under `src/`. */
-function sourceFiles(dir: string, found: string[] = []): string[] {
-  for (const name of readdirSync(dir)) {
-    const path = join(dir, name);
-    if (statSync(path).isDirectory()) sourceFiles(path, found);
-    else if (name.endsWith('.tsx') && !name.endsWith('.test.tsx')) found.push(path);
-  }
-  return found;
-}
+/** The scans in this file read components: every non-test `.tsx` file under `src/`. */
+const kinds: readonly SourceKind[] = ['tsx'];
 
 /** A class name as it appears in a CSS selector. */
 const selector = (className: string) => `.${className.replace(/[^a-zA-Z0-9_-]/g, '\\$&')}`;
@@ -144,7 +132,7 @@ describe('on-accent', () => {
   ];
 
   it('appears only in the allow-listed files', () => {
-    const files = sourceFiles(srcDir)
+    const files = sourceFiles(srcDir, kinds)
       .filter((file) => onAccentUses(readFileSync(file, 'utf8')).length > 0)
       .map((file) => relative(srcDir, file));
     expect(files.filter((file) => !allowed.includes(file))).toEqual([]);
@@ -152,7 +140,7 @@ describe('on-accent', () => {
 
   it('never sits beside an error or success fill', () => {
     const offenders: string[] = [];
-    for (const file of sourceFiles(srcDir)) {
+    for (const file of sourceFiles(srcDir, kinds)) {
       for (const use of onAccentUses(readFileSync(file, 'utf8'))) {
         if (use.besideStatusFill) offenders.push(`${relative(srcDir, file)}:${use.line}`);
       }
@@ -265,7 +253,7 @@ describe('primary role utilities', () => {
 
 describe('primary hover', () => {
   it('no primary fill brightens on hover', () => {
-    const offenders = sourceFiles(srcDir).flatMap((file) =>
+    const offenders = sourceFiles(srcDir, kinds).flatMap((file) =>
       primaryBrightnessHover(readFileSync(file, 'utf8')).map(
         (finding) => `${relative(srcDir, file)}:${finding.line} ${finding.text}`,
       ),

@@ -1,0 +1,9 @@
+{
+  "extends": "@ship-it-ui/tsconfig/base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "tsBuildInfoFile": ".turbo/tsconfig.tsbuildinfo",
+    "types": ["node"]
+  },
+  "include": ["src"]
+}

@@ -1,15 +1,11 @@
-import { readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
-
-import { compile } from '@tailwindcss/node';
+import { styleCompiler, type StyleCompiler } from './compile-styles';
 
 /**
  * Resolves the sizes an element's Tailwind classes give it, in pixels.
  *
  * jsdom does not compute Tailwind's CSS, so this compiles the real stylesheet
- * (`styles/globals.base.css`, as `styles/globals.test.ts` does) for the
- * element's classes and resolves the declarations itself:
+ * (`styles/globals.base.css`, through `./compile-styles` as the style tests do)
+ * for the element's classes and resolves the declarations itself:
  *
  * - Variables come from the rules whose selector is exactly `:root` or `:host`
  *   (outside `@media` and `@supports`). When the element's nearest
@@ -24,8 +20,6 @@ import { compile } from '@tailwindcss/node';
  * `globals.base.css` imports the generated `@ship-it-ui/tokens/styles/tokens.css`,
  * so the tokens package must be built first (turbo's `test` task does that).
  */
-
-const stylesDir = join(dirname(fileURLToPath(import.meta.url)), '..', 'styles');
 
 /** The properties `resolvedSizes` reports. */
 const SIZE_PROPERTIES = [
@@ -56,19 +50,15 @@ interface Rule {
   inSupports: boolean;
 }
 
-type Compiler = Awaited<ReturnType<typeof compile>>;
-
 /** One compiler per distinct `extraCss`, keyed by it (`''` when none). */
-const compilers = new Map<string, Promise<Compiler>>();
+const compilers = new Map<string, Promise<StyleCompiler>>();
 /** The rules of the last stylesheet each compiler built. */
-const parsed = new WeakMap<Compiler, { css: string; rules: Rule[] }>();
+const parsed = new WeakMap<StyleCompiler, { css: string; rules: Rule[] }>();
 
-function compilerFor(extraCss: string): Promise<Compiler> {
+function compilerFor(extraCss: string): Promise<StyleCompiler> {
   let compiler = compilers.get(extraCss);
   if (!compiler) {
-    const base = readFileSync(join(stylesDir, 'globals.base.css'), 'utf8');
-    const entry = extraCss ? `${base}\n${extraCss}` : base;
-    compiler = compile(entry, { base: stylesDir, onDependency: () => {} });
+    compiler = styleCompiler(extraCss);
     compilers.set(extraCss, compiler);
   }
   return compiler;

@@ -1,0 +1,26 @@
+{
+  "name": "@ship-it-ui/source-guards",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Scans of package source shared by the guard tests of the Ship-It design system packages. Internal: not published and not built, the tests import the TypeScript source.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "lint": "eslint src",
+    "lint:fix": "eslint src --fix",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit",
+    "clean": "rm -rf .turbo"
+  },
+  "devDependencies": {
+    "@ship-it-ui/eslint-config": "workspace:*",
+    "@ship-it-ui/tsconfig": "workspace:*",
+    "@types/node": "^24",
+    "typescript": "^5.6.3",
+    "vitest": "^5.1.2"
+  }
+}
