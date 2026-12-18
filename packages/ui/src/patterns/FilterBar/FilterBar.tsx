@@ -2,8 +2,8 @@
 
 import { forwardRef, type HTMLAttributes, type ReactNode, type Ref } from 'react';
 
-import { Button } from '../../components/Button';
 import { cn } from '../../utils/cn';
+import { FocusKeepingButton } from '../FocusKeepingButton';
 
 /**
  * FilterBar — the row of filters above a list or a table: a search field, a few
@@ -79,22 +79,20 @@ export const FilterBar = forwardRef<HTMLDivElement, FilterBarProps>(function Fil
       <div className="flex flex-wrap items-end gap-3 [&>*]:max-w-full [&>*]:min-w-0">
         {children}
         {onReset && (
-          <Button
+          <FocusKeepingButton
             ref={resetRef}
             variant="ghost"
             size="sm"
             // Not `disabled`: pressing Reset brings the count to 0 while the
             // button has focus, and a natively disabled button drops that focus.
-            aria-disabled={resetInert || undefined}
-            onClick={() => {
-              if (!resetInert) onReset();
-            }}
+            inactive={resetInert}
             // Dims the label, not the whole button: the button keeps its focus
             // while it cannot act, and an opacity would dim the focus ring too.
-            className="aria-disabled:text-text-dim aria-disabled:cursor-not-allowed"
+            dim="label"
+            onClick={() => onReset()}
           >
             {resetLabel}
-          </Button>
+          </FocusKeepingButton>
         )}
         {actions != null && <div className="ms-auto flex items-center gap-2">{actions}</div>}
       </div>

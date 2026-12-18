@@ -1,22 +1,10 @@
 'use client';
 
 import * as RadixContext from '@radix-ui/react-context-menu';
-import { Children, forwardRef, useId, type ReactNode } from 'react';
+import { forwardRef, useId, type ReactNode } from 'react';
 
 import { cn } from '../../utils/cn';
-
-/**
- * The label as the text Radix matches a typed letter against, when it is all
- * text (`Copy {name}` arrives as an array). Otherwise `undefined`, and Radix
- * reads the item's whole text content.
- */
-function labelText(children: ReactNode): string | undefined {
-  const parts = Children.toArray(children);
-  return parts.length > 0 &&
-    parts.every((part) => typeof part === 'string' || typeof part === 'number')
-    ? parts.join('')
-    : undefined;
-}
+import { labelText, MENU_ITEM_BASE } from '../../utils/menu-item';
 
 export const ContextMenuRoot = RadixContext.Root;
 export const ContextMenuTrigger = RadixContext.Trigger;
@@ -42,19 +30,6 @@ export const ContextMenuContent = forwardRef<HTMLDivElement, RadixContext.Contex
 
 ContextMenuContent.displayName = 'ContextMenuContent';
 
-const itemBase = cn(
-  'flex items-center gap-2 px-[10px] py-[6px] rounded-sm text-body-sm cursor-pointer outline-none',
-  // The background alone is too faint to see, so a ring in the focus colour,
-  // drawn inside the item, marks the highlighted item too.
-  'data-[highlighted]:bg-panel-2',
-  'data-[highlighted]:ring-2 data-[highlighted]:ring-inset data-[highlighted]:ring-focus-ring',
-  // Forced colours drop the background and the ring above; there
-  // `outline-hidden` draws an outline the browser repaints visibly, kept inside
-  // the item by the offset.
-  'data-[highlighted]:outline-hidden data-[highlighted]:-outline-offset-2',
-  'data-[disabled]:opacity-40 data-[disabled]:cursor-not-allowed',
-);
-
 export interface ContextMenuItemProps extends RadixContext.ContextMenuItemProps {
   icon?: ReactNode;
   trailing?: ReactNode;
@@ -79,7 +54,7 @@ export const ContextMenuItem = forwardRef<HTMLDivElement, ContextMenuItemProps>(
     return (
       <RadixContext.Item
         ref={ref}
-        className={cn(itemBase, destructive ? 'text-err-text' : 'text-text', className)}
+        className={cn(MENU_ITEM_BASE, destructive ? 'text-err-text' : 'text-text', className)}
         textValue={textValue ?? labelText(children)}
         aria-describedby={
           trailing ? [ariaDescribedBy, trailingId].filter(Boolean).join(' ') : ariaDescribedBy

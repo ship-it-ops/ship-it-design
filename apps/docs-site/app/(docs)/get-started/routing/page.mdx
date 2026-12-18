@@ -108,7 +108,12 @@ tab. It renders a plain `<a>` for:
 - a `download` link;
 - any link when there is no `LinkProvider`.
 
-`isInternalHref(href)` is exported for the same check.
+`isInternalHref(href)` is exported for the same check. It reads an address the
+way a browser does, and `normaliseHref(href)` is exported for a check of your
+own that must read one the same way: it returns the address with tabs and
+newlines removed, the control characters and spaces around it trimmed, and
+backslashes read as forward slashes. Use its result to decide what an address
+is, not as the `href` itself.
 
 ## Beside `Button asChild`
 

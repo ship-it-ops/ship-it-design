@@ -3,7 +3,6 @@
 import * as RadixMenu from '@radix-ui/react-dropdown-menu';
 import { IconGlyph } from '@ship-it-ui/icons';
 import {
-  Children,
   forwardRef,
   useId,
   type AnchorHTMLAttributes,
@@ -12,20 +11,8 @@ import {
 } from 'react';
 
 import { cn } from '../../utils/cn';
+import { labelText, MENU_ITEM_BASE } from '../../utils/menu-item';
 import { Anchor } from '../LinkProvider';
-
-/**
- * The label as the text Radix matches a typed letter against, when it is all
- * text (`Copy {name}` arrives as an array). Otherwise `undefined`, and Radix
- * reads the item's whole text content.
- */
-function labelText(children: ReactNode): string | undefined {
-  const parts = Children.toArray(children);
-  return parts.length > 0 &&
-    parts.every((part) => typeof part === 'string' || typeof part === 'number')
-    ? parts.join('')
-    : undefined;
-}
 
 export const DropdownMenuRoot = RadixMenu.Root;
 export const DropdownMenuTrigger = RadixMenu.Trigger;
@@ -64,19 +51,6 @@ export interface MenuItemProps extends RadixMenu.DropdownMenuItemProps {
   /** Style as destructive (red). Doesn't change behavior. */
   destructive?: boolean;
 }
-
-const itemBase = cn(
-  'flex items-center gap-2 px-[10px] py-[6px] rounded-sm text-body-sm cursor-pointer outline-none',
-  // The background alone is too faint to see, so a ring in the focus colour,
-  // drawn inside the item, marks the highlighted item too.
-  'data-[highlighted]:bg-panel-2',
-  'data-[highlighted]:ring-2 data-[highlighted]:ring-inset data-[highlighted]:ring-focus-ring',
-  // Forced colours drop the background and the ring above; there
-  // `outline-hidden` draws an outline the browser repaints visibly, kept inside
-  // the item by the offset.
-  'data-[highlighted]:outline-hidden data-[highlighted]:-outline-offset-2',
-  'data-[disabled]:opacity-40 data-[disabled]:cursor-not-allowed',
-);
 
 /**
  * What every menu item shows: an icon hidden from assistive technology, the
@@ -127,7 +101,7 @@ export const MenuItem = forwardRef<HTMLDivElement, MenuItemProps>(function MenuI
   return (
     <RadixMenu.Item
       ref={ref}
-      className={cn(itemBase, destructive ? 'text-err-text' : 'text-text', className)}
+      className={cn(MENU_ITEM_BASE, destructive ? 'text-err-text' : 'text-text', className)}
       textValue={textValue ?? labelText(children)}
       aria-describedby={
         trailing ? [ariaDescribedBy, trailingId].filter(Boolean).join(' ') : ariaDescribedBy
@@ -217,7 +191,7 @@ export const MenuLinkItem = forwardRef<HTMLAnchorElement, MenuLinkItemProps>(fun
       disabled={disabled}
       textValue={textValue ?? labelText(children)}
       onSelect={onSelect}
-      className={cn(itemBase, destructive ? 'text-err-text' : 'text-text', className)}
+      className={cn(MENU_ITEM_BASE, destructive ? 'text-err-text' : 'text-text', className)}
       aria-describedby={
         trailing ? [ariaDescribedBy, trailingId].filter(Boolean).join(' ') : ariaDescribedBy
       }
@@ -236,7 +210,7 @@ export const MenuCheckboxItem = forwardRef<HTMLDivElement, RadixMenu.DropdownMen
     return (
       <RadixMenu.CheckboxItem
         ref={ref}
-        className={cn(itemBase, 'text-text relative pl-[26px]', className)}
+        className={cn(MENU_ITEM_BASE, 'text-text relative pl-[26px]', className)}
         textValue={textValue ?? labelText(children)}
         {...props}
       >
@@ -264,7 +238,7 @@ export const MenuRadioItem = forwardRef<HTMLDivElement, MenuRadioItemProps>(func
   return (
     <RadixMenu.RadioItem
       ref={ref}
-      className={cn(itemBase, 'text-text relative ps-[26px]', className)}
+      className={cn(MENU_ITEM_BASE, 'text-text relative ps-[26px]', className)}
       textValue={textValue ?? labelText(children)}
       {...props}
     >

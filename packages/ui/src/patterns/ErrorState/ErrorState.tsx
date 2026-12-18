@@ -3,10 +3,9 @@
 import { IconGlyph } from '@ship-it-ui/icons';
 import { forwardRef, type HTMLAttributes, type Key, type ReactNode } from 'react';
 
-import { Button } from '../../components/Button';
 import { type HeadingLevel } from '../../utils/Heading';
 import { EmptyState } from '../EmptyState';
-import { Spinner } from '../Spinner';
+import { FocusKeepingButton } from '../FocusKeepingButton';
 
 /**
  * ErrorState — what a region shows when its data could not be loaded: an icon
@@ -111,21 +110,15 @@ export const ErrorState = forwardRef<HTMLDivElement, ErrorStateProps>(function E
     onRetry || action ? (
       <div className="flex flex-wrap items-center justify-center gap-2">
         {onRetry && (
-          <Button
+          <FocusKeepingButton
             variant="secondary"
             size="sm"
-            icon={retrying ? <Spinner decorative size="sm" /> : <IconGlyph name="refresh" />}
-            // Not `loading` or `disabled`: a button that becomes natively
-            // disabled while it has focus drops the keyboard user's focus.
-            aria-disabled={retrying || undefined}
-            aria-busy={retrying || undefined}
-            onClick={() => {
-              if (!retrying) onRetry();
-            }}
-            className="aria-disabled:cursor-not-allowed aria-disabled:opacity-40"
+            icon={<IconGlyph name="refresh" />}
+            busy={retrying}
+            onClick={() => onRetry()}
           >
             {retryLabel}
-          </Button>
+          </FocusKeepingButton>
         )}
         {action}
       </div>

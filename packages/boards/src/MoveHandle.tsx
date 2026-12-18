@@ -28,14 +28,6 @@ import {
 
 import type { SortableLabels } from './labels';
 
-/**
- * Marks the highlighted menu item. Its background alone is too faint to see: a ring in the focus
- * colour shows it, and a transparent outline, which forced colours draw in place of the ring and
- * the background they remove. Both are drawn inside the item, so the menu does not clip them.
- */
-export const MENU_ITEM_FOCUS =
-  'data-[highlighted]:ring-2 data-[highlighted]:ring-inset data-[highlighted]:ring-focus-ring data-[highlighted]:outline-hidden data-[highlighted]:-outline-offset-2';
-
 /** The moves the menu offers. */
 export type MenuMove = 'up' | 'down' | 'top' | 'bottom';
 
@@ -203,7 +195,6 @@ export const MoveHandle = forwardRef<HTMLDivElement, MoveHandleProps>(function M
             {items.map(({ move, text }) => (
               <MenuItem
                 key={move}
-                className={MENU_ITEM_FOCUS}
                 disabled={!enabled[move]}
                 onSelect={() => {
                   // Close first: while the menu is open, Radix hides the rest of the page from
@@ -228,7 +219,6 @@ export const MoveHandle = forwardRef<HTMLDivElement, MoveHandleProps>(function M
                   {columnTargets.map((column) => (
                     <MenuItem
                       key={column.id}
-                      className={MENU_ITEM_FOCUS}
                       // Each item says what it does: screen readers do not reliably read a
                       // group's label when moving between its items.
                       aria-label={labels.moveToTopOf(column.title)}
@@ -249,7 +239,6 @@ export const MoveHandle = forwardRef<HTMLDivElement, MoveHandleProps>(function M
               <>
                 <MenuSeparator />
                 <MenuItem
-                  className={MENU_ITEM_FOCUS}
                   onSelect={() => {
                     // Close first, as every move does; the dialog then opens in the same render.
                     onClose();

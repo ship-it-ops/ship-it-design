@@ -8,6 +8,7 @@ import {
   Anchor,
   isInternalHref,
   LinkProvider,
+  normaliseHref,
   useLinkComponent,
   type LinkComponentProps,
 } from './LinkProvider';
@@ -202,5 +203,38 @@ describe('isInternalHref', () => {
     expect(isInternalHref('java\nscript:alert(1)')).toBe(false);
     expect(isInternalHref('\u0001https://evil.example')).toBe(false);
     expect(isInternalHref('/docs/intro')).toBe(true);
+  });
+});
+
+describe('normaliseHref', () => {
+  it.each([
+    ['a tab inside a scheme', 'java\tscript:alert(1)', 'javascript:alert(1)'],
+    ['a newline inside a scheme', 'java\nscript:alert(1)', 'javascript:alert(1)'],
+    ['a carriage return inside a path', '/do\rcs', '/docs'],
+    ['a tab between two slashes', '/\t/evil.example', '//evil.example'],
+    ['leading spaces and tabs', ' \tjavascript:alert(1)', 'javascript:alert(1)'],
+    ['a leading control character', '\u0001https://evil.example', 'https://evil.example'],
+    ['a leading NUL', '\u0000javascript:alert(1)', 'javascript:alert(1)'],
+    ['trailing control characters and spaces', '/docs\u0001 \u001f', '/docs'],
+    ['a slash then a backslash', '/\\evil.example', '//evil.example'],
+    ['two backslashes', '\\\\evil.example', '//evil.example'],
+    ['a backslash inside a path', '/a\\b', '/a/b'],
+  ])('reads %s the way a browser does', (_label, href, expected) => {
+    expect(normaliseHref(href)).toBe(expected);
+  });
+
+  it('keeps spaces and control characters that are inside the value', () => {
+    expect(normaliseHref('/a b\u0001c')).toBe('/a b\u0001c');
+  });
+
+  it('does not change case, or a value that needs no change', () => {
+    expect(normaliseHref('HTTPS://A.Example/Path?q=1#Frag')).toBe(
+      'HTTPS://A.Example/Path?q=1#Frag',
+    );
+  });
+
+  it('returns an empty string for a value of only spaces and control characters', () => {
+    expect(normaliseHref('')).toBe('');
+    expect(normaliseHref(' \t\n\u0000')).toBe('');
   });
 });

@@ -69,24 +69,40 @@ export function useLinkComponent(): LinkComponent | null {
 const SCHEME = /^[a-zA-Z][a-zA-Z\d+.-]*:/;
 
 /**
+ * `href` as a browser's URL parser reads it: tabs and newlines removed,
+ * leading and trailing control characters and spaces trimmed, and backslashes
+ * read as forward slashes.
+ *
+ * Classify a value that comes from data by this form, not by how it looks:
+ * a browser opens `/\evil.example` as `//evil.example` and runs
+ * `java\nscript:alert(1)` as `javascript:alert(1)`. The result is for
+ * deciding what a value is, not for putting in an `href`. {@link isInternalHref}
+ * decides on this form, and any other check of an address should too, so
+ * that one fix reaches all of them.
+ */
+export function normaliseHref(href: string): string {
+  return (
+    href
+      .replace(/[\t\n\r]/g, '')
+      // eslint-disable-next-line no-control-regex
+      .replace(/^[\u0000- ]+|[\u0000- ]+$/g, '')
+      .replace(/\\/g, '/')
+  );
+}
+
+/**
  * Whether `href` points inside the current app, so a client-side router may
  * handle it.
  *
- * The value is first normalised the way a browser's URL parser reads it (tabs
- * and newlines removed, leading and trailing control characters and spaces
- * trimmed, backslashes read as forward slashes), so a value from data such as
- * `/\evil.example` is recognised as the external URL a browser would open.
- * Empty values, hash-only values, protocol-relative values (`//host`) and
- * values with a scheme (`https:`, `mailto:`, `tel:`, `javascript:` …) are not
- * internal.
+ * The value is first normalised the way a browser's URL parser reads it (see
+ * {@link normaliseHref}), so a value from data such as `/\evil.example` is
+ * recognised as the external URL a browser would open. Empty values,
+ * hash-only values, protocol-relative values (`//host`) and values with a
+ * scheme (`https:`, `mailto:`, `tel:`, `javascript:` …) are not internal.
  */
 export function isInternalHref(href: string | undefined): boolean {
   if (href == null) return false;
-  const normalised = href
-    .replace(/[\t\n\r]/g, '')
-    // eslint-disable-next-line no-control-regex
-    .replace(/^[\u0000- ]+|[\u0000- ]+$/g, '')
-    .replace(/\\/g, '/');
+  const normalised = normaliseHref(href);
   if (normalised === '') return false;
   if (normalised.startsWith('#') || normalised.startsWith('//')) return false;
   return !SCHEME.test(normalised);

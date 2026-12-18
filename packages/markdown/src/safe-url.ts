@@ -1,6 +1,9 @@
 // Which link and image addresses in Markdown text are kept, and which of them lead to another
 // site. The text is often written by someone other than the application, so an address is read
-// the way a browser's URL parser reads it, not the way it looks.
+// the way a browser's URL parser reads it, not the way it looks. That reading is `normaliseHref`
+// from `@ship-it-ui/ui`, the one `isInternalHref` uses, so a fix to it reaches both.
+
+import { normaliseHref } from '@ship-it-ui/ui';
 
 /** The schemes an address may have and still be kept. */
 const KEPT_SCHEMES = new Set(['http', 'https', 'mailto', 'tel']);
@@ -11,18 +14,6 @@ const WEB_SCHEMES = new Set(['http', 'https']);
 /** Leading and trailing control characters and spaces, which a browser's URL parser drops. */
 // eslint-disable-next-line no-control-regex
 const OUTER_CONTROLS = /^[\u0000- ]+|[\u0000- ]+$/g;
-
-/**
- * The address as a browser's URL parser reads it: tabs and newlines removed, leading and trailing
- * control characters and spaces trimmed, and backslashes read as forward slashes. The same steps
- * as `isInternalHref` in `@ship-it-ui/ui`.
- */
-function normalise(url: string): string {
-  return url
-    .replace(/[\t\n\r]/g, '')
-    .replace(OUTER_CONTROLS, '')
-    .replace(/\\/g, '/');
-}
 
 /**
  * The scheme of a normalised address, lower-cased: the part before the first `:`, when that
@@ -45,7 +36,7 @@ function schemeOf(normalised: string): string | undefined {
  * `vbscript:`, `file:` …) is dropped, however it is cased or broken up by tabs and newlines.
  */
 export function safeUrl(url: string): string {
-  const normalised = normalise(url);
+  const normalised = normaliseHref(url);
   const scheme = /^[#/.?]/.test(normalised) ? undefined : schemeOf(normalised);
   if (scheme === undefined || KEPT_SCHEMES.has(scheme)) return url.replace(OUTER_CONTROLS, '');
   return '';
@@ -58,7 +49,7 @@ export function safeUrl(url: string): string {
  * `http://host/`.
  */
 export function isExternalUrl(url: string): boolean {
-  const normalised = normalise(url);
+  const normalised = normaliseHref(url);
   if (normalised.startsWith('//')) return true;
   const scheme = schemeOf(normalised);
   return scheme !== undefined && WEB_SCHEMES.has(scheme);

@@ -1,22 +1,10 @@
 'use client';
 
 import * as RadixMenubar from '@radix-ui/react-menubar';
-import { Children, forwardRef, useId, type FC, type ReactNode } from 'react';
+import { forwardRef, useId, type FC, type ReactNode } from 'react';
 
 import { cn } from '../../utils/cn';
-
-/**
- * The label as the text Radix matches a typed letter against, when it is all
- * text (`Copy {name}` arrives as an array). Otherwise `undefined`, and Radix
- * reads the item's whole text content.
- */
-function labelText(children: ReactNode): string | undefined {
-  const parts = Children.toArray(children);
-  return parts.length > 0 &&
-    parts.every((part) => typeof part === 'string' || typeof part === 'number')
-    ? parts.join('')
-    : undefined;
-}
+import { labelText, MENU_ITEM_STATES } from '../../utils/menu-item';
 
 /**
  * Menubar — desktop-style horizontal menu strip (File, Edit, View, …) built on
@@ -89,17 +77,12 @@ export const MenubarContent = forwardRef<HTMLDivElement, RadixMenubar.MenubarCon
 
 MenubarContent.displayName = 'MenubarContent';
 
+// The layout of `MENU_ITEM_BASE`, written out because this item has always
+// rendered `rounded-sm` before the padding: the shared list would reorder its
+// class attribute.
 const itemBase = cn(
   'flex items-center gap-2 rounded-sm px-[10px] py-[6px] text-body-sm cursor-pointer outline-none',
-  // The background alone is too faint to see, so a ring in the focus colour,
-  // drawn inside the item, marks the highlighted item too.
-  'data-[highlighted]:bg-panel-2',
-  'data-[highlighted]:ring-2 data-[highlighted]:ring-inset data-[highlighted]:ring-focus-ring',
-  // Forced colours drop the background and the ring above; there
-  // `outline-hidden` draws an outline the browser repaints visibly, kept inside
-  // the item by the offset.
-  'data-[highlighted]:outline-hidden data-[highlighted]:-outline-offset-2',
-  'data-[disabled]:opacity-40 data-[disabled]:cursor-not-allowed',
+  MENU_ITEM_STATES,
 );
 
 export interface MenubarItemProps extends RadixMenubar.MenubarItemProps {
