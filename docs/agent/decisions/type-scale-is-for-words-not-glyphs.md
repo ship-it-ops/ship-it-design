@@ -16,8 +16,8 @@ paths:
 
 Proposed in the plan
 [size-tokens-and-density-scope](../plans/size-tokens-and-density-scope.md),
-written 2026-12-10. Check the plan's Status section for whether it was
-approved and has landed; the guard tests named above exist only after it has.
+written 2026-12-10. The maintainer approved that plan and it was built on
+`next-release` on 2026-12-11; its Status section has the detail.
 
 ## Context
 

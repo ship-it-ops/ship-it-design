@@ -2,9 +2,14 @@
 type: scar
 status: active
 created: 2026-12-12
-updated: 2026-12-12
+updated: 2026-12-17
 summary: 'A control that closes its own popup on Escape in a React onKeyDown also closes the Dialog or Drawer around it: Radix listens on document in the capture phase. Prevent the default from a window capture listener while the…'
-paths: [packages/ui/src/patterns/Combobox/Combobox.tsx]
+paths:
+  [
+    packages/ui/src/patterns/Combobox/Combobox.tsx,
+    packages/ui/src/components/InlineEdit/InlineEdit.tsx,
+    packages/ui/src/hooks/useEscapeWithin.ts,
+  ]
 ---
 
 # A Radix dialog takes Escape before a control inside it can handle the key
@@ -27,6 +32,15 @@ while its list is open, `Combobox` listens on its own window in the capture
 phase, and on Escape whose `composedPath()` includes its wrapper it calls
 `preventDefault()` and closes the list. It does not stop propagation.
 
+On 2026-12-17 a review of the branch found the same defect in `InlineEdit`,
+and so in a `FileChip` being renamed: Escape cancelled the edit from the
+input's React `onKeyDown`, after the `Dialog` around it had closed. The
+Combobox's listener became the hook `useEscapeWithin`
+(`packages/ui/src/hooks/useEscapeWithin.ts`), and `InlineEdit` uses it while
+it is editing. Its input's `onKeyDown` no longer handles Escape at all: under
+`act` in a test, a handler kept there ran after the listener and reported the
+end of the edit (`onEditingChange`) a second time.
+
 ## Tripwire
 
 Writing `if (event.key === 'Escape') close()` in a React key handler of a
@@ -44,12 +58,18 @@ assertion cannot fail.
 
 Prefer a Radix primitive for the popup (`Popover`, `Select`): its layer becomes
 the top one and takes Escape first, which is why `DatePicker` was never
-affected. Where the popup is the control's own element, copy the Combobox's
-listener, including the composition check.
+affected. Where the popup or the editor is the control's own element, call
+`useEscapeWithin(ref, handler, enabled)` with the element the key is typed in
+or around, and leave Escape out of the React key handler. The hook holds the
+composition check and the `composedPath()` test.
 
-Not checked: the other controls here that act on Escape in a React handler
-(search `packages/ui/src` for `'Escape'`), such as `InlineEdit`. Each may close
-an overlay around it in the same way.
+Controls that handle it, as of 2026-12-17: `Combobox` (while its list is open)
+and `InlineEdit` (while it is editing), which covers `FileChip`. A search of
+`packages/ui/src` for `'Escape'` finds no other control that acts on the key in
+a React handler. It does find the public hook `useEscape`, which nothing in
+this repository calls: it listens on `document` in the bubble phase and does
+not mark the key handled, so a popup closed through it inside a `Dialog` closes
+the dialog too. Not changed.
 
 ## Related
 

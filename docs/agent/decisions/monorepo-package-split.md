@@ -34,7 +34,10 @@ change propagates** and **who installs what** — not "smaller is better."
 | `@ship-it-ui/next`         | Next.js App Router helpers (SSR theme bootstrap, cookie)         | —                           |
 | `@ship-it-ui/map`          | MapLibre wrapper with token-styled markers                       | tokens                      |
 
-**Internal-only:** `@ship-it-ui/eslint-config`, `@ship-it-ui/tsconfig`.
+**Internal-only:** `@ship-it-ui/eslint-config`, `@ship-it-ui/tsconfig`, and, since
+2026-12-17, `@ship-it-ui/source-guards`: the source scans that the guard tests of ui,
+shipit, boards and markdown share (not published, not built; the tests import its
+TypeScript source).
 
 A consumer installs only what they need: a marketing site can take just
 `tokens`; a generic React app takes `ui`; a ShipIt-AI surface takes

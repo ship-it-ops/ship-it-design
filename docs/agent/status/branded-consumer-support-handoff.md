@@ -2,8 +2,8 @@
 type: status
 status: active
 created: 2026-12-09
-updated: 2026-12-15
-summary: Hand-off, read its Start here first. All nine plans for the branded consumer are built and pushed on `next-release` (head bc05fc7, no pull request); what is left is the maintainer's pull request, checks only a person can do, and a list of open items with where each is recorded.
+updated: 2026-12-18
+summary: Hand-off, read its Start here first. Eleven plans are built on `next-release`, no pull request yet. An audit on 2026-12-17 fixed its findings, committed 2026-12-18; left are a sandboxed Mermaid renderer awaiting plan approval, a small ci.yml pull request to main, the big pull request and checks only a person can do.
 branch: next-release
 done_when: manual
 paths: [packages/tokens/src/*, packages/ui/src/styles/*]
@@ -11,40 +11,94 @@ paths: [packages/tokens/src/*, packages/ui/src/styles/*]
 
 # Branded-consumer support: plan and implement theming, router links and the missing components
 
-## Start here (written 2026-12-15, at the end of a long session)
+## Start here (rewritten 2026-12-17, after an audit of the whole branch)
 
-**Where things stand.** Branch `next-release`, head `bc05fc7`, pushed; no pull
-request is open from it, on purpose: the maintainer opens the one pull
-request when they choose. Every item of this hand-off is built, in nine
-plans (listed under Next). The last full checks, on `355e161` (`bc05fc7` adds
-notes only): `pnpm test:force` 22 of 22 tasks, 4,266 tests; `pnpm
-typecheck:force` 23 of 23; `pnpm lint` 23 of 23; `pnpm build --force` 12 of
-12; `pnpm format:check` passes; changesets are patch only. Check these facts
-with `git log`, `git status` and `gh pr list` before relying on them.
+**Where things stand.** Branch `next-release`, head `72460e8`, pushed; no pull
+request is open from it, on purpose: the maintainer opens the one pull request
+when they choose. Eleven plans are built (the nine listed under Next, then
+[[forced-colours-focus-outline]] and [[accessibility-defect-fixes]]). Check
+these facts with `git log`, `git status` and `gh pr list` before relying on
+them.
 
-**What is left, and where each item is recorded.** Nothing is planned or in
-flight. If the maintainer asks for more, these are the known open items:
+**The audit of 2026-12-17.** The maintainer asked for a review of everything
+on the branch before the pull request. Six independent reviewers read all the
+package source; the maintainer then had the findings fixed, and on 2026-12-18
+said to commit and push the result: thirteen commits on `next-release` after
+`72460e8` (check `git log` for whether they reached `origin`). What it did:
 
-- From [[framework-free-theme-controller]] (its Status, "Follow-ups" and
-  "Still open"): focus rings drawn only as a shadow (the house pattern on
-  `Button`, the `Select` and `Menubar` triggers, the `Combobox` input) vanished
-  in forced colours, see [[a-shadow-focus-ring-vanishes-in-forced-colours]],
-  closed by [[forced-colours-focus-outline]];
-  `apps/branded-fixture/package-types.test.ts` checks the built type files only
-  for ui, tokens, icons and boards, so a missing `.d.cts` elsewhere is caught
-  by nothing before publishing; the docs search dialog is about 700px tall at
-  every width.
-- From [[boards-and-markdown-packages]] (its Status, "Left open"): a
-  sandboxed-frame Mermaid renderer (the text check cannot be proven complete,
-  see [[a-text-check-before-mermaid-cannot-be-proven-complete]]); ordinary
-  diagrams the check refuses; Mermaid's own queue stalling on a draw that never
-  settles; the documented drag-and-drop edge cases; the "Done" `Badge`'s
-  contrast; and `NumberInput` in forced colours, closed by
-  [[forced-colours-focus-outline]].
-- For a person, not an agent: screen readers, Safari and Firefox, a real
-  touch device, Windows high contrast itself, a real OS appearance switch, CI
-  on the pull request, and whether the npm token may create the new package
-  names `@ship-it-ui/boards` and `@ship-it-ui/markdown` at the first release.
+- Two ways past the Mermaid text check were closed (a sequence diagram's actor
+  icon, and a directive written inside a word); see
+  [[a-text-check-before-mermaid-cannot-be-proven-complete]].
+- Nine defects were fixed: a caller's z-index on an overlay
+  ([[class-merger-must-know-token-named-utilities]]), a nested form submitting
+  a drawer, `FormDrawer` focus return, Escape in `InlineEdit`
+  ([[radix-dialog-takes-escape-before-a-controls-own-handler]]), a stale order
+  in boards, an `@import` that survived cleaning, the Markdown image advice,
+  the `DataTable` sort order, and dependabot's Tailwind ignore.
+- `@ship-it-ui/next` was rebuilt on the ui theme controller
+  ([[next-theme-pieces-are-built-on-the-ui-theme-controller]]).
+- Duplicates were merged: one address normaliser (`normaliseHref`), one private
+  busy button, one menu-item module, the docs site's code blocks on ui's
+  `CodeBlock`, and the copied guard tests into the private package
+  `packages/source-guards`.
+- The changesets were tidied (entries that described fixes to unreleased code
+  were folded into the entries that introduce each component; 99 remain, all
+  `patch`) and gaps were filled (redrawn icons, the `info` tone type, the
+  heading font, Tailwind 4.1 as the floor, `markdown` being ES modules only).
+- The last full checks, on that tree before it was committed: `pnpm test:force` 23 of 23
+  tasks, 4,464 tests; `pnpm typecheck:force` 24 of 24; `pnpm lint` 24 of 24;
+  `pnpm build` 12 of 12; `pnpm format:check` passes; the built docs have no
+  broken example; and in headless Chrome the docs' code is coloured in both
+  themes and the Mermaid page asks no other host for anything.
+
+**What the maintainer decided on 2026-12-17** (their words in quotes):
+
+- The npm token: "lets assume it does for the repo in NPM we are uploading
+  to". Nobody has checked that `NPM_TOKEN` may create
+  `@ship-it-ui/boards` and `@ship-it-ui/markdown`; the first release shows it.
+- A sandboxed renderer for Mermaid is wanted on this branch before the pull
+  request, so the Mermaid entry can ship in this release. See "What is left".
+- The clickable `Card`'s wider contract is accepted
+  ([[clickable-card-is-operated-through-a-button-that-ignores-the]]).
+- Seven behaviour changes made outside the approved lists stay for now
+  ([[behaviour-changes-outside-the-approved-lists-stay-for-now]]).
+- dnd-kit is on caret ranges in `@ship-it-ui/boards`, not exact pins as the
+  boards plan chose.
+
+**What is left.**
+
+- **The sandboxed Mermaid renderer.** Spikes on 2026-12-17 showed it works: a
+  sandboxed frame served as one static file, with its own
+  Content-Security-Policy, drew diagrams, and the browser blocked every request
+  the known hostile inputs try to make. The maintainer chose, on 2026-12-18: the
+  browser-enforced guarantee for loads (the frame navigating itself stays
+  outside it), the sandbox as the default with drawing in the page an explicit
+  opt-in, one file with Mermaid bundled in it, and a full review of the plan. A
+  plan was being written with `ship-better-plans` and had not been approved when
+  this was written: look in `docs/agent/plans/` for it, and do not build before
+  the maintainer approves.
+- **A review on the pull request.** The CI review job skips a pull request
+  that changes `.github/workflows/ci.yml`, which this branch does, and a
+  comment that mentions the reviewer does not run the same review (that
+  workflow loads no review skill). The maintainer chose a small pull request to
+  `main` holding only this branch's `ci.yml` changes: once it is merged and
+  `main` is merged back into `next-release`, the CI review runs on the big pull
+  request. Check `gh pr list` for it.
+- **For a person, not an agent:** screen readers (among them a clickable
+  `Card` with VoiceOver on a phone), Safari and Firefox, a real touch device,
+  Windows high contrast itself, a real OS appearance switch, CI on the pull
+  request, and the maintainer's look at the stronger focus ring, the entity
+  glyph colours and the light warning fill.
+- **Noticed and not fixed:** `InlineEdit` drops focus to the page after Enter
+  or Escape; the public `useEscape` hook closes a dialog around it; two more
+  cases in boards when one drop times out while another waits; the docs'
+  Cache Components example for Next.js may not run; `packages/next` lists a
+  `README.md` it does not have; the docs shell is not built on `AppShell`;
+  `PageHeader`, `RecordCard` and three hand-written `<dl>`s repeat what other
+  components do; Mermaid's colour reader repeats the one in `graph-tokens`.
+- From [[boards-and-markdown-packages]] (its Status, "Left open"): ordinary
+  diagrams the text check refuses, the documented drag-and-drop edge cases and
+  the "Done" `Badge`'s contrast.
 
 **How work is done here** (the maintainer's standing choices in the session
 that built this; follow them unless they say otherwise):
@@ -227,10 +281,8 @@ When written, on branch `next-release` (pushed):
   components follow the docs voice guide:
   [[new-components-default-labels-follow-the-voice-guide]]. It applies to the
   plans still to come.
-- Three questions wait for the maintainer:
-  [[combobox-submits-its-label-and-its-value]],
-  [[form-drawer-says-nothing-while-saving]] and
-  [[data-state-focus-and-repeated-announcements]].
+- Three questions that waited for the maintainer were answered and built in
+  [[accessibility-defect-fixes]] on 2026-12-16; their notes are archived.
 - The maintainer has not yet looked at the stronger focus ring.
 
 ## Next

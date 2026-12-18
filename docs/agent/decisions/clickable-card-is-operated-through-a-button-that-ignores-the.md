@@ -2,7 +2,7 @@
 type: decision
 status: active
 created: 2026-12-11
-updated: 2026-12-11
+updated: 2026-12-17
 summary: A clickable Card keeps its div root and onClick; an empty inner button (pointer-events-none) serves the keyboard and screen readers, and the mouse reaches the content as before. Do not make the root a button, stretch a…
 paths: [packages/ui/src/components/Card/Card.tsx, packages/ui/src/utils/interactive-target.ts]
 ---
@@ -68,6 +68,15 @@ on a control inside the card no longer also fires the card.
 
 Not checked: how iOS VoiceOver and TalkBack activate a button that ignores the
 pointer, and how WebKit names a button labelled by an ancestor that contains it.
+
+Review rounds after the plan was approved added three things to the public
+contract that the plan did not name: `onActivate`, the `data-card-activator`
+attribute on the inner button, and `data-interactive`
+(`packages/ui/src/utils/interactive-target.ts`), which marks a control whose
+clicks a card or a linked row must leave alone. An audit of the branch on
+2026-12-17 put them to the maintainer, who accepted them as public API
+("Sounds good"), with the touch screen-reader check above still to be done by a
+person before the release.
 
 ## Revisit Triggers
 

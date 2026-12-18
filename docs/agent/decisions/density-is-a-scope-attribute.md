@@ -17,9 +17,8 @@ paths:
 
 Proposed in the plan
 [size-tokens-and-density-scope](../plans/size-tokens-and-density-scope.md),
-written 2026-12-10. It is the plan's approach, not yet built when this note
-was written; check the plan's Status section for whether the maintainer
-approved it and whether it has landed.
+written 2026-12-10. The maintainer approved that plan and it was built on
+`next-release` on 2026-12-11; its Status section has the detail.
 
 ## Context
 

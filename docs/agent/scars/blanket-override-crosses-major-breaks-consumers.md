@@ -43,5 +43,5 @@ After adding any override, smoke-test the repo's own toolchain
 
 ## Related
 
-- [dependabot-batch-next-release](../status/dependabot-batch-next-release.md) — the batch that introduced it
+- [dependabot-batch-next-release](../archive/dependabot-batch-next-release.md) — the batch that introduced it
 - [hoisted-linker-stale-nested-node-modules](hoisted-linker-stale-nested-node-modules.md) — sibling scar from the same batch

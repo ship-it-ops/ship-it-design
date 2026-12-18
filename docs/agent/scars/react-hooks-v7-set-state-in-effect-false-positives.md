@@ -24,8 +24,9 @@ rule earning its keep.
 
 But it also fires on two patterns that are correct and idiomatic:
 
-1. **SSR hydration mounted-flag**
-   (`apps/docs-site/components/shell/ThemeToggle.tsx`):
+1. **SSR hydration mounted-flag** (the docs site's own `ThemeToggle`, which
+   was removed on 2026-12-15 when the docs site moved to the theme controller;
+   the pattern is what matters):
 
    ```tsx
    const [mounted, setMounted] = useState(false);
