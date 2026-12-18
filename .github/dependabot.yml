@@ -34,6 +34,14 @@ updates:
       mermaid:
         patterns:
           - 'mermaid'
+      # `@tailwindcss/node` depends on one exact `tailwindcss`, and a test in
+      # packages/ui (styles/tailwind-version.test.ts) fails when the stylesheet
+      # and the engine are different releases, so the Tailwind packages move in
+      # one pull request. Listed before `patches` for the same reason as mermaid.
+      tailwind:
+        patterns:
+          - 'tailwindcss'
+          - '@tailwindcss/*'
       radix:
         patterns:
           - '@radix-ui/*'
@@ -43,8 +51,3 @@ updates:
       patches:
         update-types:
           - patch
-    ignore:
-      # Pinned to a v4 beta until Tailwind ships a stable 4.0. Caret on a
-      # pre-release range-resolves to newer betas with breaking @theme
-      # changes, so let humans drive this upgrade.
-      - dependency-name: tailwindcss
