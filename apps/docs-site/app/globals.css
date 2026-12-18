@@ -118,9 +118,12 @@ body {
   border-bottom-color: var(--color-accent);
 }
 
-/* Inline code — block code is rendered by the CodeBlock component, but
- * raw `<code>` inside prose still needs chrome. */
-.docs-prose :where(code):not(:where(.docs-preview *)) {
+/* Inline code. Block code has no rule here: every `<pre>` in an article is
+ * drawn by ui's `CodeBlock` (a fence through the MDX `pre` mapping, an
+ * example's source through `CodeBlockStatic`), which styles its own `<pre>`
+ * and the `<code>` inside it. This rule skips that `<code>` (`pre *`), which
+ * it would otherwise give the chrome of inline code. */
+.docs-prose :where(code):not(:where(.docs-preview *, pre *)) {
   font-family: var(--font-family-mono);
   font-size: 0.88em;
   background: var(--color-panel-2);
@@ -129,21 +132,21 @@ body {
   border-radius: var(--radius-xs);
   color: var(--color-text);
 }
-.docs-prose :where(pre):not(:where(.docs-preview *)) {
-  background: var(--color-panel);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-base);
-  padding: var(--space-3) var(--space-4);
-  overflow-x: auto;
-  margin: 0 0 var(--space-4);
-  font-size: 12.5px;
-  line-height: 1.6;
+
+/* Code colours. The highlighter (rehype-pretty-code for fences, Shiki for an
+ * example's source) writes each token's colour for both themes as custom
+ * properties on the token's element and leaves it to the page to pick one.
+ * Nothing read them, so no code on the site was coloured. A token takes the
+ * colour of the nearest `data-theme` around it; with none, the dark one, as
+ * the tokens do. */
+[style*='--shiki-dark'] {
+  color: var(--shiki-dark);
 }
-.docs-prose :where(pre code):not(:where(.docs-preview *)) {
-  background: transparent;
-  border: none;
-  padding: 0;
-  font-size: inherit;
+[data-theme='light'] [style*='--shiki-light'] {
+  color: var(--shiki-light);
+}
+[data-theme='light'] [data-theme='dark'] [style*='--shiki-dark'] {
+  color: var(--shiki-dark);
 }
 
 /* Lists — a pseudo-element cannot sit inside `:where()`, so the marker
