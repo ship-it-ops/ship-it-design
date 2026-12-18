@@ -1,11 +1,15 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import * as themeEntry from '../theme';
+
 import {
   DEFAULT_THEME_OPTIONS,
+  DEFAULT_THEME_STORAGE_KEY,
   PREFERS_DARK_QUERY,
   SCRIPT_OPTIONS_GLOBAL,
   THEME_ATTRIBUTE,
   THEME_COOKIE_ATTRIBUTES,
+  THEME_COOKIE_MAX_AGE,
   isDevelopment,
   parseThemeMode,
   readCookieValue,
@@ -44,6 +48,44 @@ describe('constants', () => {
       defaultMode: 'dark',
     });
     expect(Object.isFrozen(DEFAULT_THEME_OPTIONS)).toBe(true);
+  });
+
+  it('names the default key once, and the default options use it', () => {
+    expect(DEFAULT_THEME_STORAGE_KEY).toBe('ship-it-theme');
+    expect(DEFAULT_THEME_OPTIONS.storageKey).toBe(DEFAULT_THEME_STORAGE_KEY);
+  });
+
+  it('keeps the cookie a year, and writes that lifetime into its attributes', () => {
+    expect(THEME_COOKIE_MAX_AGE).toBe(60 * 60 * 24 * 365);
+    expect(THEME_COOKIE_ATTRIBUTES).toContain(`max-age=${THEME_COOKIE_MAX_AGE};`);
+  });
+});
+
+/*
+ * `@ship-it-ui/next` builds its cookie helpers from these, so the name, the attributes and the
+ * reading of a stored mode exist once. Each must be the rule the script and the controller use.
+ */
+describe('the @ship-it-ui/ui/theme entry', () => {
+  it('exports the cookie name, lifetime and attributes, and the two readers', () => {
+    expect(themeEntry.DEFAULT_THEME_STORAGE_KEY).toBe(DEFAULT_THEME_STORAGE_KEY);
+    expect(themeEntry.THEME_COOKIE_MAX_AGE).toBe(THEME_COOKIE_MAX_AGE);
+    expect(themeEntry.THEME_COOKIE_ATTRIBUTES).toBe(THEME_COOKIE_ATTRIBUTES);
+    expect(themeEntry.parseThemeMode).toBe(parseThemeMode);
+    expect(themeEntry.readCookieValue).toBe(readCookieValue);
+  });
+
+  it('keeps the rest of the rules internal', () => {
+    expect(Object.keys(themeEntry).sort()).toEqual([
+      'DEFAULT_THEME_STORAGE_KEY',
+      'THEME_COOKIE_ATTRIBUTES',
+      'THEME_COOKIE_MAX_AGE',
+      'createThemeController',
+      'getThemeController',
+      'parseThemeMode',
+      'readCookieValue',
+      'syncThemeColor',
+      'themeScript',
+    ]);
   });
 });
 

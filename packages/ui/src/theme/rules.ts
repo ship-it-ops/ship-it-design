@@ -10,8 +10,22 @@ export const THEME_ATTRIBUTE = 'data-theme';
 /** The media query a `system` mode follows. */
 export const PREFERS_DARK_QUERY = '(prefers-color-scheme: dark)';
 
-/** The attributes the theme cookie is written with, in the format `@ship-it-ui/next` uses. */
-export const THEME_COOKIE_ATTRIBUTES = 'path=/; max-age=31536000; samesite=lax';
+/**
+ * The `storageKey` used when none is given: the localStorage key, or the cookie's name. A
+ * server that reads the theme cookie looks it up under this name unless the app passes another.
+ */
+export const DEFAULT_THEME_STORAGE_KEY = 'ship-it-theme';
+
+/** How long the theme cookie is kept, in seconds: one year. The choice is not sensitive. */
+export const THEME_COOKIE_MAX_AGE = 31536000;
+
+/**
+ * The attributes the theme cookie is written with: the whole site, kept for
+ * `THEME_COOKIE_MAX_AGE`, `SameSite=Lax`. Code that writes the cookie itself (a server action,
+ * `@ship-it-ui/next`) appends this text to `name=mode; `, so its cookie replaces the
+ * controller's instead of sitting beside it.
+ */
+export const THEME_COOKIE_ATTRIBUTES = `path=/; max-age=${THEME_COOKIE_MAX_AGE}; samesite=lax`;
 
 /** The `window` property where the pre-paint script records the options it was built with. */
 export const SCRIPT_OPTIONS_GLOBAL = '__shipItThemeScript';
@@ -19,7 +33,7 @@ export const SCRIPT_OPTIONS_GLOBAL = '__shipItThemeScript';
 /** The options used for any option left out. */
 export const DEFAULT_THEME_OPTIONS: Readonly<Required<ThemeControllerOptions>> = Object.freeze({
   storage: 'local',
-  storageKey: 'ship-it-theme',
+  storageKey: DEFAULT_THEME_STORAGE_KEY,
   defaultMode: 'dark',
 });
 
@@ -30,7 +44,11 @@ const STORAGE_KEY_PATTERN = /^[A-Za-z0-9_.:-]{1,100}$/;
  */
 const SECURE_COOKIE_PREFIX = /^__(?:host|secure|http)-/i;
 
-/** `value` if it is exactly `'light'`, `'dark'` or `'system'`, otherwise `undefined`. */
+/**
+ * `value` if it is exactly `'light'`, `'dark'` or `'system'`, otherwise `undefined`. Use it on
+ * a stored value before trusting it: the script and the controller do, and fall back to
+ * `defaultMode` on `undefined`.
+ */
 export function parseThemeMode(value: unknown): ThemeMode | undefined {
   return value === 'light' || value === 'dark' || value === 'system' ? value : undefined;
 }

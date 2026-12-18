@@ -1,17 +1,20 @@
 # Next.js (App Router)
 
-`@ship-it-ui/next` is an optional companion package for App Router apps. It
-ships three surfaces:
+`@ship-it-ui/next` is an optional companion package for App Router apps. Its
+theme pieces are built on the theme controller in `@ship-it-ui/ui` (see
+[Theme modes](/get-started/theme-modes/)), with the choice kept in a cookie
+so the server can read it. It ships three surfaces:
 
-- `<ThemeBootstrap />` — synchronous inline script that reads the
-  `ship-it-theme` cookie and sets `<html data-theme>` _before_ first paint,
-  killing the dark→light flash for users on the light theme.
+- `<ThemeBootstrap />` — the controller's synchronous inline script. It reads
+  the `ship-it-theme` cookie and sets `<html data-theme>` to `light` or
+  `dark` _before_ first paint, so the wrong theme never flashes. A stored
+  `system` is settled there too, from the reader's own system theme.
 - `getThemeFromCookies(await cookies())` — server helper for the App Router
-  `cookies()` store. Use the return value to seed `data-theme` on `<html>`
-  for the first server-rendered frame.
-- `<ThemeToggle />` — a token-styled `Switch` bound to the active theme.
-  Reuses `useTheme` from `@ship-it-ui/ui` for client state and writes the
-  cookie so the next request renders the correct theme synchronously.
+  `cookies()` store. It returns `'light'`, `'dark'` or `undefined`. An app
+  with light and dark only can use it to seed `data-theme` on `<html>`.
+- `<ThemeToggle />` — a token-styled `Switch` bound to the active theme. It
+  sets the mode through the page's theme controller, which stores the cookie
+  so the next request renders the correct theme synchronously.
 
 **Baseline:** Next.js 16 / React 19.2. The package's peer range is
 `next ^15.0.0 || ^16.0.0` and `react ^19.0.0`.
@@ -34,7 +37,7 @@ import '@ship-it-ui/ui/styles/globals.css';
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const theme = getThemeFromCookies(await cookies());
   return (
-    <html lang="en" data-theme={theme}>
+    <html lang="en" data-theme={theme} suppressHydrationWarning>
       <head>
         <ThemeBootstrap />
       </head>
@@ -51,8 +54,18 @@ export default async function RootLayout({ children }: { children: React.ReactNo
 > the cookie helpers and is safe to import anywhere.
 
 The bootstrap script runs synchronously, so it executes before the body
-hydrates — no flash. The server-rendered `data-theme` attribute lines up with
-what the script will set, so the cookie + SSR paths agree.
+hydrates — no flash. For a stored `light` or `dark`, the server-rendered
+`data-theme` attribute is the one the script sets, so the cookie + SSR paths
+agree.
+
+With no cookie, the server renders no attribute and the script writes
+`data-theme="dark"`, the default. `suppressHydrationWarning` on `<html>`
+tells React to expect that difference. Without it, React reports a hydration
+mismatch in development on a first visit.
+
+This set-up is for light and dark only. To offer System, see
+[Light, dark and system](#light-dark-and-system) below, where the server
+renders no `data-theme`.
 
 ## Drop in the toggle
 
@@ -62,25 +75,120 @@ import { ThemeToggle } from '@ship-it-ui/next';
 <ThemeToggle label="Light theme" />;
 ```
 
-The toggle writes a year-long cookie (`SameSite=Lax`, non-sensitive). The
-`onThemeChange` callback fires after persistence, which is handy for
-analytics.
+The toggle sets the mode through the page's theme controller and writes no
+cookie of its own. On a page with no controller, the first click makes one
+for the `ship-it-theme` cookie, kept for a year with `SameSite=Lax`
+(non-sensitive). The `onThemeChange` callback fires after persistence, which
+is handy for analytics.
+
+After a click, dark is written as `data-theme="dark"`, as the bootstrap
+script writes it. The styles are the same as with no attribute.
 
 ## Light, dark and system
 
-To offer System as well as Light and Dark, use the theme controller from
-`@ship-it-ui/ui` (see [Theme modes](/get-started/theme-modes/)). Keep its
-options in one constant. A cookie lets the server read the choice, and the
-default name, `ship-it-theme`, is the cookie this package already writes:
+To offer System as well as Light and Dark, keep the theme options in one
+constant, pass it to `ThemeBootstrap`, and start the theme controller on the
+client with the same constant (see [Theme modes](/get-started/theme-modes/)).
+`storage: 'cookie'` and the default name, `ship-it-theme`, are what this
+package reads:
 
 ```ts
 // app/theme.ts
-export const theme = { storage: 'cookie', defaultMode: 'system' } as const;
+import type { ThemeControllerOptions } from '@ship-it-ui/ui/theme';
+
+export const theme = {
+  storage: 'cookie',
+  defaultMode: 'system',
+} as const satisfies ThemeControllerOptions;
 ```
 
-Render `ThemeScript` from `@ship-it-ui/ui` in `<head>` instead of
-`ThemeBootstrap`. Put `suppressHydrationWarning` on `<html>`, and render no
-`data-theme` there from the server:
+`defaultMode` is what a first visit shows; leave it out to keep dark.
+`ThemeBootstrap` takes the constant as props. Put `suppressHydrationWarning`
+on `<html>`, and render no `data-theme` there from the server:
+
+```tsx
+// app/layout.tsx
+import { ThemeBootstrap } from '@ship-it-ui/next';
+import type { ReactNode } from 'react';
+
+import { StartThemeController } from './start-theme-controller';
+import { theme } from './theme';
+
+export default function RootLayout({ children }: { children: ReactNode }) {
+  return (
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <ThemeBootstrap {...theme} />
+      </head>
+      <body>
+        <StartThemeController />
+        {children}
+      </body>
+    </html>
+  );
+}
+```
+
+The script sets `data-theme` before React hydrates, for every stored mode,
+so the server has nothing to add. It must not add it either. For a stored
+`system` the server cannot know the reader's system theme, and
+`getThemeFromCookies` returns `undefined`. If the layout rendered
+`data-theme` for `light` and `dark`, React would own the attribute: once
+someone chooses System and the layout renders again, on a refresh or after a
+server action, React removes the attribute and the page falls back to dark.
+An app that seeded `data-theme` before takes it off `<html>` when it starts
+to offer System.
+
+Start the controller from a client component, with
+`createThemeController` from `@ship-it-ui/ui/theme`:
+
+```tsx
+// app/start-theme-controller.tsx
+'use client';
+
+import { createThemeController } from '@ship-it-ui/ui/theme';
+import { useEffect } from 'react';
+
+import { theme } from './theme';
+
+export function StartThemeController() {
+  useEffect(() => {
+    const controller = createThemeController(theme);
+    controller.start();
+    return () => controller.stop();
+  }, []);
+
+  return null;
+}
+```
+
+Once started, the page follows the system while the mode is System, and
+other open tabs follow a change.
+
+Let people choose with [`ThemeModeControl`](/components/theme-mode-control/)
+from `@ship-it-ui/ui`, a segmented control with Light, Dark and System:
+
+```tsx
+import { ThemeModeControl } from '@ship-it-ui/ui';
+
+<ThemeModeControl />;
+```
+
+It sets the mode through the controller, which stores it in the cookie.
+`ThemeToggle` and `useTheme` go through the same controller, started or not,
+so their choice is stored in the same cookie. Under System the toggle shows
+the theme the system resolves to, and a click replaces System with the other
+theme.
+
+`getThemeFromCookies` keeps its answer for other server code: `'light'` or
+`'dark'` when one is stored, and `undefined` for System or no cookie, where
+only the browser knows the theme.
+
+### With a Content-Security-Policy
+
+`ThemeBootstrap` takes no nonce. For a policy that allows inline scripts by
+nonce, render `ThemeScript` from `@ship-it-ui/ui` in its place. It emits the
+same script for the same options:
 
 ```tsx
 // app/layout.tsx
@@ -107,45 +215,15 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
 }
 ```
 
-`nonce` is your Content-Security-Policy's nonce, read here from the
-`x-nonce` request header that Next.js's CSP guide sets. Without such a
-policy, leave it out.
+`nonce` is read here from the `x-nonce` request header that Next.js's CSP
+guide sets.
 
-The script sets `data-theme` before React hydrates, and the server must not
-set it too. Once someone chooses System, the server has no theme to render.
-If it rendered `data-theme`, React would own the attribute and remove it on
-the next refresh, undoing what the script set.
-
-Start the controller from a client component, with
-`createThemeController` from `@ship-it-ui/ui/theme`:
-
-```tsx
-// app/start-theme-controller.tsx
-'use client';
-
-import { createThemeController } from '@ship-it-ui/ui/theme';
-import { useEffect } from 'react';
-
-import { theme } from './theme';
-
-export function StartThemeController() {
-  useEffect(() => {
-    const controller = createThemeController(theme);
-    controller.start();
-    return () => controller.stop();
-  }, []);
-
-  return null;
-}
-```
-
-`ThemeToggle` and `useTheme` go through the page's controller, started or not, so their
-choice is stored in the same cookie.
-
-`ThemeBootstrap` reads only `dark` and `light`, as before, so under it a
-`system` cookie shows dark. An app that keeps `ThemeBootstrap` may keep
-seeding `data-theme` from `getThemeFromCookies`, which never returns
-`system`.
+For a policy that allows the script by its hash, compute the hash from
+`themeScript(theme)` from `@ship-it-ui/ui/theme`, or from
+`themeScript({ storage: 'cookie' })` for `<ThemeBootstrap />` without props
+(see [Content-Security-Policy](/get-started/theme-modes/#content-security-policy)).
+The text is the same for the same options. When a release changes it, its
+changelog says so.
 
 ## Plain React fallback
 
@@ -177,7 +255,7 @@ async function readTheme() {
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const theme = await readTheme();
   return (
-    <html lang="en" data-theme={theme}>
+    <html lang="en" data-theme={theme} suppressHydrationWarning>
       <head>
         <ThemeBootstrap />
       </head>
@@ -189,7 +267,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
 
 `cacheTag('theme')` lets you invalidate cached theme reads from a server
 action (`revalidateTag('theme')`) when a user updates their preference —
-the same cookie write the `<ThemeToggle />` already performs.
+the cookie the theme controller writes when `<ThemeToggle />` is clicked.
 
 The docs site you are reading uses `output: 'export'` (static export to
 GitHub Pages), so Cache Components is a no-op for it. The recipe is here

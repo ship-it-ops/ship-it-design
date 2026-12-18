@@ -273,7 +273,10 @@ export const theme = {
 
 Never render `data-theme` on `<html>` from the server beside this script. React would then own
 the attribute. Once someone chooses System, the server has no theme to render, and on the next
-refresh React removes the attribute the script set. For `@ship-it-ui/next`, see
+refresh React removes the attribute the script set.
+
+`@ship-it-ui/next` is this cookie set-up under the default name: its `ThemeBootstrap` renders the
+same script, and its `ThemeToggle` sets the mode through the controller. See
 [Next.js](/get-started/next/#light-dark-and-system).
 
 ## Choosing a mode
@@ -437,6 +440,25 @@ rendering uses the Vite plugin or the pasted script instead.
 `useTheme` keeps working. While the page has a controller, made with `createThemeController` and
 started or not, `setTheme` and `toggle` go through it, so the choice is stored. When other code
 changes `data-theme` itself, the change is shown but not stored.
+
+## Reading or writing the cookie yourself
+
+With `storage: 'cookie'` the mode is kept in one cookie, written as `name=mode` followed by fixed
+attributes. Code that reads or writes that cookie itself, such as a server action, takes the rules
+from `@ship-it-ui/ui/theme` instead of copying them. `@ship-it-ui/next` builds its cookie helpers
+this way.
+
+| Export                          | What it is                                                                                    |
+| ------------------------------- | --------------------------------------------------------------------------------------------- |
+| `DEFAULT_THEME_STORAGE_KEY`     | `'ship-it-theme'`: the cookie name, or the `localStorage` key, when `storageKey` is left out. |
+| `THEME_COOKIE_MAX_AGE`          | How long the cookie is kept, in seconds: one year.                                            |
+| `THEME_COOKIE_ATTRIBUTES`       | `path=/; max-age=31536000; samesite=lax`: the text that follows `name=mode; `.                |
+| `parseThemeMode(value)`         | `value` when it is exactly `'light'`, `'dark'` or `'system'`, otherwise `undefined`.          |
+| `readCookieValue(cookie, name)` | The value of the cookie `name` in a `document.cookie` string, or `undefined`.                 |
+
+Write the cookie with the same `path`: a cookie with another path sits beside the controller's
+instead of replacing it. A stored `system` names no theme, so a server that reads it has none to
+render.
 
 ## Recipes
 
