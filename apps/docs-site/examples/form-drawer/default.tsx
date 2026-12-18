@@ -9,12 +9,13 @@ export default function Example() {
   const [environment, setEnvironment] = useState('Production');
   const [submitting, setSubmitting] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const buttonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => () => clearTimeout(timer.current), []);
 
   return (
     <div className="flex flex-col items-center gap-3">
-      <Button variant="primary" onClick={() => setOpen(true)}>
+      <Button ref={buttonRef} variant="primary" onClick={() => setOpen(true)}>
         Edit service
       </Button>
       <FormDrawer
@@ -23,6 +24,11 @@ export default function Example() {
         title="Edit service"
         description="Changes apply on the next deploy."
         submitting={submitting}
+        // The drawer has no trigger of its own to return focus to.
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          buttonRef.current?.focus();
+        }}
         onSubmit={() => {
           // Stands in for a request: busy for a second, then close.
           setSubmitting(true);

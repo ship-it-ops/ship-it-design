@@ -1,9 +1,10 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 
+import { Dialog } from '../../components/Dialog';
 import { Field } from '../../components/Field';
 import { Input } from '../../components/Input';
 import { Select } from '../../components/Select';
@@ -94,6 +95,27 @@ describe('FormDrawer', () => {
       await userEvent.type(screen.getByRole('textbox', { name: 'Name' }), 'x{Enter}');
       expect(onSubmit).toHaveBeenCalledTimes(2);
       expect(outer).not.toHaveBeenCalled();
+    });
+
+    it('is not submitted by a form in a Dialog opened from its body', async () => {
+      // React passes events up through portals, so the submit of the dialog's
+      // form arrives at the drawer's form too.
+      const onSubmit = vi.fn();
+      // jsdom does not implement a native submit and logs an error for one.
+      const createCustomer = vi.fn((event: FormEvent<HTMLFormElement>) => event.preventDefault());
+      render(
+        <FormDrawer open onOpenChange={() => {}} onSubmit={onSubmit} title="Edit order">
+          <Input aria-label="Name" />
+          <Dialog open title="New customer">
+            <form onSubmit={createCustomer}>
+              <button type="submit">Create</button>
+            </form>
+          </Dialog>
+        </FormDrawer>,
+      );
+      await userEvent.click(screen.getByRole('button', { name: 'Create' }));
+      expect(createCustomer).toHaveBeenCalledTimes(1);
+      expect(onSubmit).not.toHaveBeenCalled();
     });
   });
 
@@ -283,6 +305,86 @@ describe('FormDrawer', () => {
       </FormDrawer>,
     );
     expect(ref.current).toBe(screen.getByRole('dialog'));
+  });
+
+  describe('theme', () => {
+    it('writes theme="dark" as data-theme on the dialog', () => {
+      renderDrawer({ theme: 'dark' });
+      expect(screen.getByRole('dialog')).toHaveAttribute('data-theme', 'dark');
+    });
+
+    it('writes no data-theme without theme', () => {
+      renderDrawer();
+      expect(screen.getByRole('dialog')).not.toHaveAttribute('data-theme');
+    });
+  });
+
+  describe('onCloseAutoFocus', () => {
+    // The drawer is opened by a button of the caller's own, through state, so
+    // Radix has no trigger of its own to return focus to.
+    function OpenedByButton({ returnFocus }: { returnFocus: boolean }) {
+      const [open, setOpen] = useState(false);
+      const buttonRef = useRef<HTMLButtonElement>(null);
+      return (
+        <>
+          <button ref={buttonRef} onClick={() => setOpen(true)}>
+            Open editor
+          </button>
+          <FormDrawer
+            open={open}
+            onOpenChange={setOpen}
+            onSubmit={() => setOpen(false)}
+            title="Edit service"
+            onCloseAutoFocus={
+              returnFocus
+                ? (event) => {
+                    event.preventDefault();
+                    buttonRef.current?.focus();
+                  }
+                : undefined
+            }
+          >
+            <Input aria-label="Name" />
+          </FormDrawer>
+        </>
+      );
+    }
+
+    // Radix moves focus on close in a timeout after the content unmounts.
+    async function openAndClose(close: () => Promise<unknown>) {
+      const button = screen.getByRole('button', { name: 'Open editor' });
+      await userEvent.click(button);
+      expect(screen.getByRole('dialog')).toBeInTheDocument();
+      await close();
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      return button;
+    }
+
+    const cancel = () => userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+
+    it.each([
+      ['Cancel', cancel],
+      ['Escape', () => userEvent.keyboard('{Escape}')],
+      [
+        'a save that closes it',
+        () => userEvent.click(screen.getByRole('button', { name: 'Save' })),
+      ],
+    ])(
+      'lets the caller return focus to the button that opened the drawer, after %s',
+      async (_way, close) => {
+        render(<OpenedByButton returnFocus />);
+        const button = await openAndClose(close);
+        expect(button).toHaveFocus();
+      },
+    );
+
+    it('control: without it, focus falls to the body after Cancel', async () => {
+      render(<OpenedByButton returnFocus={false} />);
+      const button = await openAndClose(cancel);
+      expect(button).not.toHaveFocus();
+      expect(document.body).toHaveFocus();
+    });
   });
 
   // The Select opens a layer of its own on top of the drawer's: Escape must

@@ -14,6 +14,7 @@ import {
 } from 'react';
 
 import { useControllableState } from '../../hooks/useControllableState';
+import { useEscapeWithin } from '../../hooks/useEscapeWithin';
 import { cn } from '../../utils/cn';
 
 /**
@@ -204,13 +205,16 @@ export const InlineEdit = forwardRef<InlineEditHandle, InlineEditProps>(function
     }
   };
 
+  // Escape is not handled in the input's `onKeyDown`: a Dialog or Drawer
+  // around the editor closes on an Escape it catches on `document` in the
+  // capture phase, before that handler runs. `useEscapeWithin` catches the key
+  // first and marks it handled, so it cancels the edit and the overlay stays.
+  useEscapeWithin(inputRef, cancel, editing);
+
   const onInputKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter') {
       e.preventDefault();
       commit();
-    } else if (e.key === 'Escape') {
-      e.preventDefault();
-      cancel();
     }
   };
 

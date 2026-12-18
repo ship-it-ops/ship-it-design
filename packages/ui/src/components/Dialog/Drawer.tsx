@@ -38,6 +38,10 @@ export interface DrawerProps extends RadixDialog.DialogProps {
    * `window`); a handler that must see it listens in the capture phase. The
    * native submit is not prevented; call `event.preventDefault()` in
    * `onSubmit` to stop it.
+   *
+   * `onSubmit` is called for a submit of this form only. The submit of
+   * another form inside the drawer, such as one in a `Dialog` opened from the
+   * body, does not call it, and stops at the drawer in the same way.
    */
   form?: FormHTMLAttributes<HTMLFormElement>;
   /**
@@ -271,6 +275,10 @@ export const Drawer = forwardRef<HTMLDivElement, DrawerProps>(function Drawer(
                 // React passes events up through portals, so a form the
                 // drawer is rendered inside would receive this submit too.
                 event.stopPropagation();
+                // For the same reason the submit of another form arrives
+                // here, from a Dialog opened in the body. It is stopped like
+                // the drawer's own, but it is not a submit of this form.
+                if (event.target !== event.currentTarget) return;
                 form.onSubmit?.(event);
               }}
             >

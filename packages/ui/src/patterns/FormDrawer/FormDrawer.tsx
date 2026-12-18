@@ -6,7 +6,7 @@ import { Button } from '../../components/Button';
 import { Drawer, type DrawerProps } from '../../components/Dialog';
 import { StatusRegion } from '../../components/StatusRegion';
 import { useControllableState } from '../../hooks/useControllableState';
-import { Spinner } from '../Spinner';
+import { FocusKeepingButton } from '../FocusKeepingButton';
 
 /**
  * FormDrawer — a `Drawer` that holds a form: the fields in its body, and a
@@ -46,6 +46,19 @@ export interface FormDrawerProps {
   size?: DrawerProps['size'];
   /** Width override for left and right drawers; takes precedence over `size`. */
   width?: DrawerProps['width'];
+  /**
+   * Sets the theme of the drawer's content, for a drawer opened from a region
+   * with its own theme. Without it, the drawer takes the document's theme.
+   * The overlay always takes the document's theme.
+   */
+  theme?: DrawerProps['theme'];
+  /**
+   * Called when the drawer has closed and focus is about to move. The drawer
+   * renders no trigger of its own, so without this focus falls to the page
+   * body: call `event.preventDefault()` and focus the button that opened the
+   * drawer.
+   */
+  onCloseAutoFocus?: DrawerProps['onCloseAutoFocus'];
   /**
    * Called when the form is submitted, from the submit button or Enter in a
    * field, and not while `submitting`. The drawer is driven by `onSubmit`
@@ -99,6 +112,8 @@ export const FormDrawer = forwardRef<HTMLDivElement, FormDrawerProps>(function F
     side,
     size,
     width,
+    theme,
+    onCloseAutoFocus,
     onSubmit,
     submitLabel = 'Save',
     cancelLabel = 'Cancel',
@@ -149,6 +164,8 @@ export const FormDrawer = forwardRef<HTMLDivElement, FormDrawerProps>(function F
       side={side}
       size={size}
       width={width}
+      theme={theme}
+      onCloseAutoFocus={onCloseAutoFocus}
       dismissible={!submitting}
       form={{ ...formProps, onSubmit: handleSubmit }}
       footer={
@@ -157,19 +174,14 @@ export const FormDrawer = forwardRef<HTMLDivElement, FormDrawerProps>(function F
           <Button variant="ghost" onClick={requestClose} disabled={submitting}>
             {cancelLabel}
           </Button>
-          <Button
+          <FocusKeepingButton
             type="submit"
-            icon={submitting ? <Spinner decorative size="sm" /> : undefined}
             disabled={submitDisabled}
-            // Not `loading`: it disables the button natively, and a button
-            // that becomes disabled while it has focus drops the user's focus.
             // A submit from it while `submitting` is ignored by `handleSubmit`.
-            aria-disabled={submitting || undefined}
-            aria-busy={submitting || undefined}
-            className="aria-disabled:cursor-not-allowed aria-disabled:opacity-40"
+            busy={submitting}
           >
             {submitLabel}
-          </Button>
+          </FocusKeepingButton>
           {/* Always rendered, so it is in the page before its message changes. */}
           <StatusRegion message={submitting ? submittingLabel : ''} />
         </>

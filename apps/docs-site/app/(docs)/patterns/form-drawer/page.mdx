@@ -20,6 +20,11 @@ drawer through `open` and `onOpenChange` when it is done.
 The drawer always prevents the native submit and is driven by `onSubmit`
 alone, so it takes no form `action`.
 
+The drawer has no trigger of its own, so when it closes, focus falls to the
+page body unless the caller moves it: in `onCloseAutoFocus`, call
+`event.preventDefault()` and focus the button that opened the drawer, as the
+example above does.
+
 ## Props
 
 <PropsTable component="FormDrawer" />

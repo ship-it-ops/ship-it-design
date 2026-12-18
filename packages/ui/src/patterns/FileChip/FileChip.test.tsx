@@ -3,6 +3,8 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 
+import { Dialog } from '../../components/Dialog';
+
 import { FileChip } from './FileChip';
 
 describe('FileChip', () => {
@@ -63,6 +65,28 @@ describe('FileChip', () => {
       await userEvent.type(input, 'other.md{Escape}');
       expect(onRename).not.toHaveBeenCalled();
       expect(screen.getByRole('button', { name: 'Rename notes.md' })).toHaveTextContent('notes.md');
+    });
+
+    it('on Escape inside a dialog, cancels the rename and leaves the dialog open', async () => {
+      const onOpenChange = vi.fn();
+      const onRename = vi.fn();
+      render(
+        <Dialog open onOpenChange={onOpenChange} title="Attachments">
+          <FileChip name="notes.md" onRename={onRename} />
+        </Dialog>,
+      );
+      await userEvent.dblClick(screen.getByRole('button', { name: 'Rename notes.md' }));
+      const input = screen.getByRole('textbox');
+      await userEvent.clear(input);
+      await userEvent.type(input, 'other.md{Escape}');
+      expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+      expect(onRename).not.toHaveBeenCalled();
+      expect(onOpenChange).not.toHaveBeenCalled();
+      expect(screen.getByRole('dialog', { name: 'Attachments' })).toBeInTheDocument();
+
+      // The dialog does close on Escape once the name is not being edited.
+      await userEvent.keyboard('{Escape}');
+      expect(onOpenChange).toHaveBeenCalledWith(false);
     });
 
     it('does not call onRename when the name is unchanged', async () => {

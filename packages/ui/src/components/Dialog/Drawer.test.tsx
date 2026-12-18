@@ -12,6 +12,7 @@ import {
 } from '../ContextMenu';
 import { Select } from '../Select';
 
+import { Dialog } from './Dialog';
 import { Drawer } from './Drawer';
 
 function Stateful({ initial = true }: { initial?: boolean }) {
@@ -271,6 +272,49 @@ describe('Drawer', () => {
         await userEvent.click(screen.getByRole('button', { name: 'Go' }));
         expect(inner).toHaveBeenCalledTimes(1);
         expect(innerDefaultPrevented()).toBe(false);
+      });
+    });
+
+    describe('with a Dialog inside that has a form of its own', () => {
+      // React passes events up through portals, so the submit of a form in a
+      // Dialog rendered in the drawer's body arrives at the drawer's form too.
+      function renderWithDialogForm() {
+        // jsdom does not implement a native submit and logs an error for one.
+        const preventNative = (event: FormEvent<HTMLFormElement>) => event.preventDefault();
+        const outer = vi.fn(preventNative);
+        const ofDrawer = vi.fn(preventNative);
+        const ofDialog = vi.fn(preventNative);
+        render(
+          <form onSubmit={outer}>
+            <Drawer
+              open
+              title="Edit order"
+              form={{ onSubmit: ofDrawer }}
+              footer={<button type="submit">Save</button>}
+            >
+              <Dialog open title="New customer">
+                <form onSubmit={ofDialog}>
+                  <button type="submit">Create</button>
+                </form>
+              </Dialog>
+            </Drawer>
+          </form>,
+        );
+        return { outer, ofDrawer, ofDialog };
+      }
+
+      it("calls the dialog form's onSubmit, and not the drawer form's", async () => {
+        const { ofDrawer, ofDialog } = renderWithDialogForm();
+        await userEvent.click(screen.getByRole('button', { name: 'Create' }));
+        expect(ofDialog).toHaveBeenCalledTimes(1);
+        expect(ofDrawer).not.toHaveBeenCalled();
+      });
+
+      it("keeps the dialog form's submit, too, from the form the drawer is rendered inside", async () => {
+        const { outer, ofDialog } = renderWithDialogForm();
+        await userEvent.click(screen.getByRole('button', { name: 'Create' }));
+        expect(ofDialog).toHaveBeenCalledTimes(1);
+        expect(outer).not.toHaveBeenCalled();
       });
     });
   });
