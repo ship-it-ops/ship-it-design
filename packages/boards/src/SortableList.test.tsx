@@ -1074,6 +1074,46 @@ describe('SortableList: what is announced, and focus', () => {
     expect(order()).toEqual([...IDS]);
   });
 
+  it('keeps a waiting drop where it was dropped when a menu move of an item whose own drop was applied earlier goes unanswered, and the next move still holds it', async () => {
+    stubListRects();
+    const user = setupUser();
+    const onReorder = vi.fn();
+    render(
+      <Parent
+        onReorder={onReorder}
+        // Applies the drop of Write docs, and answers no move after it.
+        answer={(ids, move, apply) => (move.id === 'B' && move.to === 2 ? apply(ids) : undefined)}
+      />,
+    );
+    advance(100);
+    dragTo(handle('Write docs'), rowAt(1), rowAt(2));
+    expect(order()).toEqual(['A', 'C', 'B', 'D', 'E']);
+    expect(region()).toHaveTextContent('Moved Write docs to position 3 of 5.');
+
+    advance(60_000);
+    await user.click(handle('Write docs'));
+    await user.click(menuItem('Move to top'));
+    advance(5_000);
+    dragTo(handle('Review code'), rowAt(3), rowAt(0));
+    expect(order()).toEqual(['D', 'A', 'C', 'B', 'E']);
+
+    // Write docs's ten seconds run out: its menu move changed nothing on screen, and its drop
+    // was applied long ago.
+    advance(5_000);
+    expect(region()).toHaveTextContent('Write docs was not moved. It is at position 3 of 5.');
+    expect(order()).toEqual(['D', 'A', 'C', 'B', 'E']);
+
+    await user.click(handle('Plan the sprint'));
+    await user.click(menuItem('Move down'));
+    expect(onReorder).toHaveBeenLastCalledWith(['D', 'C', 'A', 'B', 'E'], {
+      id: 'A',
+      from: 1,
+      to: 2,
+      afterId: 'C',
+      beforeId: 'B',
+    });
+  });
+
   it("clears an answered move's timer: ten seconds after an applied drop, a later drop still waiting keeps its place", () => {
     stubListRects();
     const onAnnounce = vi.fn();

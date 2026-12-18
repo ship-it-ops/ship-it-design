@@ -31,8 +31,8 @@ export interface MoveFeedbackOptions {
   isOwnHandle: (element: Element) => boolean;
   /** Whether the item's handle was the last element in the page to take focus. */
   hadFocus: (id: string) => boolean;
-  /** Called with an item's id when its move goes unanswered for ten seconds. */
-  onUnanswered: (id: string) => void;
+  /** Called with a move when it goes unanswered for ten seconds. */
+  onUnanswered: (move: PendingMove) => void;
   /** Called with every sentence announced, at the moment it is set. */
   onAnnounce?: (message: string) => void;
 }
@@ -132,7 +132,7 @@ export function useMoveFeedback(options: MoveFeedbackOptions): MoveFeedback {
         say(sentences(result.events));
         setAnswered({ events: result.events });
       }
-      latest.current.onUnanswered(move.id);
+      latest.current.onUnanswered(move);
     }, ANSWER_TIMEOUT_MS);
     timers.current.set(move.id, timer);
   }

@@ -365,18 +365,20 @@ export function useDroppedLayout<Layout>(
   options: Omit<MoveFeedbackOptions, 'onUnanswered'>,
 ): DroppedLayout<Layout> {
   const [dropped, setDropped] = useState<Layout | null>(null);
-  // For each dragged item, the layout on screen its drop was computed against.
-  const beforeDrop = useRef(new Map<string, Layout>());
+  // For each dropped move, the layout on screen its drop was computed against. Kept by the move,
+  // not by its item's id: once the data has answered a drop, a later move of the same item that
+  // goes unanswered is another move, and must not find the layout from before that drop. The map
+  // lets an entry go when the feedback lets go of its move.
+  const beforeDrop = useRef(new WeakMap<PendingMove, Layout>());
 
   const feedback = useMoveFeedback({
     ...options,
-    onUnanswered: (id) => {
-      // Only a dropped item has a layout from before its drop. A menu move never changed the
+    onUnanswered: (move) => {
+      // Only a dropped move has a layout from before its drop. A menu move never changed the
       // layout on screen, so it has nothing to undo, and a drop still waiting stays shown.
-      const before = beforeDrop.current.get(id);
+      const before = beforeDrop.current.get(move);
       if (before === undefined) return;
-      setDropped(dragPendingBesides(id) ? before : null);
-      beforeDrop.current.delete(id);
+      setDropped(dragPendingBesides(move.id) ? before : null);
     },
   });
 
@@ -394,13 +396,12 @@ export function useDroppedLayout<Layout>(
       if (move.source === 'drag') {
         // Back at once; an earlier drop still waiting for its save stays where it was dropped.
         setDropped(dragPendingBesides(move.id) ? against : null);
-        beforeDrop.current.delete(move.id);
       }
       return;
     }
     feedback.report(move);
     if (move.source === 'drag') {
-      beforeDrop.current.set(move.id, against);
+      beforeDrop.current.set(move, against);
       setDropped(result);
     }
   }

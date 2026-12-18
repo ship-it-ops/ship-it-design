@@ -1537,6 +1537,42 @@ describe('Board: what is announced, and the layout after a drop', () => {
     });
   });
 
+  it('keeps a waiting drop in its new column when a menu move of a card whose own drop into another column was applied earlier goes unanswered', async () => {
+    stubRects(boardRect);
+    const user = setupUser();
+    render(
+      <Parent
+        // Applies the drop of T1 into Doing, and answers no move after it.
+        answer={(move, apply) =>
+          move.id === 'T1' && move.toColumn === 'doing' ? applyAtOnce(move, apply) : undefined
+        }
+      />,
+    );
+    advance(100);
+    dragTo(handle('Rotate the keys'), boardPoint(0, 0), boardPoint(1, 1));
+    expect(cardsIn('Doing')).toEqual(['D1', 'T1', 'D2']);
+    expect(region()).toHaveTextContent('Moved Rotate the keys to Doing, position 2 of 3.');
+
+    advance(60_000);
+    await user.click(handle('Rotate the keys'));
+    await user.click(menuItem('Move to the top of Done'));
+    advance(5_000);
+    // T2 is now first in To do.
+    dragTo(handle('Write docs'), boardPoint(0, 0), boardPoint(1, 2));
+    expect(cardsIn('To do')).toEqual(['T3']);
+    expect(cardsIn('Doing')).toEqual(['D1', 'T1', 'T2', 'D2']);
+
+    // T1's ten seconds run out: its menu move changed nothing on screen, and its drop was
+    // applied long ago.
+    advance(5_000);
+    expect(region()).toHaveTextContent(
+      'Rotate the keys was not moved. It is in Doing, position 2 of 3.',
+    );
+    expect(cardsIn('To do')).toEqual(['T3']);
+    expect(cardsIn('Doing')).toEqual(['D1', 'T1', 'T2', 'D2']);
+    expect(cardsIn('Done')).toEqual([]);
+  });
+
   it('moves a card to the column and position chosen in its "Move to…" dialog, and announces it as a menu move', async () => {
     const user = setupUser();
     const onMove = vi.fn();
