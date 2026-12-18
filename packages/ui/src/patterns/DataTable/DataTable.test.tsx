@@ -177,6 +177,33 @@ describe('DataTable', () => {
     expect(getValueTexts()).toEqual(['Unit 2', 'Unit 9', 'Unit 10']);
   });
 
+  // A plain number and other text used to be compared as text, while two plain numbers compared
+  // by value: 1.10 before 1.5 (by value), 1.5 before 1.7-beta and 1.7-beta before 1.10 (as text).
+  // That is a circle, so the order depended on the order the rows arrived in.
+  it.each([
+    [['1.10', '1.5', '1.7-beta']],
+    [['1.10', '1.7-beta', '1.5']],
+    [['1.5', '1.10', '1.7-beta']],
+    [['1.5', '1.7-beta', '1.10']],
+    [['1.7-beta', '1.10', '1.5']],
+    [['1.7-beta', '1.5', '1.10']],
+  ])(
+    'puts plain numbers before other text, whatever order the rows arrive in: %j',
+    async (values) => {
+      const { sortButton } = renderValues(values);
+      await userEvent.click(sortButton);
+      expect(getValueTexts()).toEqual(['1.10', '1.5', '1.7-beta']);
+      await userEvent.click(sortButton);
+      expect(getValueTexts()).toEqual(['1.7-beta', '1.5', '1.10']);
+    },
+  );
+
+  it('puts negative numbers before text that starts with a minus sign', async () => {
+    const { sortButton } = renderValues(['-7x', '-5', '-10']);
+    await userEvent.click(sortButton);
+    expect(getValueTexts()).toEqual(['-10', '-5', '-7x']);
+  });
+
   it('orders a lowercase word before its capitalised form, as before', async () => {
     const { sortButton } = renderValues(['Apple', 'banana', 'apple']);
     await userEvent.click(sortButton);

@@ -46,10 +46,13 @@ Values are ordered like this:
   that are plain numbers such as `"9"`, `"2.45"` or `"-10"`, they
   compare by value: `"9"` comes before `"10"`, `"2.45"` before `"2.5"`,
   and `"-10"` before `"-5"`.
-- **Other text with whole-number digit runs.** Anything else compares
-  as text, with each run of digits read as a whole number, so `"Unit 9"`
-  comes before `"Unit 10"`. Case and accents order as `localeCompare`
-  orders them, so `"apple"` comes before `"Apple"`.
+- **Plain numbers before other text.** In a column that holds both, the
+  plain numbers come first, so `"1.10"` and `"1.5"` come before
+  `"1.7-beta"`.
+- **Other text with whole-number digit runs.** Two values that are not
+  plain numbers compare as text, with each run of digits read as a whole
+  number, so `"Unit 9"` comes before `"Unit 10"`. Case and accents order
+  as `localeCompare` orders them, so `"apple"` comes before `"Apple"`.
 
 A number written with something attached, such as `"4.5 MB"` or
 `"-5%"`, is text: it is compared by its digit runs, which does not

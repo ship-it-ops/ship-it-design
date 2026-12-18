@@ -198,7 +198,8 @@ function toPlainNumber(value: SortValue): number | null {
 /**
  * Orders two sort keys for `direction`. Blanks come after every other value
  * in both directions and are equal to each other; two plain numbers compare
- * by value; anything else compares as text with `textCollator`.
+ * by value; a plain number comes before other text; and two other texts
+ * compare with `textCollator`.
  */
 function compareSortValues(
   a: SortValue,
@@ -212,6 +213,11 @@ function compareSortValues(
   const aNumber = toPlainNumber(a);
   const bNumber = toPlainNumber(b);
   if (aNumber !== null && bNumber !== null) return (aNumber - bNumber) * factor;
+  // Comparing a plain number with other text as text would not agree with the
+  // rule above: 1.10 is before 1.5 by value, while as text 1.5 is before
+  // 1.7-beta and 1.7-beta before 1.10. The rows would then come out in an
+  // order that depends on the order they arrived in.
+  if (aNumber !== null || bNumber !== null) return (aNumber !== null ? -1 : 1) * factor;
   return textCollator.compare(String(a), String(b)) * factor;
 }
 
