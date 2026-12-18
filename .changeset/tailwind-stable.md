@@ -6,6 +6,10 @@ Build against stable Tailwind. The `tailwindcss` dev dependency moves from the
 `4.0.0-beta.3` pin to `^4.3.3`, so the stylesheet behind `@import 'tailwindcss'`
 now comes from the same release as the compiler (4.3.3) instead of a stale beta.
 
+An app compiles these classes with its own Tailwind, which must be 4.1 or
+later: the stylesheet uses `@utility` and `@custom-variant`, and two classes
+use the `pointer-coarse:` variant, which 4.1 added.
+
 Utility classes compile to the same CSS as before. The base layer (preflight)
 changes slightly, as Tailwind's own 4.3 preflight does:
 

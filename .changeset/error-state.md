@@ -14,4 +14,5 @@ and `live="off"` renders no region.
 `onRetry` adds a retry button (label `retryLabel`, default `'Retry'`) outside the
 region, and `action` one more control after it. While `retrying` the button
 shows a spinner and is `aria-disabled` and `aria-busy` rather than natively
-disabled, so it keeps the keyboard user's focus and ignores a click.
+disabled, so it keeps the keyboard user's focus and ignores a click. `announceKey` announces the state again when it
+takes a new value, without remounting its actions.

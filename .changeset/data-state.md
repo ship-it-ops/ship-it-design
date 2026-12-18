@@ -22,3 +22,12 @@ It keeps one visually hidden status region mounted in every state, and announces
 component mounts, so a screen reader reads its text as a change; it takes its
 text a tenth of a second later, and after that follows the state at once. It
 renders no element of its own, so it takes no ref and no `className`.
+After a retry succeeds from the focused error state, it moves focus into the
+content: to the element of the `focusAfterRetry` ref, or else to the content's
+first control that takes focus (of a radio group or a set of tabs, the checked
+radio or the selected tab). When no control takes focus, it announces
+`loadedLabel` (default "Loaded."). A retry that fails again is announced again
+when `error` takes a new value, so keep the same `error` value for as long as a
+failure stands: a caller that builds a new error object on every render has the
+error announced on every render, and a custom `errorState` remounted each time.
+The status text clears a moment after it is read.

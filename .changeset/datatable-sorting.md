@@ -11,7 +11,9 @@ sortable column:
   and "undefined".
 - **Numeric text by value.** Strings that are plain numbers, such as `"9"`,
   `"2.45"` or `"-10"`, now compare by value, so `"9"` comes before `"10"`.
-  Before, they compared character by character.
+  Before, they compared character by character. In a column that holds both,
+  plain numbers come before other text, so `"1.10"` and `"1.5"` come before
+  `"1.7-beta"`.
 - **Digit runs in text as whole numbers.** Other text now compares each run of
   digits as a whole number, so `"Unit 9"` comes before `"Unit 10"`. Case and
   accents order as before.

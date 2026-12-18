@@ -11,6 +11,11 @@ flashes. See
 - `createThemeController`, `getThemeController` and `themeScript` come from the new entry
   `@ship-it-ui/ui/theme`, not from the root. It has no React, so server code, build scripts and
   plain pages can import it.
+- The same entry exports the rules for code that reads or writes the theme cookie itself:
+  `DEFAULT_THEME_STORAGE_KEY` (`'ship-it-theme'`), `THEME_COOKIE_MAX_AGE` (one year, in seconds),
+  `THEME_COOKIE_ATTRIBUTES` (the text the cookie is written with), `parseThemeMode` (a stored
+  value as `'light'`, `'dark'`, `'system'` or `undefined`) and `readCookieValue` (one cookie's
+  value from a `document.cookie` string). `@ship-it-ui/next` builds its cookie helpers from them.
 - `ThemeScript` renders the script in the `<head>` of server-rendered HTML. It takes a `nonce`.
 - `useThemeMode` returns the chosen mode, the theme on `<html>` and a `setMode`.
 - `ThemeModeControl` is a segmented control with Light, Dark and System. Its `onModeChange` runs
@@ -19,6 +24,15 @@ flashes. See
 - These come from `@ship-it-ui/ui`, with the types `ThemeMode`, `ThemeStorage`,
   `ThemeControllerOptions`, `ThemeSnapshot` and `ThemeController`.
 - `destroy()` removes the controller, so the next test makes a new one. It is for test suites.
+- `syncThemeColor({ light, dark })`, from `@ship-it-ui/ui/theme`, keeps
+  `<meta name="theme-color">` in step with the theme on `<html>`, and returns a function that
+  stops it. See
+  [Theme modes](https://ship-it-ops.github.io/ship-it-design/get-started/theme-modes/#keep-theme-color-in-step).
+
+Other open tabs follow a change: at once with `storage: 'cookie'`, where the browser has
+`BroadcastChannel`, and through the `storage` event with `localStorage`. The controller tells
+every subscriber of a change, even when one of them throws; the first error is then thrown to the
+code that made the change, such as `start()` or `setMode`.
 
 While the page has a controller, started or not, `useTheme` goes through it. `setTheme` and
 `toggle` store the choice, and dark is written as `data-theme="dark"` instead of no attribute. The

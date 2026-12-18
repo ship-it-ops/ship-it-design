@@ -16,3 +16,5 @@ different until a theme sets them.
   glyph.
 
 Default tones are unchanged, and the `accent` tones remain.
+In TypeScript, `AlertTone`, `BannerTone` and the Badge `variant` type gain
+`'info'`, so a `Record` keyed by one of them needs the new key.

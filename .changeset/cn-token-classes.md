@@ -27,4 +27,5 @@ In `@ship-it-ui/shipit`, which uses `cn()`:
   it, and the field keeps its 1.5 line height.
 
 A class you pass in `className` still overrides the component's own, and now
-does so for token-named sizes, radii and spacing too.
+does so for token-named sizes, radii and spacing too, and for the named z-index
+layers: `className="z-[2000]"` on a `Dialog` replaces its `z-modal`.

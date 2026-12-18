@@ -18,6 +18,9 @@ Links render as `TextLink`, through the app's `LinkProvider`; links to other sit
 tab. A top-level `#` heading renders at `headingLevel` (`h2` by default). A fenced code block
 renders a `CodeBlock`, and `fences` lets you draw a fence of a given language yourself, or every
 code block with the key `'*'`, for syntax highlighting. Tables and code blocks scroll inside named,
-focusable groups; footnote ids are unique to each instance; `size` sets `'md'` or `'sm'` text;
+focusable groups; footnote ids are unique to each instance, and each link from a footnote back to its reference is
+named by number ("Back to reference 1", and "Back to reference 1-2" for a second reference to the
+same note), with `labels.footnoteBack` a string those numbers follow or a function given the note's
+number and the reference's count; `size` sets `'md'` or `'sm'` text;
 and `labels` replaces every word the component adds. It also exports the `MarkdownProps`,
 `FenceProps`, `FenceRenderer`, `MarkdownLabels` and `MarkdownHeadingLevel` types.

@@ -9,5 +9,5 @@ shows each new message in the render that changes it, because a status region fi
 moment it is added to the page is often not announced. Keep it in the page and change `message`,
 rather than mounting it when there is something to say. The same text twice in a row is announced
 once; set an empty message between the two to say it again. It forwards a ref to its `span` and
-passes other attributes, such as `className`, through. `DataState` now uses it and renders what it
-rendered before.
+passes other attributes, such as `className`, through. `clearAfter`, in milliseconds, removes a message that long
+after it appears. `DataState` uses it.

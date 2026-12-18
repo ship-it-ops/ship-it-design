@@ -10,7 +10,10 @@ renders exactly as before. A `Drawer`'s form keeps its submit inside the
 drawer: no bubble-phase `submit` handler outside the drawer receives the
 event, whether it is on a form the drawer is rendered inside or not (an
 ancestor's `onSubmit`, a listener on `document` or `window`); a handler that
-must see it listens in the capture phase.
+must see it listens in the capture phase. The form's `onSubmit` is called for
+a submit of that form only: the submit of another form inside the drawer,
+such as one in a `Dialog` opened from its body, does not call it, and stops
+at the drawer in the same way.
 
 New `FormDrawer`: a `Drawer` that holds a form, with Cancel and a submit
 button (`cancelLabel`, default `'Cancel'`; `submitLabel`, default `'Save'`) and
@@ -19,5 +22,10 @@ an optional `footerStart` slot. The submit button and Enter in a field call
 inside the drawer as above, so it takes no form `action`.
 While `submitting`, the submit button shows a spinner and the drawer cannot be
 submitted again or closed: no close button, Escape and a click outside do
-nothing, and Cancel is disabled. `submitDisabled` disables the submit button.
+nothing, and Cancel is disabled. The submit button keeps focus meanwhile: it is
+busy and `aria-disabled`, not natively disabled, and a screen reader hears
+`submittingLabel` (default "Saving your changes."). `submitDisabled` disables the submit button.
 It works controlled (`open`, `onOpenChange`) or uncontrolled (`defaultOpen`).
+It passes `theme` and `onCloseAutoFocus` to the `Drawer`: the drawer has no
+trigger of its own, so return focus to the button that opened it from
+`onCloseAutoFocus`.

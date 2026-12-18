@@ -9,4 +9,5 @@ underlined on hover). With `external` it opens in a new tab with `rel="noopener 
 an external-link mark and adds "(opens in a new tab)" to the link's name, which `externalLabel`
 changes; a `target` or `rel` you pass is kept. Its classes are exported as `textLinkStyles`.
 `BackLink` is a muted `TextLink` with a leading arrow, such as "Back to projects", named by its
-children alone; `icon` replaces the arrow.
+children alone; `icon` replaces the arrow. In forced-colours mode a focused `TextLink` shows an outline, and in right-to-left text the gap
+before the external-link mark stays on the side of the link's words.

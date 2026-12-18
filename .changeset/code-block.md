@@ -10,4 +10,5 @@ the block does no highlighting and adds no dependency. A header above the code h
 removes; `copyLabel`, `copiedLabel` and `failedLabel` are passed to it. The code area is a
 focusable group, so it can be scrolled from the keyboard, named by the `title` or by `codeLabel`
 ("Code"). `wrap` wraps long lines instead of scrolling sideways, and `maxHeight` bounds the height
-of the code area. It forwards a ref to its root `div`.
+of the code area. It forwards a ref to its root `div`. The code area is laid out left to right in a right-to-left page too, so its lines start at
+the left edge and keep their indentation, while the header follows the page's direction.

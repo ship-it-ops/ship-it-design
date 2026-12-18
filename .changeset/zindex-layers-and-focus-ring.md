@@ -12,7 +12,8 @@ declared as `@theme` keys, which Tailwind v4 ignores for z-index, so the 25
 places that use them compiled to nothing and overlays stacked by document order.
 They are now real utilities reading the `--z-*` tokens. Toasts and tooltips sit
 above modals, and popovers above the dialog that opens them, regardless of where
-they mount. A modal's scrim now shares the `modal` layer with its panel, and
+they mount. A modal's scrim now shares the `modal` layer with its panel (the `ListingDetail`
+overlay moved from `overlay` to `modal` for this), and
 `Lightbox` moved from `z-50` onto that layer, so a second modal still covers the
 first.
 
