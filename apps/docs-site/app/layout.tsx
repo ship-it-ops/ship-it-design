@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 
 import './globals.css';
 
+import { MermaidSandboxProvider } from '@/components/docs/MermaidSandboxProvider';
 import { StartThemeController } from '@/components/shell/StartThemeController';
 import { THEME_OPTIONS } from '@/lib/theme';
 
@@ -28,6 +29,9 @@ export const metadata: Metadata = {
  * export (`output: 'export'`) has no per-request cookies: every page is
  * generated at build time. `suppressHydrationWarning` on `<html>` is needed
  * because the script sets `data-theme` there before React hydrates.
+ *
+ * `MermaidSandboxProvider` gives the Mermaid diagrams of every page the sandboxed frame they draw
+ * in; without it, a diagram shows its source and is not drawn.
  */
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
@@ -37,7 +41,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       </head>
       <body className="antialiased">
         <StartThemeController />
-        <ToastProvider>{children}</ToastProvider>
+        <ToastProvider>
+          <MermaidSandboxProvider>{children}</MermaidSandboxProvider>
+        </ToastProvider>
       </body>
     </html>
   );

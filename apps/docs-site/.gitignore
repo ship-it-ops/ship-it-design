@@ -4,3 +4,4 @@ out/
 node_modules/
 .generated/
 public/search-index.json
+public/mermaid-frame/

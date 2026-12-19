@@ -7,9 +7,10 @@
   "type": "module",
   "scripts": {
     "generate": "node --experimental-strip-types scripts/build-examples-registry.ts && node --experimental-strip-types scripts/build-docgen.ts && node --experimental-strip-types scripts/build-search-index.ts",
-    "predev": "pnpm run generate",
+    "mermaid-frame": "ship-it-mermaid-frame public/mermaid-frame",
+    "predev": "pnpm run generate && pnpm run mermaid-frame",
     "dev": "next dev",
-    "prebuild": "pnpm run generate",
+    "prebuild": "pnpm run generate && pnpm run mermaid-frame",
     "build": "next build",
     "start": "next start",
     "prelint": "pnpm run generate",
