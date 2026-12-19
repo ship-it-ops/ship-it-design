@@ -305,6 +305,12 @@ const draw = (page: Page, chart: string, options: DrawOptions = {}): Promise<Dra
 const drawRaw = (page: Page, chart: string): Promise<Drawn> =>
   page.evaluate((text) => window.drawRaw(text), chart);
 
+const writeAnswer = (page: Page, svg: string): Promise<Drawn> =>
+  page.evaluate((markup) => window.writeAnswer(markup), svg);
+
+const writeRawAnswer = (page: Page, svg: string): Promise<Drawn> =>
+  page.evaluate((markup) => window.writeRawAnswer(markup), svg);
+
 const FLOWCHART = 'flowchart LR\n  A[Start] --> B[End]';
 
 interface Hostile {
@@ -420,6 +426,30 @@ describe('the cleaning in the page', () => {
         TIMEOUT,
       );
     }
+  }
+
+  // Mermaid's own cleaning of a label lets no img through, so no chart makes the frame answer
+  // this: it stands for an answer the page cannot trust. Its srcset starts with a # reference, and
+  // the browser picks the second, wider candidate for the width `sizes` asks for.
+  for (const target of TARGETS) {
+    it(
+      `an answer whose img srcset starts with a # reference, aimed at ${target.name}: only the page's cleaning stops its request`,
+      async () => {
+        const answer =
+          `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 50"><g class="label"><foreignObject width="100" height="50">` +
+          `<div xmlns="http://www.w3.org/1999/xhtml"><img srcset="#a 1w, ${target.address()} 9999w" sizes="9999px"></div>` +
+          `</foreignObject></g></svg>`;
+        const page = await open();
+        expect((await writeAnswer(page, answer)).outcome.kind).toBe('drawn');
+        await wait(SETTLE_MS);
+        expect(beyondFrameFiles()).toEqual({ site: [], other: [], routed: [] });
+
+        expect((await writeRawAnswer(page, answer)).outcome.kind).toBe('drawn');
+        await wait(SETTLE_MS);
+        expect(paths(target.server())).toContain('/x.png');
+      },
+      TIMEOUT,
+    );
   }
 });
 

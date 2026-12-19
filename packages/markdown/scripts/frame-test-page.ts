@@ -43,6 +43,10 @@ declare global {
     draw(chart: string, options?: DrawOptions): Promise<Drawn>;
     /** Draws through the client and writes the frame's SVG uncleaned: a control. */
     drawRaw(chart: string): Promise<Drawn>;
+    /** Writes `svg` as the frame's answer, through `drawInFrame` and the page's cleaning. */
+    writeAnswer(svg: string): Promise<Drawn>;
+    /** Writes `svg` uncleaned: a control. */
+    writeRawAnswer(svg: string): Drawn;
     /** Asks the client's frame what it can read. */
     probe(): Promise<ProbeAnswer>;
     /** Sends one draw request, written by hand, to a frame of its own, and resolves with the answer. */
@@ -116,10 +120,35 @@ window.drawRaw = async (chart) => {
     isCurrent: () => true,
   });
   if (outcome.kind !== 'drawn') return report(outcome, raw);
+  return window.writeRawAnswer(outcome.svg);
+};
+
+window.writeAnswer = async (svg) => {
+  // A client whose frame answers `svg` to any draw: an answer no chart makes the frame's Mermaid
+  // return, which the page must clean all the same.
+  const answering: FrameClient = {
+    draw: () => Promise.resolve({ kind: 'drawn', svg }),
+    onReady: () => () => undefined,
+    dispose: () => undefined,
+  };
+  const outcome = await drawInFrame(
+    {
+      chart: 'flowchart LR\n  A --> B',
+      layout: 'dagre',
+      area: () => cleaned.area,
+      host: () => cleaned.host,
+      isCurrent: () => true,
+    },
+    answering,
+  );
+  return report(outcome, cleaned);
+};
+
+window.writeRawAnswer = (svg) => {
   // Parsed as the page would parse it, but never cleaned: whatever the frame returned reaches the
   // page.
   const template = document.createElement('template');
-  template.innerHTML = outcome.svg;
+  template.innerHTML = svg;
   writeSvg(raw.host, template.content);
   return report({ kind: 'drawn' }, raw);
 };

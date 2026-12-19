@@ -75,6 +75,7 @@ const ADDRESS_ATTRIBUTES = [
   'xlink:href',
   'src',
   'srcset',
+  'imagesrcset',
   'poster',
   'background',
   'action',
@@ -82,6 +83,33 @@ const ADDRESS_ATTRIBUTES = [
   'data',
   'ping',
 ];
+/** The address attributes Mermaid never writes: `sanitizeSvg` keeps none of them. */
+const UNWRITTEN_ADDRESS_ATTRIBUTES = [
+  'srcset',
+  'imagesrcset',
+  'ping',
+  'background',
+  'poster',
+  'action',
+  'formaction',
+  'data',
+];
+
+/**
+ * Every address an attribute's value holds. A `srcset` is a list of candidates split by commas,
+ * each an address and its descriptor; a `ping`, addresses split by spaces. A comma inside an
+ * address only splits it further, which reports more, never less.
+ */
+function addressesIn(name: string, value: string): string[] {
+  if (name === 'srcset' || name === 'imagesrcset') {
+    return value
+      .split(',')
+      .map((candidate) => candidate.trim().split(/\s+/)[0] ?? '')
+      .filter(Boolean);
+  }
+  if (name === 'ping') return value.trim().split(/\s+/).filter(Boolean);
+  return [value];
+}
 /** Every CSS call that can load something, and `@import`. */
 const LOADING_CSS = /(?:-webkit-image-set|image-set|cross-fade|image|src)\(|@import/i;
 
@@ -106,10 +134,11 @@ function problems(fragment: DocumentFragment, allowImages = false): string[] {
     if (FORBIDDEN_ATTRIBUTES.includes(name)) found.push(`${tag} ${name}`);
     if (/javascript:/i.test(value)) found.push(`${tag} ${name}=${value}`);
     if (ADDRESS_ATTRIBUTES.includes(name)) {
-      const inside = /^\s*#/.test(value);
-      const dataImage = /^\s*data:/i.test(value) && (tag === 'img' || tag === 'image');
-      const imageShape = allowImages && /^\s*https?:/i.test(value) && tag === 'image';
-      if (!inside && !dataImage && !imageShape) found.push(`${tag} ${name}=${value}`);
+      const kept = (address: string) =>
+        /^\s*#/.test(address) ||
+        (/^\s*data:/i.test(address) && (tag === 'img' || tag === 'image')) ||
+        (allowImages && /^\s*https?:/i.test(address) && tag === 'image');
+      if (!addressesIn(name, value).every(kept)) found.push(`${tag} ${name}=${value}`);
     }
     if (LOADING_CSS.test(value) || outsideUrls(value).length > 0) {
       found.push(`${tag} ${name}=${value}`);
@@ -148,6 +177,24 @@ describe('sanitizeSvg removes', () => {
         const [img] = named(fragment, 'img');
         expect(img?.getAttribute('src')).toBe('data:image/png;base64,AAAA');
         expect(img?.hasAttribute('srcset')).toBe(false);
+      },
+    ],
+    [
+      'a srcset whose first candidate points inside the diagram, and the next to another host',
+      label(`<img class="kept" srcset="#a 1w, ${EVIL}/x.png 9999w" sizes="9999px">`),
+      (fragment) => {
+        const [img] = named(fragment, 'img');
+        expect(img?.getAttribute('class')).toBe('kept');
+        expect(img?.hasAttribute('srcset')).toBe(false);
+      },
+    ],
+    [
+      "a srcset on an image shape, keeping the shape's # reference",
+      svg(`<image href="#a" srcset="#a 1x, ${EVIL}/x.png 2x" width="1" height="1"/>`),
+      (fragment) => {
+        const [image] = named(fragment, 'image');
+        expect(image?.getAttribute('href')).toBe('#a');
+        expect(image?.hasAttribute('srcset')).toBe(false);
       },
     ],
     [
@@ -278,6 +325,31 @@ describe('sanitizeSvg removes', () => {
       expect(span?.getAttribute('class')).toBe('kept');
       expect(g?.hasAttribute(attribute)).toBe(false);
       expect(span?.hasAttribute(attribute)).toBe(false);
+    },
+  );
+
+  // A value that starts with a # reference says nothing about the rest of a list: in a `srcset`,
+  // `imagesrcset` or `ping`, the next address can be another host's. Mermaid writes none of these
+  // attributes, so each is removed whatever it holds.
+  it.each(UNWRITTEN_ADDRESS_ATTRIBUTES)(
+    '%s, even when its value starts with a # reference, on a g, and on an img and a span in a label',
+    (attribute) => {
+      const value = `#a 1x, ${EVIL}/x.png 2x`;
+      const fragment = sanitizeSvg(
+        svg(
+          `<g class="kept" ${attribute}="${value}"><rect/></g>` +
+            `<foreignObject width="10" height="10"><div xmlns="http://www.w3.org/1999/xhtml">` +
+            `<img class="kept" ${attribute}="${value}"><span class="kept" ${attribute}="${value}">text</span>` +
+            `</div></foreignObject>`,
+        ),
+      );
+      const kept = [...named(fragment, 'g'), ...named(fragment, 'img'), ...named(fragment, 'span')];
+      expect(kept.map((el) => el.localName)).toEqual(['g', 'img', 'span']);
+      for (const el of kept) {
+        expect(el.getAttribute('class'), el.localName).toBe('kept');
+        expect(el.hasAttribute(attribute), `${el.localName} ${attribute}`).toBe(false);
+      }
+      expect(problems(fragment)).toEqual([]);
     },
   );
 

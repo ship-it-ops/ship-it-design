@@ -7,19 +7,12 @@ import DOMPurify, { type Config, type DOMPurify as Purifier } from 'dompurify';
 const FRAGMENT = /^\s*#/;
 const DATA_URL = /^\s*data:/i;
 const WEB_ADDRESS = /^\s*https?:/i;
-/** Every attribute that can make the browser load, submit or ping an address. */
-const ADDRESS_ATTRIBUTES = new Set([
-  'href',
-  'xlink:href',
-  'src',
-  'srcset',
-  'poster',
-  'background',
-  'action',
-  'formaction',
-  'data',
-  'ping',
-]);
+/**
+ * The attributes that hold one address and that Mermaid writes: each is kept only where
+ * `keepsAddress` allows. Every other attribute that can make the browser load, submit or ping an
+ * address is in `FORBID_ATTR`.
+ */
+const ADDRESS_ATTRIBUTES = new Set(['href', 'xlink:href', 'src']);
 /**
  * An attribute value that may hold CSS that loads something, and so goes through `cleanCss`: a
  * call to any function that loads from an address (`url(`, `src(`, `image(`, `image-set(`,
@@ -268,10 +261,26 @@ const CONFIG: Config = {
     'details',
     'summary',
   ],
-  FORBID_ATTR: ['tabindex', 'popover', 'popovertarget', 'usemap'],
+  // Every attribute that can load, submit or ping an address, but the three Mermaid writes. A
+  // `srcset`, `imagesrcset` or `ping` holds a list of addresses: a first one that points inside the
+  // diagram says nothing about the next, which can name another host.
+  FORBID_ATTR: [
+    'tabindex',
+    'popover',
+    'popovertarget',
+    'usemap',
+    'srcset',
+    'imagesrcset',
+    'ping',
+    'background',
+    'poster',
+    'action',
+    'formaction',
+    'data',
+  ],
 };
 
-/** Whether an address attribute's value may stay on an element named `tag`. */
+/** Whether the value of `href`, `xlink:href` or `src` may stay on an element named `tag`. */
 function keepsAddress(tag: string, value: string, allowImages: boolean): boolean {
   if (FRAGMENT.test(value)) return true;
   if (DATA_URL.test(value)) return tag === 'img' || tag === 'image';
@@ -328,13 +337,15 @@ function purifier(allowImages: boolean): Purifier {
 /**
  * Cleans the SVG Mermaid returned, again, and returns it as DOM nodes: links unwrapped; scripts,
  * frames, embedded objects, form controls, media, image maps, dialogs and disclosures removed,
- * with every `on…`, `tabindex`, `popover`, `popovertarget` and `usemap` attribute, and every `id`
- * and `name` inside a label (a `foreignObject`); CSS stripped of every call that loads from an
- * address but `url(#…)`, of every at-rule but `@media` and `@keyframes`, and of every rule that
- * reaches out of the shadow root (see `cleanCss`); and no address attribute kept unless it points
- * inside the diagram, is a `data:` image, or, with `allowImages`, is an image shape's `http(s)`
- * address. It cleans only the copy put in the page: it cannot stop a request made while Mermaid
- * draws. Throws when it cannot run, rather than return its input.
+ * with every `on…`, `tabindex`, `popover`, `popovertarget` and `usemap` attribute, every address
+ * attribute Mermaid never writes (`srcset`, `imagesrcset`, `ping`, `background`, `poster`,
+ * `action`, `formaction`, `data`), and every `id` and `name` inside a label (a `foreignObject`);
+ * CSS stripped of every call that loads from an address but `url(#…)`, of every at-rule but
+ * `@media` and `@keyframes`, and of every rule that reaches out of the shadow root (see
+ * `cleanCss`); and no `href`, `xlink:href` or `src` kept unless it points inside the diagram, is a
+ * `data:` image, or, with `allowImages`, is an image shape's `http(s)` address. It cleans only the
+ * copy put in the page: it cannot stop a request made while Mermaid draws. Throws when it cannot
+ * run, rather than return its input.
  */
 export function sanitizeSvg(svg: string, options?: { allowImages?: boolean }): DocumentFragment {
   const purify = purifier(options?.allowImages ?? false);
