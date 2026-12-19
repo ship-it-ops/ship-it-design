@@ -5,7 +5,7 @@
 
 ## Unfinished work
 
-- [branded-consumer-support-handoff](status/branded-consumer-support-handoff.md) — Hand-off, read its Start here first. Eleven plans are built on `next-release`, no pull request yet. An audit on 2026-12-17 fixed its findings, committed 2026-12-18; left are a sandboxed Mermaid renderer awaiting plan ap…
+- [branded-consumer-support-handoff](status/branded-consumer-support-handoff.md) — Hand-off, read its Start here first. Twelve plans are built on `next-release`, no pull request yet; the sandboxed Mermaid renderer was built on 2026-12-19. Left are a small ci.yml pull request to main, the big pull requ…
 
 ## Instructions
 
@@ -24,7 +24,7 @@
 - [forced-colours-focus-outline](plans/forced-colours-focus-outline.md) — Keyboard focus that stays visible in forced colours: one unlayered `@media (forced-colors: active)` rule in globals.base.css turns the existing focus outline back on for every Tab-reachable element; targeted fixes where… *(approved, completed)*
 - [framework-free-theme-controller](plans/framework-free-theme-controller.md) — A theme controller not tied to Next.js: light, dark and system, stored in localStorage or a cookie and applied before paint by a generated inline script, in a React-free `@ship-it-ui/ui/theme` subpath; a hook, a script… *(approved, completed)*
 - [page-states-links-and-page-header](plans/page-states-links-and-page-header.md) — The pieces a data page is built from. A loading state, an error state with retry, and one switch that shows loading, error, empty or content and tells a screen reader which; text and back links; a description list whose… *(approved, completed)*
-- [sandboxed-mermaid-renderer](plans/sandboxed-mermaid-renderer.md) — Draw Mermaid diagrams in a hidden sandboxed frame by default, so the browser blocks every request diagram text makes while it is drawn; the frame is two static files the package builds with Mermaid bundled from its modu… *(approved)*
+- [sandboxed-mermaid-renderer](plans/sandboxed-mermaid-renderer.md) — Draw Mermaid diagrams in a hidden sandboxed frame by default, so the browser blocks every request diagram text makes while it is drawn; the frame is two static files the package builds with Mermaid bundled from its modu… *(approved, completed)*
 - [size-tokens-and-density-scope](plans/size-tokens-and-density-scope.md) — Make sizes reachable from config and density a setting: four new type-scale steps and every component text size on the scale, control sizes as tokens with a comfortable and a touch value switched by `data-density` on an… *(approved, completed)*
 
 ## Decisions

@@ -2,8 +2,8 @@
 type: status
 status: active
 created: 2026-12-09
-updated: 2026-12-18
-summary: Hand-off, read its Start here first. Eleven plans are built on `next-release`, no pull request yet. An audit on 2026-12-17 fixed its findings, committed 2026-12-18; left are a sandboxed Mermaid renderer awaiting plan approval, a small ci.yml pull request to main, the big pull request and checks only a person can do.
+updated: 2026-12-19
+summary: Hand-off, read its Start here first. Twelve plans are built on `next-release`, no pull request yet; the sandboxed Mermaid renderer was built on 2026-12-19. Left are a small ci.yml pull request to main, the big pull request and checks only a person can do (among them Firefox and Safari on the Mermaid page).
 branch: next-release
 done_when: manual
 paths: [packages/tokens/src/*, packages/ui/src/styles/*]
@@ -67,16 +67,15 @@ said to commit and push the result: thirteen commits on `next-release` after
 
 **What is left.**
 
-- **The sandboxed Mermaid renderer.** Spikes on 2026-12-17 showed it works: a
-  sandboxed frame served as one static file, with its own
-  Content-Security-Policy, drew diagrams, and the browser blocked every request
-  the known hostile inputs try to make. The maintainer chose, on 2026-12-18: the
-  browser-enforced guarantee for loads (the frame navigating itself stays
-  outside it), the sandbox as the default with drawing in the page an explicit
-  opt-in, one file with Mermaid bundled in it, and a full review of the plan. A
-  plan was being written with `ship-better-plans` and had not been approved when
-  this was written: look in `docs/agent/plans/` for it, and do not build before
-  the maintainer approves.
+- **The sandboxed Mermaid renderer: built (updated 2026-12-19).** The plan
+  [[sandboxed-mermaid-renderer]] was approved and built on `next-release`, and
+  is marked completed; its Status section lists every commit, what the reviews
+  found and fixed, and what was left. Its first part was pushed at the
+  maintainer's choice on 2026-12-19; check `git log origin/next-release..` for
+  what has not been pushed since. Still for a person: open the built docs'
+  Mermaid page in Firefox and in Safari with the Network panel open and confirm
+  no request goes to any host but the docs site's own, and watch CI run the
+  package's browser test green on the release pull request.
 - **A review on the pull request.** The CI review job skips a pull request
   that changes `.github/workflows/ci.yml`, which this branch does, and a
   comment that mentions the reviewer does not run the same review (that
