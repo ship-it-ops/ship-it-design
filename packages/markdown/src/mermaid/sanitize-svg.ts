@@ -7,12 +7,46 @@ import DOMPurify, { type Config, type DOMPurify as Purifier } from 'dompurify';
 const FRAGMENT = /^\s*#/;
 const DATA_URL = /^\s*data:/i;
 const WEB_ADDRESS = /^\s*https?:/i;
+const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
 /**
  * The attributes that hold one address and that Mermaid writes: each is kept only where
  * `keepsAddress` allows. Every other attribute that can make the browser load, submit or ping an
  * address is in `FORBID_ATTR`.
  */
 const ADDRESS_ATTRIBUTES = new Set(['href', 'xlink:href', 'src']);
+/**
+ * The SVG elements that keep a `#` address: each names another element of the drawing by it, and
+ * the browser requests nothing. On any other element, an `image` or an `img` above all, Chrome
+ * resolves `#a` against the page's own address and requests the page.
+ */
+const REFERENCING_ELEMENTS = new Set([
+  'use',
+  'textpath',
+  'mpath',
+  'feimage',
+  'lineargradient',
+  'radialgradient',
+  'pattern',
+  'filter',
+]);
+/**
+ * The properties that keep a `url(#…)`: each takes a reference to an element of the drawing (a
+ * paint server, a marker, a clip path, a mask or a filter), which the browser looks up and does not
+ * request. In a property that takes an image instead (`background-image`, `content`, `cursor`,
+ * `list-style`, `border-image`, `shape-outside` and others), Chrome resolves `url(#a)` against the
+ * page's own address and requests the page; a custom property can be put in one by `var()`.
+ */
+const REFERENCE_PROPERTIES = new Set([
+  'fill',
+  'stroke',
+  'marker',
+  'marker-start',
+  'marker-mid',
+  'marker-end',
+  'clip-path',
+  'mask',
+  'filter',
+]);
 /**
  * An attribute value that may hold CSS that loads something, and so goes through `cleanCss`: a
  * call to any function that loads from an address (`url(`, `src(`, `image(`, `image-set(`,
@@ -26,8 +60,15 @@ const CSS_ESCAPE = /\\(?:[0-9a-f]{1,6}\s?|[\s\S])/gi;
 const IMPORT_RULE = /@import[^;]*;?/gi;
 /** The start of every CSS function that can load from an address: `url(`, `src(`, `image(`, `image-set(`, `-webkit-image-set(`, `cross-fade(` and `-moz-image-rect(`. */
 const LOADING_CALL = /(?:-moz-image-rect|-webkit-image-set|image-set|cross-fade|image|url|src)\(/gi;
-/** A whole `url(…)` call whose one argument is a `#` reference, quoted or not: the only call kept. */
+/**
+ * A whole `url(…)` call whose one argument is a `#` reference, quoted or not: the only call kept,
+ * and only where `withReferencesOnly` allows.
+ */
 const FRAGMENT_URL = /^url\(\s*(['"]?)#[^\s'"()]*\1\s*\)$/i;
+/** The start of a `url(` call, read where it stands. */
+const URL_CALL = /url\(/iy;
+/** The name of a declaration, read from where the declaration starts: the first thing in it. */
+const DECLARATION_NAME = /[ \t\n\r\f]*([-a-z]+)[ \t\n\r\f]*:/iy;
 /** The name of a selector that reaches out of a shadow root, read from where its colon ends. */
 const SHADOW_NAME = /(?:host(?:-context)?|slotted|part)(?![-\w\u{80}-\u{10FFFF}])/iuy;
 /**
@@ -202,6 +243,92 @@ function withoutRulesThatReachOut(css: string): string {
 }
 
 /**
+ * Whether the character before `at` would make the `url` that starts there the end of a longer
+ * token (`xurl(`, `-url(`, `#url(`, `@url(`, `1url(`): the browser then reads no `url()` call
+ * there, and reads what follows by other rules.
+ */
+function joinsWithBefore(css: string, at: number): boolean {
+  return at > 0 && (/[-\w@#]/.test(css.charAt(at - 1)) || css.charCodeAt(at - 1) >= 0x80);
+}
+
+/**
+ * Keeps a `url(#…)` call only as the value of a property in `REFERENCE_PROPERTIES`, and replaces
+ * every other `url(…)` call with `none`. With `property`, the text is that property's value, as a
+ * presentation attribute's is (`marker-end="url(#a)"`). Without it, the text is a style sheet or a
+ * style attribute, read declaration by declaration: a declaration starts after a `{`, `}` or `;`
+ * outside brackets, strings and comments, and its name must be the first thing in it, so a comment
+ * or anything else before the name keeps nothing. A call is read whole, as the browser reads an
+ * unquoted `url(#…)` as one token whatever it holds; one whose `url` ends a longer token is not
+ * kept. After a closing bracket that closes nothing, which browsers may not all read alike, no call
+ * is kept.
+ */
+function withReferencesOnly(css: string, property?: string): string {
+  let out = '';
+  let from = 0;
+  // The brackets open where the reading stands, as the characters that close them. Inside a `(` or
+  // `[`, nothing ends a declaration.
+  const open: string[] = [];
+  let brackets = 0;
+  let declaration = 0;
+  // The name of the declaration that starts at `declaration`, read at its first call: `null` for
+  // none, `undefined` until then.
+  let name: string | null | undefined;
+  let readable = true;
+  let i = 0;
+  while (i < css.length) {
+    const skipped = skipCommentOrString(css, i);
+    if (skipped !== i) {
+      i = skipped;
+      continue;
+    }
+    URL_CALL.lastIndex = i;
+    if (URL_CALL.test(css)) {
+      const end = callEnd(css, URL_CALL.lastIndex);
+      let takes = property ?? null;
+      if (property === undefined && readable) {
+        if (name === undefined) {
+          DECLARATION_NAME.lastIndex = declaration;
+          name = DECLARATION_NAME.exec(css)?.[1]?.toLowerCase() ?? null;
+        }
+        takes = name;
+      }
+      const keep =
+        takes !== null &&
+        REFERENCE_PROPERTIES.has(takes) &&
+        !joinsWithBefore(css, i) &&
+        FRAGMENT_URL.test(css.slice(i, end));
+      out += css.slice(from, i) + (keep ? css.slice(i, end) : 'none');
+      from = i = end;
+      continue;
+    }
+    const c = css.charAt(i);
+    const closer = CLOSER.get(c);
+    let ends = false;
+    if (closer !== undefined) {
+      ends = c === '{' && brackets === 0;
+      if (c !== '{') brackets++;
+      open.push(closer);
+    } else if (c === ')' || c === ']' || c === '}') {
+      if (open[open.length - 1] === c) {
+        open.pop();
+        if (c === '}') ends = brackets === 0;
+        else brackets--;
+      } else {
+        readable = false;
+      }
+    } else if (c === ';') {
+      ends = brackets === 0;
+    }
+    i++;
+    if (ends) {
+      declaration = i;
+      name = undefined;
+    }
+  }
+  return out + css.slice(from);
+}
+
+/**
  * Removes from CSS text everything that could load from an address: every `@import`, with a space
  * left in its place so the text on either side cannot join into another one
  * (`@imp@import x;ort "…"`); every `src()`, `image()`, `image-set()`, `-webkit-image-set()`,
@@ -212,9 +339,13 @@ function withoutRulesThatReachOut(css: string): string {
  * decoded, so they cannot spell a function name. Then it removes every rule whose selector names
  * `:host`, `:host-context`, `::slotted` or `::part`, and every at-rule but `@media` and
  * `@keyframes`: the drawing is written into a shadow root, and these can reach out of it (see
- * `withoutRulesThatReachOut`).
+ * `withoutRulesThatReachOut`). Last, it keeps a `url(#…)` only as the value of `fill`, `stroke`,
+ * `marker`, `marker-start`, `marker-mid`, `marker-end`, `clip-path`, `mask` or `filter`, which
+ * take a reference to an element, and makes every other one `none` (see `withReferencesOnly`).
+ * `property` names the property the text is the value of, for a presentation attribute; without
+ * it, the text is a style sheet or a style attribute.
  */
-export function cleanCss(text: string): string {
+export function cleanCss(text: string, property?: string): string {
   const css = text.replace(CSS_ESCAPE, '').replace(IMPORT_RULE, ' ');
   let out = '';
   let from = 0;
@@ -225,7 +356,7 @@ export function cleanCss(text: string): string {
     out += css.slice(from, match.index) + (FRAGMENT_URL.test(call) ? call : 'none');
     from = end;
   }
-  return withoutRulesThatReachOut(out + css.slice(from));
+  return withReferencesOnly(withoutRulesThatReachOut(out + css.slice(from)), property);
 }
 
 const CONFIG: Config = {
@@ -281,9 +412,12 @@ const CONFIG: Config = {
   ],
 };
 
-/** Whether the value of `href`, `xlink:href` or `src` may stay on an element named `tag`. */
-function keepsAddress(tag: string, value: string, allowImages: boolean): boolean {
-  if (FRAGMENT.test(value)) return true;
+/** Whether the value of `href`, `xlink:href` or `src` may stay on `element`. */
+function keepsAddress(element: Element, value: string, allowImages: boolean): boolean {
+  const tag = element.nodeName.toLowerCase();
+  if (FRAGMENT.test(value)) {
+    return element.namespaceURI === SVG_NAMESPACE && REFERENCING_ELEMENTS.has(tag);
+  }
   if (DATA_URL.test(value)) return tag === 'img' || tag === 'image';
   // `image` is the element Mermaid draws an image shape with.
   return allowImages && tag === 'image' && WEB_ADDRESS.test(value);
@@ -322,13 +456,16 @@ function purifier(allowImages: boolean): Purifier {
       return;
     }
     if (ADDRESS_ATTRIBUTES.has(data.attrName)) {
-      if (!keepsAddress(node.nodeName.toLowerCase(), data.attrValue, allowImages)) {
+      if (!keepsAddress(node, data.attrValue, allowImages)) {
         data.keepAttr = false;
         return;
       }
     }
-    if (data.attrName === 'style' || CSS_SUSPECT.test(data.attrValue)) {
+    if (data.attrName === 'style') {
       data.attrValue = cleanCss(data.attrValue);
+    } else if (CSS_SUSPECT.test(data.attrValue)) {
+      // Read as the value of the property the attribute names, as a presentation attribute is.
+      data.attrValue = cleanCss(data.attrValue, data.attrName);
     }
   });
   instances.set(allowImages, purify);
@@ -341,12 +478,14 @@ function purifier(allowImages: boolean): Purifier {
  * with every `on…`, `tabindex`, `popover`, `popovertarget` and `usemap` attribute, every address
  * attribute Mermaid never writes (`srcset`, `imagesrcset`, `ping`, `background`, `poster`,
  * `action`, `formaction`, `data`), and every `id` and `name` inside a label (a `foreignObject`);
- * CSS stripped of every call that loads from an address but `url(#…)`, of every at-rule but
- * `@media` and `@keyframes`, and of every rule that reaches out of the shadow root (see
- * `cleanCss`); and no `href`, `xlink:href` or `src` kept unless it points inside the diagram, is a
- * `data:` image, or, with `allowImages`, is an image shape's `http(s)` address. It cleans only the
- * copy put in the page: it cannot stop a request made while Mermaid draws. Throws when it cannot
- * run, rather than return its input.
+ * CSS stripped of every call that loads from an address but a `url(#…)` in `fill`, `stroke`,
+ * `marker`, `marker-start`, `marker-mid`, `marker-end`, `clip-path`, `mask` or `filter`, of every
+ * at-rule but `@media` and `@keyframes`, and of every rule that reaches out of the shadow root (see
+ * `cleanCss`); and no `href`, `xlink:href` or `src` kept unless it is a `#` reference on an SVG
+ * element that names another element by it (`use`, `textPath`, `mpath`, `feImage`, the gradients,
+ * `pattern`, `filter`), is a `data:` image, or, with `allowImages`, is an image shape's `http(s)`
+ * address. It cleans only the copy put in the page: it cannot stop a request made while Mermaid
+ * draws. Throws when it cannot run, rather than return its input.
  */
 export function sanitizeSvg(svg: string, options?: { allowImages?: boolean }): DocumentFragment {
   const purify = purifier(options?.allowImages ?? false);

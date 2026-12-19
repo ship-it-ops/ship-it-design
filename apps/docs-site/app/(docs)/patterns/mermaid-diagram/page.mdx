@@ -11,10 +11,12 @@ hidden, sandboxed frame, and only the drawing comes back to the page. Drawing in
 ## The sandbox
 
 While a diagram is drawn in the sandbox, the browser blocks every request for an image, a style, a
-font, media or a script made from the diagram's text, to any host. The frame could navigate itself
-only if Mermaid's own label cleaning failed; such a navigation carries nothing from your page, the
-navigated document receives no later diagram's text, and a host policy of `frame-src 'self'` stops
-it reaching another host.
+font or media made from the diagram's text, to any host. No script is made from the text: Mermaid's
+own label cleaning removes script elements and event handlers, a `script` element written with
+`innerHTML` never runs, and the frame's policy runs no inline script and loads scripts only from the
+site that serves the frame. The frame could navigate itself only if Mermaid's own label cleaning
+failed; such a navigation carries nothing from your page, the navigated document receives no later
+diagram's text, and a host policy of `frame-src 'self'` stops it reaching another host.
 
 The frame is an `iframe` sandboxed with `allow-scripts` alone, without `allow-same-origin`, so it
 has no origin: it cannot reach the page, its cookies or its storage. Its document's own
@@ -270,13 +272,17 @@ Three layers stand between a diagram's text and the page.
   links are unwrapped into their text; form controls, media, image maps, dialogs and disclosures
   (`details`, `summary`) are removed; elements inside a label keep no `id` or `name`; CSS keeps no
   `@import`, no image function (`url()`, `src()`, `image()`, `image-set()`, `-webkit-image-set()`,
-  `cross-fade()`, `-moz-image-rect()`) but a `url(#…)` that points inside the diagram, no at-rule
-  but `@keyframes` and `@media`, and no rule that names `:host`, `:host-context`, `::slotted` or
-  `::part`; and no address is kept unless it points inside the diagram, is a `data:` image, or,
-  drawn in the page with `allowImages`, is an image shape's address. The drawing is written into a
-  shadow root of the diagram's own, so its CSS stays in the drawing and the page's CSS stays out of
-  it. This cleans only the copy put in the page: it cannot stop a request made while Mermaid draws,
-  which is what the sandbox is for.
+  `cross-fade()`, `-moz-image-rect()`) but a `url(#…)` as the value of `fill`, `stroke`, `marker`,
+  `marker-start`, `marker-mid`, `marker-end`, `clip-path`, `mask` or `filter`, which name an
+  element of the diagram, no at-rule but `@keyframes` and `@media`, and no rule that names
+  `:host`, `:host-context`, `::slotted` or `::part`; and no address is kept unless it is a `#`
+  reference on an SVG element that names another element by it (`use`, `textPath`, `mpath`,
+  `feImage`, a gradient, `pattern` or `filter`), a `data:` image on an `img` or an `image`, or,
+  drawn in the page with `allowImages`, an image shape's address. A `#` reference anywhere else,
+  such as an `img`'s `src` or a `background-image`, would make the browser request the page
+  itself, so it is removed. The drawing is written into a shadow root of the diagram's own, so its
+  CSS stays in the drawing and the page's CSS stays out of it. This cleans only the copy put in the
+  page: it cannot stop a request made while Mermaid draws, which is what the sandbox is for.
 
 ### Text you do not trust
 

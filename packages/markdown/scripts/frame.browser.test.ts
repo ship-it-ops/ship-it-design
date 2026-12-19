@@ -432,6 +432,53 @@ describe('the cleaning in the page', () => {
     }
   }
 
+  // Chrome resolves a # reference against the page's own address. Where it stands for an image,
+  // as in a classDef's background-image, the page asks its own site for the page again: for `/`,
+  // where the test's page is.
+  it(
+    `${STATE_CLASS.name}, as a # reference: the frame returns it, and only the page's cleaning stops a request for the page itself`,
+    async () => {
+      const chart = STATE_CLASS.chart('#a');
+      const page = await open();
+      expect((await draw(page, chart)).outcome.kind).toBe('drawn');
+      await wait(SETTLE_MS);
+      expect(beyondFrameFiles()).toEqual({ site: [], other: [], routed: [] });
+
+      expect((await drawRaw(page, chart)).outcome.kind).toBe('drawn');
+      await wait(SETTLE_MS);
+      expect(paths(servers().site)).toContain('/');
+    },
+    TIMEOUT,
+  );
+
+  // Answers no chart makes the frame return through Mermaid's own cleaning, standing for an answer
+  // the page cannot trust: an img or an image whose address is a # reference.
+  const selfAddressed: [string, string][] = [
+    [
+      'an img whose src',
+      '<foreignObject width="100" height="50"><div xmlns="http://www.w3.org/1999/xhtml"><img src="#a"></div></foreignObject>',
+    ],
+    ['an image whose href', '<image href="#a" width="10" height="10"/>'],
+    ['an image whose xlink:href', '<image xlink:href="#a" width="10" height="10"/>'],
+  ];
+  for (const [name, element] of selfAddressed) {
+    it(
+      `an answer with ${name} is a # reference: only the page's cleaning stops a request for the page itself`,
+      async () => {
+        const answer = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 100 50">${element}</svg>`;
+        const page = await open();
+        expect((await writeAnswer(page, answer)).outcome.kind).toBe('drawn');
+        await wait(SETTLE_MS);
+        expect(beyondFrameFiles()).toEqual({ site: [], other: [], routed: [] });
+
+        expect((await writeRawAnswer(page, answer)).outcome.kind).toBe('drawn');
+        await wait(SETTLE_MS);
+        expect(paths(servers().site)).toContain('/');
+      },
+      TIMEOUT,
+    );
+  }
+
   // Mermaid's own cleaning of a label lets no img through, so no chart makes the frame answer
   // this: it stands for an answer the page cannot trust. Its srcset starts with a # reference, and
   // the browser picks the second, wider candidate for the width `sizes` asks for.

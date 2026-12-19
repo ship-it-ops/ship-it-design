@@ -6,6 +6,47 @@ import { cleanCss, sanitizeSvg } from './sanitize-svg';
 import { FALLBACK } from './tokens';
 
 const EVIL = 'https://evil.example';
+const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
+
+/**
+ * The SVG elements whose `#` address names another element of the drawing: the browser loads
+ * nothing for it. On any other element, an `image` or an `img` above all, Chrome resolves `#a`
+ * against the page's own address and requests the page again.
+ */
+const REFERENCING_ELEMENTS = [
+  'use',
+  'textpath',
+  'mpath',
+  'feimage',
+  'lineargradient',
+  'radialgradient',
+  'pattern',
+  'filter',
+];
+/** The properties whose `url(#…)` names an element of the drawing, so the browser loads nothing. */
+const REFERENCE_PROPERTIES = [
+  'fill',
+  'stroke',
+  'marker',
+  'marker-start',
+  'marker-mid',
+  'marker-end',
+  'clip-path',
+  'mask',
+  'filter',
+];
+const REFERENCE_DECLARATION = new RegExp(`^\\s*(?:${REFERENCE_PROPERTIES.join('|')})\\s*:`, 'i');
+
+/**
+ * Every `url(` in CSS text whose declaration, read back to the last `;`, `{` or `}`, does not start
+ * with a property that takes an element reference.
+ */
+function urlsOutsideReferences(css: string): string[] {
+  return [...css.matchAll(/url\(/gi)].flatMap(({ index }) => {
+    const declaration = css.slice(0, index).split(/[;{}]/).pop() ?? '';
+    return REFERENCE_DECLARATION.test(declaration) ? [] : [`${declaration}url(`];
+  });
+}
 
 /** An SVG holding `body`, with the namespaces Mermaid writes. */
 function svg(body: string): string {
@@ -34,10 +75,18 @@ function attributes(fragment: DocumentFragment) {
   return elements(fragment).flatMap((el) =>
     [...el.attributes].map((attr) => ({
       tag: el.localName.toLowerCase(),
+      svg: el.namespaceURI === SVG_NAMESPACE,
       name: attr.name.toLowerCase(),
       value: attr.value,
     })),
   );
+}
+
+/** The fragment as markup. */
+function markupOf(fragment: DocumentFragment): string {
+  const container = document.createElement('div');
+  container.append(fragment.cloneNode(true));
+  return container.innerHTML;
 }
 
 /** The text of every `<style>` element of the fragment. */
@@ -130,13 +179,13 @@ function problems(fragment: DocumentFragment, allowImages = false): string[] {
   for (const tag of FORBIDDEN_TAGS) {
     if (named(fragment, tag).length > 0) found.push(`element ${tag}`);
   }
-  for (const { tag, name, value } of attributes(fragment)) {
+  for (const { tag, svg, name, value } of attributes(fragment)) {
     if (name.startsWith('on')) found.push(`${tag} ${name}`);
     if (FORBIDDEN_ATTRIBUTES.includes(name)) found.push(`${tag} ${name}`);
     if (/javascript:/i.test(value)) found.push(`${tag} ${name}=${value}`);
     if (ADDRESS_ATTRIBUTES.includes(name)) {
       const kept = (address: string) =>
-        /^\s*#/.test(address) ||
+        (/^\s*#/.test(address) && svg && REFERENCING_ELEMENTS.includes(tag)) ||
         (/^\s*data:/i.test(address) && (tag === 'img' || tag === 'image')) ||
         (allowImages && /^\s*https?:/i.test(address) && tag === 'image');
       if (!addressesIn(name, value).every(kept)) found.push(`${tag} ${name}=${value}`);
@@ -144,9 +193,15 @@ function problems(fragment: DocumentFragment, allowImages = false): string[] {
     if (LOADING_CSS.test(value) || outsideUrls(value).length > 0) {
       found.push(`${tag} ${name}=${value}`);
     }
+    const misplaced =
+      name === 'style'
+        ? urlsOutsideReferences(value).length > 0
+        : /url\(/i.test(value) && !REFERENCE_PROPERTIES.includes(name);
+    if (misplaced) found.push(`${tag} ${name}=${value}`);
   }
   for (const css of styleTexts(fragment)) {
     if (LOADING_CSS.test(css) || outsideUrls(css).length > 0) found.push(`<style> ${css}`);
+    if (urlsOutsideReferences(css).length > 0) found.push(`<style> ${css}`);
   }
   return found;
 }
@@ -190,11 +245,13 @@ describe('sanitizeSvg removes', () => {
       },
     ],
     [
-      "a srcset on an image shape, keeping the shape's # reference",
-      svg(`<image href="#a" srcset="#a 1x, ${EVIL}/x.png 2x" width="1" height="1"/>`),
+      "a srcset on an image shape, keeping the shape's data: address",
+      svg(
+        `<image href="data:image/png;base64,AAAA" srcset="#a 1x, ${EVIL}/x.png 2x" width="1" height="1"/>`,
+      ),
       (fragment) => {
         const [image] = named(fragment, 'image');
-        expect(image?.getAttribute('href')).toBe('#a');
+        expect(image?.getAttribute('href')).toBe('data:image/png;base64,AAAA');
         expect(image?.hasAttribute('srcset')).toBe(false);
       },
     ],
@@ -504,6 +561,119 @@ describe('sanitizeSvg keeps', () => {
   });
 });
 
+/**
+ * Properties that take an image, each with a value holding `url(#a)`: Chrome resolves the
+ * reference against the page's own address and requests the page again. A custom property holds
+ * no image itself, but `var()` can put its value in one later.
+ */
+const IMAGE_PROPERTIES: [string, string][] = [
+  ['background-image', 'url(#a)'],
+  ['background', 'red url(#a) no-repeat'],
+  ['list-style-image', 'url(#a)'],
+  ['list-style', 'square url(#a) inside'],
+  ['content', 'url(#a)'],
+  ['border-image-source', 'url(#a)'],
+  ['border-image', 'url(#a) 30 round'],
+  ['cursor', 'url(#a), auto'],
+  ['mask-image', 'url(#a)'],
+  ['-webkit-mask-image', 'url(#a)'],
+  ['-webkit-mask', 'url(#a)'],
+  ['mask-border-source', 'url(#a)'],
+  ['shape-outside', 'url(#a)'],
+  ['-webkit-box-reflect', 'below 0 url(#a)'],
+  ['--image', 'url(#a)'],
+];
+
+describe('sanitizeSvg, for a # reference', () => {
+  it.each(IMAGE_PROPERTIES)(
+    'removes url(#a) from %s, in a <style> rule, a style attribute and an attribute',
+    (property, value) => {
+      const fragment = sanitizeSvg(
+        svg(
+          `<style>.a { ${property}: ${value} }</style>` +
+            `<rect class="a" width="9" height="9" style="${property}: ${value}" ${property}="${value}"/>` +
+            `<foreignObject width="10" height="10"><div xmlns="http://www.w3.org/1999/xhtml" class="a" style="${property}: ${value}">x</div></foreignObject>`,
+        ),
+      );
+      expect(markupOf(fragment)).not.toMatch(/url\(/i);
+      expect(styleTexts(fragment)).toEqual([
+        `.a { ${property}: ${value.replace('url(#a)', 'none')} }`,
+      ]);
+      expect(named(fragment, 'rect')[0]?.getAttribute('style')).toBe(
+        `${property}: ${value.replace('url(#a)', 'none')}`,
+      );
+      expect(problems(fragment)).toEqual([]);
+    },
+  );
+
+  it.each(REFERENCE_PROPERTIES)(
+    'keeps url(#a) in %s, in a <style> rule, a style attribute and an attribute',
+    (property) => {
+      const fragment = sanitizeSvg(
+        svg(
+          `<style>.a { ${property}: url(#a) }</style>` +
+            `<path class="a" d="M0 0L9 9" style="${property}: url(#a)" ${property}="url(#a)"/>`,
+        ),
+      );
+      expect(styleTexts(fragment)).toEqual([`.a { ${property}: url(#a) }`]);
+      const [path] = named(fragment, 'path');
+      expect(path?.getAttribute('style')).toBe(`${property}: url(#a)`);
+      // DOMPurify keeps only the presentation attributes it knows.
+      if (path?.hasAttribute(property)) expect(path.getAttribute(property)).toBe('url(#a)');
+      expect(problems(fragment)).toEqual([]);
+    },
+  );
+
+  it.each([
+    'fill',
+    'stroke',
+    'marker-start',
+    'marker-mid',
+    'marker-end',
+    'clip-path',
+    'mask',
+    'filter',
+  ])('keeps url(#a) in a %s attribute', (attribute) => {
+    const fragment = sanitizeSvg(svg(`<path d="M0 0L9 9" ${attribute}="url(#a)"/>`));
+    expect(named(fragment, 'path')[0]?.getAttribute(attribute)).toBe('url(#a)');
+  });
+
+  it.each([
+    ['an image href', svg(`<image href="#a" width="10" height="10"/>`)],
+    ['an image xlink:href', svg(`<image xlink:href="#a" width="10" height="10"/>`)],
+    ['an img src in a label', label(`<img src="#a">`)],
+    ['an img src with spaces before it, in a label', label(`<img src="  #a">`)],
+    ['a span href in a label', label(`<span href="#a">x</span>`)],
+    [
+      'a linearGradient href inside a label, parsed as HTML',
+      label(`<lineargradient href="#a"></lineargradient>`),
+    ],
+  ])('removes the # address of %s', (_name, input) => {
+    const fragment = sanitizeSvg(input);
+    expect(markupOf(fragment)).not.toMatch(/#a/);
+    expect(problems(fragment)).toEqual([]);
+  });
+
+  it.each([
+    ['linearGradient', 'href', '<linearGradient id="t" href="#a"/>'],
+    ['radialGradient', 'xlink:href', '<radialGradient id="t" xlink:href="#a"/>'],
+    ['pattern', 'href', '<pattern id="t" href="#a"/>'],
+    ['filter', 'xlink:href', '<filter id="t" xlink:href="#a"/>'],
+    ['feImage', 'href', '<filter id="f"><feImage href="#a"/></filter>'],
+    ['textPath', 'href', '<text><textPath href="#a">t</textPath></text>'],
+    [
+      'mpath',
+      'href',
+      '<path id="a" d="M0 0L9 9"/><circle r="1"><animateMotion dur="1s"><mpath href="#a"/></animateMotion></circle>',
+    ],
+  ])('keeps the # address of a %s %s', (tag, attribute, body) => {
+    const fragment = sanitizeSvg(svg(`<defs><rect id="a" width="1" height="1"/></defs>${body}`));
+    const [element] = named(fragment, tag);
+    expect(element?.getAttribute(attribute)).toBe('#a');
+    expect(problems(fragment)).toEqual([]);
+  });
+});
+
 describe('cleanCss', () => {
   it.each([
     'fill: url(#arrow)',
@@ -528,6 +698,52 @@ describe('cleanCss', () => {
     `background: -MOZ-Image-Rect(url(${EVIL}/x.png), 0, 10, 10, 0)`,
   ])('turns %j into background: none', (css) => {
     expect(cleanCss(css)).toBe('background: none');
+  });
+
+  it.each([
+    'FILL: url(#a)',
+    'marker-end :url(#a)',
+    '.a{stroke:url(#a) none}',
+    '.a{fill:var(--x, url(#a))}',
+    '@media print{.a{filter:url(#a)}}',
+    '.a{b{clip-path:url(#a)}}',
+  ])('keeps the # reference in %j', (css) => {
+    expect(cleanCss(css)).toBe(css);
+  });
+
+  it.each([
+    ['a second declaration', '.a{fill:red;background-image:url(#a)}'],
+    ['one beside a kept reference', '.a{fill:url(#b);background-image:url(#a)}'],
+    ['a property in capitals', '.a{BACKGROUND-IMAGE:url(#a)}'],
+    ['a custom property', '.a{--fill:url(#a)}'],
+    ['a comment holding a semicolon', '.a{background-image:/*;fill:*/url(#a)}'],
+    ['a string holding a semicolon', '.a{background-image:"x;fill:" url(#a)}'],
+    ['a rule nested in a rule', '.a{fill:hover{background-image:url(#a)}}'],
+    ['a block in a value', '.a{fill:{background-image:url(#a)}}'],
+    ['a style attribute', 'fill: red; background-image: url(#a)'],
+    ['a function whose name ends in url', '.a{fill:xurl(#a)}'],
+    ['a hash token that ends in url', '.a{fill:#url(#a)}'],
+    // A bracket that closes nothing may be read by the browser in another way: no reference after
+    // it is kept, even in a property that takes one.
+    ['after a bracket that closes nothing', '.a{fill:x);fill:url(#a)}'],
+  ])('removes the # reference from %s', (_name, css) => {
+    expect(cleanCss(css)).toBe(css.replace('url(#a)', 'none'));
+  });
+
+  it('reads an attribute as the value of the property it names', () => {
+    expect(cleanCss('url(#a)', 'marker-end')).toBe('url(#a)');
+    expect(cleanCss('url(#a), auto', 'cursor')).toBe('none, auto');
+    expect(cleanCss('url(#a)', 'class')).toBe('none');
+  });
+
+  it('reads 400,000 characters of # references in under 200 ms', () => {
+    // A declaration's name is read once, however many calls it holds and however far it starts.
+    const spaced = `${' '.repeat(200_000)}fill:${' url(#a)'.repeat(200_000 / 8)}`;
+    const declarations = 'fill:url(#a);'.repeat(400_000 / 13);
+    const start = performance.now();
+    expect(cleanCss(spaced)).toBe(spaced);
+    expect(cleanCss(declarations)).toBe(declarations);
+    expect(performance.now() - start).toBeLessThan(200);
   });
 
   it('keeps a # reference and removes a call whose quoted argument holds a parenthesis', () => {
@@ -778,6 +994,46 @@ describe("cleanCss, on the CSS of the installed Mermaid's drawings", () => {
     for (const text of css) expect(cleanCss(text)).toBe(text);
     expect(styleTexts(sanitizeSvg(markup))).toEqual(css);
   });
+
+  /**
+   * Every attribute that holds a `url(` or a `#` address, and every declaration of a `<style>` that
+   * holds a `url(`: the references to its own elements a drawing needs.
+   */
+  function references(fragment: DocumentFragment): string[] {
+    const inAttributes = attributes(fragment)
+      .filter(
+        ({ name, value }) => /url\(/i.test(value) || (/href$/.test(name) && /^\s*#/.test(value)),
+      )
+      .map(({ tag, name, value }) => `${tag} ${name}=${value}`);
+    const inStyles = styleTexts(fragment).flatMap(
+      (css) => css.match(/[^;{}]*url\([^)]*\)/gi) ?? [],
+    );
+    return [...inAttributes, ...inStyles];
+  }
+
+  it.each([
+    ['a flowchart', 'flowchart LR\n  A --> B\n  B --o C\n  C --x D'],
+    [
+      'a sequence diagram',
+      'sequenceDiagram\n  autonumber\n  Alice->>Bob: Hi\n  Bob--)Alice: Hello\n  Alice-xBob: Bye',
+    ],
+    ['a class diagram', 'classDiagram\n  A <|-- B\n  C *-- D\n  E o-- F'],
+    ['a state diagram', 'stateDiagram-v2\n  [*] --> S1\n  S1 --> [*]'],
+    ['an entity relationship diagram', 'erDiagram\n  A ||--o{ B : has'],
+    ['a user journey', 'journey\n  title J\n  section S\n  Step: 5: Me'],
+    ['a timeline', 'timeline\n  title T\n  2020 : A\n  2021 : B'],
+    ['a sankey diagram', 'sankey\n  A,B,10\n  B,C,5'],
+  ])(
+    'keeps every reference to its own elements that Mermaid writes in %s',
+    async (_name, chart) => {
+      const markup = await drawing(chart);
+      const template = document.createElement('template');
+      template.innerHTML = markup;
+      const written = references(template.content);
+      expect(written.length).toBeGreaterThan(0);
+      expect(references(sanitizeSvg(markup))).toEqual(written);
+    },
+  );
 
   it('holds the two at-rules Mermaid writes, and keeps both', async () => {
     const css = cssOf(await drawing('flowchart LR\n  A e1@--> B\n  e1@{ step: 1 }')).join('\n');
