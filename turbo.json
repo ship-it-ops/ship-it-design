@@ -4,7 +4,14 @@
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
-      "outputs": ["dist/**", "storybook-static/**", ".next/**", "!.next/cache/**", "out/**"]
+      "outputs": [
+        "dist/**",
+        "mermaid-frame/**",
+        "storybook-static/**",
+        ".next/**",
+        "!.next/cache/**",
+        "out/**"
+      ]
     },
     "dev": {
       "cache": false,

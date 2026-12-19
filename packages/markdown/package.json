@@ -33,10 +33,16 @@
       "import": "./dist/mermaid.js",
       "default": "./dist/mermaid.js"
     },
-    "./tailwind.css": "./tailwind.css"
+    "./tailwind.css": "./tailwind.css",
+    "./mermaid-frame/*": "./mermaid-frame/*"
+  },
+  "bin": {
+    "ship-it-mermaid-frame": "./bin/ship-it-mermaid-frame.mjs"
   },
   "files": [
     "dist",
+    "mermaid-frame",
+    "bin",
     "tailwind.css",
     "README.md"
   ],
@@ -46,14 +52,14 @@
     "provenance": true
   },
   "scripts": {
-    "build": "tsup",
-    "dev": "tsup --watch",
+    "build": "node scripts/build-frame.mjs && tsup",
+    "dev": "node scripts/build-frame.mjs && tsup --watch",
     "lint": "eslint src",
     "lint:fix": "eslint src --fix",
     "test": "vitest run --passWithNoTests",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit",
-    "clean": "rm -rf dist .turbo"
+    "clean": "rm -rf dist mermaid-frame .turbo"
   },
   "dependencies": {
     "dompurify": "^3.5.1",
@@ -85,6 +91,7 @@
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.4",
     "axe-core": "^4.10.2",
+    "esbuild": "^0.28.1",
     "esbuild-plugin-preserve-directives": "^0.0.11",
     "jsdom": "^29.1.1",
     "mermaid": "^12.4.1",
