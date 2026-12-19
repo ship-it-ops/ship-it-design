@@ -2,11 +2,12 @@
 // diagram on the page shares, loading Mermaid, its settings, the draw, and writing the SVG.
 // Everything here runs from an effect, never while React renders. Mermaid is never imported at the
 // top of a file: only `import('mermaid')`, inside a draw, loads it.
-import type { Mermaid as MermaidApi, MermaidConfig } from 'mermaid';
+import type { Mermaid as MermaidApi } from 'mermaid';
 
+import { buildConfig, clearAccessibleText } from './config';
 import { sanitizeSvg } from './sanitize-svg';
 import { asksForImage, isTooLong } from './scan';
-import { paletteKey, readPalette, themeVariablesFor, type Palette } from './tokens';
+import { paletteKey, readPalette, type Palette } from './tokens';
 
 /**
  * Why a diagram was not drawn. `'tooLong'` is text over Mermaid's limit; the component reports it
@@ -140,124 +141,6 @@ function fontsReady(): Promise<unknown> {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Mermaid's settings.
-
-/**
- * Settings the diagram's own text (front matter, `%%{init}%%`) may not change. This list replaces
- * Mermaid's own, so it starts with Mermaid's six. `buildConfig` adds every top-level key of the
- * installed Mermaid's default settings.
- * Checked against Mermaid 12.4.1. After a Mermaid upgrade, run the check in the package README's
- * "Upgrading Mermaid" section, then update the version on this line.
- */
-export const SECURE_KEYS = [
-  'secure',
-  'securityLevel',
-  'startOnLoad',
-  'maxTextSize',
-  'suppressErrorRendering',
-  'maxEdges',
-  'theme',
-  'themeVariables',
-  'themeCSS',
-  'fontFamily',
-  'altFontFamily',
-  'darkMode',
-  'look',
-  'layout',
-  'htmlLabels',
-  'handDrawnSeed',
-  'dompurifyConfig',
-  'elk',
-  'layered',
-  'flowchart',
-  'sequence',
-  'class',
-  'state',
-  'er',
-] as const;
-
-/**
- * Mermaid cleans each label with this: no image, link, style, nested SVG, frame or embedded
- * object, form control, media element, image map, dialog or disclosure (`details`, `summary`), and
- * no address, `tabindex`, `popover`, `popovertarget` or `usemap` attribute, may come from the
- * text. Nor may an `id` or a `name`: either can make an element of the label a page-level name
- * (`window.<id>`) that other code reads. A label keeps its `class`.
- */
-export const LABEL_PURIFY = {
-  FORBID_TAGS: [
-    'img',
-    'image',
-    'svg',
-    'style',
-    'iframe',
-    'object',
-    'embed',
-    'video',
-    'audio',
-    'picture',
-    'source',
-    'a',
-    'form',
-    'input',
-    'button',
-    'textarea',
-    'select',
-    'option',
-    'datalist',
-    'track',
-    'map',
-    'area',
-    'dialog',
-    'details',
-    'summary',
-  ],
-  FORBID_ATTR: [
-    'style',
-    'src',
-    'srcset',
-    'href',
-    'xlink:href',
-    'background',
-    'tabindex',
-    'popover',
-    'popovertarget',
-    'usemap',
-    'id',
-    'name',
-  ],
-};
-
-/**
- * Every setting Mermaid draws with. `mermaidDefaults` is the installed Mermaid's own default
- * settings: every one of its top-level keys is locked too, so no per-diagram section can be
- * changed by a diagram's text, even one the written list does not name.
- */
-export function buildConfig(
-  palette: Palette,
-  layout: 'dagre' | 'elk',
-  mermaidDefaults: object,
-): MermaidConfig {
-  return {
-    startOnLoad: false,
-    securityLevel: 'strict',
-    suppressErrorRendering: true,
-    theme: 'base',
-    look: 'classic',
-    layout,
-    fontFamily: palette.fontFamily,
-    themeVariables: themeVariablesFor(palette),
-    // Entity-diagram markers are drawn with a hard-coded white fill.
-    themeCSS: `marker circle { fill: ${palette.colors.panel}; }`,
-    // Every top-level setting and every per-diagram section, not only the written ones.
-    secure: [...new Set<string>([...SECURE_KEYS, ...Object.keys(mermaidDefaults)])],
-    dompurifyConfig: {
-      FORBID_TAGS: [...LABEL_PURIFY.FORBID_TAGS],
-      FORBID_ATTR: [...LABEL_PURIFY.FORBID_ATTR],
-    },
-  };
-}
-
-// ---------------------------------------------------------------------------------------------
 // One draw.
 
 /** The first line of a parser's message, without its trailing colon or caret drawing. */
@@ -291,26 +174,6 @@ export function writeSvg(
     title: element.querySelector(':scope > title')?.textContent?.trim() ?? '',
     description: element.querySelector(':scope > desc')?.textContent?.trim() ?? '',
   };
-}
-
-/**
- * Clears the accessible title and description Mermaid kept from the diagram drawn before. Mermaid
- * keeps both in one store that every diagram type shares, and each type clears it before it reads
- * its text, except C4 (checked on Mermaid 12.4.1): drawn after a flowchart, a C4 diagram took that
- * flowchart's title as its name, and its description. The draw sets them again from the text, if
- * the text has them. A C4 diagram's own `accTitle` sets its visible title, not this one, so a C4
- * diagram is named by `label`. Mermaid reaches this store only through a parsed diagram, so the
- * text is parsed once more for it. Best effort: when that fails, nothing is cleared and the draw
- * goes on.
- */
-export async function clearAccessibleText(mermaid: MermaidApi, chart: string): Promise<void> {
-  try {
-    const { db } = await mermaid.mermaidAPI.getDiagramFromText(chart);
-    db.setAccTitle?.('');
-    db.setAccDescription?.('');
-  } catch {
-    // The draw itself reports a text Mermaid cannot read.
-  }
 }
 
 /** A new id for every draw. Mermaid accepts only letters, digits, `_` and `-` in an id. */

@@ -5,7 +5,7 @@
 import mermaid from 'mermaid';
 import { describe, expect, it } from 'vitest';
 
-import { buildConfig, clearAccessibleText } from './render';
+import { buildConfig, clearAccessibleText } from './config';
 import { asksForImage, asMermaidReads } from './scan';
 import { FALLBACK } from './tokens';
 
