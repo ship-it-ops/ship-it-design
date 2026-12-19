@@ -225,7 +225,7 @@ is not a security setting.
   `'build-mismatch'` when the frame at `src` is from another build of the package than the page's
   code: copy it again with `ship-it-mermaid-frame` from the installed package, and check that `src`
   points at that copy; the console names both builds. It is absent when the frame could not be
-  made at all, such as for a `src` that is not a URL.
+  made at all, such as for a `src` that is not a URL; the console names `src` and the error, once.
 - `'load'`: in the sandbox, the frame did not say it was ready within 60 seconds, one limit shared
   by every diagram waiting for it, and each draws again if the frame says it is ready later. Check,
   in the browser's network tab and console, that `src` serves `frame.html`, not a 404 page or your

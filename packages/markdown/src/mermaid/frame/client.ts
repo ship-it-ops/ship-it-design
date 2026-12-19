@@ -22,7 +22,7 @@ export const FRAME_LOAD_TIMEOUT_MS = 60_000;
 export interface FrameDrawRequest {
   chart: string;
   layout: 'dagre' | 'elk';
-  /** The width of the diagram's area in the page, in CSS pixels: the frame lays the drawing out in it. */
+  /** The width of the page's body, in CSS pixels: the frame lays the drawing out in it. */
   width: number;
   palette: Palette;
   /** False once the diagram was unmounted or its inputs changed. */
@@ -99,6 +99,8 @@ export function createFrameClient(options: {
   // A copy of the frame from another build stays wrong until the app serves the right one, so the
   // client stops making frames, and logging, after the first.
   let mismatched = false;
+  // A frame that cannot be made fails the same way on every draw, so it is logged once.
+  let setupLogged = false;
   let lastId = 0;
   // The frame draws one request at a time, and a draw's limit must not count the time it spent
   // waiting behind another, so a draw is sent only once the one before it has ended.
@@ -275,7 +277,15 @@ export function createFrameClient(options: {
       // document with no window.
       const run = tail
         .then(() => drawOne(request))
-        .catch((): FrameDrawOutcome => ({ kind: 'failed', reason: 'setup' }));
+        .catch((error: unknown): FrameDrawOutcome => {
+          if (!setupLogged) {
+            setupLogged = true;
+            console.error(
+              `[MermaidSandbox] The Mermaid frame at ${src} could not be made: ${String(error)}. Check the src given to MermaidSandbox.`,
+            );
+          }
+          return { kind: 'failed', reason: 'setup' };
+        });
       tail = run;
       return run;
     },

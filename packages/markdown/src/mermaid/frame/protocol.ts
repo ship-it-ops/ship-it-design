@@ -29,7 +29,7 @@ export interface DrawMessage {
   id: number;
   chart: string;
   layout: 'dagre' | 'elk';
-  /** The width of the diagram's area in the page, in CSS pixels: the frame lays the drawing out in it. */
+  /** The width of the page's body, in CSS pixels: the frame lays the drawing out in it. */
   width: number;
   palette: { colors: Record<TokenName, string>; fontFamily: string };
 }

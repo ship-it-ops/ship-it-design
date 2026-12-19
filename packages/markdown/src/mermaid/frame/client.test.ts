@@ -212,12 +212,31 @@ describe('The frame client, making its frame', () => {
     expect(iframe.src).toBe('https://static.example/app/mermaid-frame/frame.html?v=test-build');
   });
 
-  it('fails with setup, and makes no frame, when src is not an address', async () => {
-    expect(await client({ src: 'http://[' }).draw(request())).toEqual({
+  it('fails with setup, makes no frame, and logs src and the error once, when src is not an address', async () => {
+    const sandbox = client({ src: 'http://[' });
+    expect(await sandbox.draw(request())).toEqual({ kind: 'failed', reason: 'setup' });
+    expect(frames()).toHaveLength(0);
+    expect(errors).toHaveBeenCalledTimes(1);
+    const [message] = errors.mock.calls[0] ?? [];
+    expect(message).toMatch(/^\[MermaidSandbox\] /);
+    expect(message).toContain('http://[');
+    expect(message).toContain('Invalid URL');
+
+    expect(await sandbox.draw(request({ chart: OTHER }))).toEqual({
       kind: 'failed',
       reason: 'setup',
     });
-    expect(frames()).toHaveLength(0);
+    expect(errors).toHaveBeenCalledTimes(1);
+  });
+
+  it('fails with setup and logs the error once, for a document with no window', async () => {
+    const sandbox = client({ document: document.implementation.createHTMLDocument('') });
+    expect(await sandbox.draw(request())).toEqual({ kind: 'failed', reason: 'setup' });
+    expect(await sandbox.draw(request())).toEqual({ kind: 'failed', reason: 'setup' });
+    expect(errors).toHaveBeenCalledTimes(1);
+    const [message] = errors.mock.calls[0] ?? [];
+    expect(message).toContain(SRC);
+    expect(message).toContain('The document has no window to listen on.');
   });
 });
 

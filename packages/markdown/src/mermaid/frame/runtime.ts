@@ -21,7 +21,7 @@ function firstLine(error: unknown): string {
   return (message.split('\n')[0] ?? '').trim().replace(/:$/, '').slice(0, MAX_DETAIL_LENGTH);
 }
 
-/** Lays the frame's page out at the width of the diagram's area, so labels wrap as they would there. */
+/** Lays the frame's page out at the width of the page's body, so labels wrap as they would there. */
 function sizeTo(document: Document, width: number): void {
   document.documentElement.style.width = `${width}px`;
   if (!document.body) return;
