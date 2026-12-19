@@ -16,15 +16,16 @@ const ADDRESS_ATTRIBUTES = new Set(['href', 'xlink:href', 'src']);
 /**
  * An attribute value that may hold CSS that loads something, and so goes through `cleanCss`: a
  * call to any function that loads from an address (`url(`, `src(`, `image(`, `image-set(`,
- * `-webkit-image-set(`, `cross-fade(`), spaced from its parenthesis or not, or an escape.
+ * `-webkit-image-set(`, `cross-fade(`, `-moz-image-rect(`), spaced from its parenthesis or not, or
+ * an escape.
  */
-const CSS_SUSPECT = /(?:url|src|image|image-set|cross-fade)\s*\(|\\/i;
+const CSS_SUSPECT = /(?:url|src|image|image-set|cross-fade|image-rect)\s*\(|\\/i;
 /** Attributes no element inside a label keeps: either can make it a page-level name (`window.<id>`). */
 const NAMING_ATTRIBUTES = new Set(['id', 'name']);
 const CSS_ESCAPE = /\\(?:[0-9a-f]{1,6}\s?|[\s\S])/gi;
 const IMPORT_RULE = /@import[^;]*;?/gi;
-/** The start of every CSS function that can load from an address: `url(`, `src(`, `image(`, `image-set(`, `-webkit-image-set(` and `cross-fade(`. */
-const LOADING_CALL = /(?:-webkit-image-set|image-set|cross-fade|image|url|src)\(/gi;
+/** The start of every CSS function that can load from an address: `url(`, `src(`, `image(`, `image-set(`, `-webkit-image-set(`, `cross-fade(` and `-moz-image-rect(`. */
+const LOADING_CALL = /(?:-moz-image-rect|-webkit-image-set|image-set|cross-fade|image|url|src)\(/gi;
 /** A whole `url(…)` call whose one argument is a `#` reference, quoted or not: the only call kept. */
 const FRAGMENT_URL = /^url\(\s*(['"]?)#[^\s'"()]*\1\s*\)$/i;
 /** The name of a selector that reaches out of a shadow root, read from where its colon ends. */
@@ -203,15 +204,15 @@ function withoutRulesThatReachOut(css: string): string {
 /**
  * Removes from CSS text everything that could load from an address: every `@import`, with a space
  * left in its place so the text on either side cannot join into another one
- * (`@imp@import x;ort "…"`); every
- * `src()`, `image()`, `image-set()`, `-webkit-image-set()` and `cross-fade()` call, whatever its
- * arguments (`image-set()` takes a plain string as an address, so its first argument proves
- * nothing); and every `url()` call except one whose one argument is a `#` reference
- * (`url(#arrow)`). Each removed call, nested calls included, becomes `none`; a call left open
- * is removed to the end of the text. Escapes are removed, not decoded, so they cannot spell a
- * function name. Then it removes every rule whose selector names `:host`, `:host-context`,
- * `::slotted` or `::part`, and every at-rule but `@media` and `@keyframes`: the drawing is written
- * into a shadow root, and these can reach out of it (see `withoutRulesThatReachOut`).
+ * (`@imp@import x;ort "…"`); every `src()`, `image()`, `image-set()`, `-webkit-image-set()`,
+ * `cross-fade()` and `-moz-image-rect()` call, whatever its arguments (`image-set()` takes a plain
+ * string as an address, so its first argument proves nothing); and every `url()` call except one
+ * whose one argument is a `#` reference (`url(#arrow)`). Each removed call, nested calls included,
+ * becomes `none`; a call left open is removed to the end of the text. Escapes are removed, not
+ * decoded, so they cannot spell a function name. Then it removes every rule whose selector names
+ * `:host`, `:host-context`, `::slotted` or `::part`, and every at-rule but `@media` and
+ * `@keyframes`: the drawing is written into a shadow root, and these can reach out of it (see
+ * `withoutRulesThatReachOut`).
  */
 export function cleanCss(text: string): string {
   const css = text.replace(CSS_ESCAPE, '').replace(IMPORT_RULE, ' ');

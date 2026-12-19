@@ -268,13 +268,13 @@ Three layers stand between a diagram's text and the page.
   links are unwrapped into their text; form controls, media, image maps, dialogs and disclosures
   (`details`, `summary`) are removed; elements inside a label keep no `id` or `name`; CSS keeps no
   `@import`, no image function (`url()`, `src()`, `image()`, `image-set()`, `-webkit-image-set()`,
-  `cross-fade()`) but a `url(#…)` that points inside the diagram, no at-rule but `@keyframes` and
-  `@media`, and no rule that names `:host`, `:host-context`, `::slotted` or `::part`; and no
-  address is kept unless it points inside the diagram, is a `data:` image, or, drawn in the page
-  with `allowImages`, is an image shape's address. The drawing is written into a shadow root of the
-  diagram's own, so its CSS stays in the drawing and the page's CSS stays out of it. This cleans
-  only the copy put in the page: it cannot stop a request made while Mermaid draws, which is what
-  the sandbox is for.
+  `cross-fade()`, `-moz-image-rect()`) but a `url(#…)` that points inside the diagram, no at-rule
+  but `@keyframes` and `@media`, and no rule that names `:host`, `:host-context`, `::slotted` or
+  `::part`; and no address is kept unless it points inside the diagram, is a `data:` image, or,
+  drawn in the page with `allowImages`, is an image shape's address. The drawing is written into a
+  shadow root of the diagram's own, so its CSS stays in the drawing and the page's CSS stays out of
+  it. This cleans only the copy put in the page: it cannot stop a request made while Mermaid draws,
+  which is what the sandbox is for.
 
 ### Text you do not trust
 

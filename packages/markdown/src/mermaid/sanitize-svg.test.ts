@@ -111,7 +111,8 @@ function addressesIn(name: string, value: string): string[] {
   return [value];
 }
 /** Every CSS call that can load something, and `@import`. */
-const LOADING_CSS = /(?:-webkit-image-set|image-set|cross-fade|image|src)\(|@import/i;
+const LOADING_CSS =
+  /(?:-moz-image-rect|-webkit-image-set|image-set|cross-fade|image|src)\(|@import/i;
 
 /** Every `url(…)` in CSS text whose argument is not a `#` reference. */
 function outsideUrls(css: string): string[] {
@@ -261,6 +262,12 @@ describe('sanitizeSvg removes', () => {
       ),
     ],
     [
+      '-moz-image-rect() to another host',
+      svg(
+        `<style>.a { background: -moz-image-rect("${EVIL}/s.png", 0, 1, 1, 0) }</style><rect style="background: -moz-image-rect('${EVIL}/f.png', 0, 1, 1, 0)"/>`,
+      ),
+    ],
+    [
       'image-set() whose first address is a # reference',
       svg(
         `<style>.a { background: image-set("#a" 1x, "${EVIL}/x.png" 2x) }</style><rect style='background: image-set("#a" 1x, "${EVIL}/x.png" 2x)'/>`,
@@ -286,6 +293,7 @@ describe('sanitizeSvg removes', () => {
         `-webkit-image-set('${EVIL}/x.png' 1x)`,
         `src('${EVIL}/x.png')`,
         `cross-fade('${EVIL}/x.png' 50%, '${EVIL}/y.png')`,
+        `-moz-image-rect('${EVIL}/x.png', 0, 10, 10, 0)`,
         `image('${EVIL}/x.png')`,
       ].map((value): [string, string] => [
         `a ${attribute} attribute with ${value.slice(0, value.indexOf("'"))}…`,
@@ -516,6 +524,8 @@ describe('cleanCss', () => {
     `background: URL(${EVIL}/x.png)`,
     `background: url(${EVIL}/x.png`,
     `background: src("${EVIL}/x.png")`,
+    `background: -moz-image-rect("${EVIL}/x.png", 0, 10, 10, 0)`,
+    `background: -MOZ-Image-Rect(url(${EVIL}/x.png), 0, 10, 10, 0)`,
   ])('turns %j into background: none', (css) => {
     expect(cleanCss(css)).toBe('background: none');
   });
@@ -530,6 +540,9 @@ describe('cleanCss', () => {
     // A space stands where the rule was.
     expect(cleanCss(`@import url(${EVIL}/a.css); .a{fill:red}`)).toBe('  .a{fill:red}');
     expect(cleanCss(`.a{background:u\\72l(${EVIL}/x.png)}`)).not.toMatch(/url\(|\\/);
+    expect(cleanCss(`.a{background:-moz-image-r\\65 ct("${EVIL}/x.png", 0, 1, 1, 0)}`)).not.toMatch(
+      /image-rect\(|\\/i,
+    );
   });
 
   it('leaves no @import where a removed rule stood between its halves', () => {
