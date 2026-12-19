@@ -89,7 +89,7 @@ The nearest `LinkProvider` wins, so the links in that text use this adapter and 
 
 While a diagram is drawn in the sandbox, the browser blocks every request for an image, a style, a font, media or a script made from the diagram's text, to any host. The frame could navigate itself only if Mermaid's own label cleaning failed; such a navigation carries nothing from your page, the navigated document receives no later diagram's text, and a host policy of `frame-src 'self'` stops it reaching another host.
 
-The frame is an `iframe` sandboxed with `allow-scripts` alone, without `allow-same-origin`, so it has no origin: it cannot reach your page, its cookies or its storage. Its document's own Content-Security-Policy lets nothing load but its own script, inline styles and `data:` images. The page sends it each diagram's text with the colours of the diagram's area, and reads the SVG it answers as untrusted.
+The frame is an `iframe` sandboxed with `allow-scripts` alone, without `allow-same-origin`, so it has no origin: it cannot reach your page, its cookies or its storage. Its document's own Content-Security-Policy lets scripts load only from your app's own site, which is how the frame loads its own script, and nothing else load but inline styles and `data:` images. The document sends no referrer. The page sends it each diagram's text with the colours of the diagram's area, and reads the SVG it answers as untrusted.
 
 Whichever way a diagram is drawn, in the sandbox or [in the page](#drawing-diagrams-in-the-page):
 

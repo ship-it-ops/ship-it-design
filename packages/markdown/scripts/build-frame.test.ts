@@ -55,9 +55,9 @@ describe('the frame build', () => {
     ]);
   });
 
-  it('writes a document whose policy allows only its own script, loaded with the build id', () => {
+  it('writes a document whose policy allows only scripts of its own site, that sends no referrer, and that loads its script with the build id', () => {
     expect(read(path.join(frameDir, 'frame.html'))).toBe(
-      `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'"><script src="frame.js?v=${build}"></script></head><body></body></html>`,
+      `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'"><meta name="referrer" content="no-referrer"><script src="frame.js?v=${build}"></script></head><body></body></html>`,
     );
   });
 

@@ -129,8 +129,8 @@ function navigatedPage(build: string): string {
 
 interface Server {
   origin: string;
-  /** Every request's path, with its query, and body, in the order they came. */
-  requests: { path: string; body: string }[];
+  /** Every request's path, with its query, body and `Referer`, in the order they came. */
+  requests: { path: string; body: string; referer: string | undefined }[];
   close(): Promise<void>;
 }
 
@@ -144,7 +144,11 @@ function serve(
     request.on('data', (chunk: Buffer) => chunks.push(chunk));
     request.on('end', () => {
       const url = request.url ?? '/';
-      requests.push({ path: url, body: Buffer.concat(chunks).toString('utf8') });
+      requests.push({
+        path: url,
+        body: Buffer.concat(chunks).toString('utf8'),
+        referer: request.headers.referer,
+      });
       const file = files(new URL(url, 'http://127.0.0.1').pathname);
       // Never cached, so a second frame asks the server for its files again.
       const headers = { 'cache-control': 'no-store' };
@@ -529,6 +533,12 @@ describe('a frame made to navigate', () => {
         frame?.contentWindow?.postMessage({ type: 'navigate', to: address }, '*');
       }, to);
       await expect.poll(() => paths(other), { timeout: 10_000 }).toContain('/navigated.html');
+      // The navigation names neither the page nor the site it came from.
+      expect(
+        other.requests
+          .filter((request) => request.path === '/navigated.html')
+          .map((request) => request.referer),
+      ).toEqual([undefined]);
       // Its fake `ready` made the client discard the frame.
       await page.waitForFunction(() => document.querySelector('iframe') === null, undefined, {
         timeout: 10_000,

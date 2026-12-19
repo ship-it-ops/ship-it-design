@@ -7,8 +7,8 @@
  * - `frame.js`: one classic script, the installed Mermaid's module build and the frame's runtime
  *   bundled by esbuild. Mermaid reaches the ELK layout only through one chunk, which is replaced by
  *   a stub that throws, so ELK's code is left out; the build fails if any of it is left.
- * - `frame.html`: the frame's document, whose policy allows no script but `frame.js` from its own
- *   folder.
+ * - `frame.html`: the frame's document, whose policy lets scripts load only from the app's own
+ *   site, which is how it loads `frame.js`, and which sends no referrer.
  * - `build.json`: the build id and the bundled Mermaid version. The id is the first 16 hex
  *   characters of the SHA-256 of `frame.js` as written with a fixed placeholder in its place; the
  *   id then replaces the placeholder. tsup compiles the same id into the page code.
@@ -58,9 +58,13 @@ export function frameBuildId(scriptWithPlaceholder) {
   return createHash('sha256').update(scriptWithPlaceholder).digest('hex').slice(0, 16);
 }
 
-/** The frame's document: only its own script may run, and nothing else may load but data images. */
+/**
+ * The frame's document: scripts load only from the app's own site, which is how it loads its own,
+ * and nothing else may load but data images. The policy comes first, before anything it governs;
+ * the referrer policy keeps any request or navigation from the frame from naming the app's page.
+ */
 export function frameHtml(build) {
-  return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${POLICY}"><script src="frame.js?v=${build}"></script></head><body></body></html>`;
+  return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${POLICY}"><meta name="referrer" content="no-referrer"><script src="frame.js?v=${build}"></script></head><body></body></html>`;
 }
 
 /** The manifest of the package in `dir`, and the text of each licence or notice file in it. */

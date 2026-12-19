@@ -18,10 +18,12 @@ it reaching another host.
 
 The frame is an `iframe` sandboxed with `allow-scripts` alone, without `allow-same-origin`, so it
 has no origin: it cannot reach the page, its cookies or its storage. Its document's own
-Content-Security-Policy lets nothing load but its own script, inline styles and `data:` images. The
-page sends it each diagram's text with the colours of the diagram's area, reads the SVG it answers
-as untrusted, cleans it again (see [What a diagram's text cannot do](#what-a-diagrams-text-cannot-do))
-and writes it into a shadow root of the diagram's own.
+Content-Security-Policy lets scripts load only from your app's own site, which is how the frame
+loads its own script, and nothing else load but inline styles and `data:` images. The document
+sends no referrer. The page sends it each diagram's text with the colours of the diagram's area,
+reads the SVG it answers as untrusted, cleans it again (see
+[What a diagram's text cannot do](#what-a-diagrams-text-cannot-do)) and writes it into a shadow
+root of the diagram's own.
 
 If you find a way around these protections, report it privately, not in a public issue: use
 GitHub's [private vulnerability reporting](https://github.com/ship-it-ops/ship-it-design/security/advisories/new)
