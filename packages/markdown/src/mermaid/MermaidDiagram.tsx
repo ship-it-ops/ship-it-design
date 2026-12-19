@@ -79,7 +79,8 @@ export interface MermaidDiagramProps extends Omit<
    * Called once for each failure, after the failure is shown: `'blocked'` (with `loadMermaid`, the
    * check before drawing refused the text; or the text is over 50,000 characters), `'setup'` (the
    * sandbox cannot be used: `detail` is `'no-provider'` when no `MermaidSandbox` is above the
-   * diagram, `'build-mismatch'` when the frame the app serves is from another build), `'load'`
+   * diagram, `'build-mismatch'` when the frame the app serves is from another build, and absent
+   * when the frame could not be set up at all, such as for a `src` that is not a URL), `'load'`
    * (Mermaid could not be loaded; in the sandbox, the frame did not say it was ready within 60
    * seconds, and the diagram draws again if it does later), `'parse'` (the text did not parse;
    * `detail` is the first line of the parser's message) or `'draw'` (it could not be drawn, or took
@@ -226,6 +227,24 @@ export const MermaidDiagram = forwardRef<HTMLElement, MermaidDiagramProps>(funct
       host: () => hostRef.current,
       isCurrent: () => live,
     };
+    // A draw in the sandbox that fails waiting for its frame draws again once the frame says it is
+    // ready. It listens from before the draw starts, not from once the failure is shown: a frame
+    // that says so in between, or while the draw is on its way, would otherwise go unheard, and
+    // the diagram would stay "could not be loaded" until it is mounted again.
+    let failedToLoad = false;
+    let frameReady = false;
+    const drawAgain = () => {
+      if (!live || !failedToLoad || !frameReady) return;
+      failedToLoad = false;
+      setRedraws((n) => n + 1);
+    };
+    const stopListening =
+      !inPage && sandbox
+        ? sandbox.onReady(() => {
+            frameReady = true;
+            drawAgain();
+          })
+        : undefined;
     const load = loadMermaidRef.current;
     const drawing =
       inPage && load
@@ -233,6 +252,8 @@ export const MermaidDiagram = forwardRef<HTMLElement, MermaidDiagramProps>(funct
         : drawInFrame(request, sandbox);
     void drawing.then((outcome) => {
       if (!live || outcome.kind === 'skipped') return;
+      failedToLoad = outcome.kind === 'failed' && outcome.reason === 'load';
+      if (!failedToLoad) stopListening?.();
       setResult({ inputs, outcome });
       if (outcome.kind === 'drawn') lastKeyRef.current = outcome.paletteKey;
       // Text too long to draw is refused before drawing, as blocked text is.
@@ -241,19 +262,14 @@ export const MermaidDiagram = forwardRef<HTMLElement, MermaidDiagramProps>(funct
           outcome.reason === 'tooLong' ? 'blocked' : outcome.reason,
           outcome.detail,
         );
+      drawAgain();
     });
     return () => {
       // Unmounting or changing an input makes a waiting job skip and a running one write nothing.
       live = false;
+      stopListening?.();
     };
   }, [chart, layout, images, inPage, sandbox, inputs, redraws]);
-
-  // A diagram that failed waiting for its frame draws again once the frame says it is ready.
-  const waitsForFrame = !inPage && current?.kind === 'failed' && current.reason === 'load';
-  useEffect(() => {
-    if (!sandbox || !waitsForFrame) return;
-    return sandbox.onReady(() => setRedraws((n) => n + 1));
-  }, [sandbox, waitsForFrame]);
 
   // A `data-theme` attribute changing anywhere, or the system colour scheme changing, draws the
   // diagram again, if its own colours changed.

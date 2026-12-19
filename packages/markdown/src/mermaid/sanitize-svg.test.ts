@@ -1,6 +1,9 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import mermaid from 'mermaid';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
+import { buildConfig } from './config';
 import { cleanCss, sanitizeSvg } from './sanitize-svg';
+import { FALLBACK } from './tokens';
 
 const EVIL = 'https://evil.example';
 
@@ -544,5 +547,157 @@ describe('cleanCss, for the shadow root the drawing is written into', () => {
     expect(cleanCss(open)).toBe(open);
     expect(cleanCss(chained)).not.toMatch(SHADOW);
     expect(performance.now() - start).toBeLessThan(200);
+  });
+});
+
+/** An at-rule other than the two Mermaid writes, in CSS text read as characters. */
+const OTHER_AT_RULE = /@(?!(?:media|keyframes)(?![-\w]))/i;
+
+describe('cleanCss, for at-rules', () => {
+  it.each([
+    ['@property', '@property --dropped { syntax: "<color>"; inherits: true; initial-value: red }'],
+    [
+      '@font-face, whose local() loads nothing',
+      '@font-face { font-family: dropped; src: local(Arial) }',
+    ],
+    ['@layer with a block', '@layer dropped { .a { fill: red } }'],
+    ['@layer as a statement', '@layer dropped;'],
+    ['@container', '@container dropped (min-width: 1px) { .a { fill: red } }'],
+    ['@scope', '@scope (.dropped) { :scope { fill: red } }'],
+    ['@namespace', '@namespace dropped "http://www.w3.org/2000/svg";'],
+    ['@page', '@page dropped { margin: 0 }'],
+    ['@counter-style', '@counter-style dropped { system: cyclic; symbols: a }'],
+    ['@font-feature-values', '@font-feature-values dropped { @styleset { nice: 1 } }'],
+    ['@font-palette-values', '@font-palette-values --dropped { font-family: Inter }'],
+    [
+      '@supports, which Mermaid does not write',
+      '@supports (display: grid) { .dropped { fill: red } }',
+    ],
+    ['@starting-style', '@starting-style { .dropped { opacity: 0 } }'],
+    ['@position-try', '@position-try --dropped { top: 0 }'],
+    ['@view-transition', '@view-transition { navigation: dropped }'],
+    ['@charset', '@charset "dropped";'],
+    ['a prefixed @-webkit-keyframes', '@-webkit-keyframes dropped { to { opacity: 0 } }'],
+    ['an at-rule no browser knows yet', '@dropped { .a { fill: red } }'],
+    ['an upper-case name', '@FONT-FACE { font-family: dropped }'],
+    ['a comment before the rule', '/* x */ @font-face { font-family: dropped }'],
+    [
+      'the marks of an HTML comment around the rule',
+      '<!-- @font-face { font-family: dropped } -->',
+    ],
+    ['one nested in a rule', '.a { fill: red; @font-face { font-family: dropped } }'],
+    ['one nested in @media', '@media screen { @font-face { font-family: dropped } }'],
+    [
+      'one nested in @keyframes',
+      '@keyframes k { @font-face { font-family: dropped } to { opacity: 1 } }',
+    ],
+    ['a statement ended by the end of its block', '@media screen { @layer dropped }'],
+  ])('removes %s, and keeps the rule after it', (_name, rule) => {
+    const css = cleanCss(`${rule} .kept { fill: #333 }`);
+    expect(css).not.toContain('dropped');
+    expect(css).not.toMatch(OTHER_AT_RULE);
+    expect(css).toContain('.kept { fill: #333 }');
+  });
+
+  it('removes a statement ended by the end of the text', () => {
+    expect(cleanCss('.kept { fill: #333 } @layer dropped')).toBe('.kept { fill: #333 } ');
+  });
+
+  it('keeps @media and @keyframes, and cleans what @media holds as it cleans the rest', () => {
+    const css = cleanCss(
+      '@media (prefers-reduced-motion: reduce) { #d .edge-step-dot { display: none; } ' +
+        `:host { position: fixed } .x { background: url(${EVIL}/x.png) } @font-face { font-family: dropped } } ` +
+        '@keyframes dash { to { stroke-dashoffset: 0; } } @MEDIA print { .y { fill: red } }',
+    );
+    expect(css).toBe(
+      '@media (prefers-reduced-motion: reduce) { #d .edge-step-dot { display: none; }  .x { background: none }  } ' +
+        '@keyframes dash { to { stroke-dashoffset: 0; } } @MEDIA print { .y { fill: red } }',
+    );
+  });
+
+  it('removes all of the text when an at-rule cannot be told apart from what surrounds it', () => {
+    // As for `:host`: an unquoted `url(#…)` may hold a brace the reading by rules cannot follow.
+    expect(cleanCss('.a{fill:url(#x{)} @font-face{font-family:dropped}')).toBe('');
+    expect(cleanCss('.a { fill: red /* @font-face */ }')).toBe('');
+  });
+
+  it('reads 400,000 characters of at-rules in under 200 ms', () => {
+    const statements = '@a;'.repeat(400_000 / 3);
+    const nested = '@media x{'.repeat(400_000 / 9);
+    const spaced = `${' '.repeat(400_000)}@a`;
+    const start = performance.now();
+    expect(cleanCss(statements).trim()).toBe('');
+    expect(cleanCss(nested)).toBe(nested);
+    expect(cleanCss(spaced)).toBe(' ');
+    expect(performance.now() - start).toBeLessThan(200);
+  });
+});
+
+/** Every element of the SVG Mermaid returns measures 40 by 16: jsdom lays nothing out. */
+const MEASURED = {
+  getBBox: () => ({ x: 0, y: 0, width: 40, height: 16 }),
+  getComputedTextLength: () => 40,
+};
+
+describe("cleanCss, on the CSS of the installed Mermaid's drawings", () => {
+  beforeAll(() => {
+    for (const [name, value] of Object.entries(MEASURED)) {
+      Object.defineProperty(SVGElement.prototype, name, { value, configurable: true });
+    }
+    mermaid.initialize(
+      buildConfig(
+        { colors: FALLBACK, fontFamily: 'sans-serif' },
+        'dagre',
+        mermaid.mermaidAPI.defaultConfig,
+      ),
+    );
+  });
+
+  afterAll(() => {
+    for (const name of Object.keys(MEASURED)) {
+      Reflect.deleteProperty(SVGElement.prototype, name);
+    }
+  });
+
+  let count = 0;
+
+  /** The SVG Mermaid draws for `chart`. */
+  async function drawing(chart: string): Promise<string> {
+    return (await mermaid.render(`ship-mermaid-css-${++count}`, chart)).svg;
+  }
+
+  /** The text of every `<style>` in an SVG, as the browser reads it. */
+  function cssOf(markup: string): string[] {
+    const template = document.createElement('template');
+    template.innerHTML = markup;
+    return styleTexts(template.content);
+  }
+
+  it.each([
+    [
+      'a flowchart with an animated edge and steps',
+      'flowchart LR\n  A e1@--> B\n  B e2@--> C\n  e1@{ animate: true }\n  e1@{ step: 1 }\n  e2@{ step: 2 }',
+    ],
+    ['a sequence diagram', 'sequenceDiagram\n  Alice->>Bob: Hi\n  Bob-->>Alice: Hello'],
+    ['a class diagram', 'classDiagram\n  class A\n  A <|-- B'],
+    ['a state diagram', 'stateDiagram-v2\n  [*] --> S1\n  S1 --> [*]'],
+    ['a gantt chart', 'gantt\n  dateFormat YYYY-MM-DD\n  section S\n  Task :a1, 2024-01-01, 1d'],
+    ['a pie chart', 'pie title P\n  "A" : 40\n  "B" : 60'],
+    ['an entity relationship diagram', 'erDiagram\n  A ||--o{ B : has'],
+    ['a user journey', 'journey\n  title J\n  section S\n  Step: 5: Me'],
+    ['a timeline', 'timeline\n  title T\n  2020 : A\n  2021 : B'],
+  ])('leaves the CSS of %s as it is', async (_name, chart) => {
+    const markup = await drawing(chart);
+    const css = cssOf(markup);
+    expect(css.length).toBeGreaterThan(0);
+    for (const text of css) expect(cleanCss(text)).toBe(text);
+    expect(styleTexts(sanitizeSvg(markup))).toEqual(css);
+  });
+
+  it('holds the two at-rules Mermaid writes, and keeps both', async () => {
+    const css = cssOf(await drawing('flowchart LR\n  A e1@--> B\n  e1@{ step: 1 }')).join('\n');
+    expect(css).toMatch(/@keyframes edge-animation-frame\s*\{/);
+    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\)\s*\{/);
+    expect(css).not.toMatch(OTHER_AT_RULE);
   });
 });

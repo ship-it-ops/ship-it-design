@@ -36,6 +36,17 @@ const LOADING_CALL = /(?:-webkit-image-set|image-set|cross-fade|image|url|src)\(
 const FRAGMENT_URL = /^url\(\s*(['"]?)#[^\s'"()]*\1\s*\)$/i;
 /** The name of a selector that reaches out of a shadow root, read from where its colon ends. */
 const SHADOW_NAME = /(?:host(?:-context)?|slotted|part)(?![-\w\u{80}-\u{10FFFF}])/iuy;
+/**
+ * The names of the at-rules kept, in any ASCII case: the two Mermaid 12.4.1 writes in a drawing's
+ * CSS, `@keyframes` for its edge animations and `@media` for its rule for reduced motion.
+ */
+const KEPT_AT_RULE = /^(?:keyframes|media)$/i;
+/** What the browser passes over before a rule: white space, comments, and `<!--` and `-->`. */
+const BEFORE_RULE = /(?:\s|\/\*[\s\S]*?(?:\*\/|$)|<!--|-->)*/y;
+/** An at-rule's name, read from just after its `@`. */
+const AT_RULE_NAME = /[-\w\u{80}-\u{10FFFF}]*/uy;
+/** An `@` and a name other than `keyframes` or `media`: an at-rule not kept, read as characters. */
+const OTHER_AT_RULE = /@(?!(?:keyframes|media)(?![-\w\u{80}-\u{10FFFF}]))[-\w\u{80}-\u{10FFFF}]/iu;
 /** The character that closes each kind of bracket. */
 const CLOSER = new Map([
   ['(', ')'],
@@ -127,16 +138,34 @@ function blockEnd(css: string, start: number): number {
 }
 
 /**
+ * The name of the at-rule `prelude` starts, as written, or `null` when it starts none: what the
+ * browser passes over before a rule is passed over first. Escapes are already removed, so none
+ * spells a name.
+ */
+function atRuleName(prelude: string): string | null {
+  BEFORE_RULE.lastIndex = 0;
+  BEFORE_RULE.test(prelude);
+  const at = BEFORE_RULE.lastIndex;
+  if (prelude.charAt(at) !== '@') return null;
+  AT_RULE_NAME.lastIndex = at + 1;
+  return AT_RULE_NAME.exec(prelude)?.[0] ?? '';
+}
+
+/**
  * Removes every rule whose selector, or at-rule whose prelude (`@scope (:host)`), names a selector
  * that reaches out of the shadow root the drawing is written into: `:host` and `:host-context`
  * style the element the root is attached to, and through it the page around the drawing;
- * `::slotted` and `::part`, elements of other trees. A rule's prelude is the text between the
- * last `{`, `}` or `;` outside brackets, strings and comments, and its `{`; a removed rule, its
- * block included, leaves a space, so the text on either side cannot join. If the text still names
- * one after that, read as characters rather than rules (a bracket can be read differently by the
- * browser, such as in an unquoted `url(`), all of it is removed.
+ * `::slotted` and `::part`, elements of other trees. Removes, too, every at-rule but `@media` and
+ * `@keyframes`, the two Mermaid writes, with its block, or up to the `;` or `}` that ends it, or
+ * the end of the text: some of the others, such as `@font-face` or `@property`, can apply beyond
+ * the shadow root in some browsers, and the drawing needs none of them. A rule's prelude is the
+ * text between the last `{`, `}` or `;` outside brackets, strings and comments, and its `{`; the
+ * rules inside a kept `@media` are read as the others are. A removed rule, its block included,
+ * leaves a space, so the text on either side cannot join. If the text still names such a selector
+ * or at-rule after that, read as characters rather than rules (a bracket can be read differently
+ * by the browser, such as in an unquoted `url(`), all of it is removed.
  */
-function withoutShadowRules(css: string): string {
+function withoutRulesThatReachOut(css: string): string {
   let out = '';
   let from = 0;
   let prelude = 0;
@@ -148,10 +177,19 @@ function withoutShadowRules(css: string): string {
       continue;
     }
     const c = css.charAt(i);
-    if (c === '{' && namesShadowSelector(css.slice(prelude, i))) {
+    if (c === '{') {
+      const head = css.slice(prelude, i);
+      const name = atRuleName(head);
+      if (namesShadowSelector(head) || (name !== null && !KEPT_AT_RULE.test(name))) {
+        out += `${css.slice(from, prelude)} `;
+        from = prelude = i = blockEnd(css, i);
+        continue;
+      }
+    } else if ((c === ';' || c === '}') && atRuleName(css.slice(prelude, i)) !== null) {
+      // An at-rule with no block, such as `@layer a;`: neither kept one is written this way. The
+      // `}` that ends the block around it stays.
       out += `${css.slice(from, prelude)} `;
-      from = prelude = i = blockEnd(css, i);
-      continue;
+      from = c === ';' ? i + 1 : i;
     }
     // A bracket in a selector or a value (`:is(…)`, `[title="…"]`): nothing inside it ends a rule.
     if (c === '(' || c === '[') {
@@ -161,8 +199,12 @@ function withoutShadowRules(css: string): string {
     if (c === '{' || c === '}' || c === ';') prelude = i + 1;
     i++;
   }
+  if (atRuleName(css.slice(prelude)) !== null) {
+    out += `${css.slice(from, prelude)} `;
+    from = css.length;
+  }
   out += css.slice(from);
-  return namesShadowSelector(out) ? '' : out;
+  return namesShadowSelector(out) || OTHER_AT_RULE.test(out) ? '' : out;
 }
 
 /**
@@ -175,8 +217,8 @@ function withoutShadowRules(css: string): string {
  * (`url(#arrow)`). Each removed call, nested calls included, becomes `none`; a call left open
  * is removed to the end of the text. Escapes are removed, not decoded, so they cannot spell a
  * function name. Then it removes every rule whose selector names `:host`, `:host-context`,
- * `::slotted` or `::part`: the drawing is written into a shadow root, and these reach out of it
- * (see `withoutShadowRules`).
+ * `::slotted` or `::part`, and every at-rule but `@media` and `@keyframes`: the drawing is written
+ * into a shadow root, and these can reach out of it (see `withoutRulesThatReachOut`).
  */
 export function cleanCss(text: string): string {
   const css = text.replace(CSS_ESCAPE, '').replace(IMPORT_RULE, ' ');
@@ -189,7 +231,7 @@ export function cleanCss(text: string): string {
     out += css.slice(from, match.index) + (FRAGMENT_URL.test(call) ? call : 'none');
     from = end;
   }
-  return withoutShadowRules(out + css.slice(from));
+  return withoutRulesThatReachOut(out + css.slice(from));
 }
 
 const CONFIG: Config = {
@@ -287,11 +329,12 @@ function purifier(allowImages: boolean): Purifier {
  * Cleans the SVG Mermaid returned, again, and returns it as DOM nodes: links unwrapped; scripts,
  * frames, embedded objects, form controls, media, image maps, dialogs and disclosures removed,
  * with every `on…`, `tabindex`, `popover`, `popovertarget` and `usemap` attribute, and every `id`
- * and `name` inside a label (a `foreignObject`); CSS stripped of `@import` and of every call that
- * loads from an address but `url(#…)`; and no address attribute kept unless it points inside the
- * diagram, is a `data:` image, or, with `allowImages`, is an image shape's `http(s)` address. It
- * cleans only the copy put in the page: it cannot stop a request made while Mermaid draws. Throws
- * when it cannot run, rather than return its input.
+ * and `name` inside a label (a `foreignObject`); CSS stripped of every call that loads from an
+ * address but `url(#…)`, of every at-rule but `@media` and `@keyframes`, and of every rule that
+ * reaches out of the shadow root (see `cleanCss`); and no address attribute kept unless it points
+ * inside the diagram, is a `data:` image, or, with `allowImages`, is an image shape's `http(s)`
+ * address. It cleans only the copy put in the page: it cannot stop a request made while Mermaid
+ * draws. Throws when it cannot run, rather than return its input.
  */
 export function sanitizeSvg(svg: string, options?: { allowImages?: boolean }): DocumentFragment {
   const purify = purifier(options?.allowImages ?? false);

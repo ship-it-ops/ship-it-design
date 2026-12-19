@@ -1067,6 +1067,41 @@ describe('MermaidDiagram: drawing in the sandbox (AC-9)', () => {
     expect(client.listeners.size).toBe(0);
   });
 
+  it('draws again when its frame says it is ready after the failure is reported, before it is shown', async () => {
+    answer = vi
+      .fn<(request: FrameDrawRequest) => FrameDrawOutcome>()
+      .mockReturnValueOnce({ kind: 'failed', reason: 'load' })
+      .mockReturnValue({ kind: 'drawn', svg: SVG });
+    // The frame's `ready` comes as `onError` hears of the failure, before React has shown it and
+    // run the effects that follow.
+    const onError = vi.fn((reason: string) => {
+      if (reason === 'load') client.readyLate();
+    });
+    render(sandboxed(<MermaidDiagram chart={CHART} onError={onError} />));
+    await screen.findByRole('img', { name: 'Release flow' });
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(client.draw).toHaveBeenCalledTimes(2);
+    expect(client.listeners.size).toBe(0);
+  });
+
+  it('draws again when its frame says it is ready while the draw that fails is on its way', async () => {
+    let fail: (outcome: FrameDrawOutcome) => void = () => undefined;
+    answer = vi
+      .fn<(request: FrameDrawRequest) => FrameDrawOutcome | Promise<FrameDrawOutcome>>()
+      .mockReturnValueOnce(
+        new Promise<FrameDrawOutcome>((resolve) => {
+          fail = resolve;
+        }),
+      )
+      .mockReturnValue({ kind: 'drawn', svg: SVG });
+    render(sandboxed(<MermaidDiagram chart={CHART} />));
+    await waitFor(() => expect(client.draw).toHaveBeenCalledTimes(1));
+    act(() => client.readyLate());
+    await act(async () => fail({ kind: 'failed', reason: 'load' }));
+    await screen.findByRole('img', { name: 'Release flow' });
+    expect(client.draw).toHaveBeenCalledTimes(2);
+  });
+
   it('stops listening for its frame when it unmounts', async () => {
     answer = () => ({ kind: 'failed', reason: 'load' });
     const view = render(sandboxed(<MermaidDiagram chart={CHART} />));
