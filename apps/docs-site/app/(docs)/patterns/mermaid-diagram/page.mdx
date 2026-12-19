@@ -276,8 +276,8 @@ Three layers stand between a diagram's text and the page.
   `marker-start`, `marker-mid`, `marker-end`, `clip-path`, `mask` or `filter`, which name an
   element of the diagram, no at-rule but `@keyframes` and `@media`, and no rule that names
   `:host`, `:host-context`, `::slotted` or `::part`; and no address is kept unless it is a `#`
-  reference on an SVG element that names another element by it (`use`, `textPath`, `mpath`,
-  `feImage`, a gradient, `pattern` or `filter`), a `data:` image on an `img` or an `image`, or,
+  reference on an SVG element that names another element by it (`textPath`, `mpath`, `feImage`,
+  a gradient, `pattern` or `filter`; no `use` element is kept), a `data:` image on an `img` or an `image`, or,
   drawn in the page with `allowImages`, an image shape's address. A `#` reference anywhere else,
   such as an `img`'s `src` or a `background-image`, would make the browser request the page
   itself, so it is removed. The drawing is written into a shadow root of the diagram's own, so its

@@ -17,10 +17,10 @@ const ADDRESS_ATTRIBUTES = new Set(['href', 'xlink:href', 'src']);
 /**
  * The SVG elements that keep a `#` address: each names another element of the drawing by it, and
  * the browser requests nothing. On any other element, an `image` or an `img` above all, Chrome
- * resolves `#a` against the page's own address and requests the page.
+ * resolves `#a` against the page's own address and requests the page. `use` is not here because
+ * DOMPurify removes every `use` element.
  */
 const REFERENCING_ELEMENTS = new Set([
-  'use',
   'textpath',
   'mpath',
   'feimage',
@@ -482,8 +482,8 @@ function purifier(allowImages: boolean): Purifier {
  * `marker`, `marker-start`, `marker-mid`, `marker-end`, `clip-path`, `mask` or `filter`, of every
  * at-rule but `@media` and `@keyframes`, and of every rule that reaches out of the shadow root (see
  * `cleanCss`); and no `href`, `xlink:href` or `src` kept unless it is a `#` reference on an SVG
- * element that names another element by it (`use`, `textPath`, `mpath`, `feImage`, the gradients,
- * `pattern`, `filter`), is a `data:` image, or, with `allowImages`, is an image shape's `http(s)`
+ * element that names another element by it (`textPath`, `mpath`, `feImage`, the gradients,
+ * `pattern`, `filter`; no `use` element is kept at all), is a `data:` image, or, with `allowImages`, is an image shape's `http(s)`
  * address. It cleans only the copy put in the page: it cannot stop a request made while Mermaid
  * draws. Throws when it cannot run, rather than return its input.
  */
