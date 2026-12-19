@@ -46,7 +46,7 @@ Install the ones you use:
 ```bash
 pnpm add @ship-it-ui/boards
 pnpm add @ship-it-ui/markdown
-pnpm add mermaid # only for diagrams from @ship-it-ui/markdown/mermaid
+pnpm add mermaid # only to draw Mermaid diagrams in the page, with loadMermaid
 pnpm add @ship-it-ui/shipit
 ```
 
@@ -67,8 +67,32 @@ The `shipit` line is a path relative to the CSS file that holds it. As written,
 it suits a file one folder below the folder that holds `node_modules`, such as
 `app/globals.css`.
 
-`mermaid` is needed only by an app that imports `@ship-it-ui/markdown/mermaid`;
-the rest of the package works without it.
+`@ship-it-ui/markdown/mermaid` draws Mermaid diagrams in a hidden, sandboxed
+frame, which carries its own copy of Mermaid. Your app serves the frame's files.
+Copy them from the installed package before every `dev` and every `build`, with
+the package's command `ship-it-mermaid-frame`, because a frame from another
+build is refused. Then wrap the app in `MermaidSandbox`, given the address the
+copied `frame.html` is served at, with your base path in front if you have one:
+
+```json
+{
+  "scripts": {
+    "predev": "ship-it-mermaid-frame public/mermaid-frame",
+    "prebuild": "ship-it-mermaid-frame public/mermaid-frame"
+  }
+}
+```
+
+```tsx
+import { MermaidSandbox } from '@ship-it-ui/markdown/mermaid';
+
+<MermaidSandbox src="/mermaid-frame/frame.html">{children}</MermaidSandbox>;
+```
+
+`mermaid` is needed only to draw diagrams in the page, with `loadMermaid`, for
+text your app trusts. The [MermaidDiagram](/patterns/mermaid-diagram) page has
+the whole set-up, for Next.js and Vite, and what a host page's
+Content-Security-Policy must allow.
 
 Install the `@ship-it-ui/*` packages from the same release, and upgrade them
 together. They are released together, and each one names, as a peer, the exact

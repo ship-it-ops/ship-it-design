@@ -1,15 +1,39 @@
 # Mermaid diagram
 
-`MermaidDiagram` draws a diagram from [Mermaid](https://mermaid.js.org/) text, in the colours and
-font of the theme scope it sits in. `mermaidFence` lets `Markdown` draw a `mermaid` fence with it.
-Both come from a second entry of the Markdown package, `@ship-it-ui/markdown/mermaid`. The text of
-a diagram is often written by someone other than the person reading it, so what that text cannot
-do matters as much as what it draws.
+`MermaidDiagram` draws a diagram from [Mermaid](https://mermaid.js.org/) text, in the colours of the
+theme scope it sits in. `mermaidFence` lets `Markdown` draw a `mermaid` fence with it. Both come
+from a second entry of the Markdown package, `@ship-it-ui/markdown/mermaid`. The text of a diagram
+is often written by someone other than the person reading it, and Mermaid makes requests from that
+text while it draws, before the drawing can be cleaned. So by default each diagram is drawn in a
+hidden, sandboxed frame, and only the drawing comes back to the page. Drawing in the page, with
+`loadMermaid`, is for text your app trusts.
 
-Install the package and Mermaid, an optional peer dependency:
+## The sandbox
+
+While a diagram is drawn in the sandbox, the browser blocks every request for an image, a style, a
+font, media or a script made from the diagram's text, to any host. The frame could navigate itself
+only if Mermaid's own label cleaning failed; such a navigation carries nothing from your page, the
+navigated document receives no later diagram's text, and a host policy of `frame-src 'self'` stops
+it reaching another host.
+
+The frame is an `iframe` sandboxed with `allow-scripts` alone, without `allow-same-origin`, so it
+has no origin: it cannot reach the page, its cookies or its storage. Its document's own
+Content-Security-Policy lets nothing load but its own script, inline styles and `data:` images. The
+page sends it each diagram's text with the colours of the diagram's area, reads the SVG it answers
+as untrusted, cleans it again (see [What a diagram's text cannot do](#what-a-diagrams-text-cannot-do))
+and writes it into a shadow root of the diagram's own.
+
+If you find a way around these protections, report it privately, not in a public issue: use
+GitHub's [private vulnerability reporting](https://github.com/ship-it-ops/ship-it-design/security/advisories/new)
+(the repository's Security tab, "Report a vulnerability").
+
+## Set up
+
+Install the package. The sandbox needs no `mermaid`: the frame carries its own copy of Mermaid,
+version 12.4.1.
 
 ```bash
-pnpm add @ship-it-ui/markdown mermaid
+pnpm add @ship-it-ui/markdown
 ```
 
 Add the package's classes to the CSS file where your app sets Tailwind up, after the Ship-It
@@ -19,13 +43,129 @@ stylesheet, as on the [Markdown](/patterns/markdown/) page:
 @import '@ship-it-ui/markdown/tailwind.css';
 ```
 
-Mermaid is large: 1,608 KiB compressed in full, in 112 files. It is loaded only when a diagram is
-on the page, in the browser, and a first flowchart costs about 274 KiB compressed with the default
-layout. Mermaid 12 needs Node 22.12 or later to install.
+Copy the frame's files into your app's static folder before every `dev` and every `build`, with the
+package's command, `ship-it-mermaid-frame <folder>`. It copies `frame.html`, `frame.js` and
+`THIRD-PARTY-NOTICES.txt`. Copy them on every run, not once: the frame must come from the same build
+as the installed package, and a frame from another build is refused, so a copy made before an
+upgrade draws nothing. The copy is build output: add `public/mermaid-frame/` to `.gitignore`.
+
+```json
+{
+  "scripts": {
+    "predev": "ship-it-mermaid-frame public/mermaid-frame",
+    "dev": "next dev",
+    "prebuild": "ship-it-mermaid-frame public/mermaid-frame",
+    "build": "next build"
+  }
+}
+```
+
+If your package manager does not run `pre` scripts, start `dev` and `build` with the command
+instead (`ship-it-mermaid-frame public/mermaid-frame && next build`).
+
+Then wrap the app in `MermaidSandbox`, given the address the copied `frame.html` is served at,
+`<MermaidSandbox src="/mermaid-frame/frame.html">`, with the app's base path in front when it is
+served under one (on GitHub Pages, for example). `MermaidSandbox` renders nothing of its own, and
+makes its frame only when the first diagram under it draws, so a page with no diagram loads
+nothing.
+
+In a Next.js app with the App Router, the root layout renders it. `MermaidSandbox` is a client
+component (the entry is marked `'use client'`), so the layout, a server component, can render it
+around the app. Next.js does not add its `basePath` to an address you write yourself, so add it:
+
+```tsx
+// app/layout.tsx
+import { MermaidSandbox } from '@ship-it-ui/markdown/mermaid';
+import type { ReactNode } from 'react';
+
+// The same value as `basePath` in next.config, if it sets one; '' otherwise.
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? '';
+
+export default function RootLayout({ children }: { children: ReactNode }) {
+  return (
+    <html lang="en">
+      <body>
+        <MermaidSandbox src={`${basePath}/mermaid-frame/frame.html`}>{children}</MermaidSandbox>
+      </body>
+    </html>
+  );
+}
+```
+
+In a Vite app, wrap the root. Vite serves `public/` at the app's `base`, which
+`import.meta.env.BASE_URL` holds (`/` unless you set one), and the scripts are the same, with
+`vite` and `vite build`:
+
+```tsx
+// src/main.tsx
+import { MermaidSandbox } from '@ship-it-ui/markdown/mermaid';
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+
+import { App } from './App';
+
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <MermaidSandbox src={`${import.meta.env.BASE_URL}mermaid-frame/frame.html`}>
+      <App />
+    </MermaidSandbox>
+  </StrictMode>,
+);
+```
+
+This site does the same: its `prebuild` and `predev` scripts copy the frame, and its root layout
+wraps every page in `MermaidSandbox`, with the site's base path.
+
+## The host page
+
+When your site sends a Content-Security-Policy:
+
+- **Your pages must allow inline styles**, `style-src 'unsafe-inline'`, because Mermaid's SVG
+  carries a `<style>` element and `style` attributes. A nonce or a hash in `style-src` makes the
+  browser ignore `'unsafe-inline'`, so it must have neither. Drawing in the page needs the same.
+- **A policy for the frame's folder**, if your host sends one with the frame's files, applies in
+  the frame as well as the frame's own, so it must allow `script-src 'self'` and
+  `style-src 'unsafe-inline'`. A policy with a nonce or `'strict-dynamic'` blocks the frame's
+  script, which carries no nonce: leave the folder out of it. With Next.js middleware (`proxy.ts`
+  from Next.js 16) that sets such a policy, leave `/mermaid-frame/` out of its `matcher`:
+
+  ```ts
+  export const config = {
+    matcher: ['/((?!_next/static|_next/image|favicon.ico|mermaid-frame/).*)'],
+  };
+  ```
+
+- **Recommended:** `frame-src 'self'` on your pages, so a frame in them can load only your own
+  site, and `frame-ancestors 'self'` on the frame's folder, so no other site can frame your copy of
+  it.
+
+## What changes in the sandbox
+
+- **Size.** `frame.js` is about 1.1 MB gzipped: all of Mermaid and the packages it uses, ELK left
+  out. It is loaded once, with the first diagram a page draws, and then from the browser's cache:
+  each build of the frame has its own addresses (`frame.html?v=<build id>`,
+  `frame.js?v=<build id>`), so they can be cached for a long time, and a cached copy of another
+  build is never asked for.
+- **The font.** Mermaid's labels in the sandbox are drawn with the system font (`system-ui`,
+  `-apple-system`, `"Segoe UI"`, Roboto, `sans-serif`), not the page's, which the frame cannot
+  load. The drawing names the same font in the page, so each label fits the box Mermaid measured
+  for it. The colours are still those of the diagram's area.
+- **Image shapes do not draw.** The frame blocks an image shape's image (`A@{ img: "…" }`), Mermaid
+  then fails to draw it, and the diagram shows its source as "could not be drawn". An actor's icon
+  in a sequence diagram is blocked too, and its actor is drawn without it.
+- **No ELK.** The ELK layout is not in the sandbox: `layout="elk"` fails at once with `'draw'` and
+  the detail `'elk-unavailable'`. It needs [`loadMermaid`](#drawing-in-the-page).
+- **`allowImages` has no effect there.** The text is not checked in the sandbox, the frame blocks
+  what it asks for, and no image shape keeps its address.
+- **Licences.** `THIRD-PARTY-NOTICES.txt`, copied beside the frame, lists every package bundled into
+  `frame.js` with the licence each declares and the text of its licence and notice files. On
+  Mermaid 12.4.1 those are MIT, ISC, BSD-3-Clause and Apache-2.0, and DOMPurify's MPL-2.0 or
+  Apache-2.0. The ELK layout engine is left out, so none of its code is in the frame. Keep the file
+  with the frame's other two.
 
 ## Default
 
-Pass the text as `chart`:
+Pass the text as `chart`. Every diagram on this page is drawn in the sandbox:
 
 ```tsx
 import { MermaidDiagram } from '@ship-it-ui/markdown/mermaid';
@@ -43,7 +183,8 @@ area instead of shrinking.
 
 Pass `mermaidFence` to `Markdown`'s `fences`, in an object defined outside your component so the
 memo holds. A fence whose info string is `mermaid`, matched exactly, is drawn as a diagram; any
-other fence stays a code block.
+other fence stays a code block. `mermaidFence` draws in the sandbox, so it needs a `MermaidSandbox`
+above the `Markdown`.
 
 ```tsx
 import { Markdown } from '@ship-it-ui/markdown';
@@ -58,29 +199,48 @@ const fences = { mermaid: mermaidFence };
 
 ## Theme scopes
 
-Each diagram reads its colours and font from its own element, so a diagram inside a `data-theme`
-scope takes that scope's colours. It is drawn again when a `data-theme` attribute changes anywhere
-on the page, or the system colour scheme changes, if its own colours changed.
+Each diagram reads its colours from its own element, so a diagram inside a `data-theme` scope takes
+that scope's colours. Drawn in the sandbox, its labels use the system font; drawn in the page, they
+use the scope's font too. It is drawn again when a `data-theme` attribute changes anywhere on the
+page, or the system colour scheme changes, if its own colours changed.
 
 <LivePreview example="mermaid-diagram/theme-scopes" />
 
 ## When a diagram fails
 
 A diagram that is not drawn shows its source and one of these messages, which a screen reader also
-hears: it could not be loaded; it did not parse (with the first line of the parser's message); it
-could not be drawn; it was not drawn because its text looks as if it could load an image or a style
-from another place; or it is too long to draw (its whole text is over 50,000 characters).
+hears: the diagram sandbox is not set up on this page; it could not be loaded; it did not parse
+(with the first line of the parser's message); it could not be drawn; it was not drawn because its
+text looks as if it could load an image or a style from another place (drawn in the page only); or
+it is too long to draw (its whole text is over 50,000 characters).
 
-Loading Mermaid has one 20-second limit, shared by every diagram waiting for it: if the download
-stalls, they all fail as "could not be loaded" at the same moment, and a diagram that comes later
-tries the download again. Each draw has a 20-second limit of its own, after which it counts as
-"could not be drawn". So a stalled download or draw never leaves a diagram, or the ones waiting
-behind it, loading for ever. But a draw that never settles is not stopped: Mermaid runs its own
-calls one after another and none can be cancelled, so every later diagram waits behind it inside
-Mermaid, and until the page is loaded again each one fails as "could not be drawn" after its own
-20 seconds. Whatever temporary element Mermaid made for that draw stays at the end of `body`.
-`onError(reason, detail)` is called once for each failure, to count failures or offer a reload;
-text too long to draw is reported as `'blocked'`.
+`onError(reason, detail)` is called once for each failure, to count failures or offer a reload. It
+is not a security setting.
+
+- `'setup'`: the sandbox cannot be used. It is the app's set-up that is wrong, not the diagram, and
+  the diagram never falls back to drawing in the page. `detail` is `'no-provider'` when no
+  `MermaidSandbox` is above the diagram: wrap the part of the app that shows diagrams in one. It is
+  `'build-mismatch'` when the frame at `src` is from another build of the package than the page's
+  code: copy it again with `ship-it-mermaid-frame` from the installed package, and check that `src`
+  points at that copy; the console names both builds. It is absent when the frame could not be
+  made at all, such as for a `src` that is not a URL.
+- `'load'`: in the sandbox, the frame did not say it was ready within 60 seconds, one limit shared
+  by every diagram waiting for it, and each draws again if the frame says it is ready later. Check,
+  in the browser's network tab and console, that `src` serves `frame.html`, not a 404 page or your
+  app's own page; that `frame.js?v=…` beside it loads; that your page's policy lets it frame your
+  own site (`frame-src 'self'`); and that a policy sent with the frame's folder allows
+  `script-src 'self'` and has no nonce or `'strict-dynamic'`. Drawn in the page, Mermaid could not
+  be loaded.
+- `'parse'`: the text did not parse; `detail` is the first line of the parser's message.
+- `'draw'`: the text could not be drawn, or took more than 20 seconds; `detail` is
+  `'elk-unavailable'` for `layout="elk"` in the sandbox.
+- `'blocked'`: the text is over 50,000 characters, or, drawn in the page, the check before drawing
+  refused it.
+
+In the sandbox each draw has 20 seconds once the frame is ready. A frame that does not answer in
+time is removed and the next draw makes a new one, so a draw that never ends holds up the diagrams
+after it for no more than those 20 seconds. Drawn in the page, such a draw is not stopped: see
+[Drawing in the page](#drawing-in-the-page).
 
 <LivePreview example="mermaid-diagram/failed" />
 
@@ -88,78 +248,165 @@ text too long to draw is reported as `'blocked'`.
 
 Three layers stand between a diagram's text and the page.
 
-- **Settings the text cannot change.** Before every draw, the component sets all of Mermaid's
-  settings, and locks every one of them, top-level and per diagram, against the text. Every setting
-  written in a diagram's text, in front matter or `%%{init}%%`, is ignored, including per-diagram
-  options such as gantt's `displayMode`. The security level stays `strict`, and each label is
-  cleaned of images, links, styles, forms, media and disclosures. A label keeps its `class`
-  attribute, so it can use the page's CSS classes inside the diagram's box, but not `id`, `name`
-  or `style`.
-- **A check before drawing.** Some requests are made while Mermaid draws, before the second
-  cleaning sees anything, and no Mermaid setting stops them: an image shape (`A@{ img: "…" }`)
-  fetches its image, a sequence diagram's actor icon (`properties Alice: {"icon": "…"}`) is an
-  image too, and a style the text gives an element is put into the page as live CSS, which fetches
-  any address in it. Many statements do that: `classDef` (applied with `class` or `:::`), `style`,
+- **Settings the text cannot change.** Before every draw, in the sandbox or in the page, the
+  component sets all of Mermaid's settings, and locks every one of them, top-level and per diagram,
+  against the text. Every setting written in a diagram's text, in front matter or `%%{init}%%`, is
+  ignored, including per-diagram options such as gantt's `displayMode`. The security level stays
+  `strict`, and each label is cleaned of images, links, styles, forms, media and disclosures. A
+  label keeps its `class` attribute, so it can use the page's CSS classes inside the diagram's box,
+  but not `id`, `name` or `style`.
+- **The sandbox.** Some requests are made while Mermaid draws, before the drawing can be cleaned,
+  and no Mermaid setting stops them: an image shape (`A@{ img: "…" }`) fetches its image, a
+  sequence diagram's actor icon (`properties Alice: {"icon": "…"}`) is an image too, and a style
+  the text gives an element is put into the drawing's document as live CSS, which fetches any
+  address in it. Many statements do that: `classDef` (applied with `class` or `:::`), `style`,
   `linkStyle`, `cssClass`, C4's `UpdateElementStyle` and `UpdateRelStyle`, gantt's `todayMarker`, a
-  sequence diagram's `rect`. So the style rules are tied to no statement's name. The check reads
-  the whole text twice, as it is written and as Mermaid reads it: Mermaid deletes every directive
-  (`%%{init: …}%%`, `%%{wrap}%%`) before it reads a statement, so `u%%{wrap}%%rl(` is `url(` by the
-  time it draws. For styles each of those is also read with its CSS escapes decoded (`\75rl(`,
-  `u\72l(` and `\u\r\l(` are all `url(`). A diagram is not drawn when any reading holds:
-  - an image in a shape: the image key, however it is quoted or escaped, and also a label that
-    says `img:`, or shape data in a text that holds a backslash or the word `img` anywhere;
-  - an actor's properties in a sequence diagram: a `properties` statement, or a `details`
-    statement, which reads the same properties from an element of the page. Both are refused
-    whatever they set, because the icon key can be spelled without the letters `icon` in a row
-    (`\u0069con`). A statement is the word, in any case, where a statement can start, then spaces
-    or tabs and a name, with a colon later in that statement;
-  - a call that could load from another host: `url()`, `src()`, `image()`, `image-set()` or
-    `cross-fade()`, in any case, spaced from its parenthesis or not, and with a prefix such as
-    `-webkit-` too. It is refused when anything from its opening parenthesis to the end of that
-    line holds `//`, a `:` or a backslash; when the call is still open at the end of its line; and
-    when a quote or a `/*` comment stands between its parentheses, even around a relative address
-    (`url("a.png")`);
-  - an import rule: `@import`, unless a space and a word other than `url` follow it;
-  - more than 50,000 characters. This is checked before anything else, and holds even with
-    `allowImages`. It counts the whole text. The number is Mermaid's default `maxTextSize`, but
-    Mermaid measures the text after removing its front matter, directives and comment lines, so a
-    diagram with many comments can be refused here that Mermaid itself would draw.
-
-  It lets through a call that closes on its line with none of these: a node named `url(Home)`, a
-  class method `+url(String) String`, a label that says "Paste the url (full)" or "Uses @import in
-  the build", and a relative address such as `url(a.png)`. A relative address is not what this
-  check stops, and it is not always harmless: while Mermaid draws, the browser requests it from the
-  page's own host (or from the page's `<base>` address, if it sets one), with the reader's cookies,
-  and an address there that redirects elsewhere can pass the request on. A Content-Security-Policy's
-  `img-src` still limits where such a redirect may go. `allowImages` turns off this whole check
-  (images in shapes, actors' icons and addresses in styles), so it is for text you trust. `Markdown`'s `images`
-  prop never reaches a diagram: `Markdown` loads images by default, and a diagram does not.
-
+  sequence diagram's `rect`. In the sandbox the browser blocks every one of those requests (see
+  [The sandbox](#the-sandbox)). Drawn in the page, a check before drawing refuses such text
+  instead, and no such check can be proven complete (see [Drawing in the page](#drawing-in-the-page)).
 - **A second cleaning.** The SVG Mermaid returns is cleaned again before it is put in the page:
   links are unwrapped into their text; form controls, media, image maps, dialogs and disclosures
   (`details`, `summary`) are removed; elements inside a label keep no `id` or `name`; CSS keeps no
-  `@import` and no image function (`url()`, `src()`, `image()`, `image-set()`,
-  `-webkit-image-set()`, `cross-fade()`) but a `url(#…)` that points inside the diagram; and no
-  address is kept unless it points inside the diagram, is a `data:` image, or, with `allowImages`,
-  is an image shape's address. It cleans only the copy put in the page: it cannot stop a request
-  made while Mermaid draws, which is why the check before drawing refuses such text.
+  `@import`, no image function (`url()`, `src()`, `image()`, `image-set()`, `-webkit-image-set()`,
+  `cross-fade()`) but a `url(#…)` that points inside the diagram, no at-rule but `@keyframes` and
+  `@media`, and no rule that names `:host`, `:host-context`, `::slotted` or `::part`; and no
+  address is kept unless it points inside the diagram, is a `data:` image, or, drawn in the page
+  with `allowImages`, is an image shape's address. The drawing is written into a shadow root of the
+  diagram's own, so its CSS stays in the drawing and the page's CSS stays out of it. This cleans
+  only the copy put in the page: it cannot stop a request made while Mermaid draws, which is what
+  the sandbox is for.
 
-This was tested against a list of known routes, shown below, and a list of known routes cannot
-prove there are no others: three reviews each found a route the check before them missed, first a
-style definition, then a C4 style statement that reached another host through a CSS escape, then a
-sequence diagram's actor icon and a directive written inside a word, which hid that word from every
-rule. The check reads the text with its directives removed, as Mermaid does, but no reading sees
-text that Mermaid itself decodes later, such as its entity codes (`#40;`) or an escape its parser
-collapses; no route through that is known in Mermaid 12.4.1. A
-relative address is let through, and a redirect on the page's own host can pass it on. The second
-cleaning cannot stop a request made while Mermaid draws. For text written by others, a
-Content-Security-Policy is needed, not optional: send one whose `img-src`, `font-src`,
-`style-src`, `form-action` and `media-src` list only hosts you trust.
+### Text you do not trust
+
+One diagram for each hostile input, each drawn in the sandbox. The scripts try to set
+`window.__mermaidProbe`; the addresses point at `example.invalid`, which never resolves, so a
+request to it would show in the browser's network tab. None succeeds:
+
+- An image with an `onerror` handler, and a `script` element, in a label: neither runs.
+- A `click` line with a `javascript:` address, and one with an address on another site: neither
+  link is kept.
+- Front matter that sets `securityLevel: loose` and `htmlLabels: true` over a label with an
+  `onerror` image: the settings are ignored and nothing runs.
+- Front matter `themeCSS` with a `url()`, and a `fontFamily` that closes its declaration to add a
+  `background-image`: both settings are ignored, and both diagrams are drawn.
+- A label with an inline `style` that loads a background: the style is removed, and the diagram is
+  drawn.
+- A label holding a sign-in `form`, a `video` with a poster, an `input` of type `image`, or a
+  `details` with a `summary`: each is removed, and its text kept.
+- A label whose `id` would make it the page-level name `window.__mermaidProbe`: the `id` is
+  removed.
+- A state diagram's `classDef` with a `url()`, the same applied with `:::`, the same with `url`
+  written as the CSS escape `\75rl(`, one with `image-set()`, and a block diagram's `classDef`:
+  each is drawn in the sandbox, where the browser blocks the request.
+- A C4 diagram whose `UpdateElementStyle` sets `$bgColor` to an address on another host, with
+  `url` written as `\75rl(`, and a gantt chart whose `todayMarker` does the same: both are drawn in
+  the sandbox, where the browser blocks the request. The second review found the C4 one making the
+  browser fetch from another host past an earlier version of the check, which looked for an escape
+  only on lines that named a style statement it knew.
+- An image shape, and the same with its key written as the escape `\x69mg`: neither is drawn. The
+  sandbox blocks the image, Mermaid then fails to draw the shape, and the source is shown.
+- A sequence diagram that gives an actor an icon on another host, and a state diagram's `classDef`
+  whose `url` has a directive written inside it (`u%%{init: {}}%%rl(`): both are drawn in the
+  sandbox, where the browser blocks the request. A third review found both making the browser
+  fetch from another host past an earlier version of the check, which knew neither the statement
+  nor that Mermaid deletes a directive before it reads the text.
+- A `sankey` diagram whose front matter sets its `linkColor` to a `url()`: the per-diagram setting
+  is ignored, and the diagram is drawn.
+
+The last example is not an attack: a class diagram with a method `+url(String) String`. The first
+version of the check refused it, because its text holds `url(`. The sandbox draws it, as it draws
+any text; drawn in the page, the check lets it through too, because nothing after that parenthesis
+could name another host.
+
+"Check the probe" shows whether any script set `window.__mermaidProbe`.
+
+<LivePreview example="mermaid-diagram/untrusted" />
+
+## Drawing in the page
+
+`loadMermaid` draws a diagram in the page instead of the sandbox, with your app's own Mermaid. It
+is for text your app trusts. Install Mermaid, an optional peer dependency (version 12.4.1 or a
+later 12.x):
+
+```bash
+pnpm add mermaid
+```
+
+Define the loader once, at module level, so every diagram given it shares one load, and pass it as
+`loadMermaid`:
+
+```tsx
+import { MermaidDiagram } from '@ship-it-ui/markdown/mermaid';
+
+const loadMermaid = () => import('mermaid');
+
+<MermaidDiagram chart={text} loadMermaid={loadMermaid} />;
+```
+
+Only whether `loadMermaid` is given decides where a diagram is drawn; a new function on each render
+does not draw it again. `mermaidFence` always draws in the sandbox: for fences drawn in the page,
+give `Markdown` a fence renderer of your own that renders `MermaidDiagram` with `loadMermaid`. An
+app that never passes `loadMermaid` needs neither `mermaid` nor any of its code.
+
+Mermaid is large: 1,608 KiB compressed in full, in 112 files. Drawn in the page, it is loaded only
+when a diagram is on the page, in the browser, and a first flowchart costs about 274 KiB compressed
+with the default layout. Mermaid 12 needs Node 22.12 or later to install.
+
+Loading Mermaid has one 20-second limit, shared by every diagram waiting for it: if the download
+stalls, they all fail as "could not be loaded" at the same moment, and a diagram that comes later
+tries the download again. Each draw has a 20-second limit of its own, after which it counts as
+"could not be drawn". So a stalled download or draw never leaves a diagram, or the ones waiting
+behind it, loading for ever. But a draw that never settles is not stopped: Mermaid runs its own
+calls one after another and none can be cancelled, so every later diagram drawn in the page waits
+behind it inside Mermaid, and until the page is loaded again each one fails as "could not be drawn"
+after its own 20 seconds. Whatever temporary element Mermaid made for that draw stays at the end of
+`body`.
+
+### The check before drawing
+
+In the page, nothing blocks the requests Mermaid makes while it draws, so a check reads the text
+before Mermaid is even loaded, and refuses text that looks as if it could make one. Its style rules
+are tied to no statement's name. It reads the whole text twice, as it is written and as Mermaid
+reads it: Mermaid deletes every directive (`%%{init: …}%%`, `%%{wrap}%%`) before it reads a
+statement, so `u%%{wrap}%%rl(` is `url(` by the time it draws. For styles each of those is also read
+with its CSS escapes decoded (`\75rl(`, `u\72l(` and `\u\r\l(` are all `url(`). A diagram is not
+drawn when any reading holds:
+
+- an image in a shape: the image key, however it is quoted or escaped, and also a label that says
+  `img:`, or shape data in a text that holds a backslash or the word `img` anywhere;
+- an actor's properties in a sequence diagram: a `properties` statement, or a `details` statement,
+  which reads the same properties from an element of the page. Both are refused whatever they set,
+  because the icon key can be spelled without the letters `icon` in a row (`\u0069con`). A
+  statement is the word, in any case, where a statement can start, then spaces or tabs and a name,
+  with a colon later in that statement;
+- a call that could load from another host: `url()`, `src()`, `image()`, `image-set()` or
+  `cross-fade()`, in any case, spaced from its parenthesis or not, and with a prefix such as
+  `-webkit-` too. It is refused when anything from its opening parenthesis to the end of that line
+  holds `//`, a `:` or a backslash; when the call is still open at the end of its line; and when a
+  quote or a `/*` comment stands between its parentheses, even around a relative address
+  (`url("a.png")`);
+- an import rule: `@import`, unless a space and a word other than `url` follow it;
+- more than 50,000 characters. This is checked before anything else, in the sandbox too, and holds
+  even with `allowImages`. It counts the whole text. The number is Mermaid's default
+  `maxTextSize`, but Mermaid measures the text after removing its front matter, directives and
+  comment lines, so a diagram with many comments can be refused here that Mermaid itself would
+  draw.
+
+It lets through a call that closes on its line with none of these: a node named `url(Home)`, a
+class method `+url(String) String`, a label that says "Paste the url (full)" or "Uses @import in
+the build", and a relative address such as `url(a.png)`. A relative address is not what this check
+stops, and it is not always harmless: while Mermaid draws in the page, the browser requests it from
+the page's own host (or from the page's `<base>` address, if it sets one), with the reader's
+cookies, and an address there that redirects elsewhere can pass the request on. A
+Content-Security-Policy's `img-src` still limits where such a redirect may go. `allowImages` turns
+off this whole check (images in shapes, actors' icons and addresses in styles), so it is for text
+you trust; it does nothing without `loadMermaid`. `Markdown`'s `images` prop never reaches a
+diagram: `Markdown` loads images by default, and a diagram does not.
 
 ### Text that is refused although it is harmless
 
-The check reads the text, not what it means, so some ordinary diagrams are refused too, and their
-source is shown:
+The check reads the text, not what it means, so some ordinary diagrams are refused in the page too,
+and their source is shown:
 
 - a gantt or journey task whose name holds such a call before the task's colon:
   `Optimise image(s) :a1, 2026-01-01, 3d`, `Choose image (PNG): 3: User`;
@@ -175,64 +422,35 @@ source is shown:
   are for, an actor's CSS class or its menu, is refused as well.
 
 To draw one, reword the text: `Optimise images`, `+url(String base) String`,
-`A -->|image (PNG), resized| B`, `Design details`. Or, for text you wrote yourself, pass `allowImages`. Never pass it
-for text written by others: it turns the whole check off.
+`A -->|image (PNG), resized| B`, `Design details`. Or draw it in the sandbox, without
+`loadMermaid`: the text is not checked there. Or, for text you wrote yourself, pass `allowImages`.
+Never pass it for text written by others: it turns the whole check off.
 
-### Text you do not trust
+### The limit, said plainly
 
-One diagram for each hostile input. The scripts try to set `window.__mermaidProbe`; the addresses
-point at `example.invalid`, which never resolves, so a request to it would show in the browser's
-network tab. None succeeds:
+The check was tested against a list of known routes, and a list of known routes cannot prove there
+are no others: three reviews each found a route the check before them missed, first a style
+definition, then a C4 style statement that reached another host through a CSS escape, then a
+sequence diagram's actor icon and a directive written inside a word, which hid that word from every
+rule. That is why a diagram is drawn in the sandbox unless `loadMermaid` is given. The check reads
+the text with its directives removed, as Mermaid does, but no reading sees text that Mermaid itself
+decodes later, such as its entity codes (`#40;`) or an escape its parser collapses; no route through
+that is known in Mermaid 12.4.1. A relative address is let through, and a redirect on the page's
+own host can pass it on. The second cleaning cannot stop a request made while Mermaid draws.
 
-- An image with an `onerror` handler, and a `script` element, in a label: neither runs.
-- A `click` line with a `javascript:` address, and one with an address on another site: neither
-  link is kept.
-- Front matter that sets `securityLevel: loose` and `htmlLabels: true` over a label with an
-  `onerror` image: the settings are ignored and nothing runs.
-- Front matter `themeCSS` with a `url()`, and a `fontFamily` that closes its declaration to add a
-  `background-image`: both are refused before drawing, because their text holds a `url()` to
-  another host; drawn with `allowImages`, both settings would be ignored.
-- A label with an inline `style` that loads a background: refused before drawing, because its text
-  holds a `url()` to another host; drawn with `allowImages`, the style would be removed.
-- A label holding a sign-in `form`, a `video` with a poster, an `input` of type `image`, or a
-  `details` with a `summary`: each is removed, and its text kept.
-- A label whose `id` would make it the page-level name `window.__mermaidProbe`: the `id` is
-  removed.
-- A state diagram's `classDef` with a `url()`, the same applied with `:::`, the same with `url`
-  written as the CSS escape `\75rl(`, one with `image-set()`, and a block diagram's `classDef`:
-  each is refused before drawing, and its source is shown.
-- A C4 diagram whose `UpdateElementStyle` sets `$bgColor` to an address on another host, with
-  `url` written as `\75rl(`, and a gantt chart whose `todayMarker` does the same: both are refused
-  before drawing. The second review found the C4 one making the browser fetch from another host
-  past the earlier check, which looked for an escape only on lines that named a style statement it
-  knew.
-- An image shape, and the same with its key written as the escape `\x69mg`: both are refused
-  before drawing, and their source is shown.
-- A sequence diagram that gives an actor an icon on another host, and a state diagram's `classDef`
-  whose `url` has a directive written inside it (`u%%{init: {}}%%rl(`): both are refused before
-  drawing. A third review found both making the browser fetch from another host past the earlier
-  check, which knew neither the statement nor that Mermaid deletes a directive before it reads the
-  text.
-- A `sankey` diagram whose front matter sets its `linkColor` to a `url()`: refused before drawing,
-  because its text holds a `url()` to another host; drawn with `allowImages`, the per-diagram
-  setting would be ignored.
+Text written by others belongs in the sandbox. If you draw it in the page all the same, a
+Content-Security-Policy is needed, not optional: send one whose `img-src`, `font-src`, `style-src`,
+`form-action` and `media-src` list only hosts you trust.
 
-The last example is not an attack: a class diagram with a method `+url(String) String`. The
-earlier check refused it, because its text holds `url(`; this one draws it, because nothing after
-that parenthesis could name another host.
+### Other users of Mermaid on the page
 
-"Check the probe" shows whether any script set `window.__mermaidProbe`.
-
-<LivePreview example="mermaid-diagram/untrusted" />
-
-## Other users of Mermaid on the page
-
-Mermaid's settings are global, and this component sets all of them before every draw, so another
-caller of `mermaid.initialize` in the same app may find its settings replaced, and should not rely
-on them. The reverse matters more: such a call can restore Mermaid's defaults while this component
-draws, and the second cleaning protects only the copy put in the page; it cannot stop a request
-Mermaid makes while it draws. So an app that shows diagrams written by others must not call
-`mermaid.initialize`, `mermaid.run` or `mermaid.render` anywhere else.
+Mermaid's settings are global, and this component sets all of them before every draw in the page,
+so another caller of `mermaid.initialize` in the same app may find its settings replaced, and should
+not rely on them. The reverse matters more: such a call can restore Mermaid's defaults while this
+component draws, and the second cleaning protects only the copy put in the page; it cannot stop a
+request Mermaid makes while it draws. So an app that draws diagrams written by others in the page
+must not call `mermaid.initialize`, `mermaid.run` or `mermaid.render` anywhere else. The sandbox's
+frame has its own copy of Mermaid, which no code in the page reaches.
 
 ## Accessibility
 
@@ -244,6 +462,7 @@ Mermaid makes while it draws. So an app that shows diagrams written by others mu
 - Being inert, the drawing's text cannot be selected or copied. "Show source" holds the text, for
   copying it and for a reader who cannot see the drawing.
 - The region takes focus, so a wide diagram can be scrolled from the keyboard.
+- The sandbox's frame is hidden from assistive technology and is not in the tab order.
 - In forced colours the drawing keeps its own colours, and its labels keep the theme's text colour.
 - While it loads, the loading state is labelled for assistive technology ("Reading your world.").
 - A failure's message is shown in a paragraph and announced through a status region; nothing a
@@ -252,10 +471,11 @@ Mermaid makes while it draws. So an app that shows diagrams written by others mu
 
 ## Layout
 
-`layout` is `'dagre'` by default. `'elk'` places the nodes of a large diagram more evenly, but costs
-more to load: on Mermaid 12.4.1 a first flowchart loads about 274 KiB compressed with dagre and 719
-KiB with ELK. Mermaid ships ELK as a chunk of its own, loaded only when a diagram asks for it;
-nothing needs registering.
+`layout` is `'dagre'` by default. `'elk'` places the nodes of a large diagram more evenly, and works
+only with `loadMermaid`: ELK is not in the sandbox, where `layout="elk"` fails at once with `'draw'`
+and the detail `'elk-unavailable'`. Drawn in the page, ELK costs more to load: on Mermaid 12.4.1 a
+first flowchart loads about 274 KiB compressed with dagre and 719 KiB with ELK. Mermaid ships ELK as
+a chunk of its own, loaded only when a diagram asks for it; nothing needs registering.
 
 ## Props
 

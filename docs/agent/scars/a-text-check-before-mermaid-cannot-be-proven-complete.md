@@ -2,7 +2,7 @@
 type: scar
 status: active
 created: 2026-12-15
-updated: 2026-12-17
+updated: 2026-12-19
 summary: Changing packages/markdown/src/mermaid/scan.ts? Three reviews each found a route the check before them missed. Do not loosen a rule without a security review of that change, keep the docs' limit and the Content-Security-P…
 paths: [packages/markdown/src/mermaid/*]
 ---
@@ -24,7 +24,8 @@ paths: [packages/markdown/src/mermaid/*]
 - The check errs on the side of refusing: a line holding `image(`, `url(` or `src(` with a colon, `//` or a backslash later on the line is refused, which catches ordinary text (a gantt task "Optimise image(s)"). Narrowing that is a change to a security check. It was deliberately not made after the last review; make it only together with a review of that change.
 - Mermaid rewrites the text before it reads a statement: line endings, front matter, directives, comment lines. Only the directive removal joins text on either side. `asMermaidReads` mirrors it with Mermaid's own pattern, and `secure-config.test.ts` compares its result with `diagram.text` from the installed Mermaid and checks each place the parser takes a `properties` statement, so a release that rewrites the text differently fails there. A new rule must be applied to both readings.
 - Text Mermaid itself decodes after the check (entity codes, escapes its parser collapses) is read by neither pass. No route is known in 12.4.1; a Mermaid upgrade can change that, so re-run the reviewers' inputs when the peer range moves.
-- The real fix for the class is to draw inside a sandboxed frame. It is a follow-up, not built.
+- The real fix for the class is to draw inside a sandboxed frame (a follow-up when this was written).
+- 2026-12-19: the sandbox is now the default ([[mermaid-draws-in-a-sandboxed-frame-by-default]]); a diagram is drawn in the page only when `loadMermaid` is given, so this check now guards only `loadMermaid`. The rules above still hold for that path.
 
 ## Tripwire
 
