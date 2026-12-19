@@ -2,7 +2,7 @@
 type: decision
 status: active
 created: 2026-12-18
-updated: 2026-12-18
+updated: 2026-12-19
 summary: MermaidDiagram draws in a hidden sandboxed frame by default and fails closed without one; the frame bundles Mermaid without ELK. Drawing in the page, with the text check, only through loadMermaid. Do not make the page p…
 paths: [packages/markdown/src/mermaid/*, packages/markdown/scripts/*, packages/markdown/bin/*]
 ---
@@ -26,7 +26,11 @@ the approval of [[sandboxed-mermaid-renderer]]:
 - The guarantee: while a diagram is drawn in the sandbox, the browser blocks
   every request for an image, a style, a font, media or a script made from its
   text. The frame navigating itself, possible only if Mermaid's own label
-  cleaning failed, is outside it.
+  cleaning failed, is outside it. Clarified 2026-12-19, at execution: for
+  scripts it is not the frame's policy that holds it (the policy allows
+  `script-src 'self'`, which is how the frame loads its own script); no script
+  is made from the text, because Mermaid's label cleaning removes scripts and a
+  `script` element written with `innerHTML` never loads or runs.
 - The sandbox is the default and fails closed. Drawing in the page is an
   explicit opt-in for text the app trusts, through `loadMermaid`.
 - The package bundles the Mermaid version it was tested with, and leaves ELK
