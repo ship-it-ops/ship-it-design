@@ -20,8 +20,10 @@ import {
 
 import type { FenceRenderer } from '../Markdown';
 
+import type { MermaidLike } from './config';
+import { useMermaidSandbox } from './frame/MermaidSandbox';
 import { defaultMermaidDiagramLabels, type MermaidDiagramLabels } from './labels';
-import { drawDiagram, type DrawOutcome } from './render';
+import { drawDiagram, drawInFrame, type DrawOutcome } from './render';
 import { paletteKey, readPalette } from './tokens';
 
 export interface MermaidDiagramProps extends Omit<
@@ -36,39 +38,59 @@ export interface MermaidDiagramProps extends Omit<
    */
   label?: string;
   /**
+   * Draws the diagram in the page, not in the sandbox, with the Mermaid this function loads:
+   * Mermaid itself, or a module whose `default` is Mermaid, such as `() => import('mermaid')` with
+   * `mermaid` installed. It is for text the app trusts. Mermaid makes requests while it draws,
+   * before the drawing can be cleaned, so in the page a check reads the text first and refuses
+   * text that looks as if it could load an image or a style from another place (see
+   * `allowImages`); no such check can be proven complete, so text written by others belongs in
+   * the sandbox. Mermaid's settings are global, and this component sets all of them before every
+   * draw in the page: an app that draws this way must not call `mermaid.initialize`, `mermaid.run`
+   * or `mermaid.render` anywhere else, since such a call can restore Mermaid's defaults while this
+   * component draws. Only whether it is given matters: a new function on each render does not draw
+   * the diagram again. Every diagram given the same function shares one load.
+   */
+  loadMermaid?: () => Promise<MermaidLike | { default: MermaidLike }>;
+  /**
    * How Mermaid places the nodes. ELK places the nodes of a large diagram more evenly but costs
    * more to load: on Mermaid 12.4.1 a first flowchart loads about 274 KiB compressed with dagre
-   * and 719 KiB with ELK. Mermaid 12 ships ELK itself as a lazy chunk; nothing needs registering.
-   * Defaults to `'dagre'`.
+   * and 719 KiB with ELK. `'elk'` works only with `loadMermaid`: the sandbox has no ELK, so there
+   * the diagram fails with `'draw'` and the detail `'elk-unavailable'`. Mermaid 12 ships ELK
+   * itself as a lazy chunk; nothing needs registering. Defaults to `'dagre'`.
    */
   layout?: 'dagre' | 'elk';
   /**
-   * Turns off the whole check before drawing, so it is for text you trust. That check refuses
-   * images in shapes (`A@{ img: "https://…" }`) and addresses in styles (a `url()`, `image-set()`
-   * or other loading call that could reach another host, or an `@import`, in a `classDef`,
-   * `style`, C4 `UpdateElementStyle` or any other statement), because Mermaid fetches both while
-   * it draws, so their host learns who read the page. It permits nothing else: labels still cannot
-   * load images, links are still removed, the drawing put in the page keeps no such style, and text
-   * over 50,000 characters is still not drawn. With it off, such a diagram is not drawn and its
-   * source is shown. The check also refuses some harmless text that looks like these, such as a
-   * method `+url(base: string)`: reword such text, or set this for text you wrote yourself. Keep it
-   * off for text you did not write. It is separate from `Markdown`'s
-   * `images` prop, which is on by default and does not reach a diagram: `mermaidFence` never sets
-   * `allowImages`. Defaults to `false`.
+   * With `loadMermaid` only: turns off the whole check before drawing in the page, so it is for
+   * text you trust. That check refuses images in shapes (`A@{ img: "https://…" }`) and addresses
+   * in styles (a `url()`, `image-set()` or other loading call that could reach another host, or an
+   * `@import`, in a `classDef`, `style`, C4 `UpdateElementStyle` or any other statement), because
+   * Mermaid fetches both while it draws, so their host learns who read the page. It permits
+   * nothing else: labels still cannot load images, links are still removed, the drawing put in the
+   * page keeps no such style, and text over 50,000 characters is still not drawn. With it off,
+   * such a diagram is not drawn and its source is shown. The check also refuses some harmless text
+   * that looks like these, such as a method `+url(base: string)`: reword such text, or set this
+   * for text you wrote yourself. Keep it off for text you did not write. In the sandbox it has no
+   * effect: the text is not checked there, the frame blocks what it asks for, and no image shape
+   * keeps its address. It is separate from `Markdown`'s `images` prop, which is on by default and
+   * does not reach a diagram: `mermaidFence` never sets `allowImages`. Defaults to `false`.
    */
   allowImages?: boolean;
   /**
-   * Called once for each failure, after the failure is shown: `'blocked'` (the check before
-   * drawing refused the text, or the text is over 50,000 characters), `'load'` (Mermaid could not
-   * be loaded), `'parse'` (the text did not parse; `detail` is the first line of the parser's
-   * message) or `'draw'` (it could not be drawn, or took more than 20 seconds). Use it to count
-   * failures or to offer a reload: a `'load'` failure after a deploy usually means an old page
-   * fetching a chunk that is gone. It is not a security setting.
+   * Called once for each failure, after the failure is shown: `'blocked'` (with `loadMermaid`, the
+   * check before drawing refused the text; or the text is over 50,000 characters), `'setup'` (the
+   * sandbox cannot be used: `detail` is `'no-provider'` when no `MermaidSandbox` is above the
+   * diagram, `'build-mismatch'` when the frame the app serves is from another build), `'load'`
+   * (Mermaid could not be loaded; in the sandbox, the frame did not say it was ready within 60
+   * seconds, and the diagram draws again if it does later), `'parse'` (the text did not parse;
+   * `detail` is the first line of the parser's message) or `'draw'` (it could not be drawn, or took
+   * more than 20 seconds; `detail` is `'elk-unavailable'` for `layout="elk"` in the sandbox). Use
+   * it to count failures or to offer a reload: a `'load'` failure after a deploy usually means an
+   * old page fetching a chunk that is gone. It is not a security setting.
    */
-  onError?: (reason: 'blocked' | 'load' | 'parse' | 'draw', detail?: string) => void;
+  onError?: (reason: 'blocked' | 'setup' | 'load' | 'parse' | 'draw', detail?: string) => void;
   /**
    * Replaces any of the component's own words: the default name, the loading label, the
-   * "Show source" summary and the five failure messages.
+   * "Show source" summary and the six failure messages.
    */
   labels?: Partial<MermaidDiagramLabels>;
 }
@@ -83,9 +105,20 @@ function useLabels(labels: Partial<MermaidDiagramLabels> | undefined): MermaidDi
   const drawFailed = labels?.drawFailed ?? defaultMermaidDiagramLabels.drawFailed;
   const blocked = labels?.blocked ?? defaultMermaidDiagramLabels.blocked;
   const tooLong = labels?.tooLong ?? defaultMermaidDiagramLabels.tooLong;
+  const setup = labels?.setup ?? defaultMermaidDiagramLabels.setup;
   return useMemo(
-    () => ({ diagram, loading, showSource, loadFailed, parseFailed, drawFailed, blocked, tooLong }),
-    [diagram, loading, showSource, loadFailed, parseFailed, drawFailed, blocked, tooLong],
+    () => ({
+      diagram,
+      loading,
+      showSource,
+      loadFailed,
+      parseFailed,
+      drawFailed,
+      blocked,
+      tooLong,
+      setup,
+    }),
+    [diagram, loading, showSource, loadFailed, parseFailed, drawFailed, blocked, tooLong, setup],
   );
 }
 
@@ -99,6 +132,8 @@ function failureMessage(outcome: Result | null, labels: MermaidDiagramLabels): s
       return labels.blocked;
     case 'tooLong':
       return labels.tooLong;
+    case 'setup':
+      return labels.setup;
     case 'load':
       return labels.loadFailed;
     case 'parse':
@@ -112,39 +147,57 @@ const FOCUS_RING =
   'outline-none focus-visible:ring-[3px] focus-visible:ring-focus-ring focus-visible:outline-hidden';
 
 /**
- * MermaidDiagram — draws a Mermaid diagram from its text, in the colours and font of the theme
- * scope it sits in, from `@ship-it-ui/markdown/mermaid`. It needs `mermaid` installed, an optional
- * peer dependency, and loads it only when a diagram is on the page, in the browser.
+ * MermaidDiagram — draws a Mermaid diagram from its text, in the colours of the theme scope it
+ * sits in, from `@ship-it-ui/markdown/mermaid`.
  *
- * The text of a diagram is often written by someone other than the person reading it, so the
- * text cannot change any of Mermaid's settings, a diagram whose text looks as if it could load an
- * image or a style from another host is refused unless `allowImages` is set, text over 50,000
- * characters is never drawn, and the SVG is cleaned again before it is put in the page.
+ * By default it draws in the hidden, sandboxed frame of the nearest `MermaidSandbox`. The frame
+ * has no origin, so the browser blocks every request the text makes while Mermaid draws it (an
+ * image, a style, a font), and the page receives only the SVG, which it cleans again. The frame
+ * draws with the system font and has no ELK. The app serves the frame's two files, copied by
+ * `ship-it-mermaid-frame`, and wraps its diagrams in `MermaidSandbox`. Without one above it, a
+ * diagram is not drawn: it shows its source and why, and calls `onError('setup', 'no-provider')`.
+ * It never falls back to drawing in the page.
  *
- * Mermaid's settings are global, and this component sets all of them before every draw, so
- * another caller of `mermaid.initialize` in the same app should not rely on its own settings. An
- * app that shows diagrams written by others must not call `mermaid.initialize`, `mermaid.run` or
- * `mermaid.render` anywhere else: such a call can restore Mermaid's defaults while this component
- * draws, and the second cleaning protects only the copy put in the page, not a request made
- * during the draw.
+ * With `loadMermaid`, it draws in the page instead, with the app's own Mermaid, for text the app
+ * trusts: see `loadMermaid` and `allowImages`.
+ *
+ * Either way, the text cannot change any of Mermaid's settings, text over 50,000 characters is
+ * never drawn, and the cleaned SVG is written into a shadow root of its own, so the drawing's CSS
+ * stays in the drawing and the page's CSS stays out of it.
  *
  * The diagram sits in a focusable region with role `img`, named by its `accTitle`, else `label`,
  * else "Diagram", and described by its `accDescr`; a wide diagram scrolls in it. Its source is
  * under "Show source". On failure it shows the source and why.
  */
 export const MermaidDiagram = forwardRef<HTMLElement, MermaidDiagramProps>(function MermaidDiagram(
-  { chart, label, layout = 'dagre', allowImages = false, onError, labels, className, ...props },
+  {
+    chart,
+    label,
+    loadMermaid,
+    layout = 'dagre',
+    allowImages = false,
+    onError,
+    labels,
+    className,
+    ...props
+  },
   ref,
 ) {
   const words = useLabels(labels);
   const descriptionId = useId();
+  const sandbox = useMermaidSandbox();
   const areaRef = useRef<HTMLDivElement>(null);
   const hostRef = useRef<HTMLDivElement>(null);
   const lastKeyRef = useRef<string | null>(null);
   const onErrorRef = useRef(onError);
+  const loadMermaidRef = useRef(loadMermaid);
   const [redraws, setRedraws] = useState(0);
 
-  const inputs = `${layout}|${allowImages ? 1 : 0}|${chart}`;
+  // Whether `loadMermaid` is given picks where the diagram is drawn, not which function it is.
+  const inPage = loadMermaid !== undefined;
+  // `allowImages` has no effect in the sandbox, so changing it there draws nothing again.
+  const images = inPage && allowImages;
+  const inputs = `${inPage ? 'page' : 'frame'}|${layout}|${images ? 1 : 0}|${chart}`;
   const [result, setResult] = useState<{ inputs: string; outcome: Result } | null>(null);
   const current = result?.inputs === inputs ? result.outcome : null;
   const state =
@@ -158,22 +211,28 @@ export const MermaidDiagram = forwardRef<HTMLElement, MermaidDiagramProps>(funct
 
   useEffect(() => {
     onErrorRef.current = onError;
-  }, [onError]);
+    loadMermaidRef.current = loadMermaid;
+  }, [onError, loadMermaid]);
 
-  // The draw: on mount, when an input changes, and when the theme changed the colours.
+  // The draw: on mount, when an input changes, when the theme changed the colours, and when a
+  // frame that was late says it is ready.
   useEffect(() => {
     if (chart.trim() === '') return;
     let live = true;
-    const isCurrent = () => live;
-    void drawDiagram({
+    const request = {
       chart,
       layout,
-      allowImages,
       area: () => areaRef.current,
       host: () => hostRef.current,
-      isCurrent,
-    }).then((outcome) => {
-      if (!isCurrent() || outcome.kind === 'skipped') return;
+      isCurrent: () => live,
+    };
+    const load = loadMermaidRef.current;
+    const drawing =
+      inPage && load
+        ? drawDiagram({ ...request, allowImages: images, loadMermaid: load })
+        : drawInFrame(request, sandbox);
+    void drawing.then((outcome) => {
+      if (!live || outcome.kind === 'skipped') return;
       setResult({ inputs, outcome });
       if (outcome.kind === 'drawn') lastKeyRef.current = outcome.paletteKey;
       // Text too long to draw is refused before drawing, as blocked text is.
@@ -187,7 +246,14 @@ export const MermaidDiagram = forwardRef<HTMLElement, MermaidDiagramProps>(funct
       // Unmounting or changing an input makes a waiting job skip and a running one write nothing.
       live = false;
     };
-  }, [chart, layout, allowImages, inputs, redraws]);
+  }, [chart, layout, images, inPage, sandbox, inputs, redraws]);
+
+  // A diagram that failed waiting for its frame draws again once the frame says it is ready.
+  const waitsForFrame = !inPage && current?.kind === 'failed' && current.reason === 'load';
+  useEffect(() => {
+    if (!sandbox || !waitsForFrame) return;
+    return sandbox.onReady(() => setRedraws((n) => n + 1));
+  }, [sandbox, waitsForFrame]);
 
   // A `data-theme` attribute changing anywhere, or the system colour scheme changing, draws the
   // diagram again, if its own colours changed.
@@ -236,19 +302,25 @@ export const MermaidDiagram = forwardRef<HTMLElement, MermaidDiagramProps>(funct
         // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
         tabIndex={0}
         hidden={state !== 'ready'}
+        // Paint containment: nothing in the drawing, fixed or absolutely placed, can be painted
+        // outside the area, while a wide drawing still overflows the host and the area scrolls.
+        // Inline, so it holds whatever CSS the app builds.
+        style={{ contain: 'paint' }}
         // The drawing keeps its own colours in forced colours. Its labels that inherit their colour
         // inherit the theme's text colour, the one Mermaid draws text in, not the system's: black
-        // system text on a dark theme's node could not be read. Most labels are HTML inside a
-        // `foreignObject`, where the browser turns forced colours back on, so the same is said
-        // there again.
+        // system text on a dark theme's node could not be read. The drawing itself sits in the
+        // host's shadow root, which the page's CSS does not reach, so the rule for its `svg` and
+        // `foreignObject` (where the browser turns forced colours back on for HTML labels) lives
+        // in the shadow root's own style; the area's says the same for anything outside it.
         className={cn(
           'border-border bg-bg text-text overflow-x-auto rounded-md border p-3 forced-color-adjust-none [&_foreignObject]:forced-color-adjust-none',
           FOCUS_RING,
         )}
       >
-        {/* The only element the SVG is ever written into; React renders nothing inside it. It is
-            inert, so nothing a label puts in it (a scrolling box, say) can take focus, and its
-            text cannot be selected or copied: "Show source" holds the text. */}
+        {/* The only element the SVG is ever written into, in its shadow root; React renders
+            nothing inside it. It is inert, so nothing a label puts in it (a scrolling box, say)
+            can take focus, and its text cannot be selected or copied: "Show source" holds the
+            text. */}
         <div ref={hostRef} aria-hidden="true" inert />
       </div>
       {state === 'loading' ? (
@@ -285,5 +357,9 @@ export const MermaidDiagram = forwardRef<HTMLElement, MermaidDiagramProps>(funct
 
 MermaidDiagram.displayName = 'MermaidDiagram';
 
-/** Draws a `mermaid` fence with `MermaidDiagram`. Pass it as `fences={{ mermaid: mermaidFence }}`, with the object defined outside your component. */
+/**
+ * Draws a `mermaid` fence with `MermaidDiagram`, in the sandbox, so it needs a `MermaidSandbox`
+ * above the `Markdown`. Pass it as `fences={{ mermaid: mermaidFence }}`, with the object defined
+ * outside your component.
+ */
 export const mermaidFence: FenceRenderer = ({ code }) => <MermaidDiagram key={code} chart={code} />;

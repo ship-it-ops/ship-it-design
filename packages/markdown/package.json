@@ -52,7 +52,7 @@
     "provenance": true
   },
   "scripts": {
-    "build": "node scripts/build-frame.mjs && tsup",
+    "build": "node scripts/build-frame.mjs && tsup && node scripts/check-frame.mjs",
     "dev": "node scripts/build-frame.mjs && tsup --watch",
     "lint": "eslint src",
     "lint:fix": "eslint src --fix",

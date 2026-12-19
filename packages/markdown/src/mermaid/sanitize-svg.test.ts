@@ -457,11 +457,92 @@ describe('cleanCss', () => {
     expect(cleanCss(`.a{background:u\\72l(${EVIL}/x.png)}`)).not.toMatch(/url\(|\\/);
   });
 
+  it('leaves no @import where a removed rule stood between its halves', () => {
+    expect(cleanCss(`@imp:host{a:b}ort "${EVIL}/a.css"; .a{fill:red}`)).not.toMatch(/@import/i);
+    expect(cleanCss(`.a{fill:u:host{a:b}rl(${EVIL}/x.png)}`)).not.toMatch(/url\(/i);
+  });
+
   it('leaves no @import where one was written around another', () => {
     // Removing the inner rule must not join `@imp` and `ort` into a rule of their own.
     const css = cleanCss(`@imp@import x;ort "${EVIL}/a.css"; .a{fill:red}`);
     expect(css).not.toMatch(/@import/i);
     expect(css).toContain('.a{fill:red}');
     expect(cleanCss(`@imp@imp@import x;ort y;ort "${EVIL}/a.css";`)).not.toMatch(/@import/i);
+  });
+});
+
+/** Every name of a selector that reaches out of the shadow root, in CSS text read as characters. */
+const SHADOW = /:(?:\/\*[\s\S]*?\*\/)*(?:host|slotted|part)/i;
+
+describe('cleanCss, for the shadow root the drawing is written into', () => {
+  it.each([
+    [':host', ':host { position: fixed; inset: 0 }'],
+    [':host()', ':host(.a) { display: none }'],
+    [':host-context()', ':host-context(body) svg { opacity: 0 }'],
+    ['::slotted()', '::slotted(*) { color: red }'],
+    ['::part()', 'svg::part(label) { color: red }'],
+    ['an upper-case :HOST', ':HOST { position: fixed }'],
+    ['a comment between the colon and the name', ':/* x */host { position: fixed }'],
+    ['a selector list naming :host', 'svg, :host { position: fixed }'],
+    [':host inside :is()', ':is(:host) { position: fixed }'],
+    ['a forgiving :is() holding a brace', ':host:is(}, *) { position: fixed }'],
+    ['an attribute selector holding a brace', ':host[title="}"] { position: fixed }'],
+    ['a rule nested in a rule', 'svg { fill: red; :host & { position: fixed } }'],
+    ['a rule inside @media', '@media screen { :host { position: fixed } }'],
+    ['@scope rooted at :host', '@scope (:host) { :scope { position: fixed } }'],
+    ['a rule whose block holds braces in a string', ':host { content: "}" ; position: fixed }'],
+  ])('removes a rule with %s, and keeps the rule after it', (_name, rule) => {
+    const css = cleanCss(`${rule} .kept { fill: #333 }`);
+    expect(css).not.toMatch(SHADOW);
+    expect(css).not.toContain('position');
+    expect(css).toContain('.kept { fill: #333 }');
+  });
+
+  it('keeps the rules around a removed one, and every rule of ordinary Mermaid CSS', () => {
+    const mermaidCss =
+      '#ship-mermaid-1{font-family:Inter;fill:#333;}#ship-mermaid-1 .node rect{fill:#fff;stroke:#d6d6d0;}' +
+      '#ship-mermaid-1 .edgeLabel p{background-color:#fff;}@keyframes dash{to{stroke-dashoffset:0;}}' +
+      '#ship-mermaid-1 .label foreignObject{overflow:visible;}#ship-mermaid-1 :root{--mermaid-font-family:Inter;}';
+    expect(cleanCss(mermaidCss)).toBe(mermaidCss);
+    // A space stands where the rule was.
+    expect(cleanCss(`.a{fill:red} :host{position:fixed} .b{fill:blue}`)).toBe(
+      '.a{fill:red}  .b{fill:blue}',
+    );
+  });
+
+  it('keeps a rule that only looks like one, such as a class named host', () => {
+    const css = '.host:hover { fill: red } .participant { fill: blue }';
+    expect(cleanCss(css)).toBe(css);
+  });
+
+  it('removes all of the text when a rule cannot be told apart from what surrounds it', () => {
+    // An unquoted `url(#…)` may hold a brace, which the browser reads as part of the address:
+    // the reading by rules cannot follow it, so nothing is kept rather than a `:host` rule.
+    const css = '.a{fill:url(#x{)} :host{position:fixed}';
+    expect(cleanCss(css)).toBe('');
+    // A `:host` in a value or a comment is not a rule, and costs the text all the same.
+    expect(cleanCss('.a { fill: red /* :host */ }')).toBe('');
+  });
+
+  it('removes a :host rule from a <style> in the SVG, and keeps the others', () => {
+    const fragment = sanitizeSvg(
+      svg(
+        `<style>:host { position: fixed; inset: 0 } .node { fill: red } :host-context(body) svg { opacity: 0 }</style><g class="node"><rect/></g>`,
+      ),
+    );
+    const [css = ''] = styleTexts(fragment);
+    expect(css).not.toMatch(SHADOW);
+    expect(css).toContain('.node { fill: red }');
+  });
+
+  it('reads 400,000 characters of comments after colons in under 200 ms', () => {
+    // Every colon is followed by a comment: read again from each colon, these take minutes.
+    const open = `${':/*'.repeat(400_000 / 3)}host{a:b}`;
+    const chained = `${'/*:/**/'.repeat(400_000 / 7)}host{a:b}`;
+    const start = performance.now();
+    // The first comment is never closed, so the browser reads no rule at all.
+    expect(cleanCss(open)).toBe(open);
+    expect(cleanCss(chained)).not.toMatch(SHADOW);
+    expect(performance.now() - start).toBeLessThan(200);
   });
 });

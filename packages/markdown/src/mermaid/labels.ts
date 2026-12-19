@@ -29,6 +29,12 @@ export interface MermaidDiagramLabels {
    * as Mermaid's default `maxTextSize`.
    */
   tooLong: string;
+  /**
+   * Shown, with the source, when the diagram would draw in the sandbox and cannot: there is no
+   * `MermaidSandbox` above it, or the frame the app serves is from another build. It is the app's
+   * setup that is wrong, not the diagram.
+   */
+  setup: string;
 }
 
 export const defaultMermaidDiagramLabels: MermaidDiagramLabels = {
@@ -42,4 +48,5 @@ export const defaultMermaidDiagramLabels: MermaidDiagramLabels = {
   blocked:
     'This diagram was not drawn because its text looks as if it could load an image or a style from another place. Its source is shown instead.',
   tooLong: 'This diagram is too long to draw, so its source is shown.',
+  setup: 'This diagram was not drawn because the diagram sandbox is not set up on this page.',
 };

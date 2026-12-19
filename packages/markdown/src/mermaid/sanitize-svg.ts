@@ -34,6 +34,14 @@ const IMPORT_RULE = /@import[^;]*;?/gi;
 const LOADING_CALL = /(?:-webkit-image-set|image-set|cross-fade|image|url|src)\(/gi;
 /** A whole `url(…)` call whose one argument is a `#` reference, quoted or not: the only call kept. */
 const FRAGMENT_URL = /^url\(\s*(['"]?)#[^\s'"()]*\1\s*\)$/i;
+/** The name of a selector that reaches out of a shadow root, read from where its colon ends. */
+const SHADOW_NAME = /(?:host(?:-context)?|slotted|part)(?![-\w\u{80}-\u{10FFFF}])/iuy;
+/** The character that closes each kind of bracket. */
+const CLOSER = new Map([
+  ['(', ')'],
+  ['[', ']'],
+  ['{', '}'],
+]);
 
 /** Where the call whose arguments start at `start` ends: after its matching `)`, or at the end of the text. A parenthesis inside quotes does not count. */
 function callEnd(css: string, start: number): number {
@@ -51,6 +59,113 @@ function callEnd(css: string, start: number): number {
 }
 
 /**
+ * Whether CSS text names `:host`, `:host-context`, `::slotted` or `::part` anywhere, in any case,
+ * with any comments between the colon and the name (the browser drops a comment there). It reads
+ * the characters, not the rules, so it also finds one inside a string or a comment, where it would
+ * do no harm: it cannot be misled by how the text is split into rules.
+ */
+function namesShadowSelector(css: string): boolean {
+  if (!/host|slotted|part/i.test(css)) return false;
+  // Where the run of comments starting at each position ends, or -1 when one is left open: worked
+  // out once, from the end, so text full of open comments is not read again for every colon.
+  const after = new Int32Array(css.length + 1);
+  // The first `*/` at or after k + 1, and at or after k + 2: a comment's end is looked for from
+  // two characters after its start, so `/*/` does not close itself.
+  let close1 = -1;
+  let close2 = -1;
+  for (let k = css.length; k >= 0; k--) {
+    after[k] = !css.startsWith('/*', k) ? k : close2 === -1 ? -1 : (after[close2 + 2] ?? -1);
+    close2 = close1;
+    if (css.startsWith('*/', k)) close1 = k;
+  }
+  for (let colon = css.indexOf(':'); colon !== -1; colon = css.indexOf(':', colon + 1)) {
+    const name = after[colon + 1] ?? -1;
+    if (name === -1) continue;
+    SHADOW_NAME.lastIndex = name;
+    if (SHADOW_NAME.test(css)) return true;
+  }
+  return false;
+}
+
+/**
+ * Where a comment or a string that starts at `start` ends, as the browser reads it, or `start`
+ * when none starts there. A comment left open runs to the end of the text; a string ends at its
+ * quote, before a line break, or at the end. Escapes are already removed, so no quote is escaped.
+ */
+function skipCommentOrString(css: string, start: number): number {
+  if (css.startsWith('/*', start)) {
+    const end = css.indexOf('*/', start + 2);
+    return end === -1 ? css.length : end + 2;
+  }
+  const quote = css.charAt(start);
+  if (quote !== '"' && quote !== "'") return start;
+  let i = start + 1;
+  while (i < css.length && css.charAt(i) !== quote && !'\n\r\f'.includes(css.charAt(i))) i++;
+  return css.charAt(i) === quote ? i + 1 : i;
+}
+
+/**
+ * Where the bracket opened at `start` is closed: after its matching bracket, or at the end of the
+ * text. Inside it, only that bracket closes it; other brackets open their own, and a stray closing
+ * bracket of another kind is plain text, as the browser reads it.
+ */
+function blockEnd(css: string, start: number): number {
+  const open = [CLOSER.get(css.charAt(start))];
+  let i = start + 1;
+  while (i < css.length && open.length > 0) {
+    const skipped = skipCommentOrString(css, i);
+    if (skipped !== i) {
+      i = skipped;
+      continue;
+    }
+    const c = css.charAt(i);
+    if (c === open[open.length - 1]) open.pop();
+    else if (CLOSER.has(c)) open.push(CLOSER.get(c));
+    i++;
+  }
+  return i;
+}
+
+/**
+ * Removes every rule whose selector, or at-rule whose prelude (`@scope (:host)`), names a selector
+ * that reaches out of the shadow root the drawing is written into: `:host` and `:host-context`
+ * style the element the root is attached to, and through it the page around the drawing;
+ * `::slotted` and `::part`, elements of other trees. A rule's prelude is the text between the
+ * last `{`, `}` or `;` outside brackets, strings and comments, and its `{`; a removed rule, its
+ * block included, leaves a space, so the text on either side cannot join. If the text still names
+ * one after that, read as characters rather than rules (a bracket can be read differently by the
+ * browser, such as in an unquoted `url(`), all of it is removed.
+ */
+function withoutShadowRules(css: string): string {
+  let out = '';
+  let from = 0;
+  let prelude = 0;
+  let i = 0;
+  while (i < css.length) {
+    const skipped = skipCommentOrString(css, i);
+    if (skipped !== i) {
+      i = skipped;
+      continue;
+    }
+    const c = css.charAt(i);
+    if (c === '{' && namesShadowSelector(css.slice(prelude, i))) {
+      out += `${css.slice(from, prelude)} `;
+      from = prelude = i = blockEnd(css, i);
+      continue;
+    }
+    // A bracket in a selector or a value (`:is(…)`, `[title="…"]`): nothing inside it ends a rule.
+    if (c === '(' || c === '[') {
+      i = blockEnd(css, i);
+      continue;
+    }
+    if (c === '{' || c === '}' || c === ';') prelude = i + 1;
+    i++;
+  }
+  out += css.slice(from);
+  return namesShadowSelector(out) ? '' : out;
+}
+
+/**
  * Removes from CSS text everything that could load from an address: every `@import`, with a space
  * left in its place so the text on either side cannot join into another one
  * (`@imp@import x;ort "…"`); every
@@ -59,7 +174,9 @@ function callEnd(css: string, start: number): number {
  * nothing); and every `url()` call except one whose one argument is a `#` reference
  * (`url(#arrow)`). Each removed call, nested calls included, becomes `none`; a call left open
  * is removed to the end of the text. Escapes are removed, not decoded, so they cannot spell a
- * function name.
+ * function name. Then it removes every rule whose selector names `:host`, `:host-context`,
+ * `::slotted` or `::part`: the drawing is written into a shadow root, and these reach out of it
+ * (see `withoutShadowRules`).
  */
 export function cleanCss(text: string): string {
   const css = text.replace(CSS_ESCAPE, '').replace(IMPORT_RULE, ' ');
@@ -72,7 +189,7 @@ export function cleanCss(text: string): string {
     out += css.slice(from, match.index) + (FRAGMENT_URL.test(call) ? call : 'none');
     from = end;
   }
-  return out + css.slice(from);
+  return withoutShadowRules(out + css.slice(from));
 }
 
 const CONFIG: Config = {
