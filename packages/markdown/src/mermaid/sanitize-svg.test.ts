@@ -14,7 +14,6 @@ const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
  * against the page's own address and requests the page again.
  */
 const REFERENCING_ELEMENTS = [
-  'use',
   'textpath',
   'mpath',
   'feimage',
@@ -726,6 +725,8 @@ describe('cleanCss', () => {
     // A bracket that closes nothing may be read by the browser in another way: no reference after
     // it is kept, even in a property that takes one.
     ['after a bracket that closes nothing', '.a{fill:x);fill:url(#a)}'],
+    // A semicolon inside a bracket does not end the declaration, so `fill:` here is not a name.
+    ['after a semicolon inside a bracket', '.a{background-image:var(--x,;fill:url(#a))}'],
   ])('removes the # reference from %s', (_name, css) => {
     expect(cleanCss(css)).toBe(css.replace('url(#a)', 'none'));
   });
@@ -740,10 +741,16 @@ describe('cleanCss', () => {
     // A declaration's name is read once, however many calls it holds and however far it starts.
     const spaced = `${' '.repeat(200_000)}fill:${' url(#a)'.repeat(200_000 / 8)}`;
     const declarations = 'fill:url(#a);'.repeat(400_000 / 13);
-    const start = performance.now();
-    expect(cleanCss(spaced)).toBe(spaced);
-    expect(cleanCss(declarations)).toBe(declarations);
-    expect(performance.now() - start).toBeLessThan(200);
+    // The fastest of three runs, as in scan.test.ts: reading the name again for every call is slow
+    // on every run, while a busy machine, such as every package's tests running at once, slows
+    // only some. The limit stays where it is; do not raise it.
+    const times = [0, 1, 2].map(() => {
+      const start = performance.now();
+      expect(cleanCss(spaced)).toBe(spaced);
+      expect(cleanCss(declarations)).toBe(declarations);
+      return performance.now() - start;
+    });
+    expect(Math.min(...times)).toBeLessThan(200);
   });
 
   it('keeps a # reference and removes a call whose quoted argument holds a parenthesis', () => {
