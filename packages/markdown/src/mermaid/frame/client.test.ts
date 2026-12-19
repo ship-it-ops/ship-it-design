@@ -454,6 +454,18 @@ describe('The frame client, drawing', () => {
     const svg = 'x'.repeat(MAX_SVG_LENGTH);
     frame.answer(sent.id, { kind: 'drawn', svg });
     expect(await drawing).toEqual({ kind: 'drawn', svg });
+    expect(MAX_SVG_LENGTH).toBe(5_000_000);
+  });
+
+  it('takes a detail as long as the cap', async () => {
+    const sandbox = client();
+    const drawing = sandbox.draw(request());
+    const frame = playFrame(await theFrame());
+    const sent = await frame.request(1);
+    const detail = 'x'.repeat(MAX_DETAIL_LENGTH);
+    frame.answer(sent.id, { kind: 'failed', reason: 'parse', detail });
+    expect(await drawing).toEqual({ kind: 'failed', reason: 'parse', detail });
+    expect(MAX_DETAIL_LENGTH).toBe(200);
   });
 
   it.each<[string, (id: number) => unknown]>([

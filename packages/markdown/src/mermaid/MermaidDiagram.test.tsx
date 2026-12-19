@@ -1166,6 +1166,31 @@ describe('MermaidDiagram: drawing in the sandbox (AC-9)', () => {
     expect(client.draw).not.toHaveBeenCalled();
   });
 
+  it('writes nothing from an answer that comes after its chart changed while it was drawing', async () => {
+    const STALE =
+      '<svg viewBox="0 0 10 10"><title>Stale flow</title><g><rect class="stale"/></g></svg>';
+    const answers = new Map<string, (outcome: FrameDrawOutcome) => void>();
+    answer = (request) =>
+      new Promise<FrameDrawOutcome>((resolve) => {
+        answers.set(request.chart, resolve);
+      });
+    const view = render(sandboxed(<MermaidDiagram chart={CHART} />));
+    await waitFor(() => expect(client.draw).toHaveBeenCalledTimes(1));
+    const area = areaOf(figures(view.container)[0]!);
+    view.rerender(sandboxed(<MermaidDiagram chart={OTHER} />));
+    await waitFor(() => expect(client.draw).toHaveBeenCalledTimes(2));
+
+    // The answer to the chart it no longer shows comes first, as the frame client sends one draw
+    // at a time.
+    await act(async () => answers.get(CHART)?.({ kind: 'drawn', svg: STALE }));
+    expect(hostOf(area).shadowRoot?.innerHTML ?? '').not.toContain('Stale flow');
+    expect(figures(view.container)[0]).toHaveAttribute('data-state', 'loading');
+
+    await act(async () => answers.get(OTHER)?.({ kind: 'drawn', svg: SVG }));
+    await screen.findByRole('img', { name: 'Release flow' });
+    expect(drawingOf(area).innerHTML).not.toContain('Stale flow');
+  });
+
   it('shows the setup message for a frame from another build', async () => {
     answer = () => ({ kind: 'failed', reason: 'setup', detail: 'build-mismatch' });
     const onError = vi.fn();
