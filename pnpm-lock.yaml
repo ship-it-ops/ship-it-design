@@ -689,6 +689,9 @@ importers:
       mermaid:
         specifier: ^12.4.1
         version: 12.4.1
+      playwright-core:
+        specifier: ^1.66.0
+        version: 1.66.0
       react:
         specifier: ^19.2.8
         version: 19.3.1
