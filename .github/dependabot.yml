@@ -21,6 +21,13 @@ updates:
       actions:
         patterns:
           - '*'
+    # changesets/action v2 needs Changesets CLI v3, and this repository is on CLI v2
+    # (`@changesets/cli` in package.json). A grouped bump to v2 stopped the Release
+    # workflow on 2026-12-23, after the pull request's own CI had passed: CI does not
+    # run that step. Remove this when the CLI moves to v3.
+    ignore:
+      - dependency-name: 'changesets/action'
+        update-types: ['version-update:semver-major']
 
   - package-ecosystem: npm
     directory: '/'
