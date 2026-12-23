@@ -242,13 +242,17 @@ describe('normaliseHref', () => {
     // A value from data can be any length. Trimming with a pattern that ends in `+$` tries the
     // trailing run again from every space inside the value, which took seconds for this one.
     const href = `/a${' '.repeat(50_000)}b`;
-    // The fastest of three runs: a slow trim is slow on every run, while a busy machine slows
-    // only some. The limit stays where it is; do not raise it.
+    // Processor time, the fastest of three runs: a slow trim uses it on every run, while a busy
+    // machine, such as a CI runner with every package's tests running at once, only makes the
+    // work wait. The limit stays where it is; do not raise it.
+    let read = '';
     const times = [0, 1, 2].map(() => {
-      const start = performance.now();
-      expect(normaliseHref(href)).toBe(href);
-      return performance.now() - start;
+      const start = process.cpuUsage();
+      read = normaliseHref(href);
+      const used = process.cpuUsage(start);
+      return (used.user + used.system) / 1000;
     });
+    expect(read).toBe(href);
     expect(Math.min(...times)).toBeLessThan(200);
   });
 });

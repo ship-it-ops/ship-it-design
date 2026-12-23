@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
+import { fastestCpuMs } from '../test/cpu-time';
+
 import { asksForImage, asMermaidReads, decodeCssEscapes, isTooLong, MAX_TEXT_SIZE } from './scan';
 
 describe('asksForImage, for an image shape', () => {
@@ -432,14 +434,10 @@ describe('asksForImage, on long hostile text', () => {
     ['semicolons and spaces', fill('; ')],
   ])('answers for %s in under 200 ms', (_name, text) => {
     expect(text.length).toBeGreaterThanOrEqual(SIZE);
-    // The fastest of three runs: a pattern that backtracks is slow on every run (the one this
-    // guards against took 8.8 seconds), while a busy machine, such as every package's tests
-    // running at once, slows only some. The limit stays where it is; do not raise it.
-    const times = [0, 1, 2].map(() => {
-      const start = performance.now();
-      asksForImage(text);
-      return performance.now() - start;
-    });
-    expect(Math.min(...times)).toBeLessThan(200);
+    // Processor time, the fastest of three runs: a pattern that backtracks uses it on every run
+    // (the one this guards against took 8.8 seconds), while a busy machine, such as a CI runner
+    // with every package's tests running at once, only makes the work wait. The limit stays where
+    // it is; do not raise it.
+    expect(fastestCpuMs(() => asksForImage(text))).toBeLessThan(200);
   });
 });

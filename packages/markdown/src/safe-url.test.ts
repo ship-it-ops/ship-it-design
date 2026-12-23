@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { isExternalUrl, safeUrl } from './safe-url';
+import { fastestCpuMs } from './test/cpu-time';
 
 describe('safeUrl', () => {
   it.each([
@@ -50,14 +51,14 @@ describe('safeUrl', () => {
     // Trimming with a pattern that ends in `+$` tries the trailing run again from every space
     // inside the address, which took seconds for this one.
     const url = `/a${' '.repeat(50_000)}b`;
-    // The fastest of three runs: a slow trim is slow on every run, while a busy machine slows
-    // only some. The limit stays where it is; do not raise it.
-    const times = [0, 1, 2].map(() => {
-      const start = performance.now();
-      expect(safeUrl(url)).toBe(url);
-      return performance.now() - start;
+    // Processor time, the fastest of three runs: a slow trim uses it on every run, while a busy
+    // machine only makes the work wait. The limit stays where it is; do not raise it.
+    let kept = '';
+    const ms = fastestCpuMs(() => {
+      kept = safeUrl(url);
     });
-    expect(Math.min(...times)).toBeLessThan(200);
+    expect(kept).toBe(url);
+    expect(ms).toBeLessThan(200);
   });
 });
 

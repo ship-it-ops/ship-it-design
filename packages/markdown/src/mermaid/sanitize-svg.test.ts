@@ -1,6 +1,8 @@
 import mermaid from 'mermaid';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
+import { fastestCpuMs } from '../test/cpu-time';
+
 import { buildConfig } from './config';
 import { cleanCss, sanitizeSvg } from './sanitize-svg';
 import { FALLBACK } from './tokens';
@@ -741,16 +743,16 @@ describe('cleanCss', () => {
     // A declaration's name is read once, however many calls it holds and however far it starts.
     const spaced = `${' '.repeat(200_000)}fill:${' url(#a)'.repeat(200_000 / 8)}`;
     const declarations = 'fill:url(#a);'.repeat(400_000 / 13);
-    // The fastest of three runs, as in scan.test.ts: reading the name again for every call is slow
-    // on every run, while a busy machine, such as every package's tests running at once, slows
-    // only some. The limit stays where it is; do not raise it.
-    const times = [0, 1, 2].map(() => {
-      const start = performance.now();
-      expect(cleanCss(spaced)).toBe(spaced);
-      expect(cleanCss(declarations)).toBe(declarations);
-      return performance.now() - start;
+    // Processor time, the fastest of three runs, as in scan.test.ts: reading the name again for
+    // every call uses it on every run, while a busy machine only makes the work wait. The limit
+    // stays where it is; do not raise it.
+    const cleaned: string[] = [];
+    const ms = fastestCpuMs(() => {
+      cleaned[0] = cleanCss(spaced);
+      cleaned[1] = cleanCss(declarations);
     });
-    expect(Math.min(...times)).toBeLessThan(200);
+    expect(cleaned).toEqual([spaced, declarations]);
+    expect(ms).toBeLessThan(200);
   });
 
   it('keeps a # reference and removes a call whose quoted argument holds a parenthesis', () => {
@@ -856,11 +858,15 @@ describe('cleanCss, for the shadow root the drawing is written into', () => {
     // Every colon is followed by a comment: read again from each colon, these take minutes.
     const open = `${':/*'.repeat(400_000 / 3)}host{a:b}`;
     const chained = `${'/*:/**/'.repeat(400_000 / 7)}host{a:b}`;
-    const start = performance.now();
+    const cleaned: string[] = [];
+    const ms = fastestCpuMs(() => {
+      cleaned[0] = cleanCss(open);
+      cleaned[1] = cleanCss(chained);
+    });
     // The first comment is never closed, so the browser reads no rule at all.
-    expect(cleanCss(open)).toBe(open);
-    expect(cleanCss(chained)).not.toMatch(SHADOW);
-    expect(performance.now() - start).toBeLessThan(200);
+    expect(cleaned[0]).toBe(open);
+    expect(cleaned[1]).not.toMatch(SHADOW);
+    expect(ms).toBeLessThan(200);
   });
 });
 
@@ -939,11 +945,16 @@ describe('cleanCss, for at-rules', () => {
     const statements = '@a;'.repeat(400_000 / 3);
     const nested = '@media x{'.repeat(400_000 / 9);
     const spaced = `${' '.repeat(400_000)}@a`;
-    const start = performance.now();
-    expect(cleanCss(statements).trim()).toBe('');
-    expect(cleanCss(nested)).toBe(nested);
-    expect(cleanCss(spaced)).toBe(' ');
-    expect(performance.now() - start).toBeLessThan(200);
+    const cleaned: string[] = [];
+    const ms = fastestCpuMs(() => {
+      cleaned[0] = cleanCss(statements);
+      cleaned[1] = cleanCss(nested);
+      cleaned[2] = cleanCss(spaced);
+    });
+    expect(cleaned[0]?.trim()).toBe('');
+    expect(cleaned[1]).toBe(nested);
+    expect(cleaned[2]).toBe(' ');
+    expect(ms).toBeLessThan(200);
   });
 });
 
