@@ -782,8 +782,14 @@ describe('cleanCss', () => {
   });
 });
 
-/** Every name of a selector that reaches out of the shadow root, in CSS text read as characters. */
-const SHADOW = /:(?:\/\*[\s\S]*?\*\/)*(?:host|slotted|part)/i;
+/**
+ * Every name of a selector that reaches out of the shadow root, in CSS text read as characters:
+ * the name straight after a colon, or after anything from a `/*` to a later `*\/`, which is wider
+ * than the browser's reading on purpose. The span is one optional group, not a repeated one: a
+ * repeated `(?:\/\*[\s\S]*?\*\/)*` matches the same text, but can split it in many ways and takes
+ * exponential time on text that does not match.
+ */
+const SHADOW = /:(?:\/\*[\s\S]*?\*\/)?(?:host|slotted|part)/i;
 
 describe('cleanCss, for the shadow root the drawing is written into', () => {
   it.each([

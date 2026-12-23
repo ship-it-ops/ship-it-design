@@ -18,7 +18,9 @@ import { compileClasses } from '../test/compile-styles';
  * that holds only custom properties.)
  */
 function ruleBody(css: string, selector: string): string {
-  const escaped = selector.replace(/[[\]']/g, '\\$&');
+  // Every character that means something in a pattern, the backslash included, so the selector is
+  // matched as written.
+  const escaped = selector.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&');
   const pattern = new RegExp(`(?:^|[\\s{}])${escaped}\\s*\\{([^}]*)\\}`, 'g');
   for (const match of css.matchAll(pattern)) {
     const body = match[1] ?? '';

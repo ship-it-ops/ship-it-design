@@ -22,8 +22,13 @@ const REACT_IMPORT = /from\s+['"]react|require\(\s*['"]react|import\s+['"]react/
  * So the check reads the opening of the file, and a comment or a string later in it that names
  * the directive is not taken for it. Imports are looked for in the whole raw source: stripping
  * comments first would let a `/*` inside a string or a `//` line hide a real import.
+ *
+ * Each part of the prologue can be read in one way only: one white-space character at a time, and
+ * a block comment as `[^*]*\*+(?:[^/*][^*]*\*+)*`. A `\s+` or a lazy `[\s\S]*?` inside the
+ * repeated group could split the same text in many ways and take exponential time on a file that
+ * has no directive.
  */
-const CLIENT_DIRECTIVE = /^(?:\s+|\/\/[^\n]*\n|\/\*[\s\S]*?\*\/)*(['"])use client\1/;
+const CLIENT_DIRECTIVE = /^(?:\s|\/\/[^\n]*\n|\/\*[^*]*\*+(?:[^/*][^*]*\*+)*\/)*(['"])use client\1/;
 
 function hasClientDirective(source: string): boolean {
   return CLIENT_DIRECTIVE.test(source);
@@ -68,6 +73,9 @@ describe('the theme folder and its entry', () => {
     ["// Built from src/*.ts\n'use client';\nimport { useState } from 'react';\n/** x */", true],
     ["/** A file. */\n// another line\n\n'use client';\nexport {};", true],
     ['export const note = "\'use client\'";', false],
+    // Code between two comments ends the prologue: the string after it is not a directive.
+    ["/* a */ export {};\n/* b */ 'use client';", false],
+    ["/* a */ /* b **/\n/*/ c */ 'use client';", true],
   ])('finds a client directive in %j: %s', (source, expected) => {
     expect(hasClientDirective(source)).toBe(expected);
   });
