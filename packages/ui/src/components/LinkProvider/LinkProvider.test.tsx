@@ -237,4 +237,18 @@ describe('normaliseHref', () => {
     expect(normaliseHref('')).toBe('');
     expect(normaliseHref(' \t\n\u0000')).toBe('');
   });
+
+  it('reads a value with 50,000 spaces inside it in under 200 ms', () => {
+    // A value from data can be any length. Trimming with a pattern that ends in `+$` tries the
+    // trailing run again from every space inside the value, which took seconds for this one.
+    const href = `/a${' '.repeat(50_000)}b`;
+    // The fastest of three runs: a slow trim is slow on every run, while a busy machine slows
+    // only some. The limit stays where it is; do not raise it.
+    const times = [0, 1, 2].map(() => {
+      const start = performance.now();
+      expect(normaliseHref(href)).toBe(href);
+      return performance.now() - start;
+    });
+    expect(Math.min(...times)).toBeLessThan(200);
+  });
 });

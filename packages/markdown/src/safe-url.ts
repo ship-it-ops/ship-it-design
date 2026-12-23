@@ -11,9 +11,22 @@ const KEPT_SCHEMES = new Set(['http', 'https', 'mailto', 'tel']);
 /** The schemes of an address on another site. */
 const WEB_SCHEMES = new Set(['http', 'https']);
 
-/** Leading and trailing control characters and spaces, which a browser's URL parser drops. */
-// eslint-disable-next-line no-control-regex
-const OUTER_CONTROLS = /^[\u0000- ]+|[\u0000- ]+$/g;
+/**
+ * `value` without its leading and trailing control characters and spaces (U+0000 to U+0020),
+ * which a browser's URL parser drops.
+ *
+ * A loop, not a pattern such as `/^[\0- ]+|[\0- ]+$/g`: that pattern tries its trailing run again
+ * from every character of a long run inside the value, so the time it takes grows with the square
+ * of the value's length, and the address comes from text someone else may have written.
+ * `normaliseHref` trims the same way.
+ */
+function trimControlsAndSpaces(value: string): string {
+  let start = 0;
+  let end = value.length;
+  while (start < end && value.charCodeAt(start) <= 0x20) start++;
+  while (end > start && value.charCodeAt(end - 1) <= 0x20) end--;
+  return value.slice(start, end);
+}
 
 /**
  * The scheme of a normalised address, lower-cased: the part before the first `:`, when that
@@ -38,7 +51,7 @@ function schemeOf(normalised: string): string | undefined {
 export function safeUrl(url: string): string {
   const normalised = normaliseHref(url);
   const scheme = /^[#/.?]/.test(normalised) ? undefined : schemeOf(normalised);
-  if (scheme === undefined || KEPT_SCHEMES.has(scheme)) return url.replace(OUTER_CONTROLS, '');
+  if (scheme === undefined || KEPT_SCHEMES.has(scheme)) return trimControlsAndSpaces(url);
   return '';
 }
 

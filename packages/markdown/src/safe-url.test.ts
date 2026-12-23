@@ -36,6 +36,29 @@ describe('safeUrl', () => {
   it('trims leading and trailing spaces and control characters from a kept address', () => {
     expect(safeUrl('  /docs\u0001 ')).toBe('/docs');
   });
+
+  it('keeps the spaces and control characters inside a kept address', () => {
+    expect(safeUrl(' /a b\u0001c ')).toBe('/a b\u0001c');
+  });
+
+  it('returns an empty string for an address of only spaces and control characters', () => {
+    expect(safeUrl(' \u0000\u001f ')).toBe('');
+  });
+
+  it('reads an address with 50,000 spaces inside it in under 200 ms', () => {
+    // Markdown text is often written by someone else, and an address in it can be any length.
+    // Trimming with a pattern that ends in `+$` tries the trailing run again from every space
+    // inside the address, which took seconds for this one.
+    const url = `/a${' '.repeat(50_000)}b`;
+    // The fastest of three runs: a slow trim is slow on every run, while a busy machine slows
+    // only some. The limit stays where it is; do not raise it.
+    const times = [0, 1, 2].map(() => {
+      const start = performance.now();
+      expect(safeUrl(url)).toBe(url);
+      return performance.now() - start;
+    });
+    expect(Math.min(...times)).toBeLessThan(200);
+  });
 });
 
 describe('isExternalUrl', () => {

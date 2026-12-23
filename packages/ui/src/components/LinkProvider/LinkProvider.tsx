@@ -81,13 +81,22 @@ const SCHEME = /^[a-zA-Z][a-zA-Z\d+.-]*:/;
  * that one fix reaches all of them.
  */
 export function normaliseHref(href: string): string {
-  return (
-    href
-      .replace(/[\t\n\r]/g, '')
-      // eslint-disable-next-line no-control-regex
-      .replace(/^[\u0000- ]+|[\u0000- ]+$/g, '')
-      .replace(/\\/g, '/')
-  );
+  return trimControlsAndSpaces(href.replace(/[\t\n\r]/g, '')).replace(/\\/g, '/');
+}
+
+/**
+ * `value` without its leading and trailing control characters and spaces (U+0000 to U+0020).
+ *
+ * A loop, not a pattern such as `/^[\0- ]+|[\0- ]+$/g`: that pattern tries its trailing run again
+ * from every character of a long run inside the value, so the time it takes grows with the square
+ * of the value's length, and the value comes from data.
+ */
+function trimControlsAndSpaces(value: string): string {
+  let start = 0;
+  let end = value.length;
+  while (start < end && value.charCodeAt(start) <= 0x20) start++;
+  while (end > start && value.charCodeAt(end - 1) <= 0x20) end--;
+  return value.slice(start, end);
 }
 
 /**
