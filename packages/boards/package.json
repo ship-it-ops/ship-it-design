@@ -1,6 +1,6 @@
 {
   "name": "@ship-it-ui/boards",
-  "version": "0.0.0",
+  "version": "0.0.1",
   "description": "Boards and sortable lists for the Ship-It design system: move items by dragging or from a menu.",
   "license": "MIT",
   "homepage": "https://ship-it-ops.github.io/ship-it-design/",

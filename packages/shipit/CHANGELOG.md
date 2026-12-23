@@ -1,5 +1,252 @@
 # @ship-it-ui/shipit
 
+## 0.0.23
+
+### Patch Changes
+
+- a9b2787: Accent-coloured text is one step stronger. Text that was set in the accent
+  colour (citation markers, the copilot eyebrow and avatar, reasoning step
+  numbers, suggestion and AskBar glyphs, medium confidence, the `accent` entity
+  tone, pricing and marketing marks) now uses `text-accent-text`, so it stays
+  readable on every surface. Accent fills, borders and graph strokes are
+  unchanged.
+
+  The AskBar's text field now shows focus with the `focus-ring` border colour
+  instead of the accent, so a brand's focus colour reaches it.
+
+- a9b2787: A TypeScript project that `require`s one of these packages now gets the CommonJS type
+  declarations. Each entry that has a `require` condition names its types inside `import` and
+  `require`: the `.d.ts` file for `import`, the `.d.cts` file that the build already wrote for
+  `require`. Before, both read the `.d.ts` file, which TypeScript on `node16` or `nodenext` takes
+  as an ES module in these `"type": "module"` packages, so a CommonJS consumer got the wrong
+  module kind (error TS1471 or TS1479). The files each condition loads at run time are unchanged.
+- a9b2787: `DataTable` takes `loading` for rows that are still on their way. While it is
+  true the table keeps its header and shows placeholder rows under it, in place of
+  its rows and its empty state, even when `data` still holds rows; its select-all
+  checkbox is disabled, unchecked and does nothing; and the table has
+  `aria-busy="true"`. `loadingRows` sets how many placeholder rows show (default
+  5), and `loadingLabel` (default `'Reading your world.'`) is read by assistive
+  technology in the first placeholder row: in the selection cell when the table
+  is selectable, otherwise in the first column that is not hidden below a
+  breakpoint (the first column when every column is). The table does not
+  announce loading itself; put it inside a `DataState` for that. A table without
+  `loading` is unchanged.
+
+  `EntityTable` passes every `DataTable` prop on, so it takes `loading`,
+  `loadingRows` and `loadingLabel` too.
+
+- a9b2787: Density is now a scope. `data-density="touch"` on any element sizes the
+  controls inside it for touch; `data-density="auto"` follows the main pointer,
+  giving touch sizes on a device whose main pointer is coarse.
+
+  - The `density` prop now sets that scope on the component's element, so it also
+    applies to the density-aware controls inside the component.
+    `density="comfortable"` opts one component out of a touch scope around it.
+  - Select triggers, `NumberInput`, `Radio` and `Pagination`'s page buttons now
+    follow the scope.
+  - The exported `buttonStyles`, `iconButtonStyles` and `cardStyles` still accept
+    `density`, but no longer change their classes for it. A caller that uses them
+    directly sets `data-density` on its element instead.
+  - The keyboard hints in `SearchInput` and `AskBar` are hidden when the main
+    pointer is coarse.
+  - `PhoneInput` stays at comfortable size inside a touch scope.
+  - `Topbar` no longer defaults `density` to `'comfortable'`: with no prop it
+    follows the scope around it. Its touch layout, the 56px page header, still
+    applies only with `density="touch"`.
+  - A radius or type token overridden in CSS on a region reaches these controls
+    only when that region also carries `data-density`.
+
+- a9b2787: Dependency and security refresh: runtime bumps from the dependabot patches
+  group (@radix-ui/\*, @xyflow/react 12.11.3, @iconify-json/\*), maplibre-gl
+  5.24.1 (map), and tooling moves to vitest 5.1.2 / @vitest/coverage-v8 5.1.2,
+  next 16.5 (docs site), vite 6.4.4 and typescript-eslint 8.75. Clears every
+  open dependabot advisory. Peer ranges and public APIs are unchanged.
+
+  The icon-set bumps change the drawing of 46 existing icons, most of them by
+  small corrections from the upstream sets; compare any you rely on: `bolt`,
+  `brainCircuit`, `calendar`, `calendarCheck`, `calendarClock`, `circleCheck`,
+  `cloudDownload`, `cloudUpload`, `contactless`, `creditCard`, `dollarSign`,
+  `driversLicense`, `ghost`, `help`, `idCard`, `key`, `link`, `live`,
+  `navigation`, `route`, `send`, `ship`, `shoppingCart`, `smartphone`,
+  `sunrise`, `sunset`, `suspension`, `verified`, `volumeX`, the twelve
+  `rocket…` and `rocket2…` icons, and the `docker`, `netlify`, `python`,
+  `shortcut` and `threads` logos.
+
+- a9b2787: Keyboard focus now stays visible in forced colours, such as a high-contrast theme: the base
+  stylesheet gives every control that takes keyboard focus, an app's own included, a focus outline
+  there, and a control opts out with `forced-colors:!outline-none`. Framed fields show that outline on
+  their frame, focus rings that a container used to clip now show in full, and graph-editor nodes and
+  the map canvas show keyboard focus. `cn()` now keeps `outline-hidden` when an outline colour follows
+  it.
+- a9b2787: `IconGlyph` and `DynamicIconGlyph` no longer set an inline `color`, so a
+  colour class on the icon itself (`<IconGlyph className="text-rating" />`)
+  takes effect.
+
+  Change in behaviour: an icon given a colour class now shows that colour, where
+  before it kept the colour of the surrounding text. An icon with no colour class
+  looks the same, since it still inherits the text colour, and a `style={{ color }}`
+  passed to the icon still applies.
+
+  These icons now show the colour their class names:
+
+  - `@ship-it-ui/ui`
+    - The stars of a read-only `Rating`: empty stars are the dim rating colour,
+      where before they were the text colour, with or without a custom `color`.
+      Filled stars are the rating colour, where before they were the text
+      colour; with a custom `color` they show that colour, as before.
+    - The rating star in `ListingCard` and in `ListingDetail`.
+    - The chevron and the leading icon of an `AccordionTrigger`: both dim, and
+      they no longer follow the trigger's hover colour.
+    - The calendar icon in the `DateRangePicker` trigger: dim with no range
+      chosen, accent once one is.
+  - `@ship-it-ui/shipit`
+    - The chevron in `EntityList`.
+    - The entity type glyph in the `entityColumn()` column of `EntityTable` and
+      in `EntityListRow`, which now shows the entity type's colour.
+
+- a9b2787: Components that set their corner radius with a literal now use the radius
+  tokens, so a radius override reaches them: Button, IconButton, Pagination,
+  SegmentedControl, InlineEdit, ReviewCard, TabBar, GraphNode and the graph
+  editor's node shell.
+
+  Visible changes at the default tokens: small and large buttons and icon
+  buttons, pagination items and segmented-control items are 1px rounder; the
+  inline-edit field is 1px rounder. Everything else keeps its radius.
+
+- a9b2787: `Footer` column links and `NotifRow` rows with an `href` now render through
+  `Anchor`. Under a `LinkProvider`, internal links navigate through the app's
+  client-side router instead of reloading the page; links with
+  `target="_blank"` stay plain anchors and keep their `rel`. Without a provider
+  nothing changes.
+- a9b2787: Status-coloured words now read the status text roles (`text-ok-text`, `text-warn-text`, `text-err-text`) instead of the base roles. This covers field and inline-edit error messages, the required-field asterisk, `Badge`'s `ok`, `warn` and `err` variants, `StatCard` and `HealthScore` trend figures, a failed `FileChip`'s caption, destructive menu items in `DropdownMenu`, `ContextMenu` and `Menubar`, the `ok` and `warn` flags of `ListingCard` and `ListingDetail`, `ConfidenceIndicator`'s tier label and `EntityCard`'s stat values. With the default colours, success and warning text is slightly darker in the light theme.
+
+  The text roles have their own default values and do not follow the base roles: a config that overrides `ok`, `warn` or `err` for a theme should set `okText`, `warnText` or `errText` too, or those words keep the default colour. `shipit build-tokens` now warns when it does not.
+
+  Icons and dots are unchanged: the status icons in `Alert` and `Toast`, `StatusDot`'s dot and pulse ring, `EmptyState`'s icon plate, `ComparisonTable`'s yes and no icons and `ListingCard`'s favourite heart keep the base roles.
+
+  The built-in entity types' `toneClass` values changed accordingly: `deployment` is now `text-ok-text`, `incident` `text-err-text` and `ticket` `text-warn-text`.
+
+- a9b2787: Component text sizes now read the type scale (`text-caption`, `text-body-sm`,
+  `text-body` and the other steps) instead of a pixel size written into the
+  class, so a `typography.fontSize` override in `ship-it.config.ts` reaches them.
+  A pixel size is left only on an icon or glyph, or where the scale has no step
+  of that size.
+
+  Rendering is unchanged, except that six small uppercase section labels are now
+  10px instead of 9px, matching the other labels of that kind: the group label in
+  `Sidebar`, the group heading in `CommandPalette`, the breakdown caption in
+  `HealthScore`, the heading in `GraphLegend` and the two section headings in
+  `GraphInspector`.
+
+- a9b2787: Fix two styling bugs that affected every overlay and every focusable control.
+
+  **Named z-index layers now generate CSS.** `z-modal`, `z-popover`, `z-toast`,
+  `z-tooltip`, `z-overlay`, `z-dropdown`, `z-sticky`, `z-raised` and `z-base` were
+  declared as `@theme` keys, which Tailwind v4 ignores for z-index, so the 25
+  places that use them compiled to nothing and overlays stacked by document order.
+  They are now real utilities reading the `--z-*` tokens. Toasts and tooltips sit
+  above modals, and popovers above the dialog that opens them, regardless of where
+  they mount. A modal's scrim now shares the `modal` layer with its panel (the `ListingDetail`
+  overlay moved from `overlay` to `modal` for this), and
+  `Lightbox` moved from `z-50` onto that layer, so a second modal still covers the
+  first.
+
+  **Focus rings meet 3:1 contrast.** The ring used `accent-dim` (the accent at
+  about 12% opacity), which measured 1.1–1.3:1 against the page. A new
+  `focusRing` colour token (`--color-focus-ring`, `ring-focus-ring`) defaults to
+  the accent and measures at least 5.9:1 on `bg`, `panel` and `panel-2` in both
+  themes at any accent hue. 47 controls and the base `:focus-visible` outline use
+  it. Text-entry controls whose border turns accent on focus keep the soft halo.
+  `focusRing` can be overridden in `ship-it.config.ts`.
+
+  Focused controls look more prominent than before. If you relied on the faint
+  ring, override `focusRing`.
+
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+  - @ship-it-ui/ui@0.0.22
+  - @ship-it-ui/icons@0.0.16
+
 ## 0.0.22
 
 ### Patch Changes

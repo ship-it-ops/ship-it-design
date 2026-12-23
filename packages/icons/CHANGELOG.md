@@ -1,5 +1,60 @@
 # @ship-it-ui/icons
 
+## 0.0.16
+
+### Patch Changes
+
+- a9b2787: A TypeScript project that `require`s one of these packages now gets the CommonJS type
+  declarations. Each entry that has a `require` condition names its types inside `import` and
+  `require`: the `.d.ts` file for `import`, the `.d.cts` file that the build already wrote for
+  `require`. Before, both read the `.d.ts` file, which TypeScript on `node16` or `nodenext` takes
+  as an ES module in these `"type": "module"` packages, so a CommonJS consumer got the wrong
+  module kind (error TS1471 or TS1479). The files each condition loads at run time are unchanged.
+- a9b2787: Dependency and security refresh: runtime bumps from the dependabot patches
+  group (@radix-ui/\*, @xyflow/react 12.11.3, @iconify-json/\*), maplibre-gl
+  5.24.1 (map), and tooling moves to vitest 5.1.2 / @vitest/coverage-v8 5.1.2,
+  next 16.5 (docs site), vite 6.4.4 and typescript-eslint 8.75. Clears every
+  open dependabot advisory. Peer ranges and public APIs are unchanged.
+
+  The icon-set bumps change the drawing of 46 existing icons, most of them by
+  small corrections from the upstream sets; compare any you rely on: `bolt`,
+  `brainCircuit`, `calendar`, `calendarCheck`, `calendarClock`, `circleCheck`,
+  `cloudDownload`, `cloudUpload`, `contactless`, `creditCard`, `dollarSign`,
+  `driversLicense`, `ghost`, `help`, `idCard`, `key`, `link`, `live`,
+  `navigation`, `route`, `send`, `ship`, `shoppingCart`, `smartphone`,
+  `sunrise`, `sunset`, `suspension`, `verified`, `volumeX`, the twelve
+  `rocket…` and `rocket2…` icons, and the `docker`, `netlify`, `python`,
+  `shortcut` and `threads` logos.
+
+- a9b2787: `IconGlyph` and `DynamicIconGlyph` no longer set an inline `color`, so a
+  colour class on the icon itself (`<IconGlyph className="text-rating" />`)
+  takes effect.
+
+  Change in behaviour: an icon given a colour class now shows that colour, where
+  before it kept the colour of the surrounding text. An icon with no colour class
+  looks the same, since it still inherits the text colour, and a `style={{ color }}`
+  passed to the icon still applies.
+
+  These icons now show the colour their class names:
+
+  - `@ship-it-ui/ui`
+    - The stars of a read-only `Rating`: empty stars are the dim rating colour,
+      where before they were the text colour, with or without a custom `color`.
+      Filled stars are the rating colour, where before they were the text
+      colour; with a custom `color` they show that colour, as before.
+    - The rating star in `ListingCard` and in `ListingDetail`.
+    - The chevron and the leading icon of an `AccordionTrigger`: both dim, and
+      they no longer follow the trigger's hover colour.
+    - The calendar icon in the `DateRangePicker` trigger: dim with no range
+      chosen, accent once one is.
+  - `@ship-it-ui/shipit`
+    - The chevron in `EntityList`.
+    - The entity type glyph in the `entityColumn()` column of `EntityTable` and
+      in `EntityListRow`, which now shows the entity type's colour.
+
+- a9b2787: A `grip` glyph (Lucide's `grip-vertical`), for drag handles:
+  `<IconGlyph name="grip" />`.
+
 ## 0.0.15
 
 ### Patch Changes
