@@ -20,7 +20,9 @@ describe('build-icon-data', () => {
     const committed = readFileSync(ICON_DATA_FILE, 'utf8');
     const fresh = await formatIconData(ICON_DATA_FILE, buildIconData());
     expect(fresh).toBe(committed);
-  });
+    // Formatting the half-megabyte file takes 0.2 s on a developer's machine and 2.6 to 5.8 s on
+    // a CI runner with every package's tests running at once, which is past the 5 s default.
+  }, 30_000);
 
   it('every glyph manifest entry resolves to a non-empty SVG body', () => {
     for (const [name, ref] of Object.entries(glyphManifest)) {
