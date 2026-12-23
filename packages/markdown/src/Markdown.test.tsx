@@ -659,9 +659,9 @@ describe('Markdown: text that would break the parser', () => {
     ['a list nested 3,000 deep', '- '.repeat(3000) + 'a'],
     ['5,000 nested emphasis marks', '*'.repeat(5000) + 'a' + '*'.repeat(5000)],
   ];
-  // The parser takes about a second on the nested list before it overflows the stack, and
-  // several times that on a busy machine.
-  const SLOW_PARSE = 30_000;
+  // The parser takes about a second on the nested list before it overflows the stack, and 37 to
+  // 39 seconds on a CI runner with every package's tests running at once.
+  const SLOW_PARSE = 120_000;
 
   it.each(hostile)(
     'renders %s as its raw text, and leaves the page standing',
