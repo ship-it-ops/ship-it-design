@@ -1,5 +1,221 @@
 # @ship-it-ui/tokens
 
+## 0.0.11
+
+### Patch Changes
+
+- a9b2787: Three density sizes are corrected:
+
+  - The touch `Chip` is 32px tall, as its documentation says. It rendered 40px.
+    The `chipH` touch value (`--chip-h` under `data-density="touch"`) is now
+    `32px`.
+  - The medium `Switch` track is 20px tall at comfortable density, leaving the
+    16px thumb a 1px margin on every side. It rendered 22px. The `switchTrackHMd`
+    comfortable value (`--switch-track-h-md`) is now `20px`.
+  - The touch medium `Switch` thumb travels 20px when checked, so it no longer
+    overlaps the right edge of the track by 1px. The `switchTravelMd` touch value
+    (`--switch-travel-md` under `data-density="touch"`) is now `20px`.
+
+- a9b2787: A TypeScript project that `require`s one of these packages now gets the CommonJS type
+  declarations. Each entry that has a `require` condition names its types inside `import` and
+  `require`: the `.d.ts` file for `import`, the `.d.cts` file that the build already wrote for
+  `require`. Before, both read the `.d.ts` file, which TypeScript on `node16` or `nodenext` takes
+  as an ES module in these `"type": "module"` packages, so a CommonJS consumer got the wrong
+  module kind (error TS1471 or TS1479). The files each condition loads at run time are unchanged.
+- a9b2787: `shipit build-tokens` now says when your `ship-it.config` sets nothing that
+  needs CSS (`· ship-it.config.ts sets nothing that needs CSS — nothing written`),
+  where it used to say no config was found. "No config found" now appears only
+  when there is no config file. Warnings about the config still go to stderr,
+  now through `console.error` instead of `console.warn`.
+- a9b2787: Errors and warnings about `ship-it.config` quote the text they echo from it as
+  an escaped string, so a key, density or value that contains a line break shows
+  as `\n` on one line instead of starting a new line in the build log. A line or
+  paragraph separator, or a C1 control character such as U+0085, shows as its
+  `\u` escape. A radius or density size given as something other than a string
+  (a number, an object, or `undefined`) is now reported with its key, for example
+  `Invalid CSS length for density.touch.controlHMd: expected a string such as
+"36px", got undefined.`, where it used to fail with a JavaScript type error
+  that did not name the key. The number `0` is accepted.
+- a9b2787: `ship-it.config.ts` can now set more of the brand:
+
+  - `radius` overrides any radius token (`xs`, `sm`, `md`, `base`, `lg`, `xl`,
+    `full`), written as `--radius-<key>` on `:root`. Values must be `0`, a length
+    in `px`, `rem`, `em` or `%`, `calc(...)` or `var(--name)`.
+  - `shadow.dark` and `shadow.light` override `sm`, `base` and `lg` per theme,
+    written as `--shadow-sm`, `--shadow` and `--shadow-lg`. A shadow of `none` is
+    written as `0 0 #0000`: `none` inside the composed `box-shadow` list would
+    invalidate the whole declaration and remove focus rings with it.
+  - `typography.fontFamily.heading` sets the heading font family.
+
+  A colour role can now be set to another role with `var(--name)`, for example
+  `focusRing: 'var(--color-accent-text)'`.
+
+  When you override `accent` with a colour that does not use `--accent-h`, the
+  accent tints now follow it: `accentDim`, `accentGlow` and `accentSoft` are
+  derived from your accent unless you set them, and `accentSoftText` follows
+  `accentText`. `shipit build-tokens` prints a warning (`!`) when `accent` is
+  overridden without `accentText`, and for an unknown top-level config key.
+
+  Every value the build writes is now checked: a value containing `;`, `{`, `}`
+  or `/*` fails the build with an error naming the key. A config key must now be
+  a plain identifier (a letter, then letters, digits or `-`), and a value with
+  unbalanced brackets or quotes is now an error.
+
+- a9b2787: `ship-it.config.ts` has a new `density` key that sets density tokens per
+  density. Each value is written on `:root` as the token's source variable,
+  `--density-comfortable-<name>` or `--density-touch-<name>`, and `data-density`
+  on an element still chooses between the two:
+
+  ```ts
+  export default defineConfig({
+    density: { touch: { controlHMd: '48px' } },
+  });
+  ```
+
+  writes `:root { --density-touch-control-h-md: 48px; }`. Values take the same
+  forms as `radius`: `0`, a length in `px`, `rem`, `em` or `%`, `calc(...)` or
+  `var(--name)`. An unknown density or token is ignored with a warning; an unsafe
+  or malformed value fails the build with an error naming the key.
+
+- a9b2787: Density tokens: every size that differs between comfortable and touch density
+  (control heights, padding, gaps, text sizes and radii; field, search, chip,
+  card, switch, checkbox and radio sizes) is now a token with a comfortable and
+  a touch value, exported as `density` and emitted as one variable each, such as
+  `--control-h-md`.
+
+  The value is picked by the nearest `data-density` attribute, on `<html>` or on
+  any element, so density can be set for a page or for one region:
+
+  - `data-density="comfortable"` gives the comfortable values. It is also the
+    default where no attribute is set.
+  - `data-density="touch"` gives the touch values.
+  - `data-density="auto"` follows the main pointer: touch values on a device
+    whose main pointer is coarse, comfortable values otherwise.
+
+  Each token can be overridden per density through a source variable:
+  `--density-comfortable-<name>` sets the comfortable value and
+  `--density-touch-<name>` the touch value, for example
+  `:root { --density-touch-control-h-md: 48px; }`. Set these rather than the
+  resolved variable (`--control-h-md`), which the density rules declare. A source
+  variable set on `:root` reaches every density scope below it.
+
+- a9b2787: Dependency and security refresh: runtime bumps from the dependabot patches
+  group (@radix-ui/\*, @xyflow/react 12.11.3, @iconify-json/\*), maplibre-gl
+  5.24.1 (map), and tooling moves to vitest 5.1.2 / @vitest/coverage-v8 5.1.2,
+  next 16.5 (docs site), vite 6.4.4 and typescript-eslint 8.75. Clears every
+  open dependabot advisory. Peer ranges and public APIs are unchanged.
+
+  The icon-set bumps change the drawing of 46 existing icons, most of them by
+  small corrections from the upstream sets; compare any you rely on: `bolt`,
+  `brainCircuit`, `calendar`, `calendarCheck`, `calendarClock`, `circleCheck`,
+  `cloudDownload`, `cloudUpload`, `contactless`, `creditCard`, `dollarSign`,
+  `driversLicense`, `ghost`, `help`, `idCard`, `key`, `link`, `live`,
+  `navigation`, `route`, `send`, `ship`, `shoppingCart`, `smartphone`,
+  `sunrise`, `sunset`, `suspension`, `verified`, `volumeX`, the twelve
+  `rocket…` and `rocket2…` icons, and the `docker`, `netlify`, `python`,
+  `shortcut` and `threads` logos.
+
+- a9b2787: Add role tokens a branded consumer can override without moving the accent.
+
+  **New colour roles**, in both themes: `primary` (the fill of filled actions and
+  of a control's "on" state), `onPrimary` (text on it), and `info` with `infoFg`
+  and `infoText` (an informational status colour beside `ok`, `warn` and `err`).
+  They generate `bg-primary`, `text-on-primary`, `border-primary`, `ring-primary`,
+  `bg-info`, `text-info`, `text-info-fg` and `text-info-text`. By default each
+  aliases the accent family (`accent`, `onAccent`, `accentText`), so nothing
+  changes until you override one.
+
+  **New font family** `heading` (`--font-family-heading`, `font-heading`) for
+  titles. It defaults to the sans family.
+
+  **Contrast fixes** for three default pairs that missed 4.5:1:
+
+  - Dark theme `textDim` is slightly lighter (`#80808a`, was `#7c7c86`): 4.62:1 on
+    `panel-2`, up from 4.37:1. Dim text looks a touch brighter.
+  - Light theme `okFg` is pure black (`#000000`): 4.75:1 on `ok`, up from 4.47:1.
+  - Light theme `warnFg` is white (`#ffffff`): 4.96:1 on `warn`, up from 3.99:1.
+    Text on a solid warning fill in the light theme turns from near-black to white.
+
+- a9b2787: Status-coloured words now read the status text roles (`text-ok-text`, `text-warn-text`, `text-err-text`) instead of the base roles. This covers field and inline-edit error messages, the required-field asterisk, `Badge`'s `ok`, `warn` and `err` variants, `StatCard` and `HealthScore` trend figures, a failed `FileChip`'s caption, destructive menu items in `DropdownMenu`, `ContextMenu` and `Menubar`, the `ok` and `warn` flags of `ListingCard` and `ListingDetail`, `ConfidenceIndicator`'s tier label and `EntityCard`'s stat values. With the default colours, success and warning text is slightly darker in the light theme.
+
+  The text roles have their own default values and do not follow the base roles: a config that overrides `ok`, `warn` or `err` for a theme should set `okText`, `warnText` or `errText` too, or those words keep the default colour. `shipit build-tokens` now warns when it does not.
+
+  Icons and dots are unchanged: the status icons in `Alert` and `Toast`, `StatusDot`'s dot and pulse ring, `EmptyState`'s icon plate, `ComparisonTable`'s yes and no icons and `ListingCard`'s favourite heart keep the base roles.
+
+  The built-in entity types' `toneClass` values changed accordingly: `deployment` is now `text-ok-text`, `incident` `text-err-text` and `ticket` `text-warn-text`.
+
+- a9b2787: `data-theme="dark"` or `data-theme="light"` on any element now themes that
+  subtree, not only on `<html>`. A dark panel inside a light page, or a light
+  card inside a dark one, gets the matching colours, shadows, text colour and
+  `color-scheme`. Content rendered in a portal (dialogs, popovers, toasts) is
+  outside the scope and takes the root theme.
+
+  A config's dark colours no longer leak into the light theme. Before, a colour
+  set under `color.dark` also applied to `<html data-theme="light">`. An app that
+  is light-only and set a colour under `color.dark` must now set it under
+  `color.light`.
+
+  The generated override file now writes dark values under
+  `:root:not([data-theme='light'])` and `[data-theme='dark']`, so it outranks a
+  hand-written `:root` rule that sets the same token.
+
+  Because the override file is committed, after upgrading run
+  `shipit build-tokens` and commit the regenerated file: theme scopes and the
+  light-theme fix depend on its new selectors.
+
+- a9b2787: `shipit build-tokens --check` measures the contrast of both themes, built from
+  the defaults and your `ship-it.config`: every text role on `bg`, `panel` and
+  `panel-2`, accent text on its tinted plates, text on each solid fill, and the
+  primary fill, focus ring and status colours against each surface (4.5:1 for
+  text, 3:1 for the rest). It prints each failing pair, each pair whose colour it
+  cannot read (such as `lab()`), and a summary, and exits 1 when any pair fails
+  or cannot be read. `--allow-unverified` lets the unreadable pairs pass. The
+  check runs even when there is no config file or the config writes no CSS, and
+  after each rebuild under `--watch`.
+
+  `build-tokens` now rejects an argument it does not recognise, printing the
+  usage and exiting 1, where it used to ignore it.
+
+- a9b2787: The type scale gains four steps, so a 12, 14 or 16px label no longer needs a
+  pixel size written into its class:
+
+  | Step    | Size | Variable               | Utility         | Config key                    |
+  | ------- | ---- | ---------------------- | --------------- | ----------------------------- |
+  | caption | 11px | `--font-size-caption`  | `text-caption`  | `typography.fontSize.caption` |
+  | bodySm  | 12px | `--font-size-body-sm`  | `text-body-sm`  | `typography.fontSize.bodySm`  |
+  | titleSm | 14px | `--font-size-title-sm` | `text-title-sm` | `typography.fontSize.titleSm` |
+  | title   | 16px | `--font-size-title`    | `text-title`    | `typography.fontSize.title`   |
+
+  `caption` is the same size as `mono` but is meant for small text in the UI
+  font, so the two can be tuned apart. Each utility sets only the font size, not
+  a line height, and `cn()` treats it as a font size, so a later one replaces an
+  earlier one and a text colour beside it is kept. Each can be overridden in
+  `ship-it.config.ts`.
+
+- a9b2787: Fix two styling bugs that affected every overlay and every focusable control.
+
+  **Named z-index layers now generate CSS.** `z-modal`, `z-popover`, `z-toast`,
+  `z-tooltip`, `z-overlay`, `z-dropdown`, `z-sticky`, `z-raised` and `z-base` were
+  declared as `@theme` keys, which Tailwind v4 ignores for z-index, so the 25
+  places that use them compiled to nothing and overlays stacked by document order.
+  They are now real utilities reading the `--z-*` tokens. Toasts and tooltips sit
+  above modals, and popovers above the dialog that opens them, regardless of where
+  they mount. A modal's scrim now shares the `modal` layer with its panel (the `ListingDetail`
+  overlay moved from `overlay` to `modal` for this), and
+  `Lightbox` moved from `z-50` onto that layer, so a second modal still covers the
+  first.
+
+  **Focus rings meet 3:1 contrast.** The ring used `accent-dim` (the accent at
+  about 12% opacity), which measured 1.1–1.3:1 against the page. A new
+  `focusRing` colour token (`--color-focus-ring`, `ring-focus-ring`) defaults to
+  the accent and measures at least 5.9:1 on `bg`, `panel` and `panel-2` in both
+  themes at any accent hue. 47 controls and the base `:focus-visible` outline use
+  it. Text-entry controls whose border turns accent on focus keep the soft halo.
+  `focusRing` can be overridden in `ship-it.config.ts`.
+
+  Focused controls look more prominent than before. If you relied on the faint
+  ring, override `focusRing`.
+
 ## 0.0.10
 
 ### Patch Changes

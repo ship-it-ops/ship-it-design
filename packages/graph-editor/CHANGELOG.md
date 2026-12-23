@@ -1,5 +1,156 @@
 # @ship-it-ui/graph-editor
 
+## 0.0.17
+
+### Patch Changes
+
+- a9b2787: A TypeScript project that `require`s one of these packages now gets the CommonJS type
+  declarations. Each entry that has a `require` condition names its types inside `import` and
+  `require`: the `.d.ts` file for `import`, the `.d.cts` file that the build already wrote for
+  `require`. Before, both read the `.d.ts` file, which TypeScript on `node16` or `nodenext` takes
+  as an ES module in these `"type": "module"` packages, so a CommonJS consumer got the wrong
+  module kind (error TS1471 or TS1479). The files each condition loads at run time are unchanged.
+- a9b2787: Dependency and security refresh: runtime bumps from the dependabot patches
+  group (@radix-ui/\*, @xyflow/react 12.11.3, @iconify-json/\*), maplibre-gl
+  5.24.1 (map), and tooling moves to vitest 5.1.2 / @vitest/coverage-v8 5.1.2,
+  next 16.5 (docs site), vite 6.4.4 and typescript-eslint 8.75. Clears every
+  open dependabot advisory. Peer ranges and public APIs are unchanged.
+
+  The icon-set bumps change the drawing of 46 existing icons, most of them by
+  small corrections from the upstream sets; compare any you rely on: `bolt`,
+  `brainCircuit`, `calendar`, `calendarCheck`, `calendarClock`, `circleCheck`,
+  `cloudDownload`, `cloudUpload`, `contactless`, `creditCard`, `dollarSign`,
+  `driversLicense`, `ghost`, `help`, `idCard`, `key`, `link`, `live`,
+  `navigation`, `route`, `send`, `ship`, `shoppingCart`, `smartphone`,
+  `sunrise`, `sunset`, `suspension`, `verified`, `volumeX`, the twelve
+  `rocket…` and `rocket2…` icons, and the `docker`, `netlify`, `python`,
+  `shortcut` and `threads` logos.
+
+- a9b2787: Text-entry controls (Input, SearchInput, Textarea, OTP, NumberInput,
+  InlineEdit, Select, PhoneInput, DatePicker, DateRangePicker and Combobox) now
+  show focus with the `focus-ring` border colour instead of the accent, so a
+  brand that overrides `focusRing` reaches their focus border. `focusRing`
+  aliases the accent by default, so nothing changes unless you override it.
+
+  GraphEditor's default "Add node" button now shows a visible `focus-ring` ring on
+  keyboard focus; before, its only focus indicator was the faint accent halo.
+
+- a9b2787: Keyboard focus now stays visible in forced colours, such as a high-contrast theme: the base
+  stylesheet gives every control that takes keyboard focus, an app's own included, a focus outline
+  there, and a control opts out with `forced-colors:!outline-none`. Framed fields show that outline on
+  their frame, focus rings that a container used to clip now show in full, and graph-editor nodes and
+  the map canvas show keyboard focus. `cn()` now keeps `outline-hidden` when an outline colour follows
+  it.
+- a9b2787: Components that set their corner radius with a literal now use the radius
+  tokens, so a radius override reaches them: Button, IconButton, Pagination,
+  SegmentedControl, InlineEdit, ReviewCard, TabBar, GraphNode and the graph
+  editor's node shell.
+
+  Visible changes at the default tokens: small and large buttons and icon
+  buttons, pagination items and segmented-control items are 1px rounder; the
+  inline-edit field is 1px rounder. Everything else keeps its radius.
+
+- a9b2787: Component text sizes now read the type scale (`text-caption`, `text-body-sm`,
+  `text-body` and the other steps) instead of a pixel size written into the
+  class, so a `typography.fontSize` override in `ship-it.config.ts` reaches them.
+  A pixel size is left only on an icon or glyph, or where the scale has no step
+  of that size.
+
+  Rendering is unchanged, except that six small uppercase section labels are now
+  10px instead of 9px, matching the other labels of that kind: the group label in
+  `Sidebar`, the group heading in `CommandPalette`, the breakdown caption in
+  `HealthScore`, the heading in `GraphLegend` and the two section headings in
+  `GraphInspector`.
+
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+  - @ship-it-ui/shipit@0.0.23
+  - @ship-it-ui/ui@0.0.22
+  - @ship-it-ui/icons@0.0.16
+  - @ship-it-ui/graph-tokens@0.0.4
+
 ## 0.0.16
 
 ### Patch Changes

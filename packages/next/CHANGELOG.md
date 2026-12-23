@@ -1,5 +1,165 @@
 # @ship-it-ui/next
 
+## 0.0.20
+
+### Patch Changes
+
+- a9b2787: A TypeScript project that `require`s one of these packages now gets the CommonJS type
+  declarations. Each entry that has a `require` condition names its types inside `import` and
+  `require`: the `.d.ts` file for `import`, the `.d.cts` file that the build already wrote for
+  `require`. Before, both read the `.d.ts` file, which TypeScript on `node16` or `nodenext` takes
+  as an ES module in these `"type": "module"` packages, so a CommonJS consumer got the wrong
+  module kind (error TS1471 or TS1479). The files each condition loads at run time are unchanged.
+- a9b2787: Dependency and security refresh: runtime bumps from the dependabot patches
+  group (@radix-ui/\*, @xyflow/react 12.11.3, @iconify-json/\*), maplibre-gl
+  5.24.1 (map), and tooling moves to vitest 5.1.2 / @vitest/coverage-v8 5.1.2,
+  next 16.5 (docs site), vite 6.4.4 and typescript-eslint 8.75. Clears every
+  open dependabot advisory. Peer ranges and public APIs are unchanged.
+
+  The icon-set bumps change the drawing of 46 existing icons, most of them by
+  small corrections from the upstream sets; compare any you rely on: `bolt`,
+  `brainCircuit`, `calendar`, `calendarCheck`, `calendarClock`, `circleCheck`,
+  `cloudDownload`, `cloudUpload`, `contactless`, `creditCard`, `dollarSign`,
+  `driversLicense`, `ghost`, `help`, `idCard`, `key`, `link`, `live`,
+  `navigation`, `route`, `send`, `ship`, `shoppingCart`, `smartphone`,
+  `sunrise`, `sunset`, `suspension`, `verified`, `volumeX`, the twelve
+  `rocket…` and `rocket2…` icons, and the `docker`, `netlify`, `python`,
+  `shortcut` and `threads` logos.
+
+- a9b2787: The theme pieces are rebuilt on the theme controller in `@ship-it-ui/ui`, so there is one
+  implementation, and light, dark and system all work in a Next.js app. Every export keeps its name.
+  The cookie keeps its name and its attributes, so a stored choice is still read. It needs the
+  release of `@ship-it-ui/ui` that adds `@ship-it-ui/ui/theme`. See
+  [Next.js](https://ship-it-ops.github.io/ship-it-design/get-started/next/#light-dark-and-system).
+
+  What an existing app will notice:
+
+  - **The inline script's text is new.** `ThemeBootstrap` now emits the controller's script,
+    `themeScript({ storage: 'cookie' })` from `@ship-it-ui/ui/theme`. If your Content-Security-Policy
+    allows the script by its hash, the hash changes: compute it from that call. `buildBootstrapScript()`
+    returns the same text.
+  - **A stored `system` is honoured.** The script resolves it from the reader's system theme before
+    the first paint. Before, it showed dark.
+  - **Dark is written as `data-theme="dark"`.** The old script removed the attribute for dark, and
+    left `<html>` alone when there was no cookie. The new one always writes `light` or `dark`. The
+    styles are the same. Code that tests for a missing attribute must test for `dark` instead.
+  - **Put `suppressHydrationWarning` on `<html>`.** With no cookie the script writes
+    `data-theme="dark"` where the server rendered no attribute, and React reports that in
+    development. A layout that seeds `data-theme` from `getThemeFromCookies` no longer gets a report
+    for a stored `dark`, which the old script caused by removing the attribute.
+  - The script sets `window.__shipItThemeScript` to the options it was built with, which the
+    controller checks in development.
+
+  `ThemeToggle` now sets the mode through the page's theme controller and writes no cookie of its
+  own. With a controller that stores the mode elsewhere, under another name or in `localStorage`, it
+  no longer writes a `ship-it-theme` cookie beside it. On a page with no controller, the first click
+  makes one for the `ship-it-theme` cookie, so the choice is stored as before. From then on `useTheme`
+  on that page stores its choice too, and dark is written as `data-theme="dark"`.
+
+  `ThemeBootstrap` takes the controller's options as props: `defaultMode` and `storageKey`, and
+  `storage`, which may only be `'cookie'`. `buildBootstrapScript` takes the same options. A bad
+  option throws a `TypeError`. The type `ThemeBootstrapProps` is exported.
+
+  `getThemeFromCookies`, `parseThemeCookie` and `readThemeCookie` still return `'light'`, `'dark'` or
+  `undefined`. A stored `system` gives `undefined`: the server cannot know the reader's system
+  theme. An app that offers System renders no `data-theme` on `<html>` from the server, because React
+  would remove the attribute on a later render once the stored mode is `system`.
+
+- a9b2787: Component text sizes now read the type scale (`text-caption`, `text-body-sm`,
+  `text-body` and the other steps) instead of a pixel size written into the
+  class, so a `typography.fontSize` override in `ship-it.config.ts` reaches them.
+  A pixel size is left only on an icon or glyph, or where the scale has no step
+  of that size.
+
+  Rendering is unchanged, except that six small uppercase section labels are now
+  10px instead of 9px, matching the other labels of that kind: the group label in
+  `Sidebar`, the group heading in `CommandPalette`, the breakdown caption in
+  `HealthScore`, the heading in `GraphLegend` and the two section headings in
+  `GraphInspector`.
+
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+- Updated dependencies [a9b2787]
+  - @ship-it-ui/ui@0.0.22
+
 ## 0.0.19
 
 ### Patch Changes
