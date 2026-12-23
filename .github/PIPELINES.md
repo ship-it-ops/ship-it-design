@@ -20,7 +20,7 @@ exactly two places (the composite action and `.nvmrc`).
 
 Every third-party action reference (`org/repo@<sha>`) is pinned to a full
 40-character commit SHA with the version in a trailing comment, e.g.
-`changesets/action@6a0a831ff30acef54f2c6aa1cbbc1096b066edaf # v1`. This
+`changesets/action@a45c4d594aa4e2c509dc14a9f2b3b67ba3780d0d # v1.9.0`. This
 defends against the `tj-actions/changed-files`-style attack where a
 maintainer (or compromised account) force-pushes a malicious commit onto
 the floating major tag — which would otherwise execute under our
