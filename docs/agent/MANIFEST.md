@@ -73,7 +73,7 @@
 - [structured-data-injection-pattern](patterns/structured-data-injection-pattern.md) — Structured-data injection pattern
 - [test-setup-portal-axe](patterns/test-setup-portal-axe.md) — Axe must scan `document.body` for Radix-portaled content
 - [theme-tokens-resolution-chain](patterns/theme-tokens-resolution-chain.md) — Token resolution chain: TS → tokens.css → @theme inline → Tailwind utilities
-- [time-a-speed-test-as-the-fastest-of-three-runs](patterns/time-a-speed-test-as-the-fastest-of-three-runs.md) — Writing a test that fails when code is too slow (a regex that backtracks, a quadratic loop)? Time three runs and assert on the fastest: real slowness shows in every run, a busy machine only in some. Never raise the limi…
+- [time-a-speed-test-as-the-fastest-of-three-runs](patterns/time-a-speed-test-as-the-fastest-of-three-runs.md) — Writing a test that fails when code is too slow (a regex that backtracks, a quadratic loop)? Measure processor time with process.cpuUsage(), not the clock, take the fastest of three runs, and never raise the limit. On t…
 
 ## Investigations
 
