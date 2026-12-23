@@ -24,7 +24,7 @@
   "dependencies": {
     "@mdx-js/loader": "^3.1.0",
     "@mdx-js/react": "^3.1.0",
-    "@next/mdx": "^16.4.5",
+    "@next/mdx": "^16.5.3",
     "@ship-it-ui/boards": "workspace:*",
     "@ship-it-ui/cytoscape": "workspace:*",
     "@ship-it-ui/graph-editor": "workspace:*",
@@ -40,7 +40,7 @@
     "maplibre-gl": "^5.24.1",
     "mdast-util-to-string": "^4.0.0",
     "mermaid": "^12.4.1",
-    "next": "^16.5.1",
+    "next": "^16.5.3",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "rehype-autolink-headings": "^7.1.0",
@@ -54,15 +54,15 @@
   "devDependencies": {
     "@ship-it-ui/eslint-config": "workspace:*",
     "@ship-it-ui/tsconfig": "workspace:*",
-    "@tailwindcss/postcss": "^4.3.2",
+    "@tailwindcss/postcss": "^4.3.5",
     "@types/mdx": "^2.0.14",
     "@types/node": "^22.10.0",
-    "@types/react": "^19.2.18",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.2.4",
     "babel-plugin-react-compiler": "^1.0.0",
-    "playwright-core": "^1.66.0",
+    "playwright-core": "^1.66.1",
     "react-docgen-typescript": "^2.2.2",
-    "tailwindcss": "^4.3.3",
+    "tailwindcss": "^4.3.5",
     "ts-morph": "^28.0.0",
     "typescript": "^5.6.3"
   }
