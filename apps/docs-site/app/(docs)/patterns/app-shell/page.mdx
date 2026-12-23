@@ -1,0 +1,232 @@
+import { TextLink } from '@ship-it-ui/ui';
+import { DemoFrame } from '@/components/docs/DemoFrame';
+
+export const demoHref = `${process.env.NEXT_PUBLIC_BASE_PATH ?? ''}/demo/app-shell/`;
+
+# AppShell
+
+An application's frame: a skip link, a navigation rail that can be dark and can
+collapse to icons, an account slot at the foot of the rail, a bar and a drawer
+for the navigation on a phone, and the `<main>` landmark around the page.
+
+## Try it
+
+`AppShell` is a whole page, so it cannot sit in a preview pane on this page as
+the other components do: it would put a second `<main>` inside this site's, and
+its layout would follow the width of the window instead of the pane. The demo
+below is a page of its own, shown in two frames.
+
+The first frame is 1024px wide, wider than this column, so it shows the rail.
+Scroll it sideways to see the rest of the page.
+
+<DemoFrame title="AppShell demo, wide" width={1024} />
+
+The second is as wide as a phone, so it shows the bar. Its menu button opens the
+navigation in a drawer.
+
+<DemoFrame title="AppShell demo, phone" width={375} />
+
+<p>
+  <TextLink href={demoHref}>Open the demo full page</TextLink>
+</p>
+
+## What it assembles
+
+- **A skip link**, first in the page, that moves focus to `<main>`.
+- **A rail**, from 768px (`md`) up: the navigation landmark, holding the
+  `brand` at the top, the `nav` in the middle, the `account` slot at the foot
+  and a button that collapses the rail to icons and expands it again.
+- **A bar**, below 768px: the page's banner, holding a button that opens the
+  navigation and the `brand`.
+- **A drawer**, opened from the bar, holding the `brand`, the `nav` and the
+  `account` slot. Following a link in it, in the same tab, closes it.
+- **`<main>`**, around the page you pass as `children`.
+
+The `md:` classes choose between the rail and the bar, so the first paint is
+drawn by CSS alone and no script measures the window.
+
+## The skip link and `<main>`
+
+The shell renders the page's only `<main>`, with `id="main-content"`, and a skip
+link to it. Render one `AppShell` per page, and do not wrap the page in a
+`<main>` of your own. Put a `PageContainer` inside, as the column the page sits
+in, and a `PageHeader` in it:
+
+```tsx
+<AppShell brand={<Brand />} nav={<Nav />} account={<AccountMenu />}>
+  <PageContainer>
+    <PageHeader title="Inbox" />…
+  </PageContainer>
+</AppShell>
+```
+
+Pass `mainId` if the page's `<main>` needs another id; the skip link follows it.
+`labels` replaces any of the shell's words, such as the skip link's "Skip to
+content".
+
+## Keeping the rail's state
+
+Whether the rail is collapsed is the application's to store. Pass it as
+`collapsed` and store it in `onCollapsedChange`, or pass `defaultCollapsed` and
+let the shell hold it.
+
+An application rendered on a server reads the stored state on the server, for
+example from a cookie, so the rail is drawn collapsed on the first paint without
+a flash, and writes the cookie when the state changes. It takes two files.
+
+`app/layout.tsx` is rendered on the server. It reads the cookie and passes the
+state to a client component:
+
+```tsx
+import { cookies } from 'next/headers';
+
+export default async function Layout({ children }: { children: ReactNode }) {
+  const collapsed = (await cookies()).get('rail')?.value === 'collapsed';
+  return <Shell defaultCollapsed={collapsed}>{children}</Shell>;
+}
+```
+
+`app/shell.tsx` is a client component, so it can pass a function to `AppShell`.
+`'use client';` must be its first statement:
+
+```tsx
+'use client';
+
+export function Shell({ defaultCollapsed, children }: ShellProps) {
+  return (
+    <AppShell
+      nav={<Nav />}
+      defaultCollapsed={defaultCollapsed}
+      onCollapsedChange={(collapsed) => {
+        document.cookie = `rail=${collapsed ? 'collapsed' : 'expanded'}; path=/; max-age=31536000`;
+      }}
+    >
+      {children}
+    </AppShell>
+  );
+}
+```
+
+<Callout tone="warn">
+  Do not read `localStorage` or `document.cookie` while rendering on a server. The server has
+  neither, so the HTML it sends would not match the first render in the browser.
+</Callout>
+
+An application rendered only in the browser can read its stored value before its
+first render, in the initialiser of its state, so the first paint is already
+right:
+
+```tsx
+const [collapsed, setCollapsed] = useState(() => localStorage.getItem('rail') === 'collapsed');
+
+<AppShell
+  nav={<Nav />}
+  collapsed={collapsed}
+  onCollapsedChange={(next) => {
+    setCollapsed(next);
+    localStorage.setItem('rail', next ? 'collapsed' : 'expanded');
+  }}
+>
+  …
+</AppShell>;
+```
+
+## The navigation renders twice
+
+The `nav` you pass is rendered twice: once in the rail and once in the phone
+drawer. So:
+
+- **No fixed ids** in it. Two elements would share each one.
+- **Control each collapsible `NavSection`** with `open` and `onOpenChange`, so
+  that closing a section in the drawer closes it in the rail too. Left
+  uncontrolled, each copy keeps its own state.
+
+```tsx
+const [open, setOpen] = useState({ workspace: true, admin: true });
+
+<NavSection
+  label="Workspace"
+  collapsible
+  open={open.workspace}
+  onOpenChange={(next) => setOpen((prev) => ({ ...prev, workspace: next }))}
+>
+  <NavItem href="/inbox" label="Inbox" icon={<IconGlyph name="inbox" size={14} />} />
+</NavSection>;
+```
+
+In a collapsed rail, a `NavItem` shows only its icon and names itself in a
+tooltip, so give every item an icon. An item without one shows the first letter
+of its label. A `NavSection` shows a thin line in place of its heading and
+always shows its items. A collapsed item's tooltip repeats its name, and a
+screen reader hears it as the item's description as well as its name.
+
+The shell sets up tooltips for its bar, its rail and its drawer only. A
+`Tooltip` in your page needs your application's own `TooltipProvider` around it,
+as it would without the shell; `SimpleTooltip` brings its own.
+
+## Adapting the brand and the account slot
+
+`useNavRail()` tells the components in the shell whether the rail is collapsed,
+and whether they are in the phone drawer. Use it to make the brand and the
+account slot fit a rail of icons, for example to show only the logo's glyph
+and keep the name for screen readers:
+
+```tsx
+function Brand() {
+  const { collapsed } = useNavRail();
+  return (
+    <div className="flex items-center gap-2">
+      <Logo aria-hidden />
+      {collapsed ? <VisuallyHidden>Acme</VisuallyHidden> : <span>Acme</span>}
+    </div>
+  );
+}
+```
+
+The account menu in the demo does the same: collapsed, its button shows only the
+avatar, and the name stays its accessible name.
+
+## A dark rail
+
+`railTheme="dark"` draws the rail, the phone bar and the drawer in the dark
+theme on a light page (or `"light"` on a dark one). Without it they take the
+page's theme.
+
+A menu opened from the rail, such as the account menu, is portalled to the end
+of the page, out of the rail's theme. Give its content the theme too:
+
+```tsx
+<DropdownMenuContent data-theme="dark">…</DropdownMenuContent>
+```
+
+## The drawer and a wider window
+
+The shell picks the rail or the bar with CSS alone, and no script watches the
+width of the window. So a drawer left open while the window widens past 768px
+stays open, covering the rail, since both start at the page's edge, until it is
+closed with Escape, its close button or a link. Closed at that width, it leaves
+focus on the page rather than on the menu button, because the bar and its menu
+button are hidden there. If your application should close it, control it with
+`navOpen` and `onNavOpenChange`, and close it when a
+`matchMedia('(min-width: 48rem)')` query starts to match.
+
+## Keeping focus clear of the bar
+
+Below 768px the shell's bar is sticky and 52px tall. When a keyboard user tabs
+backwards, the browser scrolls the focused element only just into view, and can
+leave a link under the bar. Give the document a scroll padding as tall as the
+bar below that width, so the browser keeps focus clear of it:
+
+```css
+@media (width < 48rem) {
+  html {
+    scroll-padding-top: 52px;
+  }
+}
+```
+
+## Props
+
+<PropsTable component="AppShell" />
+
+<EditOnGithub source="apps/docs-site/app/(docs)/patterns/app-shell/page.mdx" />

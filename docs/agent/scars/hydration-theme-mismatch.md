@@ -34,6 +34,12 @@ reads the theme cookie and sets `data-theme` _before_ first paint. Pair
 with `getThemeFromCookies(cookies())` to seed `<html data-theme={theme}>`
 on the server.
 
+Updated 2026-12-17: `ThemeBootstrap` now emits the ui theme controller's
+script, and seeding from the server is only for an app with light and dark.
+An app that offers System renders no `data-theme` from the server and puts
+`suppressHydrationWarning` on `<html>`; see
+[[next-theme-pieces-are-built-on-the-ui-theme-controller]] for why.
+
 ## Tripwire
 
 **If a hook initializes `useState` by reading `document`, `window`, or

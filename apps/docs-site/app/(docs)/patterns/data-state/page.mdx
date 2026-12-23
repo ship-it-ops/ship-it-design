@@ -1,0 +1,154 @@
+# DataState
+
+Each example below is a real component instance — switch the theme from the Theme menu in the top bar to see how it adapts.
+
+`DataState` shows a region's loading state, its error state, its empty state or
+its content, so a page does not write that chain of conditions around every
+fetch. It draws nothing of its own: the states are `LoadingState`, `ErrorState`
+and `EmptyState`, and the content is whatever you pass as its children.
+
+## Default
+
+Pick a state above the list. In the error state, Retry keeps the error on
+screen and the button busy for a second, then the list arrives.
+
+<LivePreview example="data-state/default" />
+
+## Order of precedence
+
+An error comes first, then loading, then empty, then the content. With an
+`error`, the error state shows even when `loading` or `empty` is also set; with
+`loading`, the loading state shows even when `empty` is set. `error` counts as
+an error for any value other than `null`, `undefined` and `false`.
+
+Each state has a default you can replace: `errorState`, `loadingState` and
+`emptyState` take any node, and `errorState` can also be a function that is
+called with the error. `loadingLabel` and `emptyLabel` change the words of the
+default loading and empty states. A slot given `null` shows nothing for that
+state. A `null` `loadingState` or `emptyState` is still announced, but a `null`
+`errorState` is not, since the default error state is what announces a failure,
+so use it only when the failure is reported some other way. Leave a slot out to
+keep its default.
+
+## A function child
+
+Children written as a function are called only when the content shows:
+
+```tsx
+<DataState loading={!rows} empty={rows?.length === 0}>
+  {() => <ul>{rows!.map(renderRow)}</ul>}
+</DataState>
+```
+
+Written without the function, `rows.map(...)` would run before `DataState` does,
+and fail while `rows` is still undefined. The `!` in `rows!` tells TypeScript
+what `DataState` makes true: the function runs only once `rows` has arrived. A
+function cannot be passed from a server component to a client one, so the
+function forms of `children` and `errorState` work only from a client
+component. From a server component, pass elements.
+
+## What is announced, and when
+
+`DataState` keeps one visually hidden status region in the page in every state.
+It announces `loadingLabel` when the loading state shows and `emptyLabel` when
+the empty state shows, and is empty otherwise: the error state announces itself,
+and content needs no announcement. The one exception is `loadedLabel`
+("Loaded." by default), announced when a retry succeeds from the focused error
+state and the content has nothing to take focus (see Retrying). A screen reader
+reads a status region reliably only when its text changes while it is already
+in the page, so the region is in the page, empty, when `DataState` mounts (and
+in the server's HTML), takes its words a tenth of a second later, and after
+that follows the state at once. About 1.5 seconds after its text appears, the
+region clears it, so a user reading the page line by line does not meet the
+same words twice, in the region and in the state's visible label.
+
+`emptyLabel` is announced even when you pass your own `emptyState`, so keep the
+two saying the same thing. A `loadingState` that is itself a status region, such
+as a `LoadingState`, a `SkeletonGroup` or a `Spinner`, would be announced twice,
+so pass one that is not: give a `LoadingState` `announce={false}`.
+
+## Retrying
+
+`onRetry` and `retrying` go to the default error state's Retry button; a custom
+`errorState` shows its own progress. While a retry runs, keep passing the same
+`error` together with `retrying`. The error comes before `loading`, so the
+error state stays in place, and the Retry button keeps the user's focus, until
+the retry settles. If you clear `error` to show the loading state instead, the
+focused button is removed and focus is on the page until the content arrives. A
+data library that clears its error when it fetches again needs you to keep the
+last one.
+
+When the error state goes while it has focus, `DataState` does not leave focus
+on the page. Once the content shows, focus moves to the element of
+`focusAfterRetry`, a ref you can point at the region's heading (give it
+`tabIndex={-1}`), or, without one or when its element does not take focus, to
+the content's first control that takes focus: a link, a button, a form field or
+an element with a `tabindex`. Of a radio group or a set of tabs, that is the item
+Tab reaches: the checked radio or the selected tab. When
+no control takes focus, focus stays where it is and `loadedLabel` is announced,
+so the user still hears that the retry worked. If the empty state shows
+instead, its first control takes focus, and with none, `emptyLabel` is what is
+announced. Focus moved to another control in the meantime is left where it is.
+A click on empty page space while the loading state shows is treated like focus
+that fell to the page. In a dialog or a drawer, whose focus trap holds focus on
+itself while the content loads, focus moves on in the same way.
+
+A retry that fails again is announced again when `error` takes a new value: the
+default error state's alert is read again while Retry keeps focus, and a custom
+`errorState` is mounted anew, with focus on its first control if it had focus.
+So pass a new value for each failure, and keep the same value for as long as a
+failure stands, through its retry too. An error you build during render, such
+as `new Error(message)`, is a new value on every render: memoise it.
+
+## A failed refresh
+
+Pass `error` only while there is nothing to show. When a refresh fails while
+data is already on screen, keep the content and show an `Alert` above it rather
+than replacing the content with the error state.
+
+The error state takes the place of the content, so a table or a list shown
+through `DataState` is unmounted while the error shows, and comes back new: its
+own sort order and selection start again. If they must survive an error,
+control them, with `sort` and `selected` on `DataTable`.
+
+## Where it goes
+
+Put `DataState` around a list or a table, never directly inside a `ul`, `ol`,
+`dl`, `table`, `tbody` or `tr`. It adds a status `span`, and its states are
+`div`s, which are not valid children of those elements. That is why the
+example's function returns the whole `ul`. It renders no wrapper element of its
+own, so in a flex or grid parent its state is laid out as a direct item; for the
+same reason it takes no `className` and no ref. While an error shows, and until
+focus has moved on after it, it also adds an empty, `hidden` `span` after the
+state, which marks where its output ends. It takes no space, but the error state
+is not the `:last-child` of its parent while it shows.
+
+## A list page
+
+The example is a page of services built from `PageContainer`, `PageHeader` and
+`DataTable`; the Simulate switch stands in for a real fetch. A `DataTable` draws its own placeholder rows while it is `loading` and its own
+`emptyState` when it has no rows, but it announces neither. `DataState`
+announces loading and empty through its status region, but its default loading
+and empty states would replace the table and its header. So build the table
+once and give that same element to `DataState` three times: as `loadingState`,
+as `emptyState` and as its child. In every state but the error, `DataState` then
+renders the one table in the same place, and React keeps it mounted: its header,
+sort order and selection stay, the table draws its own loading rows and empty
+state, and the status region announces "Reading your world." and "No services
+yet". Keep `emptyLabel` saying what the table's empty state says. The selected
+ids stay selected even when the reloaded rows no longer include them, so an
+application that reloads different rows controls `selected` and drops the ids
+that are gone. An error does reset the table: the error state replaces it, and
+when it comes back its sort order and selection start again. The example
+holds the error in state, so while Retry works the error stays on screen and
+the button keeps the user's focus. For content that is not a table, such as a
+list, a set of cards or a detail view, give `DataState` `loading`, `error` and
+`empty` and let it show its own states.
+
+<LivePreview example="data-state/list-page" />
+
+## Props
+
+<PropsTable component="DataState" />
+
+<EditOnGithub source="apps/docs-site/app/(docs)/patterns/data-state/page.mdx" />

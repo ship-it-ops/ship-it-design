@@ -98,13 +98,13 @@ export const Lightbox = forwardRef<HTMLDivElement, LightboxProps>(function Light
   return (
     <RadixDialog.Root open={open} defaultOpen={defaultOpen} onOpenChange={onOpenChange}>
       <RadixDialog.Portal>
-        <RadixDialog.Overlay className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm data-[state=open]:animate-[ship-fade-in_180ms_var(--easing-out)]" />
+        <RadixDialog.Overlay className="z-modal fixed inset-0 bg-black/85 backdrop-blur-sm data-[state=open]:animate-[ship-fade-in_180ms_var(--easing-out)]" />
         <RadixDialog.Content
           ref={ref}
           onKeyDown={onKey}
           aria-describedby={undefined}
           className={cn(
-            'fixed inset-0 z-50 flex items-center justify-center outline-none',
+            'z-modal fixed inset-0 flex items-center justify-center outline-none',
             'data-[state=open]:animate-[ship-fade-in_180ms_var(--easing-out)]',
           )}
         >
@@ -147,7 +147,7 @@ export const Lightbox = forwardRef<HTMLDivElement, LightboxProps>(function Light
             </RadixDialog.Close>
 
             {items.length > 1 && (
-              <div className="absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full bg-white/15 px-3 py-1.5 font-mono text-[12px] text-white">
+              <div className="text-body-sm absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full bg-white/15 px-3 py-1.5 font-mono text-white">
                 {activeIdx + 1} / {items.length}
               </div>
             )}

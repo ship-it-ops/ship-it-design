@@ -6,40 +6,52 @@ patterns, and ShipIt-AI-specific composites.
 
 ## What's inside
 
-A pnpm + Turborepo monorepo. Four publishable packages, two internal config
-packages, and a Next.js docs site.
+A pnpm + Turborepo monorepo. Eleven publishable packages, three internal
+packages, a Next.js docs site, and a test consumer.
 
 ```
 apps/
-  docs-site/                Next.js 15 docs site — MDX, static export to GitHub Pages
+  docs-site/                Next.js 16 docs site — MDX, static export to GitHub Pages
+  branded-fixture/          A branded test consumer, compiled and tested in CI
 packages/
-  tokens/         (publish) @ship-it-ui/tokens   — colors, type, spacing, radius,
-                                                 shadow, motion, breakpoints, z-index
-  icons/          (publish) @ship-it-ui/icons    — IconGlyph + glyph map + SVGR pipeline
-  ui/             (publish) @ship-it-ui/ui       — generic components + patterns + hooks
-  shipit/         (publish) @ship-it-ui/shipit   — ShipIt-AI domain composites
-                                                 (AI surfaces, graph, entity, marketing)
+  tokens/         (publish) @ship-it-ui/tokens       — colors, type, spacing, radius,
+                                                     shadow, motion, breakpoints, z-index
+  icons/          (publish) @ship-it-ui/icons        — IconGlyph + glyph map + SVGR pipeline
+  ui/             (publish) @ship-it-ui/ui           — generic components + patterns + hooks
+  shipit/         (publish) @ship-it-ui/shipit       — ShipIt-AI domain composites
+                                                     (AI surfaces, graph, entity, marketing)
+  next/           (publish) @ship-it-ui/next         — Next.js App Router helpers (theme
+                                                     persistence without a flash)
+  boards/         (publish) @ship-it-ui/boards       — sortable lists and boards (optional)
+  markdown/       (publish) @ship-it-ui/markdown     — Markdown renderer and field, Mermaid
+                                                     diagrams (optional)
+  map/            (publish) @ship-it-ui/map          — MapLibre map primitive (optional)
+  cytoscape/      (publish) @ship-it-ui/cytoscape    — Cytoscape graph adapter (optional)
+  graph-editor/   (publish) @ship-it-ui/graph-editor — React Flow graph editor (optional)
+  graph-tokens/   (publish) @ship-it-ui/graph-tokens — token helpers the graph adapters share
   tsconfig/       (internal) shared TypeScript presets
   eslint-config/  (internal) shared ESLint flat config
+  source-guards/  (internal) the source scans the packages' guard tests share
 docs/                       Long-form repo docs (architecture, contributing, etc.)
 ```
 
-Each publishable package has its own `README.md`. `@ship-it-ui/shipit` depends on
-`@ship-it-ui/ui` + `@ship-it-ui/icons`; `@ship-it-ui/ui` depends on `@ship-it-ui/tokens` +
-`@ship-it-ui/icons`. Apps may install only what they need.
+Each publishable package has its own `README.md`. `@ship-it-ui/ui` depends on
+`@ship-it-ui/tokens` + `@ship-it-ui/icons`; `@ship-it-ui/shipit`, `@ship-it-ui/boards` and
+`@ship-it-ui/markdown` depend on `@ship-it-ui/ui` + `@ship-it-ui/icons`. Apps may install only
+what they need.
 
 ## Tech stack
 
 | Concern              | Choice                                                                           |
 | -------------------- | -------------------------------------------------------------------------------- |
-| Framework            | React 18+ with TypeScript                                                        |
-| Styling              | Tailwind v4 beta (`@theme inline`) over CSS-variable tokens                      |
+| Framework            | React 19 with TypeScript                                                         |
+| Styling              | Tailwind CSS 4.1+ (`@theme inline`) over CSS-variable tokens                     |
 | Theming              | Dark-first. `:root` is dark; `[data-theme="light"]` opts in.                     |
 | Accent system        | OKLCH single-hue knob — `--accent-h` (default `200`) reskins all                 |
 | Headless behavior    | Radix UI primitives                                                              |
 | Variant API          | `class-variance-authority` + `clsx` + `tailwind-merge`                           |
 | Library build        | `tsup` (ESM + CJS + types)                                                       |
-| Docs site            | Next.js 15 + MDX (static export)                                                 |
+| Docs site            | Next.js 16 + MDX (static export)                                                 |
 | Testing              | Vitest + `@testing-library/react` + `@testing-library/user-event` + `vitest-axe` |
 | Versioning & release | Changesets                                                                       |
 | Task orchestration   | Turborepo                                                                        |

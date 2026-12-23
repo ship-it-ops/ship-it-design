@@ -2,13 +2,21 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-export type Theme = 'dark' | 'light';
+import { getThemeController } from '../theme/controller';
+import type { Theme } from '../theme/types';
+
+export type { Theme };
 
 /**
  * Read and toggle the active theme (`[data-theme]` on `<html>`).
  *
  * `dark` is the default — when the attribute is absent, dark theme applies.
  * `light` is the opt-in: setting it adds `data-theme="light"` to the document root.
+ *
+ * When the page has a theme controller (made with `createThemeController` from
+ * `@ship-it-ui/ui/theme`, even one not yet started), `setTheme` and `toggle` go through it:
+ * the choice is stored, and dark is written as `data-theme="dark"`. Without one, they write
+ * the attribute themselves, as above.
  *
  * Usage:
  *   const { theme, setTheme, toggle } = useTheme();
@@ -29,15 +37,29 @@ export function useTheme(): {
   const internalMutation = useRef(false);
 
   const setTheme = useCallback((next: Theme) => {
+    const controller = getThemeController();
+    if (controller) {
+      // The controller writes `light` or `dark`, and only when the attribute differs.
+      if (document.documentElement.getAttribute('data-theme') !== next) {
+        internalMutation.current = true;
+      }
+      controller.setMode(next);
+      setThemeState(next);
+      return;
+    }
     if (typeof document === 'undefined') {
       setThemeState(next);
       return;
     }
-    internalMutation.current = true;
+    // Set the flag only when the write queues a mutation: removing an absent attribute
+    // queues none, and a flag left set would swallow the next outside change.
+    const root = document.documentElement;
     if (next === 'light') {
-      document.documentElement.setAttribute('data-theme', 'light');
-    } else {
-      document.documentElement.removeAttribute('data-theme');
+      internalMutation.current = true;
+      root.setAttribute('data-theme', 'light');
+    } else if (root.hasAttribute('data-theme')) {
+      internalMutation.current = true;
+      root.removeAttribute('data-theme');
     }
     setThemeState(next);
   }, []);

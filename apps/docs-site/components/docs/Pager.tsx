@@ -14,7 +14,7 @@ export function Pager({ slug }: { slug: string }) {
         {prev && (
           <Link
             href={`/${prev.slug}`}
-            className="border-border bg-panel hover:bg-panel-2 rounded-base focus-visible:ring-accent-dim block border p-3 text-[13px] outline-none focus-visible:ring-[3px]"
+            className="border-border bg-panel hover:bg-panel-2 rounded-base focus-visible:ring-focus-ring block border p-3 text-[13px] outline-none focus-visible:ring-[3px]"
           >
             <div className="text-text-dim text-[10px] tracking-wider uppercase">Previous</div>
             <div className="text-text mt-0.5">← {prev.title}</div>
@@ -25,7 +25,7 @@ export function Pager({ slug }: { slug: string }) {
         {next && (
           <Link
             href={`/${next.slug}`}
-            className="border-border bg-panel hover:bg-panel-2 rounded-base focus-visible:ring-accent-dim block border p-3 text-right text-[13px] outline-none focus-visible:ring-[3px]"
+            className="border-border bg-panel hover:bg-panel-2 rounded-base focus-visible:ring-focus-ring block border p-3 text-right text-[13px] outline-none focus-visible:ring-[3px]"
           >
             <div className="text-text-dim text-[10px] tracking-wider uppercase">Next</div>
             <div className="text-text mt-0.5">{next.title} →</div>

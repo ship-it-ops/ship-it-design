@@ -152,9 +152,9 @@ const densityRow = {
 } as const;
 
 const nameSizeClass = {
-  sm: 'text-[12px]',
-  md: 'text-[14px]',
-  lg: 'text-[18px]',
+  sm: 'text-body-sm',
+  md: 'text-title-sm',
+  lg: 'text-h4',
 } as const;
 
 const iconSizePx = {
@@ -254,6 +254,8 @@ function renderCell(cell: ComparisonCellValue | undefined): ReactNode {
     return <span className="text-text-dim">—</span>;
   }
   if (typeof cell === 'boolean') {
+    // The colour reaches only the icon (the words are screen-reader only), so
+    // the base status roles stay (allow-listed in `styles/status-text.test.ts`).
     return cell ? (
       <span className="text-ok inline-flex items-center">
         <IconGlyph name="check" size={16} />
@@ -273,7 +275,7 @@ function renderCell(cell: ComparisonCellValue | undefined): ReactNode {
     <>
       <span>{cell.value}</span>
       {cell.note !== undefined && cell.note !== null && (
-        <span className="text-text-dim mt-[2px] block text-[11px]">{cell.note}</span>
+        <span className="text-text-dim text-caption mt-[2px] block">{cell.note}</span>
       )}
     </>
   );
@@ -330,7 +332,7 @@ export function ComparisonTable(props: ComparisonTableProps & { ref?: Ref<HTMLTa
       <table
         ref={ref}
         data-comparison-table=""
-        className="relative w-full border-collapse text-[12px]"
+        className="text-body-sm relative w-full border-collapse"
       >
         <caption className="sr-only">{caption}</caption>
         <thead className={cn('bg-panel-2', stickyHeader && 'z-raised sticky top-0')}>
@@ -353,9 +355,9 @@ export function ComparisonTable(props: ComparisonTableProps & { ref?: Ref<HTMLTa
                     'border-b align-bottom',
                     colAlignClass[headerAlign],
                     isProminent
-                      ? 'border-accent bg-accent-dim/60 text-accent shadow-accent-dim rounded-t-md border-x-2 border-t-2 px-3 py-4 shadow-[0_-8px_24px_-12px]'
+                      ? 'border-accent bg-accent-dim/60 text-accent-text shadow-accent-dim rounded-t-md border-x-2 border-t-2 px-3 py-4 shadow-[0_-8px_24px_-12px]'
                       : option.featured
-                        ? 'border-accent bg-accent-dim/30 text-accent px-3 py-3'
+                        ? 'border-accent bg-accent-dim/30 text-accent-text px-3 py-3'
                         : 'border-border text-text px-3 py-3',
                   )}
                 >
@@ -363,8 +365,8 @@ export function ComparisonTable(props: ComparisonTableProps & { ref?: Ref<HTMLTa
                     {option.tagline !== undefined && option.tagline !== null && (
                       <span
                         className={cn(
-                          'text-text-dim font-mono text-[10px] font-medium tracking-[1.4px] uppercase',
-                          option.featured && 'text-accent/70',
+                          'text-text-dim text-eyebrow font-mono font-medium tracking-[1.4px] uppercase',
+                          option.featured && 'text-accent-text/70',
                         )}
                       >
                         {option.tagline}
@@ -385,10 +387,10 @@ export function ComparisonTable(props: ComparisonTableProps & { ref?: Ref<HTMLTa
                       {showAutoBadge ? (
                         <span
                           className={cn(
-                            'bg-accent-dim text-accent rounded-full font-mono',
+                            'bg-accent-dim text-accent-text rounded-full font-mono',
                             isProminent
-                              ? 'px-[8px] py-[2px] text-[11px] font-medium tracking-[0.6px] uppercase'
-                              : 'px-[6px] py-[1px] text-[10px]',
+                              ? 'text-mono px-[8px] py-[2px] font-medium tracking-[0.6px] uppercase'
+                              : 'text-eyebrow px-[6px] py-[1px]',
                           )}
                         >
                           recommended
@@ -400,8 +402,8 @@ export function ComparisonTable(props: ComparisonTableProps & { ref?: Ref<HTMLTa
                     {option.description !== undefined && option.description !== null && (
                       <span
                         className={cn(
-                          'text-[12px] font-normal',
-                          option.featured ? 'text-accent/80' : 'text-text-dim',
+                          'text-body-sm font-normal',
+                          option.featured ? 'text-accent-text/80' : 'text-text-dim',
                         )}
                       >
                         {option.description}
@@ -420,7 +422,7 @@ export function ComparisonTable(props: ComparisonTableProps & { ref?: Ref<HTMLTa
                 <th
                   colSpan={totalCols}
                   scope="rowgroup"
-                  className="bg-panel-2/50 text-text-dim border-border border-y px-3 py-2 text-left font-mono text-[10px] font-medium tracking-[1.4px] uppercase"
+                  className="bg-panel-2/50 text-text-dim border-border text-eyebrow border-y px-3 py-2 text-left font-mono font-medium tracking-[1.4px] uppercase"
                 >
                   {group.name}
                 </th>
@@ -434,13 +436,13 @@ export function ComparisonTable(props: ComparisonTableProps & { ref?: Ref<HTMLTa
                   <th
                     scope="row"
                     className={cn(
-                      'px-3 text-left align-top text-[13px] font-medium',
+                      'text-body px-3 text-left align-top font-medium',
                       densityRow[density],
                     )}
                   >
                     <span>{row.feature}</span>
                     {row.description !== undefined && row.description !== null && (
-                      <span className="text-text-dim mt-[2px] block text-[12px] font-normal">
+                      <span className="text-text-dim text-body-sm mt-[2px] block font-normal">
                         {row.description}
                       </span>
                     )}
@@ -454,7 +456,7 @@ export function ComparisonTable(props: ComparisonTableProps & { ref?: Ref<HTMLTa
                         {...attrs}
                         data-featured={option.featured ? 'true' : undefined}
                         className={cn(
-                          'px-3 align-top text-[13px]',
+                          'text-body px-3 align-top',
                           densityRow[density],
                           colAlignClass[headerAlign],
                           option.featured && 'bg-accent-dim/30',

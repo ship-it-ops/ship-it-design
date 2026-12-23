@@ -41,7 +41,7 @@ export const LargeTitle = forwardRef<HTMLElement, LargeTitleProps>(function Larg
     >
       <div className="min-w-0 flex-1">
         {eyebrow && (
-          <div className="text-m-eyebrow text-accent mb-[6px] font-mono tracking-wide uppercase">
+          <div className="text-m-eyebrow text-accent-text mb-[6px] font-mono tracking-wide uppercase">
             {eyebrow}
           </div>
         )}

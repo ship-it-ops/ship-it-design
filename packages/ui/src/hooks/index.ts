@@ -9,3 +9,4 @@ export {
 } from './useKeyboardList';
 export { useOutsideClick } from './useOutsideClick';
 export { useTheme, type Theme } from './useTheme';
+export { useThemeMode, type UseThemeModeResult } from './useThemeMode';

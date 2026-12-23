@@ -1,0 +1,7 @@
+{
+  "extends": "@ship-it-ui/tsconfig/react-app.json",
+  "compilerOptions": {
+    "noEmit": true
+  },
+  "include": ["**/*.ts", "**/*.tsx"]
+}

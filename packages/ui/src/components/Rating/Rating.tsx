@@ -189,7 +189,7 @@ export const Rating = forwardRef<HTMLDivElement, RatingProps>(function Rating(
             onClick={() => handleSelect(star)}
             className={cn(
               'inline-flex shrink-0 cursor-pointer items-center justify-center rounded-sm',
-              'focus-visible:ring-accent-dim outline-none focus-visible:ring-[3px]',
+              'focus-visible:ring-focus-ring outline-none focus-visible:ring-[3px]',
               'transition-colors duration-(--duration-micro)',
               useColor ? (filled ? '' : 'opacity-30') : filled ? 'text-rating' : 'text-rating-dim',
               !useColor && 'hover:text-rating',

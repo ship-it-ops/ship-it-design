@@ -74,7 +74,7 @@ export const Progress = forwardRef<HTMLDivElement, ProgressProps>(function Progr
   return (
     <div ref={ref} className={cn('flex w-full flex-col gap-2', className)} {...props}>
       {label != null && (
-        <div className="flex text-[12px]">
+        <div className="text-body-sm flex">
           <span className="text-text-muted">{label}</span>
           {showValue && !indeterminate && (
             <span className="text-text ml-auto font-mono tabular-nums">{display}%</span>

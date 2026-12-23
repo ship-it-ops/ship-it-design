@@ -9,9 +9,9 @@ import { tintStyle, warnIfInvalidColor } from '../../utils/color-override';
 const badgeStructural = cva('inline-flex items-center font-sans leading-none whitespace-nowrap', {
   variants: {
     size: {
-      sm: 'h-[18px] px-[6px] py-[1px] text-[10px] gap-1 rounded-full',
-      md: 'h-[22px] px-2 py-[2px] text-[11px] gap-[5px] rounded-full',
-      lg: 'h-[26px] px-[10px] py-[3px] text-[12px] gap-[6px] rounded-full',
+      sm: 'h-[18px] px-[6px] py-[1px] text-eyebrow gap-1 rounded-full',
+      md: 'h-[22px] px-2 py-[2px] text-caption gap-[5px] rounded-full',
+      lg: 'h-[26px] px-[10px] py-[3px] text-body-sm gap-[6px] rounded-full',
     },
   },
   defaultVariants: { size: 'md' },
@@ -21,10 +21,11 @@ const badgeStyles = cva('inline-flex items-center font-sans leading-none whitesp
   variants: {
     variant: {
       neutral: 'bg-panel-2 text-text-muted border border-border',
-      accent: 'bg-accent-dim text-accent border border-transparent',
-      ok: 'bg-[color-mix(in_oklab,var(--color-ok),transparent_85%)] text-ok border border-transparent',
-      warn: 'bg-[color-mix(in_oklab,var(--color-warn),transparent_85%)] text-warn border border-transparent',
-      err: 'bg-[color-mix(in_oklab,var(--color-err),transparent_85%)] text-err border border-transparent',
+      accent: 'bg-accent-dim text-accent-text border border-transparent',
+      ok: 'bg-[color-mix(in_oklab,var(--color-ok),transparent_85%)] text-ok-text border border-transparent',
+      warn: 'bg-[color-mix(in_oklab,var(--color-warn),transparent_85%)] text-warn-text border border-transparent',
+      err: 'bg-[color-mix(in_oklab,var(--color-err),transparent_85%)] text-err-text border border-transparent',
+      info: 'bg-[color-mix(in_oklab,var(--color-info),transparent_85%)] text-info-text border border-transparent',
       purple:
         'bg-[color-mix(in_oklab,var(--color-purple),transparent_85%)] text-purple border border-transparent',
       pink: 'bg-[color-mix(in_oklab,var(--color-pink),transparent_85%)] text-pink border border-transparent',
@@ -32,9 +33,9 @@ const badgeStyles = cva('inline-flex items-center font-sans leading-none whitesp
       solid: 'bg-text text-bg border border-text',
     },
     size: {
-      sm: 'h-[18px] px-[6px] py-[1px] text-[10px] gap-1 rounded-full',
-      md: 'h-[22px] px-2 py-[2px] text-[11px] gap-[5px] rounded-full',
-      lg: 'h-[26px] px-[10px] py-[3px] text-[12px] gap-[6px] rounded-full',
+      sm: 'h-[18px] px-[6px] py-[1px] text-eyebrow gap-1 rounded-full',
+      md: 'h-[22px] px-2 py-[2px] text-caption gap-[5px] rounded-full',
+      lg: 'h-[26px] px-[10px] py-[3px] text-body-sm gap-[6px] rounded-full',
     },
   },
   defaultVariants: { variant: 'neutral', size: 'md' },
@@ -64,6 +65,7 @@ const dotColorClass = {
   ok: 'bg-ok',
   warn: 'bg-warn',
   err: 'bg-err',
+  info: 'bg-info',
   purple: 'bg-purple',
   pink: 'bg-pink',
   outline: 'bg-text-muted',

@@ -5,11 +5,13 @@ import { DynamicIconGlyph } from '@ship-it-ui/icons';
 import { forwardRef, type ReactNode } from 'react';
 
 import { cn } from '../../utils/cn';
+import { useFieldControl } from '../Field';
 
 /**
  * SegmentedControl — pill-styled radio group for filtering the current view's
  * data (Daily / Weekly / Monthly rates, Map / List view). Distinct from
- * `Tabs`, which changes navigational context.
+ * `Tabs`, which changes navigational context. Inside a `Field` given `group`,
+ * it is named by the field's label and described by its hint and error.
  */
 
 export interface SegmentedControlOption {
@@ -36,8 +38,8 @@ export interface SegmentedControlProps extends Omit<
 }
 
 const sizeClasses = {
-  sm: 'h-7 text-[12px] p-0.5',
-  md: 'h-9 text-[13px] p-1',
+  sm: 'h-7 text-body-sm p-0.5',
+  md: 'h-9 text-body p-1',
 } as const;
 
 const itemSizeClasses = {
@@ -46,7 +48,33 @@ const itemSizeClasses = {
 } as const;
 
 export const SegmentedControl = forwardRef<HTMLDivElement, SegmentedControlProps>(
-  function SegmentedControl({ options, size = 'md', fullWidth = false, className, ...props }, ref) {
+  function SegmentedControl(
+    {
+      options,
+      size = 'md',
+      fullWidth = false,
+      className,
+      id,
+      'aria-describedby': ariaDescribedBy,
+      'aria-invalid': ariaInvalid,
+      'aria-required': ariaRequired,
+      'aria-label': ariaLabel,
+      'aria-labelledby': ariaLabelledBy,
+      ...props
+    },
+    ref,
+  ) {
+    const { controlProps } = useFieldControl(
+      {
+        id,
+        'aria-describedby': ariaDescribedBy,
+        'aria-invalid': ariaInvalid,
+        'aria-required': ariaRequired,
+        'aria-label': ariaLabel,
+        'aria-labelledby': ariaLabelledBy,
+      },
+      'group',
+    );
     return (
       <RadixRadio.Root
         ref={ref}
@@ -58,6 +86,7 @@ export const SegmentedControl = forwardRef<HTMLDivElement, SegmentedControlProps
           className,
         )}
         {...props}
+        {...controlProps}
       >
         {options.map((opt) => (
           <RadixRadio.Item
@@ -65,11 +94,22 @@ export const SegmentedControl = forwardRef<HTMLDivElement, SegmentedControlProps
             value={opt.value}
             disabled={opt.disabled}
             className={cn(
-              'relative inline-flex flex-1 cursor-pointer items-center justify-center rounded-[5px] font-medium whitespace-nowrap',
+              'relative inline-flex flex-1 cursor-pointer items-center justify-center rounded-sm font-medium whitespace-nowrap',
               'text-text-dim data-[state=checked]:text-text',
               'data-[state=checked]:bg-panel data-[state=checked]:shadow-sm',
-              'focus-visible:ring-accent-dim outline-none focus-visible:ring-[3px]',
-              'transition-colors duration-(--duration-micro)',
+              // Forced colours drop the background and the shadow above, so the
+              // checked item takes the system highlight colours and keeps them.
+              'forced-colors:data-[state=checked]:bg-[Highlight] forced-colors:data-[state=checked]:text-[HighlightText] forced-colors:data-[state=checked]:forced-color-adjust-none',
+              // The ring is a box-shadow, which forced colours drop too; there
+              // `outline-hidden` draws a transparent outline, which the browser
+              // repaints visibly on an unchecked item. The checked item opts out
+              // of forced colours above, so its outline would stay transparent:
+              // it takes CanvasText. Arrow keys check the item they focus, so
+              // focus is usually on the checked item.
+              'focus-visible:ring-focus-ring outline-none focus-visible:ring-[3px] focus-visible:outline-hidden',
+              'forced-colors:data-[state=checked]:focus-visible:outline-[CanvasText]',
+              // In forced colours the focus outline appears at once instead of fading in.
+              'transition-colors duration-(--duration-micro) forced-colors:transition-none',
               'disabled:cursor-not-allowed disabled:opacity-40',
               itemSizeClasses[size],
             )}

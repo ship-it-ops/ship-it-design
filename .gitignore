@@ -21,6 +21,12 @@ packages/icons/src/components/*.tsx
 # Generated token CSS (regenerated from TS sources)
 packages/tokens/styles/tokens.css
 
+# Mermaid frame the markdown package's build writes (scripts/build-frame.mjs)
+packages/markdown/mermaid-frame/
+
+# Override file the branded fixture's test generates
+apps/branded-fixture/**/.ship-it/
+
 # Editor / OS
 .DS_Store
 .idea/

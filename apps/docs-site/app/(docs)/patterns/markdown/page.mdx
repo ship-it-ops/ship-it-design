@@ -1,0 +1,140 @@
+# Markdown
+
+`Markdown` renders a string of GitHub-flavoured Markdown with the design system's tokens:
+headings, paragraphs, lists and task lists, block quotes, rules, emphasis, strikethrough, inline
+code, code blocks, tables, links, images and footnotes. The text it renders is often written by
+someone other than your application (a colleague, an AI tool) and read by someone else again, so
+what it refuses to render matters as much as what it renders.
+
+`Markdown` is in the optional package `@ship-it-ui/markdown`:
+
+```bash
+pnpm add @ship-it-ui/markdown
+```
+
+Add its classes to the CSS file where your app sets Tailwind up, after the Ship-It stylesheet.
+This is a CSS import, not a JavaScript one:
+
+```css
+@import '@ship-it-ui/markdown/tailwind.css';
+```
+
+## Default
+
+A document that uses every element. Pass the text as `children`; blank text renders nothing.
+Tables and code blocks scroll sideways inside a focusable group, named "Table" and "Code", so a
+keyboard can reach them.
+
+<LivePreview example="markdown/default" />
+
+## Heading level
+
+A top-level `#` heading renders at `headingLevel`, `h2` by default, and each deeper heading one
+level lower, never below `h6`, so the text's headings sit under the page's own. Their size follows
+their depth in the text, not the level they render at. The footnotes heading renders at the level
+of a `##` heading. `size="sm"` sets smaller text, for a comment or a side panel.
+
+<LivePreview example="markdown/heading-level" />
+
+## Images
+
+Images load by default. With `images={false}` each image is drawn as a link to it, named by its
+alt text. `transformUrl(url, kind)` rewrites each link (`kind` is `'link'`) and image (`'image'`)
+address before it is checked: here it puts the site's base path in front of the image's address.
+Return `null` from it to drop an address, or `undefined` to leave it.
+
+<LivePreview example="markdown/images" />
+
+## Fences
+
+A fenced code block renders a `CodeBlock`, labelled with the fence's language. `fences` maps the
+first word of a fence's info string, matched exactly, to a function that draws that fence from
+`{ code, language, meta }` instead; here a made-up `steps` fence becomes a numbered list. The key
+`'*'` draws every code block that no other key names, including one with no language: that is
+where a syntax highlighter goes, returning a `CodeBlock` with the highlighted markup as
+`children`. Define `fences` outside the component that renders `Markdown`, so its memo holds.
+
+<LivePreview example="markdown/fences" />
+
+## Two documents on one page
+
+Footnote ids carry a prefix unique to each `Markdown`, so two documents on one page share no id,
+and each reference leads to its own note.
+
+<LivePreview example="markdown/two-documents" />
+
+## What is not rendered
+
+- **Raw HTML** in the text is shown as text. A `<script>` tag or an `<img onerror>` is shown as
+  the characters it is written with, never run.
+- **A link or image address** is kept only if it is relative or its scheme is `http`, `https`,
+  `mailto` or `tel`. Any other (`javascript:`, `data:`, `vbscript:` …) is dropped: the link is
+  then its text alone, the image its alt text. The address `transformUrl` returns is checked the
+  same way.
+- **Images load by default.** For text written by someone other than your application (a
+  colleague, an AI tool), turn them off; each image is then a link to it:
+
+  ```tsx
+  <Markdown images={false}>{text}</Markdown>
+  ```
+
+  A remote image in such text tells its host who read the page, and when, and its address can
+  carry data out of the page. To allow images from your own site only, pass
+  `images={isInternalHref}` (from `@ship-it-ui/ui`). It reads an address the way a browser does:
+  a check such as `src.startsWith('/')` would also let `//other.example/…` and
+  `/\other.example/…` through, which a browser loads from another host.
+
+  It still lets the text name any address on your own site, and each reader's browser then
+  requests that address with their cookies: `![x](/sign-out)` is a request to that path. If any
+  address on your site does something when it is merely requested, keep images off for such text.
+
+- **Text nested more than 64 levels deep**, or that the parser cannot read, is shown as plain text
+  instead of breaking the page, on the server and in the browser.
+- **A code block's copy button** copies the fence's exact text. That text can hold invisible or
+  direction-changing characters, so a command copied from text someone else wrote can differ from
+  what it shows. Read it before you run it.
+
+## Links
+
+Links render as `TextLink`, through your app's `LinkProvider` (see
+[Routing](/get-started/routing/)). An internal path renders your router's link, a hash link stays
+in the tab, an `http`, `https` or protocol-relative link opens in a new tab with the external mark,
+and a `mailto` or `tel` link is a plain link.
+
+An internal link in the text renders your app's router link, and Next.js's `Link` fetches its
+target as soon as the link comes into view, with the reader's cookies and without a click. Text
+written by someone else could make every reader's browser request the paths it names: a sign-out
+path, say. For such text, wrap `Markdown` in a second `LinkProvider` whose adapter turns that off.
+Define the adapter once, at module scope, in a `'use client'` file:
+
+```tsx
+// app/untrusted-markdown.tsx
+'use client';
+
+import { Markdown } from '@ship-it-ui/markdown';
+import { LinkProvider, type LinkComponentProps } from '@ship-it-ui/ui';
+import Link from 'next/link';
+import { forwardRef } from 'react';
+
+const NoPrefetchLink = forwardRef<HTMLAnchorElement, LinkComponentProps>((props, ref) => (
+  <Link ref={ref} prefetch={false} {...props} />
+));
+NoPrefetchLink.displayName = 'NoPrefetchLink';
+
+export function UntrustedMarkdown({ text }: { text: string }) {
+  return (
+    <LinkProvider component={NoPrefetchLink}>
+      <Markdown>{text}</Markdown>
+    </LinkProvider>
+  );
+}
+```
+
+The nearest `LinkProvider` wins, so the links in that text use this adapter and every other link
+in your app keeps its own.
+
+## Props
+
+<PropsTable component="Markdown" />
+
+<EditOnGithub source="apps/docs-site/app/(docs)/patterns/markdown/page.mdx" />

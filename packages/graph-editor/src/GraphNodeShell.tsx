@@ -68,7 +68,7 @@ export const GraphNodeShell = forwardRef<HTMLDivElement, GraphNodeShellProps>(
         {...props}
       >
         <div
-          className="bg-panel grid place-items-center rounded-[14px] border-[1.5px] transition-all duration-(--duration-micro)"
+          className="bg-panel grid place-items-center rounded-lg border-[1.5px] transition-all duration-(--duration-micro)"
           style={{
             width: size,
             height: size,
@@ -83,7 +83,7 @@ export const GraphNodeShell = forwardRef<HTMLDivElement, GraphNodeShellProps>(
         >
           {glyph ?? <DynamicIconGlyph name={meta.iconName} size={Math.round(size * 0.42)} />}
         </div>
-        {label && <span className="text-text-dim font-mono text-[10px]">{label}</span>}
+        {label && <span className="text-text-dim text-eyebrow font-mono">{label}</span>}
       </div>
     );
   },

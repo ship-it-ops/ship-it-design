@@ -34,10 +34,10 @@ export const CTAStrip = forwardRef<HTMLElement, CTAStripProps>(function CTAStrip
       )}
       {...props}
     >
-      <Heading as={titleAs} className="m-0 mb-[10px] text-[28px] font-medium tracking-[-0.4px]">
+      <Heading as={titleAs} className="text-h2 m-0 mb-[10px] font-medium tracking-[-0.4px]">
         {title}
       </Heading>
-      {description && <p className="text-text-muted m-0 mb-5 text-[13px]">{description}</p>}
+      {description && <p className="text-text-muted text-body m-0 mb-5">{description}</p>}
       {actions && <div className="flex flex-wrap justify-center gap-2">{actions}</div>}
     </section>
   );

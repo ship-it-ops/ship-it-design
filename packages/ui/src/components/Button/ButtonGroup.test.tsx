@@ -42,6 +42,19 @@ describe('ButtonGroup', () => {
     expect(second).not.toHaveClass('border-l');
   });
 
+  it('draws the focus indicators of each button inside it, where the group cannot clip them', () => {
+    render(
+      <ButtonGroup>
+        <Button>One</Button>
+        <Button>Two</Button>
+        <Button>Three</Button>
+      </ButtonGroup>,
+    );
+    for (const button of screen.getAllByRole('button')) {
+      expect(button).toHaveClass('focus-visible:ring-inset', 'focus-visible:-outline-offset-2');
+    }
+  });
+
   it('skips non-element children (e.g., raw strings)', () => {
     render(
       <ButtonGroup>

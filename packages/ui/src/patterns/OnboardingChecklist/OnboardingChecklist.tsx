@@ -69,8 +69,8 @@ export const OnboardingChecklist = forwardRef<HTMLElement, OnboardingChecklistPr
         {...props}
       >
         <header className="flex items-center gap-2">
-          <span className="text-[14px] font-medium">{title}</span>
-          <span className="text-text-dim ml-auto font-mono text-[11px] tabular-nums">
+          <span className="text-title-sm font-medium">{title}</span>
+          <span className="text-text-dim text-mono ml-auto font-mono tabular-nums">
             {progressLabel ?? `${done} of ${total} complete`}
           </span>
         </header>
@@ -105,11 +105,11 @@ export const OnboardingChecklist = forwardRef<HTMLElement, OnboardingChecklistPr
                   className="mt-[3px]"
                 />
                 <div className="flex min-w-0 flex-1 flex-col gap-[2px]">
-                  <span className={cn('text-[13px]', labelStateClass[item.status])}>
+                  <span className={cn('text-body', labelStateClass[item.status])}>
                     {item.label}
                   </span>
                   {item.description && (
-                    <span className="text-text-muted text-[12px] leading-[1.45]">
+                    <span className="text-text-muted text-body-sm leading-[1.45]">
                       {item.description}
                     </span>
                   )}
@@ -119,7 +119,7 @@ export const OnboardingChecklist = forwardRef<HTMLElement, OnboardingChecklistPr
             const labelRegionClass = cn(
               'flex flex-1 items-start gap-3 rounded-md px-2 py-2 text-left transition-colors duration-(--duration-micro)',
               interactive &&
-                'cursor-pointer outline-none hover:bg-panel-2 focus-visible:ring-[3px] focus-visible:ring-accent-dim',
+                'cursor-pointer outline-none hover:bg-panel-2 focus-visible:ring-[3px] focus-visible:ring-focus-ring',
             );
             // The label region is the clickable target; the `action` slot
             // renders as a sibling so any nested button stays a peer of the

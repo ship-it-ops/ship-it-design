@@ -35,7 +35,7 @@ export const MapMarker = forwardRef<HTMLButtonElement, MapMarkerProps>(function 
       onClick={onClick}
       aria-pressed={selected}
       className={[
-        'inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[12px] font-semibold shadow-md',
+        'text-body-sm inline-flex items-center gap-1 rounded-full border px-2.5 py-1 font-semibold shadow-md',
         'transition-transform duration-(--duration-micro)',
         'cursor-pointer hover:scale-105',
         selected ? 'ring-accent-glow scale-110 ring-2' : '',

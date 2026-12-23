@@ -4,6 +4,8 @@ import { createRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 
+import { Dialog } from '../Dialog';
+
 import { InlineEdit, type InlineEditHandle } from './InlineEdit';
 
 describe('InlineEdit', () => {
@@ -42,6 +44,63 @@ describe('InlineEdit', () => {
     await userEvent.type(input, 'ledger-temp{Escape}');
     expect(handle).not.toHaveBeenCalled();
     expect(screen.getByRole('button')).toHaveTextContent('ledger');
+  });
+
+  it('reports the end of the edit once on Escape', async () => {
+    const onEditingChange = vi.fn();
+    render(
+      <InlineEdit value="ledger" onValueChange={() => {}} onEditingChange={onEditingChange} />,
+    );
+    await userEvent.dblClick(screen.getByRole('button'));
+    onEditingChange.mockClear();
+    await userEvent.keyboard('{Escape}');
+    expect(onEditingChange).toHaveBeenCalledTimes(1);
+    expect(onEditingChange).toHaveBeenCalledWith(false);
+  });
+
+  describe('Escape inside a dialog', () => {
+    it('cancels the edit and leaves the dialog open, and a second Escape closes the dialog', async () => {
+      const onOpenChange = vi.fn();
+      const handle = vi.fn();
+      render(
+        <Dialog open onOpenChange={onOpenChange} title="Service">
+          <InlineEdit value="ledger" onValueChange={handle} />
+        </Dialog>,
+      );
+      await userEvent.dblClick(screen.getByRole('button', { name: 'Edit ledger' }));
+      const input = screen.getByRole('textbox');
+      await userEvent.clear(input);
+      await userEvent.type(input, 'ledger-temp{Escape}');
+      expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Edit ledger' })).toHaveTextContent('ledger');
+      expect(handle).not.toHaveBeenCalled();
+      expect(onOpenChange).not.toHaveBeenCalled();
+      expect(screen.getByRole('dialog', { name: 'Service' })).toBeInTheDocument();
+
+      await userEvent.keyboard('{Escape}');
+      expect(onOpenChange).toHaveBeenCalledWith(false);
+    });
+  });
+
+  it('keeps editing on an Escape typed while text is being composed', async () => {
+    render(<InlineEdit value="ledger" onValueChange={() => {}} />);
+    await userEvent.dblClick(screen.getByRole('button'));
+    const input = screen.getByRole('textbox');
+
+    // `userEvent` cannot type a key during composition, so this one event is
+    // dispatched by hand. An Escape while an input method composes text
+    // cancels the composition; it does not ask to cancel the edit.
+    const escape = new KeyboardEvent('keydown', {
+      key: 'Escape',
+      bubbles: true,
+      cancelable: true,
+      isComposing: true,
+    });
+    act(() => {
+      input.dispatchEvent(escape);
+    });
+    expect(escape.defaultPrevented).toBe(false);
+    expect(screen.getByRole('textbox')).toBeInTheDocument();
   });
 
   it('commits on blur by default', async () => {

@@ -19,8 +19,10 @@ src/
 │       ├── Button.test.tsx      Vitest + Testing Library + vitest-axe
 │       └── index.ts             Re-exports the component + types
 ├── patterns/            Composites of components (Tabs, Combobox, DataTable, …)
-├── hooks/               useEscape, useOutsideClick, useTheme, useDisclosure,
-│                          useControllableState, useKeyboardList
+├── hooks/               useEscape, useOutsideClick, useTheme, useThemeMode,
+│                          useDisclosure, useControllableState, useKeyboardList
+├── theme/               React-free theme controller and pre-paint script
+│                          (the `@ship-it-ui/ui/theme` entry)
 ├── utils/
 │   └── cn.ts            clsx + tailwind-merge
 ├── styles/
@@ -49,11 +51,14 @@ files, so without that, the DS components would render **unstyled** (a silent
 failure — nothing throws). The published `globals.css` handles `@ship-it-ui/ui`'s
 own classes for you.
 
-You must add `@source` lines yourself for anything Tailwind can't see from this
-file:
+You must add lines yourself for anything Tailwind can't see from this file:
 
 ```css
 @import '@ship-it-ui/ui/styles/globals.css';
+
+/* if you also use @ship-it-ui/boards or @ship-it-ui/markdown */
+@import '@ship-it-ui/boards/tailwind.css';
+@import '@ship-it-ui/markdown/tailwind.css';
 
 /* if you also use @ship-it-ui/shipit */
 @source '../node_modules/@ship-it-ui/shipit/dist/**/*.js';
@@ -61,6 +66,11 @@ file:
 /* your own components that use DS/Tailwind classes */
 @source './src/**/*.{ts,tsx}';
 ```
+
+`@ship-it-ui/boards` and `@ship-it-ui/markdown` ship a `tailwind.css` holding
+their own `@source` line, so one `@import` each compiles their classes. It must
+be a CSS `@import` in this file, because importing it from JavaScript compiles
+nothing.
 
 `@source` paths are relative to the CSS file that contains them.
 
@@ -71,6 +81,22 @@ file:
 > add the `@source` lines above for shipit and your own code. Apps **inside this
 > monorepo** import `@ship-it-ui/ui/styles/globals.workspace.css` instead (it
 > scans the live workspace `src`).
+
+## Theming and routing
+
+- **Theming**: brand colours, fonts, radii and shadows through
+  `ship-it.config.ts` and `shipit build-tokens`, the `--check` contrast gate,
+  and `data-theme` scopes on any element. See
+  [Theming](https://ship-it-ops.github.io/ship-it-design/get-started/theming/)
+  and [`docs/customizing-tokens.md`](../../docs/customizing-tokens.md).
+- **Theme modes**: light, dark and system, stored and set on `<html>` before
+  the first paint, through the React-free controller, script and
+  `theme-color` helper in `@ship-it-ui/ui/theme`, with `ThemeScript`,
+  `useThemeMode` and `ThemeModeControl` from `@ship-it-ui/ui`. See
+  [Theme modes](https://ship-it-ops.github.io/ship-it-design/get-started/theme-modes/).
+- **Routing**: wrap the app in `LinkProvider` with your router's link so the
+  links components render navigate without a page reload. See
+  [Routing](https://ship-it-ops.github.io/ship-it-design/get-started/routing/).
 
 ## Component anatomy
 

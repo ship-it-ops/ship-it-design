@@ -21,6 +21,8 @@ const PACKAGES = [
   resolve(REPO_ROOT, 'packages/shipit/src'),
   resolve(REPO_ROOT, 'packages/next/src'),
   resolve(REPO_ROOT, 'packages/cytoscape/src'),
+  resolve(REPO_ROOT, 'packages/boards/src'),
+  resolve(REPO_ROOT, 'packages/markdown/src'),
 ];
 
 function listTsx(dir: string, out: string[] = []): string[] {

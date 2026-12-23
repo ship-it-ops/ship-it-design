@@ -1,0 +1,86 @@
+# RecordCard
+
+Each example below is a real component instance — switch the theme from the Theme menu in the top bar to see how it adapts.
+
+`RecordCard` shows one record, such as a service, an order or a person, as a card. The header row
+holds `media` (an avatar, an icon or an image), the `title` with a `subtitle` under it, a `status`
+(normally a `Badge`) and `actions`. Under it come a `description`, the body (`children`, for
+anything else: a `DescriptionList` of facts, a chart) and a `footer`. Each part is rendered only
+when it is given. The title is a level-3 heading by default, since cards in a grid under a page's
+heading are normally the next level down; `titleAs` gives another level.
+
+## Default
+
+A record with no link and no click handler is a plain card: its title is text.
+
+<LivePreview example="record-card/default" />
+
+## The title is the control
+
+A record card has at most one control of its own, its title, in one of three modes:
+
+- **A link**, with `href`. The title is rendered with `Anchor`, so an app's `LinkProvider` routes
+  it like any other link.
+- **A button**, with `onClick`. The title is a button that calls the handler.
+- **Plain text**, with neither. The card is not clickable.
+
+`href` and `onClick` cannot be given together. Either may be `undefined`: a record the user may not
+open passes `href={canOpen ? url : undefined}` and gets a plain title and a card that is not
+clickable. Keyboard and screen reader users reach the record by its title, with Tab, like any other
+link or button, and the card draws the focus ring around itself while the title has keyboard focus.
+The card itself has no role and no tab stop.
+
+<LivePreview example="record-card/link" />
+
+## What a click on the card does
+
+A card with a link or a button shows a pointer cursor and lifts on hover. A mouse click anywhere on
+it is passed to the title, through the title's own click, so an app's router handles it exactly as
+it handles a click on the title. These clicks are not passed on:
+
+- A click on another control: a button or a menu in `actions`, a link, a button or an input in the
+  body, or something a control renders in a portal, such as a menu's items. Each stays a separate
+  control. A custom control that is neither a native control nor a standard ARIA widget should
+  carry the attribute `data-interactive`, so a click on it stays its own. A clickable `Card` inside
+  a record should be given `data-interactive` too, so the record leaves its clicks alone (`Card`
+  passes the attribute to its root).
+- A click inside a `RecordCard` or a `RecordRow` with a link or a button of its own, nested in the
+  body, which handles its own click. A click on a plain record in the body, one with neither, is
+  passed to this card's title.
+- A click with a modifier key or with a mouse button other than the primary one, which the user can
+  make on the title itself to open a link in a new tab.
+- A click that ends a text selection, so the user can select and copy the card's text.
+
+A card with a link or a button carries `data-interactive` on its root, so a clickable `Card`, a
+linked `DataTable` row or another record around it leaves a click on the card to the card.
+
+In the example below, a click on the card opens the order, which becomes the current record.
+
+<LivePreview example="record-card/clickable" />
+
+## Long titles
+
+A title takes one line by default and is cut off with an ellipsis. `titleLines` lets it take `2` or
+`3` lines first, or `'all'` to never cut it, for names that must stay readable on a narrow screen.
+
+## Current
+
+`current` marks the record the user is looking at, such as the one open in a detail pane beside a
+list. The card's border takes the accent color, and a screen reader hears it on the title:
+`aria-current="page"` on a link, `aria-current="true"` on a button. A card with neither carries
+`aria-current="true"` itself. In the links example above, the open service is the current one.
+
+## Card, CardLink or RecordCard
+
+- **`Card`** is a general surface for a chunk of content, or a card that is one big button with
+  `onClick`.
+- **`CardLink`** is a whole card that is one link. It holds no other control, since a control
+  inside a link is invalid.
+- **`RecordCard`** is a record with a title that links or is clicked, and actions of its own beside
+  it.
+
+## Props
+
+<PropsTable component="RecordCard" />
+
+<EditOnGithub source="apps/docs-site/app/(docs)/patterns/record-card/page.mdx" />

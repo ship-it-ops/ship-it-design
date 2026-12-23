@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 
@@ -17,6 +18,86 @@ describe('Chip', () => {
 
   it('has no a11y violations', async () => {
     const { container } = render(<Chip onRemove={() => {}}>tag</Chip>);
+    expect(await axe(container)).toHaveNoViolations();
+  });
+});
+
+describe('Chip remove button', () => {
+  it('is named after text content and calls onRemove once', async () => {
+    const handle = vi.fn();
+    render(<Chip onRemove={handle}>Status</Chip>);
+    await userEvent.click(screen.getByRole('button', { name: 'Remove Status' }));
+    expect(handle).toHaveBeenCalledTimes(1);
+  });
+
+  it('is named after text with a value in it', () => {
+    const value = 'Active';
+    render(<Chip onRemove={() => {}}>Status: {value}</Chip>);
+    expect(screen.getByRole('button')).toHaveAccessibleName('Remove Status: Active');
+  });
+
+  it('is named after a number', () => {
+    render(<Chip onRemove={() => {}}>{3}</Chip>);
+    expect(screen.getByRole('button')).toHaveAccessibleName('Remove 3');
+  });
+
+  it('is named "Remove" when the content is an element', () => {
+    render(
+      <Chip onRemove={() => {}}>
+        <b>Bold</b>
+      </Chip>,
+    );
+    expect(screen.getByRole('button', { name: 'Remove' })).toBeInTheDocument();
+  });
+
+  it('is named by removeLabel when the content is text', () => {
+    render(
+      <Chip onRemove={() => {}} removeLabel="Delete filter Status">
+        Status
+      </Chip>,
+    );
+    expect(screen.getByRole('button')).toHaveAccessibleName('Delete filter Status');
+  });
+
+  it('is named by removeLabel when the content is an element', () => {
+    render(
+      <Chip onRemove={() => {}} removeLabel="Delete filter Status">
+        <b>Status</b>
+      </Chip>,
+    );
+    expect(screen.getByRole('button')).toHaveAccessibleName('Delete filter Status');
+  });
+
+  it('is rendered only with onRemove', () => {
+    const { rerender } = render(<Chip>Status</Chip>);
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    rerender(<Chip onRemove={() => {}}>Status</Chip>);
+    expect(screen.getByRole('button')).toBeInTheDocument();
+  });
+
+  it('shows a focus ring, and an outline in its place in forced colours', () => {
+    render(<Chip onRemove={() => {}}>Status</Chip>);
+    // Forced colours drop box-shadows, and so the ring; `outline-hidden` hides
+    // the outline elsewhere and draws it in a system colour there.
+    expect(screen.getByRole('button')).toHaveClass(
+      'rounded-full',
+      'focus-visible:outline-hidden',
+      'focus-visible:ring-focus-ring',
+      'focus-visible:ring-[3px]',
+    );
+  });
+
+  it('has no a11y violations in a row of chips', async () => {
+    const value = 'Active';
+    const { container } = render(
+      <div>
+        <Chip onRemove={() => {}}>Owner</Chip>
+        <Chip onRemove={() => {}}>Status: {value}</Chip>
+        <Chip onRemove={() => {}} removeLabel="Delete filter Priority">
+          <b>Priority</b>
+        </Chip>
+      </div>,
+    );
     expect(await axe(container)).toHaveNoViolations();
   });
 });

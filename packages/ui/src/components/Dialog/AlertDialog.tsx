@@ -32,7 +32,7 @@ export const AlertDialog = forwardRef<HTMLDivElement, AlertDialogProps>(function
       <RadixAlert.Portal>
         <RadixAlert.Overlay
           className={cn(
-            'z-overlay fixed inset-0 bg-black/55 backdrop-blur-[4px]',
+            'z-modal fixed inset-0 bg-black/55 backdrop-blur-[4px]',
             'data-[state=open]:animate-[ship-fade-in_150ms_ease]',
           )}
         />
@@ -46,12 +46,12 @@ export const AlertDialog = forwardRef<HTMLDivElement, AlertDialogProps>(function
           )}
         >
           <RadixAlert.Title
-            className={cn('text-[16px] font-medium', description ? 'mb-[6px]' : 'mb-4')}
+            className={cn('font-heading text-title font-medium', description ? 'mb-[6px]' : 'mb-4')}
           >
             {title}
           </RadixAlert.Title>
           {description ? (
-            <RadixAlert.Description className="text-text-muted mb-[18px] text-[13px] leading-[1.55]">
+            <RadixAlert.Description className="text-text-muted text-body mb-[18px] leading-[1.55]">
               {description}
             </RadixAlert.Description>
           ) : (

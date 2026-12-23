@@ -1,6 +1,6 @@
 'use client';
 
-import { DateTime, cn } from '@ship-it-ui/ui';
+import { Anchor, DateTime, cn } from '@ship-it-ui/ui';
 import { forwardRef, type HTMLAttributes, type ReactNode } from 'react';
 
 /**
@@ -82,22 +82,22 @@ export const NotifRow = forwardRef<HTMLDivElement, NotifRowProps>(function Notif
       </div>
       <div className="min-w-0 flex-1">
         <div className="flex items-baseline justify-between gap-2">
-          <div className="truncate text-[14px] font-medium tracking-tight">{title}</div>
+          <div className="text-title-sm truncate font-medium tracking-tight">{title}</div>
           {time != null &&
             (dateTime !== undefined ? (
               <DateTime
                 iso={dateTime}
-                className="text-text-muted shrink-0 font-mono text-[11px] whitespace-nowrap"
+                className="text-text-muted text-mono shrink-0 font-mono whitespace-nowrap"
               >
                 {time}
               </DateTime>
             ) : (
-              <span className="text-text-muted shrink-0 font-mono text-[11px] whitespace-nowrap">
+              <span className="text-text-muted text-mono shrink-0 font-mono whitespace-nowrap">
                 {time}
               </span>
             ))}
         </div>
-        {body && <div className="text-text-muted mt-[3px] text-[13px] leading-tight">{body}</div>}
+        {body && <div className="text-text-muted text-body mt-[3px] leading-tight">{body}</div>}
       </div>
     </>
   );
@@ -113,7 +113,7 @@ export const NotifRow = forwardRef<HTMLDivElement, NotifRowProps>(function Notif
 
   if (href) {
     return (
-      <a
+      <Anchor
         // Same cast pattern as the `<button>` branch below: `forwardRef` types
         // this component for `HTMLDivElement` (the default-render case), but
         // when we swap to `<a>` the ref slot expects `HTMLAnchorElement`. The
@@ -127,12 +127,12 @@ export const NotifRow = forwardRef<HTMLDivElement, NotifRowProps>(function Notif
         onClick={onClick as unknown as React.MouseEventHandler<HTMLAnchorElement>}
         className={cn(
           baseClass,
-          'text-text focus-visible:ring-accent-dim no-underline outline-none focus-visible:ring-[3px]',
+          'text-text focus-visible:ring-focus-ring no-underline outline-none focus-visible:ring-[3px]',
         )}
         {...(props as React.HTMLAttributes<HTMLAnchorElement>)}
       >
         {content}
-      </a>
+      </Anchor>
     );
   }
 
@@ -152,7 +152,7 @@ export const NotifRow = forwardRef<HTMLDivElement, NotifRowProps>(function Notif
         onClick={onClick as unknown as React.MouseEventHandler<HTMLButtonElement>}
         className={cn(
           baseClass,
-          'focus-visible:ring-accent-dim text-left outline-none focus-visible:ring-[3px]',
+          'focus-visible:ring-focus-ring text-left outline-none focus-visible:ring-[3px]',
         )}
         {...(props as React.HTMLAttributes<HTMLButtonElement>)}
       >

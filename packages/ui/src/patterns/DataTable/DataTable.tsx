@@ -1,9 +1,13 @@
 'use client';
 
-import { type Ref, useEffect, useMemo, useRef, type ReactNode } from 'react';
+import { type MouseEvent, type Ref, useEffect, useMemo, useRef, type ReactNode } from 'react';
 
+import { Anchor } from '../../components/LinkProvider';
+import { Skeleton } from '../../components/Skeleton';
+import { VisuallyHidden } from '../../components/VisuallyHidden';
 import { useControllableState } from '../../hooks/useControllableState';
 import { cn } from '../../utils/cn';
+import { forwardClickToControl } from '../../utils/forward-click';
 
 /**
  * DataTable — generic, sortable, selectable table. The component is a
@@ -13,7 +17,9 @@ import { cn } from '../../utils/cn';
  *
  * Sort: if a column declares an `accessor`, clicking its header toggles the
  * direction. Selection: pass `selectable` to render a checkbox column with a
- * select-all in the header.
+ * select-all in the header. Row links: pass `rowHref` to make one cell of each
+ * row a link to the row's record and a click on the row follow it. Loading:
+ * pass `loading` to keep the header and show placeholder rows.
  */
 
 export interface DataTableColumn<T> {
@@ -21,13 +27,26 @@ export interface DataTableColumn<T> {
   key: string;
   /** Header content. */
   header: ReactNode;
-  /** Custom cell renderer. Defaults to the accessor's stringified value. */
+  /**
+   * Custom cell renderer. Defaults to the accessor's stringified value, or an
+   * empty cell when that value is blank.
+   */
   cell?: (row: T) => ReactNode;
-  /** Returns the sort key for `row`. When omitted, the column is not sortable. */
-  accessor?: (row: T) => string | number;
+  /**
+   * Returns the sort key for `row`. When omitted, the column is not sortable.
+   * `null`, `undefined`, `''` and `NaN` are blank and sort last in both
+   * directions.
+   */
+  accessor?: (row: T) => string | number | null | undefined;
   align?: 'left' | 'right' | 'center';
   /** CSS width — string or number (px). */
   width?: number | string;
+  /**
+   * Hides the column's header cell and every body cell below this breakpoint,
+   * with CSS only. A hidden header cannot be clicked to sort, so give a
+   * sortable column a `DataTableSortSelect` beside the table on small screens.
+   */
+  hideBelow?: 'sm' | 'md' | 'lg' | 'xl';
 }
 
 export interface DataTableSort {
@@ -57,6 +76,54 @@ export interface DataTableProps<T> {
   /** Caption for screen readers. */
   caption?: ReactNode;
   className?: string;
+  /**
+   * Returns the address of `row`'s record, or `undefined` for a row that
+   * leads nowhere. For a row with an address, the content of one cell (see
+   * `rowLinkColumn`) becomes a real link to it, rendered with `Anchor` so an
+   * app's `LinkProvider` routes it, and a mouse click elsewhere in the row
+   * follows that link. A click on the selection cell or on a control in a
+   * cell, a click with a modifier key and a click that ends a text selection
+   * do not. Keyboard users reach the link with Tab; the row stays a plain
+   * table row.
+   *
+   * The link's text is the cell's content and gives the link its accessible
+   * name, so the column must show text: a table whose first column is an
+   * avatar or an icon should name a text column with `rowLinkColumn`. A row
+   * whose link cell is blank gets no link and is not clickable. The column
+   * must not render a link of its own, since a link inside a link is invalid.
+   */
+  rowHref?: (row: T) => string | undefined;
+  /**
+   * The `key` of the column whose cells hold the `rowHref` links. By default,
+   * the first column without `hideBelow`, since a column that can be hidden
+   * takes the only link with it on a small screen; the first column when
+   * every column has `hideBelow`. A key that names no column falls back to
+   * that default.
+   *
+   * The column must show text, which becomes the link's accessible name: a
+   * table whose first column is an avatar or an icon should name a text
+   * column here. It must not render a link of its own, since a link inside a
+   * link is invalid.
+   */
+  rowLinkColumn?: string;
+  /**
+   * The rows are not here yet: the table keeps its header and shows
+   * placeholder rows in place of its rows and its empty state, and its
+   * select-all checkbox is disabled. Set it only while there is nothing to
+   * show, because it replaces the rows. The table does not announce it: for a
+   * screen reader to be told, put the table inside a `DataState`, whose docs
+   * page shows how. Default `false`.
+   */
+  loading?: boolean;
+  /** How many placeholder rows show while `loading`. Default `5`. */
+  loadingRows?: number;
+  /**
+   * Read by assistive technology in the first placeholder row while
+   * `loading`, so a screen-reader user who moves into the table hears why it
+   * has no data. Default `'Reading your world.'`, the voice guide's line for
+   * loading.
+   */
+  loadingLabel?: string;
 }
 
 const alignClass = {
@@ -65,12 +132,197 @@ const alignClass = {
   center: 'text-center',
 } as const;
 
+/** A `hideBelow` column's classes, written out in full so Tailwind generates them. */
+const hideBelowClass = {
+  sm: 'hidden sm:table-cell',
+  md: 'hidden md:table-cell',
+  lg: 'hidden lg:table-cell',
+  xl: 'hidden xl:table-cell',
+} as const;
+
+/** The classes of a body cell of `col`, shared by its data cells and its placeholder cells. */
+function bodyCellClass<T>(col: DataTableColumn<T>): string {
+  return cn(
+    'px-3 py-[10px]',
+    alignClass[col.align ?? 'left'],
+    col.hideBelow && hideBelowClass[col.hideBelow],
+  );
+}
+
+/** Puts a placeholder bar on the side of the cell its column aligns to. */
+const placeholderAlignClass = {
+  left: undefined,
+  right: 'ml-auto',
+  center: 'mx-auto',
+} as const;
+
+/**
+ * Widths the placeholder bars take in turn, so the rows do not look like
+ * bars. Picked from the row and column indexes, never at random, so the
+ * server and the client render the same.
+ */
+const PLACEHOLDER_WIDTHS = ['60%', '80%', '70%'] as const;
+
 /**
  * Stable empty-set fallback for unset controlled `selected`. Using a single
  * frozen instance keeps `.has(id)` lookups cheap and avoids referential churn
  * in render-derived memos.
  */
 const EMPTY_SET: ReadonlySet<string> = new Set();
+
+/** A sort key, as a column's `accessor` returns it. */
+type SortValue = string | number | null | undefined;
+
+/** Text that is a plain number: an optional sign, digits, and an optional decimal part. */
+const PLAIN_NUMBER = /^\s*[-+]?\d+(\.\d+)?\s*$/;
+
+/**
+ * Compares text with runs of digits as whole numbers ("Unit 9" before
+ * "Unit 10"). Sensitivity stays at the default so case and accents order as
+ * `localeCompare` orders them.
+ */
+const textCollator = new Intl.Collator(undefined, { numeric: true });
+
+/** `null`, `undefined`, `''` and `NaN` are blank. */
+function isBlank(value: SortValue): boolean {
+  return value == null || value === '' || Number.isNaN(value);
+}
+
+/** The value of a finite number or of plain-number text; `null` for anything else. */
+function toPlainNumber(value: SortValue): number | null {
+  if (typeof value === 'number') return Number.isFinite(value) ? value : null;
+  if (typeof value === 'string' && PLAIN_NUMBER.test(value)) return Number(value);
+  return null;
+}
+
+/**
+ * Orders two sort keys for `direction`. Blanks come after every other value
+ * in both directions and are equal to each other; two plain numbers compare
+ * by value; a plain number comes before other text; and two other texts
+ * compare with `textCollator`.
+ */
+function compareSortValues(
+  a: SortValue,
+  b: SortValue,
+  direction: DataTableSort['direction'],
+): number {
+  const aBlank = isBlank(a);
+  const bBlank = isBlank(b);
+  if (aBlank || bBlank) return aBlank === bBlank ? 0 : aBlank ? 1 : -1;
+  const factor = direction === 'asc' ? 1 : -1;
+  const aNumber = toPlainNumber(a);
+  const bNumber = toPlainNumber(b);
+  if (aNumber !== null && bNumber !== null) return (aNumber - bNumber) * factor;
+  // Comparing a plain number with other text as text would not agree with the
+  // rule above: 1.10 is before 1.5 by value, while as text 1.5 is before
+  // 1.7-beta and 1.7-beta before 1.10. The rows would then come out in an
+  // order that depends on the order they arrived in.
+  if (aNumber !== null || bNumber !== null) return (aNumber !== null ? -1 : 1) * factor;
+  return textCollator.compare(String(a), String(b)) * factor;
+}
+
+/** What a column with an `accessor` and no `cell` prints: nothing for a blank. */
+function defaultCellText(value: SortValue): string | null {
+  return isBlank(value) ? null : String(value);
+}
+
+/** What a body cell shows: the column's `cell`, or the text of its `accessor`. */
+function cellContent<T>(col: DataTableColumn<T>, row: T): ReactNode {
+  if (col.cell) return col.cell(row);
+  return col.accessor ? defaultCellText(col.accessor(row)) : null;
+}
+
+/** Content that renders nothing, which would leave a row link empty and nameless. */
+function isEmptyContent(content: ReactNode): boolean {
+  return content == null || content === false || content === '';
+}
+
+/** A row link keeps the row's text colour and shows the focus ring. */
+const rowLinkClass =
+  'text-inherit no-underline hover:underline focus-visible:ring-focus-ring rounded-xs outline-none focus-visible:ring-[3px]';
+
+/**
+ * The key of the first column without `hideBelow`, which shows at every
+ * width, or of the first column when every column has one.
+ */
+function firstShownColumnKey<T>(columns: ReadonlyArray<DataTableColumn<T>>): string | undefined {
+  return (columns.find((col) => !col.hideBelow) ?? columns[0])?.key;
+}
+
+/**
+ * The key of the column whose cells hold the row links: `rowLinkColumn` when
+ * it names a column; otherwise the first column without `hideBelow`, or the
+ * first column when every column has one.
+ */
+function linkColumnKey<T>(
+  columns: ReadonlyArray<DataTableColumn<T>>,
+  rowLinkColumn: string | undefined,
+): string | undefined {
+  if (rowLinkColumn !== undefined && columns.some((col) => col.key === rowLinkColumn)) {
+    return rowLinkColumn;
+  }
+  return firstShownColumnKey(columns);
+}
+
+/** What is wrong with where the row links go, as `[id, message]` pairs. */
+function rowLinkColumnProblems<T>(
+  columns: ReadonlyArray<DataTableColumn<T>>,
+  rowLinkColumn: string | undefined,
+): Array<[id: string, message: string]> {
+  if (rowLinkColumn === undefined) {
+    if (columns.length === 0 || !columns.every((col) => col.hideBelow)) return [];
+    return [
+      [
+        'every-column-hidden',
+        '[DataTable] Every column has `hideBelow`, so the row links go in the first column and disappear with it on a small screen. Leave one text column without `hideBelow`.',
+      ],
+    ];
+  }
+  const named = columns.find((col) => col.key === rowLinkColumn);
+  if (!named) {
+    return [
+      [
+        'unknown-link-column',
+        `[DataTable] \`rowLinkColumn\` is "${rowLinkColumn}", which names no column, so the row links go in the default column.`,
+      ],
+    ];
+  }
+  if (!named.hideBelow) return [];
+  return [
+    [
+      'hidden-link-column',
+      `[DataTable] \`rowLinkColumn\` names "${rowLinkColumn}", a column with \`hideBelow\`, so the row links disappear with it on a small screen.`,
+    ],
+  ];
+}
+
+const NESTED_LINK_WARNING =
+  '[DataTable] A row link contains another link, and a link inside a link is invalid. The column that holds the row links must not render a link of its own.';
+
+const UNNAMED_LINK_WARNING =
+  '[DataTable] A row link shows no text, so it has no name for assistive technology. `rowLinkColumn` should name a column that shows text.';
+
+/**
+ * Whether a rendered row link has nothing to name it: no text, no image with
+ * alt text and no element with `aria-label`. An image with `alt=""` is
+ * decorative and names nothing.
+ */
+function hasNoName(link: Element): boolean {
+  return (
+    (link.textContent ?? '').trim() === '' &&
+    link.querySelector('img[alt]:not([alt=""]), [aria-label]') === null
+  );
+}
+
+/**
+ * Follows the row's link for a plain primary click anywhere else in the row,
+ * through the link's own `click()` so an app's router handles it as it
+ * handles a click on the link. A near miss on the selection checkbox, in the
+ * `[data-row-select]` cell, must not navigate.
+ */
+function followRowLink(event: MouseEvent<HTMLTableRowElement>) {
+  forwardClickToControl(event, { control: '[data-row-link]', skip: '[data-row-select]' });
+}
 
 // Note: this is a generic component. The forwardRef helper loses the generic
 // type, so we keep it as a plain function and accept an optional ref via props.
@@ -90,6 +342,11 @@ export function DataTable<T>(props: DataTableProps<T> & { ref?: Ref<HTMLTableEle
     stickyHeader,
     caption,
     className,
+    rowHref,
+    rowLinkColumn,
+    loading = false,
+    loadingRows = 5,
+    loadingLabel = 'Reading your world.',
     ref,
   } = props;
 
@@ -115,16 +372,18 @@ export function DataTable<T>(props: DataTableProps<T> & { ref?: Ref<HTMLTableEle
     if (!sort) return [...data];
     const col = sortableMap.get(sort.key);
     if (!col || !col.accessor) return [...data];
-    const factor = sort.direction === 'asc' ? 1 : -1;
-    return [...data].sort((a, b) => {
-      const av = col.accessor!(a);
-      const bv = col.accessor!(b);
-      if (typeof av === 'number' && typeof bv === 'number') return (av - bv) * factor;
-      return String(av).localeCompare(String(bv)) * factor;
-    });
+    return [...data].sort((a, b) =>
+      compareSortValues(col.accessor!(a), col.accessor!(b), sort.direction),
+    );
   }, [data, sort, sortableMap]);
 
-  const allIds = useMemo(() => sortedData.map(rowKey), [sortedData, rowKey]);
+  // The ids the select-all checkbox works over. While loading, the rows in
+  // `data` are not on screen, so it works over none: it is unchecked, not
+  // indeterminate, and cannot select or clear rows the user cannot see.
+  const allIds = useMemo(
+    () => (loading ? [] : sortedData.map(rowKey)),
+    [loading, sortedData, rowKey],
+  );
   const selectedSet = selected ?? EMPTY_SET;
   const allSelected = allIds.length > 0 && allIds.every((id) => selectedSet.has(id));
   const someSelected = !allSelected && allIds.some((id) => selectedSet.has(id));
@@ -133,6 +392,42 @@ export function DataTable<T>(props: DataTableProps<T> & { ref?: Ref<HTMLTableEle
   useEffect(() => {
     if (headerCheckRef.current) headerCheckRef.current.indeterminate = someSelected;
   }, [someSelected]);
+
+  // The index of the column whose cells hold the row links; -1 without
+  // `rowHref` or without columns, which leaves every row unlinked.
+  const linkKey = rowHref ? linkColumnKey(columns, rowLinkColumn) : undefined;
+  const linkIndex = columns.findIndex((col) => col.key === linkKey);
+
+  // The cell of the first placeholder row that holds the loading label: the
+  // selection cell when there is one; otherwise the first column without
+  // `hideBelow`, which shows at every width, or the first column when every
+  // column has one.
+  const loadingLabelKey = selectable ? undefined : firstShownColumnKey(columns);
+
+  // Development warnings about the row links, each logged once per table.
+  // The nested-link and unnamed-link checks read the DOM, where a cell's own
+  // link or its text ends up however the cell renders it. They run after
+  // every render, as rows change.
+  const bodyRef = useRef<HTMLTableSectionElement>(null);
+  const warnedRef = useRef(new Set<string>());
+  const hasRowHref = rowHref !== undefined;
+  useEffect(() => {
+    if (process.env.NODE_ENV === 'production' || !hasRowHref) return;
+    const warned = warnedRef.current;
+    const problems = rowLinkColumnProblems(columns, rowLinkColumn);
+    const body = bodyRef.current;
+    if (body?.querySelector('[data-row-link] a')) {
+      problems.push(['nested-link', NESTED_LINK_WARNING]);
+    }
+    if (body && Array.from(body.querySelectorAll('[data-row-link]')).some(hasNoName)) {
+      problems.push(['unnamed-link', UNNAMED_LINK_WARNING]);
+    }
+    for (const [id, message] of problems) {
+      if (warned.has(id)) continue;
+      warned.add(id);
+      console.warn(message);
+    }
+  });
 
   const toggleSort = (key: string) => {
     const col = sortableMap.get(key);
@@ -166,7 +461,11 @@ export function DataTable<T>(props: DataTableProps<T> & { ref?: Ref<HTMLTableEle
   };
 
   return (
-    <table ref={ref} className={cn('relative w-full border-collapse text-[12px]', className)}>
+    <table
+      ref={ref}
+      aria-busy={loading || undefined}
+      className={cn('text-body-sm relative w-full border-collapse', className)}
+    >
       {caption && <caption className="sr-only">{caption}</caption>}
       <thead className={cn('bg-panel-2', stickyHeader && 'z-raised sticky top-0')}>
         <tr>
@@ -177,8 +476,9 @@ export function DataTable<T>(props: DataTableProps<T> & { ref?: Ref<HTMLTableEle
                 type="checkbox"
                 aria-label="Select all rows"
                 checked={allSelected}
+                disabled={loading}
                 onChange={toggleAll}
-                className="cursor-pointer accent-[var(--color-accent)]"
+                className="cursor-pointer accent-[var(--color-primary)] disabled:cursor-not-allowed"
               />
             </th>
           )}
@@ -205,17 +505,18 @@ export function DataTable<T>(props: DataTableProps<T> & { ref?: Ref<HTMLTableEle
                 aria-sort={ariaSort}
                 style={col.width != null ? { width: col.width } : undefined}
                 className={cn(
-                  'border-border border-b px-3 py-2 font-mono text-[10px] font-medium tracking-[1.4px] uppercase select-none',
+                  'border-border text-eyebrow border-b px-3 py-2 font-mono font-medium tracking-[1.4px] uppercase select-none',
                   alignClass[align],
                   sortable && 'cursor-pointer',
-                  isSorted ? 'text-accent' : 'text-text-dim',
+                  isSorted ? 'text-accent-text' : 'text-text-dim',
+                  col.hideBelow && hideBelowClass[col.hideBelow],
                 )}
               >
                 {sortable ? (
                   <button
                     type="button"
                     onClick={() => toggleSort(col.key)}
-                    className="focus-visible:ring-accent-dim inline-flex cursor-pointer items-center gap-1 font-mono text-[10px] font-medium tracking-[1.4px] uppercase outline-none focus-visible:ring-[3px]"
+                    className="focus-visible:ring-focus-ring text-eyebrow inline-flex cursor-pointer items-center gap-1 font-mono font-medium tracking-[1.4px] uppercase outline-none focus-visible:ring-[3px]"
                   >
                     {col.header}
                     {indicator}
@@ -228,8 +529,30 @@ export function DataTable<T>(props: DataTableProps<T> & { ref?: Ref<HTMLTableEle
           })}
         </tr>
       </thead>
-      <tbody>
-        {sortedData.length === 0 && (
+      <tbody ref={bodyRef}>
+        {loading &&
+          Array.from({ length: loadingRows }, (_, rowIndex) => (
+            <tr key={rowIndex} className="border-border border-b last:border-0">
+              {selectable && (
+                <td className="px-3 py-[10px]">
+                  {rowIndex === 0 && <VisuallyHidden>{loadingLabel}</VisuallyHidden>}
+                </td>
+              )}
+              {columns.map((col, colIndex) => (
+                <td key={col.key} className={bodyCellClass(col)}>
+                  <Skeleton
+                    shape="line"
+                    width={PLACEHOLDER_WIDTHS[(rowIndex + colIndex) % PLACEHOLDER_WIDTHS.length]}
+                    className={placeholderAlignClass[col.align ?? 'left']}
+                  />
+                  {rowIndex === 0 && col.key === loadingLabelKey && (
+                    <VisuallyHidden>{loadingLabel}</VisuallyHidden>
+                  )}
+                </td>
+              ))}
+            </tr>
+          ))}
+        {!loading && sortedData.length === 0 && (
           <tr>
             <td
               colSpan={columns.length + (selectable ? 1 : 0)}
@@ -239,37 +562,56 @@ export function DataTable<T>(props: DataTableProps<T> & { ref?: Ref<HTMLTableEle
             </td>
           </tr>
         )}
-        {sortedData.map((row) => {
-          const id = rowKey(row);
-          const isSelected = selectedSet.has(id);
-          return (
-            <tr
-              key={id}
-              data-state={isSelected ? 'selected' : undefined}
-              className={cn(
-                'border-border border-b transition-colors duration-(--duration-micro) last:border-0',
-                isSelected ? 'bg-accent-dim/50' : 'hover:bg-panel-2',
-              )}
-            >
-              {selectable && (
-                <td className="px-3 py-[10px]">
-                  <input
-                    type="checkbox"
-                    aria-label={`Select row ${id}`}
-                    checked={isSelected}
-                    onChange={() => toggleRow(id)}
-                    className="cursor-pointer accent-[var(--color-accent)]"
-                  />
-                </td>
-              )}
-              {columns.map((col) => (
-                <td key={col.key} className={cn('px-3 py-[10px]', alignClass[col.align ?? 'left'])}>
-                  {col.cell ? col.cell(row) : col.accessor ? String(col.accessor(row)) : null}
-                </td>
-              ))}
-            </tr>
-          );
-        })}
+        {!loading &&
+          sortedData.map((row) => {
+            const id = rowKey(row);
+            const isSelected = selectedSet.has(id);
+            const href = rowHref?.(row);
+            const contents = columns.map((col) => cellContent(col, row));
+            // A blank link cell would hold an empty link with no name, so its
+            // row is treated as one without an address.
+            const linked = href !== undefined && !isEmptyContent(contents[linkIndex]);
+            return (
+              // A mouse click anywhere in a linked row follows its link; keyboard
+              // users and assistive technology use the link itself.
+              <tr
+                key={id}
+                data-state={isSelected ? 'selected' : undefined}
+                onClick={linked ? followRowLink : undefined}
+                className={cn(
+                  'border-border border-b transition-colors duration-(--duration-micro) last:border-0',
+                  isSelected ? 'bg-accent-dim/50' : 'hover:bg-panel-2',
+                  linked && 'cursor-pointer',
+                )}
+              >
+                {selectable && (
+                  <td data-row-select={hasRowHref ? '' : undefined} className="px-3 py-[10px]">
+                    <input
+                      type="checkbox"
+                      aria-label={`Select row ${id}`}
+                      checked={isSelected}
+                      onChange={() => toggleRow(id)}
+                      className="cursor-pointer accent-[var(--color-primary)]"
+                    />
+                  </td>
+                )}
+                {columns.map((col, index) => {
+                  const content = contents[index];
+                  return (
+                    <td key={col.key} className={bodyCellClass(col)}>
+                      {linked && index === linkIndex ? (
+                        <Anchor href={href} data-row-link="" className={rowLinkClass}>
+                          {content}
+                        </Anchor>
+                      ) : (
+                        content
+                      )}
+                    </td>
+                  );
+                })}
+              </tr>
+            );
+          })}
       </tbody>
     </table>
   );

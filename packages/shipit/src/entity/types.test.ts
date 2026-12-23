@@ -17,7 +17,7 @@ describe('entity type registry', () => {
 
   it('resolves built-in types', () => {
     expect(getEntityTypeMeta('service').label).toBe('Service');
-    expect(getEntityTypeMeta('incident').toneClass).toBe('text-err');
+    expect(getEntityTypeMeta('incident').toneClass).toBe('text-err-text');
     expect(getEntityTypeMeta('deployment').colorVar).toBe('var(--color-ok)');
     expect(getEntityTypeMeta('person').badgeVariant).toBe('neutral');
   });
@@ -41,7 +41,7 @@ describe('entity type registry', () => {
     registerEntityType('repository', {
       iconName: 'brand',
       label: 'Repository',
-      toneClass: 'text-accent',
+      toneClass: 'text-accent-text',
       toneBg: 'bg-accent-dim',
       colorVar: 'var(--color-accent)',
       badgeVariant: 'accent',
@@ -56,7 +56,7 @@ describe('entity type registry', () => {
       pipeline: {
         iconName: 'bolt',
         label: 'Pipeline',
-        toneClass: 'text-ok',
+        toneClass: 'text-ok-text',
         toneBg: 'bg-panel-2',
         colorVar: 'var(--color-ok)',
         badgeVariant: 'ok',
@@ -64,7 +64,7 @@ describe('entity type registry', () => {
       monitor: {
         iconName: 'target',
         label: 'Monitor',
-        toneClass: 'text-warn',
+        toneClass: 'text-warn-text',
         toneBg: 'bg-panel-2',
         colorVar: 'var(--color-warn)',
         badgeVariant: 'warn',
@@ -101,7 +101,7 @@ describe('entity type registry', () => {
 
   it('keeps the deprecated record exports for built-ins', () => {
     expect(ENTITY_LABEL.incident).toBe('Incident');
-    expect(ENTITY_TONE_CLASS.deployment).toBe('text-ok');
+    expect(ENTITY_TONE_CLASS.deployment).toBe('text-ok-text');
     expect(ENTITY_TONE_BG.ticket).toContain('color-mix');
   });
 });

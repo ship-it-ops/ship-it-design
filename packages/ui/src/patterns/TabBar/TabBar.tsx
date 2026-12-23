@@ -100,11 +100,11 @@ export const TabBar = forwardRef<HTMLElement, TabBarProps>(function TabBar(
                 onClick={(e) => handleSelect(item.id, e)}
                 // Negative margin lifts the elevated pill above the bar's top edge.
                 className={cn(
-                  'bg-accent text-on-accent grid place-items-center rounded-2xl shadow-lg',
+                  'bg-primary text-on-primary rounded-m-card grid place-items-center shadow-lg',
                   '-mt-[10px] h-[52px] w-[52px]',
-                  'transition-[filter,transform] duration-(--duration-micro)',
-                  'hover:brightness-110 active:scale-95',
-                  'focus-visible:ring-accent-dim outline-none focus-visible:ring-[3px]',
+                  'transition-[background-color,filter,transform] duration-(--duration-micro)',
+                  'hover:bg-[color-mix(in_oklab,var(--color-primary),var(--color-on-primary)_10%)] active:scale-95',
+                  'focus-visible:ring-focus-ring outline-none focus-visible:ring-[3px]',
                   'disabled:cursor-not-allowed disabled:opacity-40',
                 )}
               >
@@ -129,7 +129,11 @@ export const TabBar = forwardRef<HTMLElement, TabBarProps>(function TabBar(
             className={cn(
               'flex flex-col items-center justify-center gap-[3px] border-0 bg-transparent',
               'h-full cursor-pointer outline-none',
-              'focus-visible:ring-accent-dim focus-visible:ring-[3px]',
+              // The bar sits at the bottom edge of a screen, which cuts off
+              // whatever is drawn past the button: the ring and the
+              // forced-colours outline are drawn inside it.
+              'focus-visible:ring-focus-ring focus-visible:ring-[3px] focus-visible:ring-inset',
+              'focus-visible:-outline-offset-2',
               'disabled:cursor-not-allowed disabled:opacity-40',
               isActive ? 'text-accent-text' : 'text-text-muted hover:text-text',
             )}
@@ -140,14 +144,14 @@ export const TabBar = forwardRef<HTMLElement, TabBarProps>(function TabBar(
                 <span
                   className={cn(
                     'absolute -top-1 -right-2 rounded-full font-mono leading-none',
-                    'bg-err text-on-accent min-w-[16px] px-[5px] py-[2px] text-center text-[9px]',
+                    'bg-err text-err-fg min-w-[16px] px-[5px] py-[2px] text-center text-[9px]',
                   )}
                 >
                   {item.badge}
                 </span>
               )}
             </span>
-            <span className="text-[10px] font-medium tracking-tight">
+            <span className="text-eyebrow font-medium tracking-tight">
               {item.label}
               {/* Badge count is rendered inside an aria-hidden subtree above, so
                   AT users never hear it from the icon. Inline it into the

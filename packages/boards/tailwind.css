@@ -1,0 +1,7 @@
+/*
+ * Lets Tailwind see the classes this package uses. Import it from the CSS file
+ * where your app sets Tailwind up, after `@ship-it-ui/ui/styles/globals.css`:
+ *   @import '@ship-it-ui/boards/tailwind.css';
+ * Do not import it from JavaScript: nothing would be compiled.
+ */
+@source './dist/**/*.js';

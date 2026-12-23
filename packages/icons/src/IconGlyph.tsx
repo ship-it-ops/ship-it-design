@@ -68,10 +68,12 @@ function renderGlyph(
   ref: Ref<SVGSVGElement>,
 ) {
   const dimension = typeof size === 'number' ? `${size}px` : size;
+  // No inline `color`: it would beat a colour class on the icon. `color` is
+  // inherited anyway, so `fill="currentColor"` follows the surrounding text
+  // unless a class or the caller's `style` sets one.
   const composedStyle: CSSProperties = {
     display: 'inline-block',
     verticalAlign: 'middle',
-    color: 'currentColor',
     flexShrink: 0,
     ...style,
   };

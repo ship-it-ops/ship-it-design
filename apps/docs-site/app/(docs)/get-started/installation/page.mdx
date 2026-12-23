@@ -14,19 +14,101 @@ import '@ship-it-ui/ui/styles/globals.css';
 That's it. Components are tree-shakeable; import what you need:
 
 ```tsx
-import { Button, Tabs, Toast } from '@ship-it-ui/ui';
+import { Button, Tabs, useToast } from '@ship-it-ui/ui';
 ```
 
 ## Peer dependencies
 
-- React `^18.0.0` or `^19.0.0`
-- Tailwind CSS v4
+- React `^19.0.0`
+- Tailwind CSS 4.1 or later
 
 ## Tailwind config
 
-The library ships its own `@source` directives so utility classes used inside
-`@ship-it-ui/ui` get compiled, even when Tailwind's auto-source-detection runs
-from your app root. Nothing extra to configure.
+The stylesheet of `@ship-it-ui/ui` carries an `@source` line that compiles the
+classes `@ship-it-ui/ui` itself uses, even when Tailwind's automatic source
+detection runs from your app's root. Any other package of the system that draws
+with Tailwind classes needs one line of its own, in the same CSS file: see
+[Optional packages](#optional-packages).
+
+## Optional packages
+
+Three packages add components on top of `@ship-it-ui/ui`; install one only if
+you use what it offers, and add its CSS line so its classes are compiled.
+
+| Package                | What it is for                                                                                                                                                                                                       |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@ship-it-ui/boards`   | A list whose rows are put in order, and a board of columns whose cards move between them, by dragging or from a menu: [SortableList](/patterns/sortable-list) and [Board](/patterns/board).                          |
+| `@ship-it-ui/markdown` | Markdown drawn with the system's tokens, a write and preview field, and Mermaid diagrams: [Markdown](/patterns/markdown), [MarkdownField](/patterns/markdown-field) and [MermaidDiagram](/patterns/mermaid-diagram). |
+| `@ship-it-ui/shipit`   | The ShipIt composites: AI surfaces, knowledge-graph chrome, entity displays and marketing sections.                                                                                                                  |
+
+Install the ones you use:
+
+```bash
+pnpm add @ship-it-ui/boards
+pnpm add @ship-it-ui/markdown
+pnpm add mermaid # only to draw Mermaid diagrams in the page, with loadMermaid
+pnpm add @ship-it-ui/shipit
+```
+
+Then add the CSS line of each one you installed:
+
+```css
+@import '@ship-it-ui/boards/tailwind.css';
+@import '@ship-it-ui/markdown/tailwind.css';
+@source '../node_modules/@ship-it-ui/shipit/dist/**/*.js';
+```
+
+Each line goes in the CSS file where your app sets Tailwind up: the file that
+imports `@ship-it-ui/ui/styles/globals.css`, after that import. The two
+`tailwind.css` lines are CSS `@import`s. Importing either file from JavaScript
+compiles nothing, and the components then render unstyled without any error.
+
+The `shipit` line is a path relative to the CSS file that holds it. As written,
+it suits a file one folder below the folder that holds `node_modules`, such as
+`app/globals.css`.
+
+`@ship-it-ui/markdown/mermaid` draws Mermaid diagrams in a hidden, sandboxed
+frame, which carries its own copy of Mermaid. Your app serves the frame's files.
+Copy them from the installed package before every `dev` and every `build`, with
+the package's command `ship-it-mermaid-frame`, because a frame from another
+build is refused. Then wrap the app in `MermaidSandbox`, given the address the
+copied `frame.html` is served at, with your base path in front if you have one:
+
+```json
+{
+  "scripts": {
+    "predev": "ship-it-mermaid-frame public/mermaid-frame",
+    "prebuild": "ship-it-mermaid-frame public/mermaid-frame"
+  }
+}
+```
+
+```tsx
+import { MermaidSandbox } from '@ship-it-ui/markdown/mermaid';
+
+<MermaidSandbox src="/mermaid-frame/frame.html">{children}</MermaidSandbox>;
+```
+
+`mermaid` is needed only to draw diagrams in the page, with `loadMermaid`, for
+text your app trusts. The [MermaidDiagram](/patterns/mermaid-diagram) page has
+the whole set-up, for Next.js and Vite, and what a host page's
+Content-Security-Policy must allow.
+
+Install the `@ship-it-ui/*` packages from the same release, and upgrade them
+together. They are released together, and each one names, as a peer, the exact
+version of `@ship-it-ui/ui` it was built with. Their version numbers are not all
+the same, so take the latest of each at the same time.
+
+```css
+/* app/globals.css: the CSS file where your app sets Tailwind up */
+@import '@ship-it-ui/ui/styles/globals.css';
+@import '@ship-it-ui/boards/tailwind.css';
+@import '@ship-it-ui/markdown/tailwind.css';
+```
+
+Your app imports this file once at its entry (`import './globals.css';`), in
+place of importing `@ship-it-ui/ui/styles/globals.css` from JavaScript as the
+top of this page shows.
 
 ## Optional: customize tokens
 

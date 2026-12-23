@@ -1,7 +1,11 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import type { FormEvent } from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
+
+import { Drawer } from '../../components/Dialog';
+import { Field } from '../../components/Field/Field';
 
 import { Combobox } from './Combobox';
 
@@ -51,6 +55,36 @@ describe('Combobox', () => {
     expect(screen.getByText('No matches')).toBeInTheDocument();
   });
 
+  // Forced colours drop the active option's background; an outline shows. Focus
+  // stays in the input, so the option is marked by its class, not by :focus.
+  it('in forced colours, draws an outline inside the active option only', async () => {
+    render(<Combobox options={repos} aria-label="Repos" />);
+    const input = screen.getByRole('combobox');
+    await userEvent.click(input);
+    await userEvent.keyboard('{ArrowDown}');
+    const active = screen.getByRole('option', { name: 'repo:shipit-web' });
+    expect(input).toHaveAttribute('aria-activedescendant', active.id);
+    expect(active).toHaveClass('outline-hidden', '-outline-offset-2');
+    expect(screen.getByRole('option', { name: 'repo:shipit-api' })).not.toHaveClass(
+      'outline-hidden',
+    );
+  });
+
+  // The active option's background is too faint to see alone; a ring shows it.
+  it('draws a ring in the focus colour inside the active option only', async () => {
+    render(<Combobox options={repos} aria-label="Repos" />);
+    const input = screen.getByRole('combobox');
+    await userEvent.click(input);
+    await userEvent.keyboard('{ArrowDown}');
+    const active = screen.getByRole('option', { name: 'repo:shipit-web' });
+    expect(input).toHaveAttribute('aria-activedescendant', active.id);
+    expect(active).toHaveClass('ring-2', 'ring-inset', 'ring-focus-ring');
+    const inactive = screen.getByRole('option', { name: 'repo:shipit-api' });
+    expect(inactive).not.toHaveClass('ring-2');
+    expect(inactive).not.toHaveClass('ring-inset');
+    expect(inactive).not.toHaveClass('ring-focus-ring');
+  });
+
   it('Escape closes the listbox', async () => {
     render(<Combobox options={repos} aria-label="Repos" />);
     const input = screen.getByRole('combobox');
@@ -60,8 +94,414 @@ describe('Combobox', () => {
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
   });
 
+  describe('Escape inside a drawer', () => {
+    it('closes the list and leaves the drawer open, and a second Escape closes the drawer', async () => {
+      const onOpenChange = vi.fn();
+      render(
+        <Drawer open onOpenChange={onOpenChange} title="Edit">
+          <Combobox options={repos} aria-label="Repos" />
+        </Drawer>,
+      );
+      await userEvent.click(screen.getByRole('combobox', { name: 'Repos' }));
+      expect(screen.getByRole('listbox')).toBeInTheDocument();
+
+      await userEvent.keyboard('{Escape}');
+      expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+      expect(onOpenChange).not.toHaveBeenCalled();
+      expect(screen.getByRole('dialog', { name: 'Edit' })).toBeInTheDocument();
+
+      await userEvent.keyboard('{Escape}');
+      expect(onOpenChange).toHaveBeenCalledWith(false);
+    });
+  });
+
+  it('Escape in one of two Comboboxes closes only its own list', async () => {
+    render(
+      <>
+        <Combobox options={repos} aria-label="Source" />
+        <Combobox options={repos} aria-label="Target" />
+      </>,
+    );
+    await userEvent.click(screen.getByRole('combobox', { name: 'Source' }));
+    expect(screen.getByRole('listbox', { name: 'Source' })).toBeInTheDocument();
+
+    // Focusing one Combobox closes the other's list, so no user action sends
+    // a key to one while the other's list is open. The key is dispatched at
+    // the other input directly to reach that case.
+    const escape = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+    act(() => {
+      screen.getByRole('combobox', { name: 'Target' }).dispatchEvent(escape);
+    });
+    expect(escape.defaultPrevented).toBe(false);
+    expect(screen.getByRole('listbox', { name: 'Source' })).toBeInTheDocument();
+
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+  });
+
+  it('leaves the list open on an Escape typed while text is being composed', async () => {
+    render(<Combobox options={repos} aria-label="Repos" />);
+    const input = screen.getByRole('combobox');
+    await userEvent.click(input);
+    expect(screen.getByRole('listbox')).toBeInTheDocument();
+
+    // `userEvent` cannot type a key during composition, so this one event is
+    // dispatched by hand. An Escape while an input method composes text
+    // cancels the composition; it does not ask to close the list.
+    const escape = new KeyboardEvent('keydown', {
+      key: 'Escape',
+      bubbles: true,
+      cancelable: true,
+      isComposing: true,
+    });
+    act(() => {
+      input.dispatchEvent(escape);
+    });
+    expect(escape.defaultPrevented).toBe(false);
+    expect(screen.getByRole('listbox')).toBeInTheDocument();
+  });
+
+  describe('in a shadow root', () => {
+    let host: HTMLDivElement | undefined;
+    afterEach(() => {
+      host?.remove();
+      host = undefined;
+    });
+
+    it('closes its list on Escape and marks the key handled', async () => {
+      host = document.createElement('div');
+      document.body.appendChild(host);
+      const container = document.createElement('div');
+      host.attachShadow({ mode: 'open' }).appendChild(container);
+      const view = render(<Combobox options={repos} aria-label="Repos" />, { container });
+      const input = view.getByRole('combobox', { name: 'Repos' });
+      await userEvent.click(input);
+      expect(view.getByRole('listbox')).toBeInTheDocument();
+
+      const escape = new KeyboardEvent('keydown', {
+        key: 'Escape',
+        bubbles: true,
+        cancelable: true,
+        composed: true,
+      });
+      act(() => {
+        input.dispatchEvent(escape);
+      });
+      expect(escape.defaultPrevented).toBe(true);
+      expect(view.queryByRole('listbox')).not.toBeInTheDocument();
+    });
+  });
+
   it('has no a11y violations', async () => {
     const { container } = render(<Combobox options={repos} aria-label="Repos" />);
     expect(await axe(container)).toHaveNoViolations();
+  });
+
+  // Labels differ from values, so a form that also received the typed label
+  // would show it here.
+  describe('named, in a form', () => {
+    const countries = [
+      { value: 'us', label: 'United States' },
+      { value: 'jp', label: 'Japan' },
+    ];
+
+    const renderInForm = () => {
+      render(
+        <form aria-label="Shipping">
+          <Combobox options={countries} aria-label="Country" name="country" />
+        </form>,
+      );
+      return screen.getByRole<HTMLFormElement>('form', { name: 'Shipping' });
+    };
+
+    it('submits only the chosen option value under its name', async () => {
+      const form = renderInForm();
+      await userEvent.click(screen.getByRole('combobox', { name: 'Country' }));
+      await userEvent.click(screen.getByRole('option', { name: 'Japan' }));
+      expect(new FormData(form).getAll('country')).toEqual(['jp']);
+    });
+
+    it('submits an empty string when nothing is chosen', () => {
+      const form = renderInForm();
+      expect(new FormData(form).getAll('country')).toEqual(['']);
+    });
+  });
+
+  describe('ARIA wiring', () => {
+    it('puts aria-labelledby, aria-describedby and aria-invalid on the input', () => {
+      render(
+        <>
+          <span id="repo-label">Repository</span>
+          <span id="repo-hint">Where the service lives</span>
+          <Combobox
+            options={repos}
+            aria-labelledby="repo-label"
+            aria-describedby="repo-hint"
+            aria-invalid
+          />
+        </>,
+      );
+      const input = screen.getByRole('combobox');
+      expect(input).toHaveAttribute('aria-labelledby', 'repo-label');
+      expect(input).toHaveAttribute('aria-describedby', 'repo-hint');
+      expect(input).toHaveAttribute('aria-invalid', 'true');
+      expect(input).toHaveAccessibleName('Repository');
+      expect(input).toHaveAccessibleDescription('Where the service lives');
+    });
+
+    it('names the listbox by aria-labelledby instead of its fallback name', async () => {
+      render(
+        <>
+          <span id="repo-label">Repository</span>
+          <Combobox options={repos} aria-labelledby="repo-label" />
+        </>,
+      );
+      await userEvent.click(screen.getByRole('combobox'));
+      const listbox = screen.getByRole('listbox');
+      expect(listbox).toHaveAttribute('aria-labelledby', 'repo-label');
+      expect(listbox).not.toHaveAttribute('aria-label');
+      expect(listbox).toHaveAccessibleName('Repository');
+    });
+
+    it('is labelled, described and marked invalid by a Field with an error', () => {
+      render(
+        <Field label="Repository" error="Pick a repository">
+          {(p) => <Combobox options={repos} {...p} />}
+        </Field>,
+      );
+      const input = screen.getByRole('combobox', { name: 'Repository' });
+      expect(input).toHaveAttribute('aria-invalid', 'true');
+      expect(input).toHaveAccessibleDescription('Pick a repository');
+    });
+  });
+
+  describe('as a plain child of a Field', () => {
+    it('is named by the label, described by the error, invalid, and in its error tone', () => {
+      render(
+        <Field label="Status" error="Choose one">
+          <Combobox options={repos} />
+        </Field>,
+      );
+      const input = screen.getByRole('combobox');
+      expect(input).toHaveAccessibleName(/Status/);
+      expect(input).toHaveAccessibleDescription('Choose one');
+      expect(input).toHaveAttribute('aria-invalid', 'true');
+      expect(input).toHaveClass('border-err');
+      expect(input).not.toHaveClass('border-border');
+    });
+
+    it('is announced as required in a required field', () => {
+      render(
+        <Field label="Status" required>
+          <Combobox options={repos} />
+        </Field>,
+      );
+      expect(screen.getByRole('combobox', { name: /Status/ })).toHaveAttribute(
+        'aria-required',
+        'true',
+      );
+    });
+
+    it('is described by the hint and not invalid when the field has a hint and no error', () => {
+      render(
+        <Field label="Status" hint="Where the service lives">
+          <Combobox options={repos} />
+        </Field>,
+      );
+      const input = screen.getByRole('combobox', { name: /Status/ });
+      expect(input).toHaveAccessibleDescription('Where the service lives');
+      expect(input).not.toHaveAttribute('aria-invalid');
+      expect(input).not.toHaveClass('border-err');
+    });
+
+    it('has no a11y violations, with the list closed and open', async () => {
+      const { container } = render(
+        <Field label="Status" hint="Where the service lives" error="Choose one" required>
+          <Combobox options={repos} />
+        </Field>,
+      );
+      expect(await axe(container)).toHaveNoViolations();
+      await userEvent.click(screen.getByRole('combobox'));
+      expect(screen.getByRole('listbox')).toBeInTheDocument();
+      expect(await axe(container)).toHaveNoViolations();
+    });
+  });
+
+  describe('outside a Field', () => {
+    it('shows the error tone when given aria-invalid', () => {
+      render(<Combobox options={repos} aria-label="Repos" aria-invalid />);
+      const input = screen.getByRole('combobox', { name: 'Repos' });
+      expect(input).toHaveClass('border-err');
+      expect(input).not.toHaveClass('border-border');
+    });
+
+    it('does not show the error tone without aria-invalid', () => {
+      render(<Combobox options={repos} aria-label="Repos" />);
+      expect(screen.getByRole('combobox', { name: 'Repos' })).not.toHaveClass('border-err');
+    });
+
+    it('still gives its input an id, and points the input at its list', async () => {
+      render(<Combobox options={repos} aria-label="Repos" />);
+      const input = screen.getByRole('combobox', { name: 'Repos' });
+      expect(input.id).not.toBe('');
+      await userEvent.click(input);
+      const listbox = screen.getByRole('listbox');
+      expect(listbox.id).not.toBe('');
+      expect(input).toHaveAttribute('aria-controls', listbox.id);
+      expect(document.getElementById(input.id)).toBe(input);
+    });
+  });
+
+  describe('loading', () => {
+    it('mounts an empty status element when not loading', () => {
+      render(<Combobox options={repos} aria-label="Repos" />);
+      expect(screen.getByRole('status')).toBeEmptyDOMElement();
+    });
+
+    it('shows the loading text in the open list and the status element, not the empty state', async () => {
+      render(<Combobox options={[]} loading aria-label="Repos" />);
+      await userEvent.click(screen.getByRole('combobox'));
+      expect(within(screen.getByRole('listbox')).getByText('Loading…')).toBeInTheDocument();
+      expect(screen.getByRole('status')).toHaveTextContent('Loading…');
+      expect(screen.queryByText('No matches')).not.toBeInTheDocument();
+    });
+
+    it('keeps showing the options that are already there', async () => {
+      render(<Combobox options={repos} loading aria-label="Repos" />);
+      await userEvent.click(screen.getByRole('combobox'));
+      expect(screen.getAllByRole('option')).toHaveLength(repos.length);
+      expect(within(screen.getByRole('listbox')).getByText('Loading…')).toBeInTheDocument();
+    });
+
+    it('fills the status element that was already mounted when the list opens while loading', async () => {
+      const { rerender } = render(<Combobox options={repos} aria-label="Repos" />);
+      const status = screen.getByRole('status');
+      expect(status).toBeEmptyDOMElement();
+      rerender(<Combobox options={repos} aria-label="Repos" loading />);
+      expect(screen.getByRole('status')).toBe(status);
+      expect(status).toBeEmptyDOMElement();
+      await userEvent.click(screen.getByRole('combobox'));
+      expect(screen.getByRole('status')).toBe(status);
+      expect(status).toHaveTextContent('Loading…');
+      rerender(<Combobox options={repos} aria-label="Repos" />);
+      expect(status).toBeEmptyDOMElement();
+    });
+
+    it('does not announce loading while the list is closed', async () => {
+      render(<Combobox options={repos} loading aria-label="Repos" />);
+      const status = screen.getByRole('status');
+      expect(status).toBeEmptyDOMElement();
+      await userEvent.click(screen.getByRole('combobox'));
+      expect(status).toHaveTextContent('Loading…');
+      await userEvent.keyboard('{Escape}');
+      expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+      expect(status).toBeEmptyDOMElement();
+    });
+
+    it('shows custom loading text and announces "Loading" when that text is not a string', async () => {
+      render(
+        <Combobox options={[]} loading loadingText={<em>Fetching repos</em>} aria-label="Repos" />,
+      );
+      await userEvent.click(screen.getByRole('combobox'));
+      expect(within(screen.getByRole('listbox')).getByText('Fetching repos')).toBeInTheDocument();
+      expect(screen.getByRole('status')).toHaveTextContent(/^Loading$/);
+    });
+
+    it('has no a11y violations with the list open while loading', async () => {
+      const { container } = render(<Combobox options={repos} loading aria-label="Repos" />);
+      await userEvent.click(screen.getByRole('combobox'));
+      expect(await axe(container)).toHaveNoViolations();
+    });
+  });
+
+  // The list opens when the input is focused, so each test closes it with
+  // Escape before pressing the key under test.
+  describe('keys on a closed list', () => {
+    it('Home and End move the caret within the typed text', async () => {
+      render(<Combobox options={repos} aria-label="Repos" />);
+      const input = screen.getByRole<HTMLInputElement>('combobox');
+      await userEvent.type(input, 'shipit');
+      await userEvent.keyboard('{Escape}');
+      expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+      await userEvent.keyboard('{Home}');
+      expect(input.selectionStart).toBe(0);
+      await userEvent.keyboard('{End}');
+      expect(input.selectionStart).toBe('shipit'.length);
+    });
+
+    it('Enter does not choose an option', async () => {
+      const onValueChange = vi.fn();
+      render(<Combobox options={repos} aria-label="Repos" onValueChange={onValueChange} />);
+      await userEvent.click(screen.getByRole('combobox'));
+      await userEvent.keyboard('{Escape}');
+      await userEvent.keyboard('{Enter}');
+      expect(onValueChange).not.toHaveBeenCalled();
+      expect(screen.getByRole('combobox')).toHaveValue('');
+    });
+
+    it('Enter submits the enclosing form', async () => {
+      const onValueChange = vi.fn();
+      const onSubmit = vi.fn((event: FormEvent) => event.preventDefault());
+      render(
+        <form onSubmit={onSubmit}>
+          <Combobox options={repos} aria-label="Repos" onValueChange={onValueChange} />
+          <button type="submit">Save</button>
+        </form>,
+      );
+      await userEvent.click(screen.getByRole('combobox'));
+      await userEvent.keyboard('{Escape}');
+      await userEvent.keyboard('{Enter}');
+      expect(onSubmit).toHaveBeenCalledTimes(1);
+      expect(onValueChange).not.toHaveBeenCalled();
+    });
+
+    it('ArrowDown opens the list with the first option highlighted', async () => {
+      render(<Combobox options={repos} aria-label="Repos" />);
+      const input = screen.getByRole('combobox');
+      await userEvent.click(input);
+      await userEvent.keyboard('{Escape}');
+      expect(input).toHaveAttribute('aria-expanded', 'false');
+      await userEvent.keyboard('{ArrowDown}');
+      expect(input).toHaveAttribute('aria-expanded', 'true');
+      const first = screen.getByRole('option', { name: 'repo:shipit-api' });
+      expect(input).toHaveAttribute('aria-activedescendant', first.id);
+    });
+
+    it('ArrowUp opens the list with the last option highlighted', async () => {
+      render(<Combobox options={repos} aria-label="Repos" />);
+      const input = screen.getByRole('combobox');
+      await userEvent.click(input);
+      await userEvent.keyboard('{Escape}');
+      await userEvent.keyboard('{ArrowUp}');
+      expect(input).toHaveAttribute('aria-expanded', 'true');
+      const last = screen.getByRole('option', { name: 'repo:shipit-graph' });
+      expect(input).toHaveAttribute('aria-activedescendant', last.id);
+    });
+
+    it('ArrowDown reopens the list on the first option after the highlight had moved', async () => {
+      render(<Combobox options={repos} aria-label="Repos" />);
+      const input = screen.getByRole('combobox');
+      await userEvent.click(input);
+      await userEvent.keyboard('{ArrowDown}');
+      const second = screen.getByRole('option', { name: 'repo:shipit-web' });
+      expect(input).toHaveAttribute('aria-activedescendant', second.id);
+      await userEvent.keyboard('{Escape}');
+      expect(input).toHaveAttribute('aria-expanded', 'false');
+      await userEvent.keyboard('{ArrowDown}');
+      expect(input).toHaveAttribute('aria-expanded', 'true');
+      const first = screen.getByRole('option', { name: 'repo:shipit-api' });
+      expect(input).toHaveAttribute('aria-activedescendant', first.id);
+    });
+
+    it('ArrowUp reopens the list on the last option after the highlight had moved', async () => {
+      render(<Combobox options={repos} aria-label="Repos" />);
+      const input = screen.getByRole('combobox');
+      await userEvent.click(input);
+      await userEvent.keyboard('{ArrowDown}');
+      await userEvent.keyboard('{Escape}');
+      await userEvent.keyboard('{ArrowUp}');
+      const last = screen.getByRole('option', { name: 'repo:shipit-graph' });
+      expect(input).toHaveAttribute('aria-activedescendant', last.id);
+    });
   });
 });

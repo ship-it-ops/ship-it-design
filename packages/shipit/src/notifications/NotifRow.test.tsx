@@ -1,9 +1,22 @@
+import { LinkProvider, type LinkComponentProps } from '@ship-it-ui/ui';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { forwardRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 
 import { NotifRow } from './NotifRow';
+
+const Stub = forwardRef<HTMLAnchorElement, LinkComponentProps>(function Stub(
+  { children, ...props },
+  ref,
+) {
+  return (
+    <a data-router="" {...props} ref={ref}>
+      {children}
+    </a>
+  );
+});
 
 describe('NotifRow', () => {
   it('renders title and body', () => {
@@ -20,6 +33,17 @@ describe('NotifRow', () => {
   it('renders as a link when href is set', () => {
     render(<NotifRow title="Link row" href="/inbox/123" />);
     expect(screen.getByRole('link', { name: 'Link row' })).toHaveAttribute('href', '/inbox/123');
+  });
+
+  it('renders the link through the LinkProvider component', () => {
+    render(
+      <LinkProvider component={Stub}>
+        <NotifRow title="Link row" href="/inbox/123" />
+      </LinkProvider>,
+    );
+    const link = screen.getByRole('link', { name: 'Link row' });
+    expect(link).toHaveAttribute('data-router');
+    expect(link).toHaveAttribute('href', '/inbox/123');
   });
 
   it('forwards onClick onto the link variant (analytics-on-navigation pattern)', async () => {

@@ -2,12 +2,21 @@ import { IconGlyph } from '@ship-it-ui/icons';
 import { Badge } from '@ship-it-ui/ui';
 import Link from 'next/link';
 
+import { AppShell } from '@/components/shell/AppShell';
 import { navigation } from '@/content/navigation';
 import { SYSTEM_VERSION } from '@/lib/version';
 
 export default function HomePage() {
   return (
-    <div className="mx-auto max-w-5xl px-8 py-16">
+    <AppShell>
+      <HomeContent />
+    </AppShell>
+  );
+}
+
+function HomeContent() {
+  return (
+    <div className="mx-auto max-w-5xl px-4 py-16 md:px-8">
       <div className="mb-3 flex items-center gap-2">
         <span aria-hidden className="text-accent inline-flex">
           <IconGlyph name="brand" size={20} />
@@ -31,7 +40,7 @@ export default function HomePage() {
             <Link
               key={section.id}
               href={`/${first.slug}`}
-              className="border-border bg-panel hover:bg-panel-2 rounded-base focus-visible:ring-accent-dim block border p-5 transition-colors duration-(--duration-micro) outline-none focus-visible:ring-[3px]"
+              className="border-border bg-panel hover:bg-panel-2 rounded-base focus-visible:ring-focus-ring block border p-5 transition-colors duration-(--duration-micro) outline-none focus-visible:ring-[3px]"
             >
               <div className="text-text-dim text-[10px] tracking-wider uppercase">Section</div>
               <div className="text-text mt-2 text-[18px] font-medium">{section.label}</div>

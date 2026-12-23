@@ -31,6 +31,60 @@ describe('Menubar', () => {
     expect(await screen.findByText('Save')).toBeInTheDocument();
   });
 
+  it('names an item by its label alone and describes it by its shortcut', async () => {
+    render(<Sample />);
+    await userEvent.click(screen.getByRole('menuitem', { name: 'File' }));
+    const item = await screen.findByRole('menuitem', { name: 'Save' });
+    expect(item).toHaveAccessibleName('Save');
+    expect(item).toHaveAccessibleDescription('⌘S');
+    expect(screen.getByText('⌘S')).toHaveAttribute('aria-hidden', 'true');
+  });
+
+  it("keeps the caller's aria-describedby beside the shortcut's", async () => {
+    render(
+      <>
+        <span id="save-help">Saves the open file</span>
+        <Menubar>
+          <MenubarMenu>
+            <MenubarTrigger>File</MenubarTrigger>
+            <MenubarContent>
+              <MenubarItem trailing="⌘S" aria-describedby="save-help">
+                Save
+              </MenubarItem>
+            </MenubarContent>
+          </MenubarMenu>
+        </Menubar>
+      </>,
+    );
+    await userEvent.click(screen.getByRole('menuitem', { name: 'File' }));
+    const item = await screen.findByRole('menuitem', { name: 'Save' });
+    const shortcut = screen.getByText('⌘S');
+    expect(shortcut.id).not.toBe('');
+    expect(item).toHaveAttribute('aria-describedby', `save-help ${shortcut.id}`);
+    expect(item).toHaveAccessibleDescription('Saves the open file ⌘S');
+  });
+
+  // Forced colours drop the highlighted item's background; an outline shows.
+  it('in forced colours, draws an outline inside an item when highlighted', async () => {
+    render(<Sample />);
+    await userEvent.click(screen.getByRole('menuitem', { name: 'File' }));
+    expect(await screen.findByRole('menuitem', { name: 'New' })).toHaveClass(
+      'data-[highlighted]:outline-hidden',
+      'data-[highlighted]:-outline-offset-2',
+    );
+  });
+
+  // The highlighted item's background is too faint to see alone; a ring shows it.
+  it('draws a ring in the focus colour inside an item when highlighted', async () => {
+    render(<Sample />);
+    await userEvent.click(screen.getByRole('menuitem', { name: 'File' }));
+    expect(await screen.findByRole('menuitem', { name: 'New' })).toHaveClass(
+      'data-[highlighted]:ring-2',
+      'data-[highlighted]:ring-inset',
+      'data-[highlighted]:ring-focus-ring',
+    );
+  });
+
   it('has no a11y violations (closed)', async () => {
     const { container } = render(<Sample />);
     expect(await axe(container)).toHaveNoViolations();

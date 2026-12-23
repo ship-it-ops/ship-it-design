@@ -1,6 +1,6 @@
 # Alert
 
-Each example below is a real component instance — flip the theme toggle to see how it adapts.
+Each example below is a real component instance — switch the theme from the Theme menu in the top bar to see how it adapts.
 
 ## Default
 
@@ -9,6 +9,15 @@ Each example below is a real component instance — flip the theme toggle to see
 ## All Tones
 
 <LivePreview example="alert/all-tones" />
+
+## Dismissible
+
+Pass `onDismiss` to render a dismiss button after the action, named by `dismissLabel` (default
+"Dismiss"). The alert does not hide itself: `onDismiss` is where you remove it from the tree.
+`action` takes any node, so to offer two actions pass both buttons together in a fragment, or in an
+element that spaces them as this example does.
+
+<LivePreview example="alert/dismissible" />
 
 ## Props
 

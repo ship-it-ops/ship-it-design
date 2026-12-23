@@ -135,6 +135,21 @@ describe('Tree', () => {
     expect(onValueChange).toHaveBeenCalledWith('src/index.ts');
   });
 
+  // Forced colours drop the selected item's background. An outline is how focus
+  // shows there, so selection underlines the label instead, to look unlike focus.
+  it('in forced colours, outlines the focused row: its ring is a shadow, which that mode drops', () => {
+    render(<Tree items={items} defaultExpanded={['src']} />);
+    for (const row of screen.getAllByRole('treeitem')) {
+      expect(row).toHaveClass('focus-visible:outline-hidden', 'focus-visible:-outline-offset-2');
+    }
+  });
+
+  it("in forced colours, underlines the selected item's label only", () => {
+    render(<Tree items={items} defaultValue="README.md" />);
+    expect(screen.getByText('README.md')).toHaveClass('forced-colors:underline');
+    expect(screen.getByText('src')).not.toHaveClass('forced-colors:underline');
+  });
+
   it('has no a11y violations', async () => {
     const { container } = render(<Tree items={items} defaultExpanded={['src']} />);
     expect(await axe(container)).toHaveNoViolations();

@@ -3,6 +3,7 @@
 import { forwardRef, type InputHTMLAttributes } from 'react';
 
 import { cn } from '../../utils/cn';
+import { useFieldControl } from '../Field';
 
 export interface SearchInputProps extends InputHTMLAttributes<HTMLInputElement> {
   /** Optional keyboard shortcut hint (e.g., `⌘K`) shown on the right edge. */
@@ -10,9 +11,10 @@ export interface SearchInputProps extends InputHTMLAttributes<HTMLInputElement> 
   /** Pixel width or any CSS length. Defaults to `360px`. */
   width?: number | string;
   /**
-   * `'comfortable'` (default) renders the desktop 36px-tall pill. `'touch'`
-   * bumps to 44pt for thumb tapping and removes the kbd shortcut by default
-   * (consumers can still pass `shortcut` explicitly).
+   * Sets `data-density` on the wrapper. Without it the field's sizes follow the
+   * nearest `data-density` scope. `'touch'` also makes the field full width and
+   * removes the kbd shortcut by default (consumers can still pass `shortcut`
+   * explicitly).
    */
   density?: 'comfortable' | 'touch';
 }
@@ -26,15 +28,36 @@ export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(functi
   {
     shortcut,
     width,
-    density = 'comfortable',
+    density,
     className,
     style,
     placeholder = 'Search…',
+    id,
+    'aria-describedby': ariaDescribedBy,
+    'aria-invalid': ariaInvalid,
+    'aria-required': ariaRequired,
     'aria-label': ariaLabel,
+    'aria-labelledby': ariaLabelledBy,
     ...props
   },
   ref,
 ) {
+  const { controlProps, invalid, labelled } = useFieldControl({
+    id,
+    'aria-describedby': ariaDescribedBy,
+    'aria-invalid': ariaInvalid,
+    'aria-required': ariaRequired,
+    'aria-label': ariaLabel,
+    'aria-labelledby': ariaLabelledBy,
+  });
+  // Default the accessible name to the placeholder. WCAG 4.1.2 / 3.3.2
+  // require a programmatic name; placeholder alone does not satisfy either
+  // criterion. Skipped when a field's label names the input (an `aria-label`
+  // would override it) or `aria-labelledby` does. Consumers can still
+  // override by passing aria-label.
+  const namedElsewhere = labelled || controlProps['aria-labelledby'] !== undefined;
+  const placeholderLabel = typeof placeholder === 'string' ? placeholder : 'Search';
+  const defaultLabel = namedElsewhere ? undefined : placeholderLabel;
   const isTouch = density === 'touch';
   // Desktop defaults: 360px width, ⌘K shortcut hint.
   // Touch defaults: full width, no kbd hint (irrelevant without a hardware keyboard).
@@ -44,33 +67,34 @@ export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(functi
     <div
       className={cn(
         'flex items-center gap-2 font-sans',
-        isTouch ? 'h-touch rounded-m-tab px-[14px]' : 'rounded-base h-9 px-3',
-        'bg-panel-2 border-border border',
-        'focus-within:border-accent focus-within:ring-accent-dim focus-within:ring-[3px]',
+        'h-[var(--search-h)] rounded-[var(--search-radius)] px-[var(--search-px)]',
+        'bg-panel-2 border focus-within:ring-[3px] focus-within:outline-hidden',
+        invalid
+          ? 'border-err focus-within:border-err focus-within:ring-err/30'
+          : 'border-border focus-within:border-focus-ring focus-within:ring-accent-dim',
         'transition-[border-color,box-shadow] duration-(--duration-micro)',
         className,
       )}
       style={{ width: resolvedWidth, ...style }}
+      data-density={density}
     >
-      <span className={cn('text-text-dim leading-none', isTouch && 'text-[18px]')} aria-hidden>
+      <span className="text-text-dim text-[length:var(--search-glyph)] leading-none" aria-hidden>
         ⌕
       </span>
       <input
         ref={ref}
         type="search"
         placeholder={placeholder}
-        // Default the accessible name to the placeholder. WCAG 4.1.2 / 3.3.2
-        // require a programmatic name; placeholder alone does not satisfy
-        // either criterion. Consumers can still override by passing aria-label.
-        aria-label={ariaLabel ?? (typeof placeholder === 'string' ? placeholder : 'Search')}
+        aria-label={defaultLabel}
         className={cn(
-          'text-text placeholder:text-text-dim min-w-0 flex-1 border-none bg-transparent outline-none',
-          isTouch ? 'text-m-body' : 'text-[13px]',
+          'text-text placeholder:text-text-dim min-w-0 flex-1 border-none bg-transparent outline-none forced-colors:!outline-none',
+          'text-[length:var(--search-text)]',
         )}
         {...props}
+        {...controlProps}
       />
       {resolvedShortcut && (
-        <kbd className="text-text-dim border-border rounded-xs border px-[6px] py-[2px] font-mono text-[10px]">
+        <kbd className="text-text-dim border-border text-eyebrow rounded-xs border px-[6px] py-[2px] font-mono pointer-coarse:hidden">
           {resolvedShortcut}
         </kbd>
       )}

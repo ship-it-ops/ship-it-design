@@ -1,0 +1,45 @@
+# ErrorState
+
+Each example below is a real component instance — switch the theme from the Theme menu in the top bar to see how it adapts.
+
+## Default
+
+A title, a description of what happened and what the user can do, and a retry
+button. Here the retry stands in for a request that takes a second: while it
+runs the button shows a spinner and ignores a click, and it keeps its focus.
+
+<LivePreview example="error-state/default" />
+
+## With a reference
+
+`reference` adds an error or request id under the description, in a monospace
+face, that a user can quote to support. `action` adds one more control after
+the retry button.
+
+<LivePreview example="error-state/with-reference" />
+
+## Announcing it
+
+By default the title, the description and the reference are one `role="alert"`
+region, so a screen reader reads the error as soon as it appears; focus does not
+move. The retry button and `action` sit outside the region, so a change to the
+button is not read as a second error. While `retrying` the button is
+`aria-disabled` and `aria-busy` rather than natively disabled, because a button
+that becomes disabled while it has focus drops the keyboard user's focus. Clear
+`retrying` when the request ends, whether it succeeded or failed. A retry that
+fails again changes no text, so it is not announced again on its own: give
+`announceKey` a new value, such as a count of failures, when the second failure
+should be read. Only the alert region mounts anew, so the retry button keeps its
+element and its focus. `live="polite"` makes the region a `role="status"`, and
+`live="off"` renders no region; a remounted `role="status"` is not reliably
+read, and with `live="off"` `announceKey` does nothing.
+
+The default title, `'We lost the thread.'`, and the default retry label follow
+the site's [voice guide](/foundations/voice-and-content); an application with
+its own voice replaces them through `title` and `retryLabel`.
+
+## Props
+
+<PropsTable component="ErrorState" />
+
+<EditOnGithub source="apps/docs-site/app/(docs)/patterns/error-state/page.mdx" />

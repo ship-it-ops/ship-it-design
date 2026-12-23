@@ -97,6 +97,37 @@ describe('CommandPalette', () => {
     expect(input.getAttribute('aria-activedescendant')).not.toEqual(activeId);
   });
 
+  // Forced colours drop the active option's background; an outline shows. Focus
+  // stays in the input, so the option is marked by its class, not by :focus.
+  // Tailwind writes `outline-none` after `outline-hidden`, so the active option
+  // must not carry it too, or it would cancel the outline.
+  it('in forced colours, draws an outline inside the active option only', async () => {
+    render(<Harness onSelect={() => {}} />);
+    const input = screen.getByRole('combobox', { name: 'Search' });
+    await userEvent.type(input, '{ArrowDown}');
+    const active = screen.getByRole('option', { name: /payment-webhook-legacy/ });
+    expect(input).toHaveAttribute('aria-activedescendant', active.id);
+    expect(active).toHaveClass('outline-hidden', '-outline-offset-2');
+    expect(active).not.toHaveClass('outline-none');
+    const inactive = screen.getByRole('option', { name: /payment-webhook-v2/ });
+    expect(inactive).not.toHaveClass('outline-hidden');
+    expect(inactive).toHaveClass('outline-none');
+  });
+
+  // The active option's background is too faint to see alone; a ring shows it.
+  it('draws a ring in the focus colour inside the active option only', async () => {
+    render(<Harness onSelect={() => {}} />);
+    const input = screen.getByRole('combobox', { name: 'Search' });
+    await userEvent.type(input, '{ArrowDown}');
+    const active = screen.getByRole('option', { name: /payment-webhook-legacy/ });
+    expect(input).toHaveAttribute('aria-activedescendant', active.id);
+    expect(active).toHaveClass('ring-2', 'ring-inset', 'ring-focus-ring');
+    const inactive = screen.getByRole('option', { name: /payment-webhook-v2/ });
+    expect(inactive).not.toHaveClass('ring-2');
+    expect(inactive).not.toHaveClass('ring-inset');
+    expect(inactive).not.toHaveClass('ring-focus-ring');
+  });
+
   it('drops aria-activedescendant when the listbox is empty', async () => {
     render(<Harness onSelect={() => {}} />);
     const input = screen.getByRole('combobox', { name: 'Search' });

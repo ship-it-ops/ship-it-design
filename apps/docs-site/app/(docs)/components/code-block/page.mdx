@@ -1,0 +1,52 @@
+# CodeBlock
+
+Each example below is a real component instance — switch the theme from the Theme menu in the top bar to see how it adapts.
+
+`CodeBlock` shows a block of code, or of any text to be read exactly as written, such as a URL, a
+command or a log, with a button that copies it. Pass the text in `code`.
+
+## Default
+
+With no `title` and no `language`, the header holds only the copy button. Name the button after
+what it copies with `copyLabel` when a page has more than one block.
+
+<LivePreview example="code-block/default" />
+
+## With a title
+
+`title` names the block, such as a file name, and `language` adds a short label beside it, such as
+"tsx" or "bash". Both sit in a header above the code, with the copy button, outside the area that
+scrolls. A long line scrolls sideways.
+
+<LivePreview example="code-block/with-title" />
+
+## Wrapped, with a height limit
+
+`wrap` wraps long lines instead of scrolling sideways. `maxHeight` sets the greatest height of the
+code area, in pixels when it is a number; taller code scrolls.
+
+<LivePreview example="code-block/wrapped" />
+
+## Highlighting
+
+`CodeBlock` does not highlight code, and adds no dependency to do it. To show highlighted code, run
+your own highlighter and pass its markup as `children`: it is shown in place of the plain text,
+while `code` stays what the copy button copies.
+
+## Keyboard
+
+The code area takes keyboard focus, so it can be scrolled with the arrow keys whether or not it
+overflows. It is a group named by the `title` when there is one, and by `codeLabel` ("Code")
+otherwise.
+
+## What is copied
+
+The copy button copies `code` exactly, and that text can hold characters a reader does not see
+(zero-width characters) or that change the order it is shown in (bidirectional controls), so text
+copied from code someone else wrote can differ from what it looks like.
+
+## Props
+
+<PropsTable component="CodeBlock" />
+
+<EditOnGithub source="apps/docs-site/app/(docs)/components/code-block/page.mdx" />

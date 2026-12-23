@@ -57,15 +57,19 @@ export const SplitButton = forwardRef<HTMLDivElement, SplitButtonProps>(function
   },
   ref,
 ) {
-  // Token-aware divider between the two segments. For variants whose
-  // background is a colored surface with `text-on-accent` foreground
-  // (primary/destructive/success), a 20%-opacity dark line is visible.
-  // For neutral surfaces (secondary/outline/ghost), use the strong border
-  // token so the divider tracks light/dark theme.
+  // Token-aware divider between the two segments. On a filled variant
+  // (primary/destructive/success) the divider is that fill's own text colour
+  // at 20% opacity, so it stays visible whatever the fill. For neutral
+  // surfaces (secondary/outline/ghost), use the strong border token so the
+  // divider tracks light/dark theme.
   const dividerBorder =
-    variant === 'primary' || variant === 'destructive' || variant === 'success'
-      ? 'border-r-on-accent/20'
-      : 'border-r-border-strong';
+    variant === 'primary'
+      ? 'border-r-on-primary/20'
+      : variant === 'destructive'
+        ? 'border-r-err-fg/20'
+        : variant === 'success'
+          ? 'border-r-ok-fg/20'
+          : 'border-r-border-strong';
   return (
     <div ref={ref} className={cn('inline-flex', className)} {...props}>
       <Button

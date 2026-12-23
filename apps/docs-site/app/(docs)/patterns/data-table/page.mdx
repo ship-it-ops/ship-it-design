@@ -25,16 +25,40 @@ const columns: DataTableColumn<Service>[] = [
 ```
 
 `accessor` and `cell` are separate by design: `accessor` returns the
-sort key (a string or number), `cell` returns the rendered JSX. A
-column with only `cell` and no `accessor` renders but isn't sortable.
+sort key (a string, a number, or a blank), `cell` returns the rendered
+JSX. A column with only `cell` and no `accessor` renders but isn't
+sortable.
 
 ## Sortable
 
 Click a column header with an `accessor` to toggle the sort direction
-through `asc → desc → none`. Strings sort via `localeCompare`,
-numbers via subtraction, and the sorted column carries `aria-sort` for
-screen readers. Pass `defaultSort` for the uncontrolled-with-initial
+through `asc → desc → none`, and the sorted column carries `aria-sort`
+for screen readers. Pass `defaultSort` for the uncontrolled-with-initial
 case, or `sort` + `onSortChange` to drive sort state from a parent.
+
+Values are ordered like this:
+
+- **Blanks last.** `null`, `undefined`, the empty string and `NaN` sort
+  after every other value in both directions, and keep their original
+  order among themselves. A column with no `cell` prints nothing for a
+  blank.
+- **Plain numbers by value.** When both values are numbers, or strings
+  that are plain numbers such as `"9"`, `"2.45"` or `"-10"`, they
+  compare by value: `"9"` comes before `"10"`, `"2.45"` before `"2.5"`,
+  and `"-10"` before `"-5"`.
+- **Plain numbers before other text.** In a column that holds both, the
+  plain numbers come first, so `"1.10"` and `"1.5"` come before
+  `"1.7-beta"`.
+- **Other text with whole-number digit runs.** Two values that are not
+  plain numbers compare as text, with each run of digits read as a whole
+  number, so `"Unit 9"` comes before `"Unit 10"`. Case and accents order
+  as `localeCompare` orders them, so `"apple"` comes before `"Apple"`.
+
+A number written with something attached, such as `"4.5 MB"` or
+`"-5%"`, is text: it is compared by its digit runs, which does not
+understand decimals or minus signs, so it can sort the wrong way round,
+and a column of measured values should return a number from `accessor`
+and format it in `cell`.
 
 <LivePreview example="data-table/sortable" />
 
@@ -48,6 +72,137 @@ uncontrolled via `defaultSelected`.
 
 <LivePreview example="data-table/selectable" />
 
+## Small screens
+
+A table with many columns does not fit a phone. Give a column
+`hideBelow` (`'sm'`, `'md'`, `'lg'` or `'xl'`) and its header cell and
+every body cell are hidden below that breakpoint. It is CSS only:
+nothing reads the viewport in JavaScript.
+
+A hidden header cannot be clicked, so its column can no longer be
+sorted from the table. `DataTableSortSelect` gives that back from
+outside the table: a select of the sortable columns, with a "Default
+order" choice that clears the sort, and a button that flips the
+direction (disabled while nothing is sorted). Place it beside the
+table, show it only where the headers are hidden, typically with
+`className="md:hidden"`, and drive the table with the same controlled
+`sort` and `onSortChange`. Narrow the browser window below the `md`
+breakpoint to see it in the preview.
+
+<LivePreview example="data-table/responsive" />
+
+`DataTableSortSelect<T>` takes:
+
+- **`columns: ReadonlyArray<DataTableColumn<T>>`** (required) — the
+  table's columns. Each column with an `accessor` becomes an option,
+  labelled by its `header`, or by its `key` when the header is not a
+  string.
+- **`sort: DataTableSort | null`** (required) — the table's sort state.
+- **`onSortChange: (sort: DataTableSort | null) => void`** (required) —
+  called with the next sort. A chosen column keeps the current
+  direction, or sorts `asc` when nothing was sorted; the default order
+  gives `null`.
+- **`label?: string`** — accessible name of the select. Default
+  `'Sort by'`.
+- **`unsortedLabel?: string`** — label of the option that clears the
+  sort. Default `'Default order'`.
+- **`className?: string`** — class for the row that holds the select
+  and the direction button.
+
+## Row links
+
+A table of records usually leads to each record. Pass `rowHref`, which
+returns the address of a row's record, or `undefined` for a row that
+leads nowhere. A row with an address gets two things:
+
+- **A real link.** The content of one cell is wrapped in a link to the
+  address, rendered with `Anchor`: the app's router link for an
+  internal address, a plain `<a>` otherwise. Keyboard and screen reader
+  users reach it with Tab like any other link. The row stays a plain
+  table row, with no role and no tab stop of its own.
+- **A clickable row.** A mouse click anywhere else in the row follows
+  that link, through the link's own click, so the router handles it
+  exactly as it handles a click on the link. A click on the selection
+  checkbox or anywhere in its cell, on a button, an input or another
+  control in a cell, or on something a cell renders in a portal (a
+  menu, a popover) does not. Neither does a click with a modifier key
+  or another mouse button, which the user can make on the link itself
+  to open it in a new tab, nor a click that ends a text selection.
+
+The table knows a control by its element (a button, an input, a link)
+or by a standard ARIA widget role (`button`, `menuitem`, `checkbox` and
+the like). A custom control in a cell that is neither should carry the
+attribute `data-interactive`, so a click on it does not follow the
+row's link.
+
+The link's text is the content of the cell it wraps, and that text is
+the link's accessible name, so the column must show text. A row whose
+link cell is blank (a blank value in a column with no `cell`, or a
+`cell` that returns `null`, `undefined`, `false` or an empty string)
+gets no link and is not clickable, like a row whose `rowHref` returns
+`undefined`. The column must not render a link of its own: a link
+inside a link is invalid.
+
+`rowLinkColumn` names the column, by its `key`. Without it, the link
+goes in the first column without `hideBelow`, because a column that is
+hidden on a small screen would take the only link with it; when every
+column has `hideBelow`, it goes in the first column. A table whose
+first column is an avatar, an icon or a status dot, as in the preview,
+should name a text column. A `rowLinkColumn` that names no column falls
+back to that default. In development, the table warns once on the
+console when every column has `hideBelow`, when `rowLinkColumn` names
+no column or a column with `hideBelow`, when a row's link contains
+another link, and when a row's link shows no text, such as a cell that
+renders only a decorative icon.
+
+An app with a client-side router sets up `LinkProvider` once, at its
+root, and every row link then navigates without reloading the page; see
+[Routing](/get-started/routing). Without a provider, a row link is a
+plain `<a>`. The preview's provider shows the address a row opens
+instead of leaving the page.
+
+<LivePreview example="data-table/row-links" />
+
+## Loading
+
+Pass `loading` while the rows are on their way, on the first load or on
+a reload that has cleared them: the table keeps its header and shows
+placeholder rows under it (`loadingRows`, 5 by default) in place of its
+rows and its empty state, and disables its select-all checkbox. Set it
+only while there is nothing to show, because it replaces the rows: a
+refresh that keeps the old rows on screen leaves it off. A table's
+columns take their widths from their content, so they shift when
+placeholder rows replace the data; give the columns a `width` to hold
+them still.
+
+The table itself announces nothing when it starts or stops loading
+(its first placeholder row holds `loadingLabel`, read to a screen reader
+user who moves into the table), so for a list page that announces it,
+put the table inside a `DataState`, as the
+[DataState](/patterns/data-state) page shows. A load that fails is
+shown with an error state in place of the table, not with `loading`.
+
+<LivePreview example="data-table/loading" />
+
+## Showing and hiding columns
+
+To let a user choose the columns, pass `columns` only the ones to show;
+the table needs nothing else. Four details make it right. Keep the
+identifying column, here the name, always shown and out of the menu, so
+the table never has zero columns and row links keep their column;
+disabling the last checked item instead would hide it from keyboard
+users, since a disabled menu item cannot take focus. Give each item
+`onSelect={(event) => event.preventDefault()}`, so the menu stays open
+while several columns are toggled. Take the menu's labels from a list
+of `{ key, label }` strings kept beside the columns, since a `header`
+can be any node, and build the shown columns by filtering the full list
+to the checked keys and the pinned one, which keeps their order. Control
+the sort, and set it to `null` when the user hides the sorted column:
+the table keeps a sort whose column is gone and applies it again when
+the column comes back.
+
+<LivePreview example="data-table/column-visibility" />
+
 ## Column definition (`DataTableColumn<T>`)
 
 Each column is an object describing one column of the table.
@@ -56,13 +211,18 @@ Each column is an object describing one column of the table.
   the React key and as the value matched against `sort.key`.
 - **`header: ReactNode`** (required) — header cell content.
 - **`cell?: (row: T) => ReactNode`** — custom cell renderer. Defaults
-  to the accessor's stringified return value.
-- **`accessor?: (row: T) => string | number`** — returns the sort key
-  for `row`. When omitted, the column is not sortable.
+  to the accessor's stringified return value, or nothing for a blank.
+- **`accessor?: (row: T) => string | number | null | undefined`** —
+  returns the sort key for `row`. A blank (`null`, `undefined`, `''`
+  or `NaN`) sorts last in both directions. When omitted, the column is
+  not sortable.
 - **`align?: 'left' | 'right' | 'center'`** — horizontal alignment for
   both header and data cells in the column.
 - **`width?: number | string`** — explicit width; numbers are treated
   as pixels.
+- **`hideBelow?: 'sm' | 'md' | 'lg' | 'xl'`** — hides the column's
+  header and body cells below this breakpoint. See
+  [Small screens](#small-screens).
 
 ## Sort state (`DataTableSort`)
 

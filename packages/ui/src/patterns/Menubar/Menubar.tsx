@@ -1,9 +1,10 @@
 'use client';
 
 import * as RadixMenubar from '@radix-ui/react-menubar';
-import { forwardRef, type FC, type ReactNode } from 'react';
+import { forwardRef, useId, type FC, type ReactNode } from 'react';
 
 import { cn } from '../../utils/cn';
+import { labelText, MENU_ITEM_STATES } from '../../utils/menu-item';
 
 /**
  * Menubar — desktop-style horizontal menu strip (File, Edit, View, …) built on
@@ -40,10 +41,10 @@ export const MenubarTrigger = forwardRef<HTMLButtonElement, RadixMenubar.Menubar
       <RadixMenubar.Trigger
         ref={ref}
         className={cn(
-          'text-text cursor-pointer rounded-xs border-0 bg-transparent px-[10px] py-1 text-[12px] outline-none',
+          'text-text text-body-sm cursor-pointer rounded-xs border-0 bg-transparent px-[10px] py-1 outline-none',
           'transition-colors duration-(--duration-micro)',
           'data-[state=open]:bg-panel-2 hover:bg-panel-2',
-          'focus-visible:ring-accent-dim focus-visible:ring-[3px]',
+          'focus-visible:ring-focus-ring focus-visible:ring-[3px]',
           className,
         )}
         {...props}
@@ -76,10 +77,12 @@ export const MenubarContent = forwardRef<HTMLDivElement, RadixMenubar.MenubarCon
 
 MenubarContent.displayName = 'MenubarContent';
 
+// The layout of `MENU_ITEM_BASE`, written out because this item has always
+// rendered `rounded-sm` before the padding: the shared list would reorder its
+// class attribute.
 const itemBase = cn(
-  'flex items-center gap-2 rounded-sm px-[10px] py-[6px] text-[12px] cursor-pointer outline-none',
-  'data-[highlighted]:bg-panel-2',
-  'data-[disabled]:opacity-40 data-[disabled]:cursor-not-allowed',
+  'flex items-center gap-2 rounded-sm px-[10px] py-[6px] text-body-sm cursor-pointer outline-none',
+  MENU_ITEM_STATES,
 );
 
 export interface MenubarItemProps extends RadixMenubar.MenubarItemProps {
@@ -90,17 +93,34 @@ export interface MenubarItemProps extends RadixMenubar.MenubarItemProps {
 }
 
 export const MenubarItem = forwardRef<HTMLDivElement, MenubarItemProps>(function MenubarItem(
-  { trailing, destructive, className, children, ...props },
+  {
+    trailing,
+    destructive,
+    className,
+    children,
+    textValue,
+    'aria-describedby': ariaDescribedBy,
+    ...props
+  },
   ref,
 ) {
+  const trailingId = useId();
   return (
     <RadixMenubar.Item
       ref={ref}
-      className={cn(itemBase, destructive ? 'text-err' : 'text-text', className)}
+      className={cn(itemBase, destructive ? 'text-err-text' : 'text-text', className)}
+      textValue={textValue ?? labelText(children)}
+      aria-describedby={
+        trailing ? [ariaDescribedBy, trailingId].filter(Boolean).join(' ') : ariaDescribedBy
+      }
       {...props}
     >
       <span className="flex-1">{children}</span>
-      {trailing && <span className="text-text-dim font-mono text-[10px]">{trailing}</span>}
+      {trailing && (
+        <span id={trailingId} aria-hidden="true" className="text-text-dim text-eyebrow font-mono">
+          {trailing}
+        </span>
+      )}
     </RadixMenubar.Item>
   );
 });

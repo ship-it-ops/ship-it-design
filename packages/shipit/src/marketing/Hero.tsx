@@ -14,7 +14,7 @@ import { forwardRef, type HTMLAttributes, type ReactNode } from 'react';
 export interface HeroProps extends Omit<HTMLAttributes<HTMLElement>, 'title'> {
   /** Eyebrow / pill rendered above the headline. */
   eyebrow?: ReactNode;
-  /** Headline. Pass JSX to highlight a phrase (e.g., `<span className="text-accent">…</span>`). */
+  /** Headline. Pass JSX to highlight a phrase (e.g., `<span className="text-accent-text">…</span>`). */
   title: ReactNode;
   /**
    * Heading level for the title. Default `'h1'` — only override on pages that
@@ -51,7 +51,7 @@ export const Hero = forwardRef<HTMLElement, HeroProps>(function Hero(
         <Heading
           as={titleAs}
           className={cn(
-            'mb-4 text-[44px] leading-[1.05] font-medium tracking-[-1.6px] md:text-[56px]',
+            'md:text-display mb-4 text-[44px] leading-[1.05] font-medium tracking-[-1.6px]',
             eyebrow && 'mt-5',
           )}
         >

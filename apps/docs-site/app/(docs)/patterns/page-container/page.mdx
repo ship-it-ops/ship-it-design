@@ -1,0 +1,25 @@
+# PageContainer
+
+The column an application page's content sits in. It centres its children,
+caps their width, pads them from the edges of the screen and stacks them with a
+24px gap. It renders a plain `div` and no landmark: the application's shell owns
+the `<main>` element, and a `PageContainer` goes inside it.
+
+`width` sets the cap: `narrow` is 720px, the reading width for a form or a
+document; `default` is 1080px, the width for a page of data; `wide` is 1440px;
+and `full` sets no cap. The preview below is narrower than every cap, so the
+container fills it at every `width`. `padded` (on by default) adds 24px above and below,
+and 16px at the sides on a narrow screen and 24px otherwise; pass
+`padded={false}` when the parent already pads the page.
+
+## Default
+
+A page header and two blocks of content.
+
+<LivePreview example="page-container/default" />
+
+## Props
+
+<PropsTable component="PageContainer" />
+
+<EditOnGithub source="apps/docs-site/app/(docs)/patterns/page-container/page.mdx" />

@@ -26,4 +26,12 @@ describe('Heading', () => {
     expect(h.tagName).toBe('H3');
     expect(h).toHaveClass('text-[18px]');
   });
+
+  it('adds font-heading beside the consumer class', () => {
+    render(<Heading className="text-[18px] font-semibold">Y</Heading>);
+    const h = screen.getByRole('heading', { name: 'Y' });
+    expect(h).toHaveClass('font-heading');
+    expect(h).toHaveClass('text-[18px]');
+    expect(h).toHaveClass('font-semibold');
+  });
 });

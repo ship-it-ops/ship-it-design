@@ -13,6 +13,7 @@ import {
 } from 'react';
 
 import { Drawer } from '../../components/Dialog/Drawer';
+import { Anchor } from '../../components/LinkProvider';
 import { cn } from '../../utils/cn';
 import { NavItem } from '../Sidebar';
 
@@ -148,12 +149,12 @@ export const NavBar = forwardRef<HTMLElement, NavBarProps>(function NavBar(
         type="button"
         onClick={() => setDrawerOpen(true)}
         aria-label="Open navigation"
-        className="text-text-muted hover:text-text focus-visible:ring-accent-dim rounded-xs px-2 py-1 text-[18px] outline-none focus-visible:ring-[3px]"
+        className="text-text-muted hover:text-text focus-visible:ring-focus-ring rounded-xs px-2 py-1 text-[18px] outline-none focus-visible:ring-[3px]"
       >
         ☰
       </button>
       {brand && (
-        <div className="flex flex-1 items-center text-[13px] font-medium whitespace-nowrap">
+        <div className="text-body flex flex-1 items-center font-medium whitespace-nowrap">
           {brand}
         </div>
       )}
@@ -174,9 +175,7 @@ export const NavBar = forwardRef<HTMLElement, NavBarProps>(function NavBar(
           )}
           {...props}
         >
-          {brand && (
-            <div className="shrink-0 text-[13px] font-medium whitespace-nowrap">{brand}</div>
-          )}
+          {brand && <div className="text-body shrink-0 font-medium whitespace-nowrap">{brand}</div>}
           <RadixNav.Root className="relative flex-1" delayDuration={120}>
             {/* Reset list styling. Consumers may render NavBar inside a
                 typography/prose wrapper (e.g. MDX content) that injects
@@ -242,8 +241,14 @@ export const NavBar = forwardRef<HTMLElement, NavBarProps>(function NavBar(
         )}
         {...props}
       >
-        {brand && <div className="px-2 py-1 text-[13px] font-medium">{brand}</div>}
-        <nav aria-label="Sidebar navigation" className="flex flex-1 flex-col gap-1 overflow-y-auto">
+        {brand && <div className="text-body px-2 py-1 font-medium">{brand}</div>}
+        {/* The list scrolls, so it clips whatever overhangs it: the padding
+            holds the items' 3px focus rings, and the negative margin gives
+            the room back so the items stay where they were. */}
+        <nav
+          aria-label="Sidebar navigation"
+          className="-m-[3px] flex flex-1 flex-col gap-1 overflow-y-auto p-[3px]"
+        >
           {items.map((item) => (
             <VerticalItem
               key={item.id}
@@ -284,10 +289,10 @@ interface HorizontalLinkProps {
 
 function HorizontalLink({ item, active, onActivate }: HorizontalLinkProps) {
   const baseClass = cn(
-    'flex items-center gap-[6px] rounded-xs px-3 py-[6px] text-[13px] outline-none',
+    'flex items-center gap-[6px] rounded-xs px-3 py-[6px] text-body outline-none',
     'transition-colors duration-(--duration-micro)',
-    'focus-visible:ring-accent-dim focus-visible:ring-[3px]',
-    active ? 'bg-accent-dim text-accent' : 'text-text hover:bg-panel-2',
+    'focus-visible:ring-focus-ring focus-visible:ring-[3px]',
+    active ? 'bg-accent-dim text-accent-text' : 'text-text hover:bg-panel-2',
     item.disabled && 'pointer-events-none opacity-50',
   );
   const handleClick = (e: MouseEvent<HTMLElement>) => {
@@ -312,7 +317,7 @@ function HorizontalLink({ item, active, onActivate }: HorizontalLinkProps) {
   if (item.href) {
     return (
       <RadixNav.Link asChild active={active}>
-        <a
+        <Anchor
           href={item.href}
           aria-current={active ? 'page' : undefined}
           aria-disabled={item.disabled || undefined}
@@ -320,7 +325,7 @@ function HorizontalLink({ item, active, onActivate }: HorizontalLinkProps) {
           onClick={handleClick}
         >
           {inner}
-        </a>
+        </Anchor>
       </RadixNav.Link>
     );
   }
@@ -355,10 +360,10 @@ function HorizontalDropdown({ item, active, activeId, onActivate }: HorizontalDr
         // Without `group`, child variants like `data-[state=open]:rotate-180`
         // on the chevron span would target the span's own (absent) data-state.
         className={cn(
-          'group flex items-center gap-1 rounded-xs px-3 py-[6px] text-[13px] outline-none',
+          'group text-body flex items-center gap-1 rounded-xs px-3 py-[6px] outline-none',
           'transition-colors duration-(--duration-micro)',
-          'focus-visible:ring-accent-dim focus-visible:ring-[3px]',
-          active ? 'bg-accent-dim text-accent' : 'text-text hover:bg-panel-2',
+          'focus-visible:ring-focus-ring focus-visible:ring-[3px]',
+          active ? 'bg-accent-dim text-accent-text' : 'text-text hover:bg-panel-2',
           'data-[state=open]:bg-panel-2',
         )}
         disabled={item.disabled}
@@ -391,9 +396,9 @@ function HorizontalDropdown({ item, active, activeId, onActivate }: HorizontalDr
 
 function DropdownLink({ item, active, onActivate }: HorizontalLinkProps) {
   const baseClass = cn(
-    'flex w-full items-center gap-2 rounded-xs px-2 py-[6px] text-left text-[13px] outline-none',
-    'focus-visible:ring-accent-dim focus-visible:ring-[3px]',
-    active ? 'bg-accent-dim text-accent' : 'text-text hover:bg-panel-2',
+    'flex w-full items-center gap-2 rounded-xs px-2 py-[6px] text-left text-body outline-none',
+    'focus-visible:ring-focus-ring focus-visible:ring-[3px]',
+    active ? 'bg-accent-dim text-accent-text' : 'text-text hover:bg-panel-2',
     item.disabled && 'pointer-events-none opacity-50',
   );
   const handleClick = (e: MouseEvent<HTMLElement>) => {
@@ -417,7 +422,7 @@ function DropdownLink({ item, active, onActivate }: HorizontalLinkProps) {
   if (item.href) {
     return (
       <RadixNav.Link asChild active={active}>
-        <a
+        <Anchor
           href={item.href}
           aria-current={active ? 'page' : undefined}
           aria-disabled={item.disabled || undefined}
@@ -425,7 +430,7 @@ function DropdownLink({ item, active, onActivate }: HorizontalLinkProps) {
           onClick={handleClick}
         >
           {inner}
-        </a>
+        </Anchor>
       </RadixNav.Link>
     );
   }
@@ -499,9 +504,12 @@ function VerticalItem({ item, activeId, onActivate }: VerticalItemProps) {
         onClick={() => setOpen((o) => !o)}
         disabled={item.disabled}
         className={cn(
-          'flex w-full items-center gap-[10px] rounded-xs px-2 py-[6px] text-left text-[13px] outline-none',
+          'text-body flex w-full items-center gap-[10px] rounded-xs px-2 py-[6px] text-left outline-none',
           'transition-colors duration-(--duration-micro)',
-          'focus-visible:ring-accent-dim focus-visible:ring-[3px]',
+          'focus-visible:ring-focus-ring focus-visible:ring-[3px]',
+          // The list's 3px of room does not hold the forced-colours outline
+          // (2px wide, 2px out), so it is drawn inside the button.
+          'focus-visible:-outline-offset-2',
           treeActive ? 'text-text' : 'text-text-muted',
           'hover:bg-panel-2',
           item.disabled && 'pointer-events-none opacity-50',
@@ -533,7 +541,7 @@ function ItemBadge({ active, children }: { active: boolean; children: ReactNode 
   return (
     <span
       className={cn(
-        'rounded-xs px-[6px] py-px font-mono text-[10px]',
+        'text-eyebrow rounded-xs px-[6px] py-px font-mono',
         active ? 'bg-accent text-on-accent' : 'bg-panel-2 text-text-muted',
       )}
     >

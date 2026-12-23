@@ -294,7 +294,7 @@ export const Tree = forwardRef<HTMLUListElement, TreeProps>(function Tree(
     <ul
       ref={setRefs}
       role="tree"
-      className={cn('flex flex-col gap-px text-[12px]', className)}
+      className={cn('text-body-sm flex flex-col gap-px', className)}
       onKeyDown={handleKeyDown}
       {...props}
     >
@@ -368,8 +368,9 @@ function TreeItemRow({
         style={{ paddingLeft: 4 + (level - 1) * 16 }}
         className={cn(
           'flex cursor-pointer items-center gap-[6px] rounded-xs py-[5px] pr-2 outline-none',
-          'focus-visible:ring-accent-dim focus-visible:ring-[3px]',
-          isSelected ? 'bg-accent-dim text-accent' : 'text-text hover:bg-panel-2',
+          // The ring is a shadow, which forced colours drop; the outline shows focus there.
+          'focus-visible:ring-focus-ring focus-visible:ring-[3px] focus-visible:outline-hidden focus-visible:-outline-offset-2',
+          isSelected ? 'bg-accent-dim text-accent-text' : 'text-text hover:bg-panel-2',
         )}
       >
         <span aria-hidden className="text-text-dim grid w-3 place-items-center text-[10px]">
@@ -380,7 +381,13 @@ function TreeItemRow({
             {item.icon}
           </span>
         )}
-        <span className="flex-1 truncate">{item.label}</span>
+        {/* Forced colours drop the selected background. Focus shows in that
+            mode as the row's outline (`focus-visible:outline-hidden`), so
+            selection underlines the label instead: it looks unlike focus and
+            leaves the outline free for it. */}
+        <span className={cn('flex-1 truncate', isSelected && 'forced-colors:underline')}>
+          {item.label}
+        </span>
         {item.trailing}
       </div>
       {hasChildren && isExpanded && (

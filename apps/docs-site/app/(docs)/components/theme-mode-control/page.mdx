@@ -1,0 +1,27 @@
+# ThemeModeControl
+
+A segmented control for the theme mode: Light, Dark or System. It shows the mode of the page's
+theme controller and sets it, so the choice is stored and applied to the whole page. Pass `labels`
+to rename the options, and `onModeChange` to hear about a choice once the controller has stored
+it. With no controller nothing is stored, and `onModeChange` is not called.
+
+It needs a started theme controller (see [Theme modes](/get-started/theme-modes/)). Until one has
+started, or been given a mode with `setMode`, no option is checked. This site runs one, so the example below changes the theme of the
+whole site.
+
+## Default
+
+<LivePreview example="theme-mode-control/default" />
+
+## Props
+
+<PropsTable component="ThemeModeControl" />
+
+## Accessibility
+
+- A `radiogroup` named "Theme", with one `radio` per mode. Radix wires it up.
+- Keyboard: Arrow keys move and select, Tab moves out of the group.
+- It is named "Theme" by default, so inside a labelled `Field` it keeps that name instead of taking
+  the field's label; pass `aria-label` or `aria-labelledby` to name it otherwise.
+
+<EditOnGithub source="apps/docs-site/app/(docs)/components/theme-mode-control/page.mdx" />

@@ -68,6 +68,19 @@ describe('TabBar', () => {
     expect(screen.getByRole('button', { name: /Ask/ })).toBeInTheDocument();
   });
 
+  it('draws the focus indicators of the tab buttons inside them, and leaves the elevated button alone', () => {
+    render(<TabBar items={items} defaultValue="home" />);
+    for (const name of [/home/i, /graph/i, /inbox/i, /more/i]) {
+      expect(screen.getByRole('button', { name })).toHaveClass(
+        'focus-visible:ring-inset',
+        'focus-visible:-outline-offset-2',
+      );
+    }
+    const ask = screen.getByRole('button', { name: 'Ask' });
+    expect(ask).not.toHaveClass('focus-visible:ring-inset');
+    expect(ask).not.toHaveClass('focus-visible:-outline-offset-2');
+  });
+
   it('renders inside a nav landmark', () => {
     render(<TabBar items={items} defaultValue="home" />);
     expect(screen.getByRole('navigation', { name: 'Primary' })).toBeInTheDocument();

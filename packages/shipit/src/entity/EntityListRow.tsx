@@ -54,7 +54,7 @@ const labelClass = (interactive: boolean, className?: string) =>
   cn(
     'flex w-full items-center gap-3 border-0 bg-transparent px-2 py-2 text-left',
     interactive &&
-      'cursor-pointer outline-none transition-colors duration-(--duration-micro) hover:bg-panel-2 focus-visible:ring-[3px] focus-visible:ring-accent-dim',
+      'cursor-pointer outline-none transition-colors duration-(--duration-micro) hover:bg-panel-2 focus-visible:ring-[3px] focus-visible:ring-focus-ring',
     className,
   );
 
@@ -75,13 +75,13 @@ function RowInner({
           className={cn('shrink-0', typeMeta.toneClass)}
         />
       )}
-      <span className="text-text min-w-0 flex-1 truncate font-mono text-[12px]">{name}</span>
+      <span className="text-text text-body-sm min-w-0 flex-1 truncate font-mono">{name}</span>
       {relation && (
-        <span className="border-border bg-panel-2 text-text-muted rounded-full border px-2 py-[2px] font-mono text-[10px]">
+        <span className="border-border bg-panel-2 text-text-muted text-eyebrow rounded-full border px-2 py-[2px] font-mono">
           {relation}
         </span>
       )}
-      {meta && <span className="text-text-dim font-mono text-[10px]">{meta}</span>}
+      {meta && <span className="text-text-dim text-eyebrow font-mono">{meta}</span>}
     </>
   );
 }

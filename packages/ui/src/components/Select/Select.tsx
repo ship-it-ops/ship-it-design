@@ -1,9 +1,11 @@
 'use client';
 
 import * as RadixSelect from '@radix-ui/react-select';
-import { forwardRef, type ReactNode } from 'react';
+import { forwardRef, type AriaAttributes, type ReactNode } from 'react';
 
+import { useControllableState } from '../../hooks/useControllableState';
 import { cn } from '../../utils/cn';
+import { useFieldControl } from '../Field';
 
 /* ───── Atomic Radix wrappers (advanced API) ───── */
 
@@ -13,28 +15,63 @@ export const SelectGroup = RadixSelect.Group;
 export const SelectLabel = RadixSelect.Label;
 
 const triggerClasses = {
-  sm: 'h-7 px-2 text-[12px]',
-  md: 'h-[34px] px-[10px] text-[13px]',
-  lg: 'h-10 px-3 text-[14px]',
+  sm: 'h-[var(--field-h-sm)] px-[var(--field-px-sm)] text-[length:var(--field-text-sm)]',
+  md: 'h-[var(--field-h-md)] px-[var(--field-px-md)] text-[length:var(--field-text-md)]',
+  lg: 'h-[var(--field-h-lg)] px-[var(--field-px-lg)] text-[length:var(--field-text-lg)]',
 } as const;
 
+/**
+ * The select's focusable element. As a plain child of a `Field`, directly or
+ * inside a `SelectRoot`, it binds to the field: it takes the field's id, so the
+ * label names it, is described by the hint and error, and is marked invalid
+ * and required from the field. Its own `id` and ARIA props win. It shows the
+ * error colour whenever it is `aria-invalid`, open or closed.
+ */
 export const SelectTrigger = forwardRef<
   HTMLButtonElement,
   RadixSelect.SelectTriggerProps & { size?: keyof typeof triggerClasses }
->(function SelectTrigger({ size = 'md', className, children, ...props }, ref) {
+>(function SelectTrigger(
+  {
+    size = 'md',
+    className,
+    children,
+    id,
+    'aria-describedby': ariaDescribedBy,
+    'aria-invalid': ariaInvalid,
+    'aria-required': ariaRequired,
+    'aria-label': ariaLabel,
+    'aria-labelledby': ariaLabelledBy,
+    ...props
+  },
+  ref,
+) {
+  // Radix writes `aria-required` from the root's `required`; `controlProps`
+  // holds no undefined value, so spreading it leaves that attribute alone.
+  const { controlProps, invalid } = useFieldControl({
+    id,
+    'aria-describedby': ariaDescribedBy,
+    'aria-invalid': ariaInvalid,
+    'aria-required': ariaRequired,
+    'aria-label': ariaLabel,
+    'aria-labelledby': ariaLabelledBy,
+  });
   return (
     <RadixSelect.Trigger
       ref={ref}
       className={cn(
-        'text-text bg-panel border-border inline-flex items-center justify-between gap-2 rounded-md border font-sans',
-        'data-[state=open]:border-accent',
-        'focus-visible:ring-accent-dim outline-none focus-visible:ring-[3px]',
+        'text-text bg-panel inline-flex items-center justify-between gap-2 rounded-[var(--field-radius)] border font-sans',
+        // The open state sets its own border colour, so an invalid trigger keeps the error colour there too.
+        invalid
+          ? 'border-err focus-visible:ring-err/30 data-[state=open]:border-err'
+          : 'border-border focus-visible:ring-focus-ring data-[state=open]:border-focus-ring',
+        'outline-none focus-visible:ring-[3px]',
         'data-[disabled]:bg-panel-2 data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50',
         'transition-[border-color,box-shadow] duration-(--duration-micro)',
         triggerClasses[size],
         className,
       )}
       {...props}
+      {...controlProps}
     >
       {children}
       <RadixSelect.Icon className="text-text-dim text-[11px] leading-none">▾</RadixSelect.Icon>
@@ -77,8 +114,15 @@ export const SelectItem = forwardRef<HTMLDivElement, RadixSelect.SelectItemProps
       <RadixSelect.Item
         ref={ref}
         className={cn(
-          'relative flex cursor-pointer items-center rounded-sm px-2 py-[6px] text-[13px] outline-none',
-          'data-[highlighted]:bg-accent-dim data-[highlighted]:text-accent',
+          'text-body relative flex cursor-pointer items-center rounded-sm px-2 py-[6px] outline-none',
+          // The background alone is too faint to see, so a ring in the focus
+          // colour, drawn inside the item, marks the highlighted item too.
+          'data-[highlighted]:bg-accent-dim data-[highlighted]:text-accent-text',
+          'data-[highlighted]:ring-focus-ring data-[highlighted]:ring-2 data-[highlighted]:ring-inset',
+          // Forced colours drop the background and the ring above; there
+          // `outline-hidden` draws an outline the browser repaints visibly, kept
+          // inside the item by the offset.
+          'data-[highlighted]:outline-hidden data-[highlighted]:-outline-offset-2',
           'data-[state=checked]:font-medium',
           'data-[disabled]:cursor-not-allowed data-[disabled]:opacity-40',
           className,
@@ -98,7 +142,12 @@ SelectItem.displayName = 'SelectItem';
 export type SelectOption = string | { value: string; label: ReactNode };
 
 export interface SelectProps extends Omit<RadixSelect.SelectProps, 'children'> {
-  /** Array of strings, or `{value, label}` objects. */
+  /**
+   * Array of strings, or `{value, label}` objects. One option may have the
+   * value `''`, such as an "All" choice that clears a filter: it is a normal
+   * choice, shown in the trigger when the value is `''`, and reported to
+   * `onValueChange` and submitted with a form as `''`.
+   */
   options: SelectOption[];
   /** Placeholder shown when nothing is selected. */
   placeholder?: string;
@@ -106,46 +155,148 @@ export interface SelectProps extends Omit<RadixSelect.SelectProps, 'children'> {
   size?: keyof typeof triggerClasses;
   /** Optional className for the trigger. */
   className?: string;
+  /** ID for the trigger button, so a `<label htmlFor>` (such as `Field`'s) names it. */
+  id?: string;
   /** Accessible label forwarded to the trigger button. */
   'aria-label'?: string;
   /** ID of an element labelling the trigger. */
   'aria-labelledby'?: string;
+  /** IDs of the elements describing the trigger, such as a `Field`'s hint or error. */
+  'aria-describedby'?: string;
+  /**
+   * Marks the trigger's value as invalid, as a `Field` with an error does, and
+   * draws its border in the error colour.
+   */
+  'aria-invalid'?: AriaAttributes['aria-invalid'];
+}
+
+/**
+ * Radix reads `''` on its root as "nothing selected": it shows the
+ * placeholder, so a Radix item with `value=""` never shows its label in the
+ * trigger. The option whose value is `''` gets this value inside the
+ * component instead; it is translated back before it reaches `onValueChange`
+ * or `FormData`. One case remains, and Radix cannot be stopped from it: inside
+ * a `<form>`, when the user chooses that option, Radix's own hidden native
+ * select fires a bubbling `change` event whose `target.value` is this value,
+ * so a form-level listener reading `event.target.value` sees it. A value the
+ * caller sets fires no bubbling `change`.
+ */
+const EMPTY_OPTION_VALUE = '__ship-it-select-empty__';
+
+function optionValue(opt: SelectOption): string {
+  return typeof opt === 'string' ? opt : opt.value;
 }
 
 /**
  * One-line Select. For composition (groups, separators), use the lower-level
- * `SelectRoot/Trigger/Content/Item` exports directly.
+ * `SelectRoot/Trigger/Content/Item` exports directly. Those pass values to
+ * Radix as they are, so choosing a `SelectItem` with `value=""` shows the
+ * placeholder, not its label: use this component for a choice whose value is
+ * `''`.
+ *
+ * As a plain child of a `Field`, its trigger binds to the field:
+ * `<Field label="Status" error="Choose one"><Select options={…} /></Field>`.
  */
 export function Select({
   options,
   placeholder = 'Select…',
   size,
   className,
+  id,
   'aria-label': ariaLabel,
   'aria-labelledby': ariaLabelledBy,
+  'aria-describedby': ariaDescribedBy,
+  'aria-invalid': ariaInvalid,
+  value: valueProp,
+  defaultValue,
+  onValueChange,
+  name,
+  disabled,
+  form,
   ...rootProps
 }: SelectProps) {
+  // The real value, so that an uncontrolled Select with an empty-valued option
+  // knows what to show and submit. Called on every render to keep the hook
+  // order, but it drives Radix only when there is such an option.
+  const [value, setValue] = useControllableState<string>({
+    value: valueProp,
+    defaultValue,
+    onChange: onValueChange,
+  });
+
+  // A Select whose options gain or lose the empty-valued option while mounted
+  // switches between the two ways of driving Radix below: Radix goes from
+  // uncontrolled to controlled (or back). If the caller does not control the
+  // value, the Select may show a different choice after the switch, because
+  // each way keeps its own: Radix's state without the option, this
+  // component's with it.
+  const hasEmptyOption = options.some((opt) => optionValue(opt) === '');
+
+  const radixValueProps: Pick<
+    RadixSelect.SelectProps,
+    'value' | 'defaultValue' | 'onValueChange' | 'name'
+  > = hasEmptyOption
+    ? {
+        // Controlled and translated. `''` is Radix's "nothing selected", which
+        // shows the placeholder. `name` stays off Radix: its hidden native
+        // select would submit the stand-in, so the hidden input below submits
+        // the real value instead. A form reset sets Radix back to the value it
+        // mounted with, `''` or the stand-in, and both arrive here as `''`: a
+        // Select that mounted with nothing chosen shows the empty-valued
+        // option after a reset, since `''` is all `onValueChange` can report.
+        value: value === undefined ? '' : value === '' ? EMPTY_OPTION_VALUE : value,
+        onValueChange: (next) => setValue(next === EMPTY_OPTION_VALUE ? '' : next),
+      }
+    : {
+        // Driven as Radix would be without this wrapper, so a Select the
+        // caller does not control stays uncontrolled in Radix (an unset value
+        // turned into `''` would control it). A form reset sets Radix back to
+        // the value it mounted with and reports it, `undefined` when nothing
+        // was chosen; that is reported as `''`, which Radix also reads as
+        // "nothing chosen": it shows the placeholder, its native select adds a
+        // blank option and submits `''`, and `required` blocks the form.
+        value: valueProp,
+        defaultValue,
+        onValueChange: onValueChange && ((next: string | undefined) => onValueChange(next ?? '')),
+        name,
+      };
+
   return (
-    <RadixSelect.Root {...rootProps}>
-      <SelectTrigger
-        size={size}
-        className={className}
-        aria-label={ariaLabel}
-        aria-labelledby={ariaLabelledBy}
-      >
-        <SelectValue placeholder={placeholder} />
-      </SelectTrigger>
-      <SelectContent>
-        {options.map((opt) => {
-          const value = typeof opt === 'string' ? opt : opt.value;
-          const label = typeof opt === 'string' ? opt : opt.label;
-          return (
-            <SelectItem key={value} value={value}>
-              {label}
-            </SelectItem>
-          );
-        })}
-      </SelectContent>
-    </RadixSelect.Root>
+    <>
+      <RadixSelect.Root {...rootProps} {...radixValueProps} disabled={disabled} form={form}>
+        <SelectTrigger
+          size={size}
+          className={className}
+          id={id}
+          aria-label={ariaLabel}
+          aria-labelledby={ariaLabelledBy}
+          aria-describedby={ariaDescribedBy}
+          aria-invalid={ariaInvalid}
+        >
+          <SelectValue placeholder={placeholder} />
+        </SelectTrigger>
+        <SelectContent>
+          {options.map((opt) => {
+            const itemValue = optionValue(opt);
+            const label = typeof opt === 'string' ? opt : opt.label;
+            return (
+              <SelectItem key={itemValue} value={itemValue === '' ? EMPTY_OPTION_VALUE : itemValue}>
+                {label}
+              </SelectItem>
+            );
+          })}
+        </SelectContent>
+      </RadixSelect.Root>
+      {hasEmptyOption && name !== undefined && (
+        // Submits the real value, `''` for the empty-valued option, under the
+        // Select's name. A disabled field submits nothing, as Radix's own
+        // does. `required` cannot apply to a hidden input; Radix's own native
+        // select, which has no name, carries it, and blocks the form until an
+        // option, the empty-valued one included, is chosen.
+        <input type="hidden" name={name} value={value ?? ''} disabled={disabled} form={form} />
+      )}
+    </>
   );
 }
+
+Select.displayName = 'Select';

@@ -166,7 +166,8 @@ export function readIconData(source: string = ICON_DATA_FILE): string {
   return readFileSync(source, 'utf8');
 }
 
-/* v8 ignore next 3 */
+/* v8 ignore start -- CLI entry point; exercised by the build, not by tests */
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   await writeIconData();
 }
+/* v8 ignore stop */

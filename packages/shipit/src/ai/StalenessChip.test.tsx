@@ -54,8 +54,8 @@ describe('StalenessChip', () => {
     // Default thresholds: [3600, 86400]. ok ≤ 3600 < warn ≤ 86400 < err.
     it('classifies fresh ages as ok', () => {
       const { container } = render(<StalenessChip ageSeconds={3600} data-testid="chip" />);
-      // text-ok class is added by the badge `ok` variant.
-      expect(container.querySelector('[data-testid="chip"]')?.className).toMatch(/text-ok/);
+      // text-ok-text class is added by the badge `ok` variant.
+      expect(container.querySelector('[data-testid="chip"]')?.className).toMatch(/text-ok-text/);
     });
 
     it('classifies medium ages as warn', () => {

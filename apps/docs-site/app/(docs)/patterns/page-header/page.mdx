@@ -1,0 +1,32 @@
+# PageHeader
+
+The top of an application page: its title, with an optional back link,
+breadcrumbs, eyebrow, description, meta row, actions and content below, such as
+tabs or filters. Each part renders only when it is given. The title is an `h1`
+by default, since a page has one main heading and this is normally it; pass
+`titleAs` when the header sits inside a section. The examples below pass `h3`
+for that reason: this page already has its own `h1`, and each example sits under
+an `h2`. The root is a `div`, not a `<header>`, so it does not add a second
+`banner` landmark to a page that already has a top bar.
+
+The actions sit beside the title when the row has room and wrap under it when it
+does not, with no media query; several actions on a narrow page wrap among
+themselves rather than overflow.
+
+## Default
+
+A title, a description and one action.
+
+<LivePreview example="page-header/default" />
+
+## Full
+
+Breadcrumbs, an eyebrow, a meta row of badges, two actions and a divider.
+
+<LivePreview example="page-header/full" />
+
+## Props
+
+<PropsTable component="PageHeader" />
+
+<EditOnGithub source="apps/docs-site/app/(docs)/patterns/page-header/page.mdx" />

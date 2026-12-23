@@ -115,7 +115,7 @@ export const FilterPanel = forwardRef<HTMLDivElement, FilterPanelProps>(function
       {...props}
     >
       <div className="flex items-center gap-2">
-        <span className="text-text-dim font-mono text-[10px] tracking-[1.4px] uppercase">
+        <span className="text-text-dim text-eyebrow font-mono tracking-[1.4px] uppercase">
           {title}
         </span>
         {total > 0 && (
@@ -163,7 +163,7 @@ function FilterFacetGroup({ facet, selected, counts, onToggle }: FilterFacetGrou
   const selectedCount = selected.length;
 
   const headingClass =
-    'text-text-muted flex items-center gap-[6px] font-mono text-[10px] tracking-[1.4px] uppercase';
+    'text-text-muted flex items-center gap-[6px] font-mono text-eyebrow tracking-[1.4px] uppercase';
 
   return (
     <section className="flex flex-col gap-1">
@@ -175,7 +175,7 @@ function FilterFacetGroup({ facet, selected, counts, onToggle }: FilterFacetGrou
           className={cn(
             headingClass,
             'cursor-pointer rounded-xs px-1 py-[2px] outline-none',
-            'focus-visible:ring-accent-dim focus-visible:ring-[3px]',
+            'focus-visible:ring-focus-ring focus-visible:ring-[3px]',
             'hover:text-text',
           )}
         >
@@ -212,7 +212,7 @@ function FilterFacetGroup({ facet, selected, counts, onToggle }: FilterFacetGrou
                   label={option.label}
                 />
                 {typeof count === 'number' && (
-                  <span className="text-text-dim ml-auto font-mono text-[10px] tabular-nums">
+                  <span className="text-text-dim text-eyebrow ml-auto font-mono tabular-nums">
                     {count}
                   </span>
                 )}

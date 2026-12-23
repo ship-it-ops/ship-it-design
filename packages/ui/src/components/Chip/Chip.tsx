@@ -1,6 +1,6 @@
 'use client';
 
-import { forwardRef, type HTMLAttributes, type ReactNode } from 'react';
+import { Children, forwardRef, type HTMLAttributes, type ReactNode } from 'react';
 
 import { cn } from '../../utils/cn';
 import { tintStyle, warnIfInvalidColor } from '../../utils/color-override';
@@ -14,8 +14,18 @@ export interface ChipProps extends Omit<HTMLAttributes<HTMLSpanElement>, 'color'
    */
   onRemove?: () => void;
   /**
-   * `'comfortable'` (default) renders the desktop chip at 26px tall.
-   * `'touch'` swaps to a roomier 32px chip with larger text for mobile filter strips.
+   * The accessible name of the remove button, the whole of it. When it is not
+   * given, the name is "Remove" followed by the chip's content if that content
+   * is text, or text with values in it (`Remove Status: Active`), and "Remove"
+   * otherwise, since a name cannot be read out of an element. Give it for a chip
+   * whose content is not plain text, or to put the words in another order or
+   * language. It must not be empty.
+   */
+  removeLabel?: string;
+  /**
+   * Sets the density of the chip by rendering `data-density` on it. When
+   * omitted, the chip follows the nearest `data-density` scope. `'comfortable'`
+   * is 26px tall and `'touch'` is 32px.
    */
   density?: 'comfortable' | 'touch';
   /** Arbitrary CSS color. When set, the default neutral tint is replaced with this color. */
@@ -24,16 +34,17 @@ export interface ChipProps extends Omit<HTMLAttributes<HTMLSpanElement>, 'color'
 }
 
 export const Chip = forwardRef<HTMLSpanElement, ChipProps>(function Chip(
-  { icon, onRemove, density = 'comfortable', color, className, children, style, ...props },
+  { icon, onRemove, removeLabel, density, color, className, children, style, ...props },
   ref,
 ) {
-  const isTouch = density === 'touch';
   const useColor = color && warnIfInvalidColor(color, 'Chip');
+  const parts = Children.toArray(children);
+  const text = parts.every((part) => typeof part === 'string' || typeof part === 'number')
+    ? parts.join('')
+    : '';
   const structural = cn(
     'inline-flex items-center gap-[6px] font-sans rounded-full border',
-    isTouch
-      ? 'text-m-mono h-8 py-[5px] pr-[6px] pl-3'
-      : 'h-[26px] py-[4px] pr-1 pl-[10px] text-[12px]',
+    'h-[var(--chip-h)] py-[var(--chip-py)] pr-[var(--chip-pr)] pl-[var(--chip-pl)] text-[length:var(--chip-text)]',
   );
   const defaultPaint = 'bg-panel-2 text-text border-border';
 
@@ -45,10 +56,11 @@ export const Chip = forwardRef<HTMLSpanElement, ChipProps>(function Chip(
         ...(useColor ? { ...tintStyle(color!), borderColor: 'transparent' } : {}),
         ...style,
       }}
+      data-density={density}
       {...props}
     >
       {icon && (
-        <span className={cn('text-text-dim inline-flex', isTouch ? 'text-[12px]' : 'text-[10px]')}>
+        <span className={cn('text-text-dim inline-flex', 'text-[length:var(--chip-icon-text)]')}>
           {icon}
         </span>
       )}
@@ -57,10 +69,11 @@ export const Chip = forwardRef<HTMLSpanElement, ChipProps>(function Chip(
         <button
           type="button"
           onClick={onRemove}
-          aria-label="Remove"
+          aria-label={removeLabel ?? (text ? `Remove ${text}` : 'Remove')}
           className={cn(
             'bg-panel text-text-dim hover:text-text grid place-items-center rounded-full leading-none',
-            isTouch ? 'h-[22px] w-[22px] text-[12px]' : 'h-[18px] w-[18px] text-[10px]',
+            'focus-visible:ring-focus-ring focus-visible:ring-[3px] focus-visible:outline-hidden',
+            'h-[var(--chip-remove-size)] w-[var(--chip-remove-size)] text-[length:var(--chip-remove-text)]',
           )}
         >
           ×

@@ -1,0 +1,54 @@
+# DescriptionList
+
+Each example below is a real component instance — switch the theme from the Theme menu in the top bar to see how it adapts.
+
+`DescriptionList` shows label and value pairs, such as the facts about a record. It renders a
+`<dl>`, and each `DescriptionItem` is a `<div>` holding one `<dt>` for the term and one `<dd>` for
+the value, so a screen reader announces each term with its value.
+
+## Default
+
+<LivePreview example="description-list/default" />
+
+## Columns
+
+`columns` is the most columns the list may use, not a number it always uses. The list follows its
+own width, not the window's: a column is no narrower than `minItemWidth` (`10rem` for the stacked
+layout, `18rem` for the inline one) unless the list itself is narrower, in which case there is one
+column the width of the list. So the list drops to fewer columns, down to one, when it is too
+narrow for them. It works the same in a page, a card, a drawer or a popover, with no breakpoint to
+choose. `span="full"` makes an item take the whole row, and a value that is `null`, `undefined`,
+`false` or `''` shows `empty`, a dash by default.
+
+<LivePreview example="description-list/columns" />
+
+A screen reader reads the default dash as "dash", or skips it. To have it say something, set
+`empty` to a dash hidden from assistive technology followed by words that are visually hidden:
+
+```tsx
+import { DescriptionList, VisuallyHidden } from '@ship-it-ui/ui';
+<DescriptionList empty={<><span aria-hidden="true">—</span><VisuallyHidden>Not set</VisuallyHidden></>}>
+```
+
+## Inline
+
+`layout="inline"` puts each term beside its value. In a narrow column the value wraps under its
+term.
+
+<LivePreview example="description-list/inline" />
+
+## In a popover
+
+A popover sizes to its content, so a list inside one is a single column as wide as its longest
+value unless the popover is given a width; then the list uses up to `columns` columns of it. This
+example gives `PopoverContent` a width with `className="w-[24rem]"`, so its list shows two columns.
+
+<LivePreview example="description-list/in-popover" />
+
+## Props
+
+<PropsTable component="DescriptionList" />
+
+<PropsTable component="DescriptionItem" />
+
+<EditOnGithub source="apps/docs-site/app/(docs)/components/description-list/page.mdx" />

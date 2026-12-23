@@ -1,0 +1,86 @@
+# Markdown field
+
+`MarkdownField` is a textarea for writing Markdown, with a "Write" tab and a "Preview" tab that
+shows the text rendered. It is one form control: inside a `Field` it takes the field's label, hint
+and error, and its value is in the form whichever tab is shown. Every `Textarea` prop passes
+through to the textarea, and so does the `ref`; `className` goes on the root element.
+
+`MarkdownField` is in the optional package `@ship-it-ui/markdown`, beside
+[`Markdown`](/patterns/markdown/), which draws its preview. Install the package and add its
+classes as that page shows.
+
+## Default
+
+A controlled field: pass `value` with `onValueChange`, which is called with the text on every
+change, or with the native `onChange`. Without `value` the field is uncontrolled, and
+`defaultValue` sets the text it starts with. The textarea has 8 rows unless you pass `rows`.
+Outside a `Field`, name the textarea with `aria-label`.
+
+<LivePreview example="markdown-field/default" />
+
+## In a form
+
+Two fields in `Field`s: the first has a hint that teaches the syntax, the second is `required`.
+Post the form, with either tab shown, and the values it sends appear below it.
+
+<LivePreview example="markdown-field/in-form" />
+
+The value is submitted whichever tab is shown. While Preview is shown, the textarea stays in the
+page, hidden: its value goes with the form, the field's label still names it, and what was typed
+is kept for when you go back to Write. When the browser finds the textarea invalid on submit (an
+empty `required` field, for example), the field shows Write first, so the browser can show its
+message on it. A form `reset()` restores the text it started with, and Preview then shows that
+text.
+
+The tab list is named after the field: "Summary write or preview". Two fields in one form are
+then told apart by a screen reader, and outside a `Field` the tab list is "write or preview".
+
+## The preview
+
+The Preview tab draws the text with [`Markdown`](/patterns/markdown/) at its default settings, so
+the text's `#` heading renders as an `h2` and its images load. Blank text previews "Nothing to
+preview yet.". To give `Markdown` other settings, pass `renderPreview`, which is called with the
+text and returns what Preview shows:
+
+```tsx
+import { Markdown, MarkdownField } from '@ship-it-ui/markdown';
+
+// A top-level `#` renders as an `h3`, and each image is a link to it.
+function renderPreview(text: string) {
+  return (
+    <Markdown headingLevel={3} images={false}>
+      {text}
+    </Markdown>
+  );
+}
+
+<MarkdownField name="notes" renderPreview={renderPreview} />;
+```
+
+Pass `fences` or `transformUrl` the same way, defined outside the component that renders the
+field, as `Markdown` asks. Turn images off this way when the text is written by someone other
+than your application: see [what `Markdown` does not render](/patterns/markdown/#what-is-not-rendered).
+
+## Length
+
+Do not set `maxLength` on a field for long text. A browser drops the keystrokes past it without a
+message, so a writer who pastes a long text loses its end without knowing. Let the server's limit
+be the bound, and show it as the field's error:
+
+```tsx
+<Field label="Summary" error={tooLong ? 'Keep the summary under 5,000 characters.' : undefined}>
+  <MarkdownField name="summary" />
+</Field>
+```
+
+## Words
+
+`labels` replaces any of the field's own words: `write` ("Write") and `preview` ("Preview"), the
+two tabs; `mode` ("write or preview"), the name of the tab list after the field's label; and
+`empty` ("Nothing to preview yet."), the text Preview shows for blank text.
+
+## Props
+
+<PropsTable component="MarkdownField" />
+
+<EditOnGithub source="apps/docs-site/app/(docs)/patterns/markdown-field/page.mdx" />

@@ -82,10 +82,10 @@ export const ActivityTimeline = forwardRef<HTMLOListElement, ActivityTimelinePro
                     {event.icon}
                   </span>
                 )}
-                <div className="text-[13px] font-medium">{event.title}</div>
+                <div className="text-body font-medium">{event.title}</div>
                 {time && (
                   <time
-                    className="text-text-dim ml-auto font-mono text-[10px]"
+                    className="text-text-dim text-eyebrow ml-auto font-mono"
                     dateTime={
                       event.at instanceof Date
                         ? event.at.toISOString()
@@ -99,7 +99,7 @@ export const ActivityTimeline = forwardRef<HTMLOListElement, ActivityTimelinePro
                 )}
               </div>
               {event.actor && (
-                <div className="text-text-muted mt-[2px] flex items-center gap-[6px] text-[12px]">
+                <div className="text-text-muted text-body-sm mt-[2px] flex items-center gap-[6px]">
                   {event.actor.avatar && (
                     <span aria-hidden className="inline-flex">
                       {event.actor.avatar}
@@ -109,7 +109,7 @@ export const ActivityTimeline = forwardRef<HTMLOListElement, ActivityTimelinePro
                 </div>
               )}
               {event.payload && (
-                <div className="border-border bg-panel-2 mt-2 rounded-md border px-3 py-2 font-mono text-[11px] leading-[1.5]">
+                <div className="border-border bg-panel-2 text-mono mt-2 rounded-md border px-3 py-2 font-mono leading-[1.5]">
                   {event.payload}
                 </div>
               )}

@@ -106,6 +106,26 @@ describe('Slider', () => {
     expect(screen.getByRole('slider')).toHaveAttribute('aria-labelledby', 'vol-label');
   });
 
+  it('marks its outermost element with data-interactive, so a click on it is not taken for a click on a card or row around it', () => {
+    const { container } = render(<Slider defaultValue={[42]} aria-label="Volume" />);
+    const outermost = container.firstElementChild;
+    expect(outermost).toHaveAttribute('data-interactive', '');
+    expect(screen.getByRole('slider').closest('[data-interactive]')).toBe(outermost);
+  });
+
+  it('with showValue, keeps the value text inside the element marked data-interactive', () => {
+    const { container } = render(<Slider defaultValue={[42]} showValue aria-label="Volume" />);
+    expect(screen.getByText('42').closest('[data-interactive]')).toBe(container.firstElementChild);
+  });
+
+  it("puts a caller's data-interactive on its outermost element in place of its own", () => {
+    const { container } = render(
+      <Slider data-interactive="false" defaultValue={[42]} aria-label="Volume" />,
+    );
+    expect(container.firstElementChild).toHaveAttribute('data-interactive', 'false');
+    expect(container.querySelectorAll('[data-interactive]')).toHaveLength(1);
+  });
+
   it('has no a11y violations', async () => {
     const { container } = render(<Slider defaultValue={[42]} aria-label="Volume" />);
     expect(await axe(container)).toHaveNoViolations();

@@ -1,14 +1,30 @@
 # Dialog
 
-Each example below is a real component instance — flip the theme toggle to see how it adapts.
+Each example below is a real component instance — switch the theme from the Theme menu in the top bar to see how it adapts.
 
 ## Modal
 
 <LivePreview example="dialog/modal" />
 
+### Close button and non-dismissible dialogs
+
+Set `closeButton` to show a close button in the top right corner of the dialog, a visible way out beside Escape and a click outside, useful when the dialog has no footer to close it from. Set `dismissible={false}` when closing the dialog by accident would lose a decision or work: Escape and a click outside no longer close it and no close button is shown, so give it a `footer` with a button that closes it through `open` and `onOpenChange`.
+
+<LivePreview example="dialog/modal-locked" />
+
 ## Drawer Story
 
 <LivePreview example="dialog/drawer-story" />
+
+A drawer is rendered at the end of the page, so it takes the document's theme; set `theme` to `"dark"` or `"light"` to give its content the theme of the region it was opened from, such as a dark navigation rail.
+
+### Form in a drawer
+
+For a form, use [`FormDrawer`](/patterns/form-drawer): it puts the fields and a footer with Cancel and a submit button in one form, and while the form submits, the drawer can be neither submitted again nor closed. The example below is a plain `Drawer` with fields in its body and `dismissible={false}`: the close button goes, and Escape or a click outside no longer closes it. Such a drawer needs a `footer` or `actions` with a button that closes it through `open` and `onOpenChange`, because the user has no other way out.
+
+<LivePreview example="dialog/drawer-form" />
+
+<PropsTable component="Drawer" />
 
 ## Sheet Story
 

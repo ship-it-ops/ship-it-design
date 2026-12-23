@@ -88,6 +88,20 @@ describe('ListingCard', () => {
     expect(handle).toHaveBeenCalledTimes(1);
   });
 
+  it('draws the focus indicators of the overlay link and the overlay button inside them, where the card cannot clip them', () => {
+    const { rerender } = render(
+      <ListingCard photos={photos} title="Tesla" price="89" href="/cars/123" />,
+    );
+    expect(screen.getByRole('link', { name: 'Tesla' })).toHaveClass(
+      'focus-visible:-outline-offset-2',
+    );
+    rerender(<ListingCard photos={photos} title="Tesla" price="89" onClick={() => {}} />);
+    expect(screen.getByRole('button', { name: 'View Tesla' })).toHaveClass(
+      'focus-visible:ring-inset',
+      'focus-visible:-outline-offset-2',
+    );
+  });
+
   it('keeps inner buttons clickable when onClick is set (no nested-interactive)', async () => {
     const cardClick = vi.fn();
     const cta = vi.fn();

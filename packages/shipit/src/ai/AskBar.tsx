@@ -40,9 +40,11 @@ export interface AskBarProps extends Omit<
   /** Pixel max-width. Default 620. */
   maxWidth?: number | string;
   /**
-   * `'comfortable'` (default) renders the desktop ask bar. `'touch'` swaps to
-   * the mobile composer: larger text, 44pt send button, ⌘↵ hint hidden (no
-   * hardware keyboard), and scope chips wrap to a second row.
+   * Sets the density of this component and the controls inside it. When
+   * omitted it follows the nearest `data-density`. The touch layout (the
+   * mobile composer: larger text, 44pt send button, no width limit, ⌘↵ hint
+   * hidden, and scope chips wrap to a second row) applies only when the prop
+   * is `"touch"`; otherwise it renders the desktop ask bar.
    */
   density?: 'comfortable' | 'touch';
 }
@@ -58,7 +60,7 @@ export const AskBar = forwardRef<HTMLFormElement, AskBarProps>(function AskBar(
     submitLabel = 'Ask',
     disabled,
     maxWidth = 620,
-    density = 'comfortable',
+    density,
     className,
     children,
     ...props
@@ -100,13 +102,20 @@ export const AskBar = forwardRef<HTMLFormElement, AskBarProps>(function AskBar(
       className={cn(
         'border-border-strong bg-panel w-full border',
         isTouch ? 'rounded-m-card p-3' : 'rounded-xl p-[14px] shadow',
-        'focus-within:border-accent focus-within:ring-accent-dim focus-within:ring-[3px]',
+        'focus-within:border-focus-ring focus-within:ring-accent-dim focus-within:ring-[3px]',
+        // Forced colours drop the ring, a shadow; there `outline-hidden` draws an
+        // outline the system repaints, on the frame, where the ring is.
+        'focus-within:outline-hidden',
         className,
       )}
+      data-density={density}
       {...props}
     >
       <div className={cn('flex items-start gap-[10px]', isTouch ? 'mb-2' : 'mb-[10px]')}>
-        <span aria-hidden className={cn('text-accent', isTouch ? 'text-[18px]' : 'text-[16px]')}>
+        <span
+          aria-hidden
+          className={cn('text-accent-text', isTouch ? 'text-[18px]' : 'text-[16px]')}
+        >
           ✦
         </span>
         <textarea
@@ -119,8 +128,10 @@ export const AskBar = forwardRef<HTMLFormElement, AskBarProps>(function AskBar(
           rows={1}
           className={cn(
             'text-text flex-1 resize-none border-0 bg-transparent leading-[1.5] outline-none',
+            // The frame shows focus in forced colours; the textarea draws no second outline.
+            'forced-colors:!outline-none',
             'placeholder:text-text-dim',
-            isTouch ? 'text-m-body' : 'text-[14px]',
+            isTouch ? 'text-m-body leading-[1.5]' : 'text-title-sm',
           )}
         />
         {streaming && (
@@ -137,14 +148,13 @@ export const AskBar = forwardRef<HTMLFormElement, AskBarProps>(function AskBar(
         {children}
         <div className="ml-auto flex items-center gap-2">
           {!isTouch && (
-            <span aria-hidden className="text-text-dim font-mono text-[11px]">
+            <span aria-hidden className="text-text-dim text-mono font-mono pointer-coarse:hidden">
               ⌘↵
             </span>
           )}
           <Button
             type="submit"
             size={isTouch ? 'md' : 'sm'}
-            density={isTouch ? 'touch' : undefined}
             variant="primary"
             disabled={disabled || !(value ?? '').trim()}
           >

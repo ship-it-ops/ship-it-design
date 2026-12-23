@@ -1,24 +1,26 @@
 'use client';
 
+import { IconGlyph, type GlyphName } from '@ship-it-ui/icons';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { forwardRef, type HTMLAttributes, type ReactNode } from 'react';
 
 import { cn } from '../../utils/cn';
 
 /**
- * Alert — inline messaging block. Four tones (accent / ok / warn / err) with a
+ * Alert — inline messaging block. Five tones (accent / info / ok / warn / err) with a
  * matching glyph, a left accent rule, and an optional dismiss action.
  *
  * For interrupting alerts (errors that need acknowledgment) use AlertDialog.
  * For transient feedback use Toast.
  */
 
-export type AlertTone = 'accent' | 'ok' | 'warn' | 'err';
+export type AlertTone = 'accent' | 'info' | 'ok' | 'warn' | 'err';
 
-const alertStyles = cva('flex items-start gap-3 rounded-base border bg-panel p-3 text-[13px]', {
+const alertStyles = cva('flex items-start gap-3 rounded-base border bg-panel p-3 text-body', {
   variants: {
     tone: {
       accent: 'border-border border-l-2 border-l-accent',
+      info: 'border-border border-l-2 border-l-info',
       ok: 'border-border border-l-2 border-l-ok',
       warn: 'border-border border-l-2 border-l-warn',
       err: 'border-border border-l-2 border-l-err',
@@ -27,18 +29,24 @@ const alertStyles = cva('flex items-start gap-3 rounded-base border bg-panel p-3
   defaultVariants: { tone: 'accent' },
 });
 
+/**
+ * Colours the glyph only, a mark held to 3:1, so the status tones keep their
+ * base roles (allow-listed in `styles/status-text.test.ts`).
+ */
 const iconColorClass: Record<AlertTone, string> = {
-  accent: 'text-accent',
+  accent: 'text-accent-text',
+  info: 'text-info',
   ok: 'text-ok',
   warn: 'text-warn',
   err: 'text-err',
 };
 
-const defaultGlyph: Record<AlertTone, string> = {
-  accent: 'ℹ',
-  ok: '✓',
-  warn: '!',
-  err: '×',
+const defaultGlyph: Record<AlertTone, GlyphName> = {
+  accent: 'info',
+  info: 'info',
+  ok: 'circleCheck',
+  warn: 'warn',
+  err: 'circleX',
 };
 
 export interface AlertProps
@@ -49,8 +57,19 @@ export interface AlertProps
   description?: ReactNode;
   /** Icon override; defaults to a glyph matched to the tone. */
   icon?: ReactNode;
-  /** Optional trailing actions (rendered to the right of the description). */
+  /**
+   * Optional trailing actions (rendered to the right of the description). Takes
+   * any node, so two actions go in a fragment.
+   */
   action?: ReactNode;
+  /**
+   * Called when the dismiss button is pressed. When set, a dismiss button is
+   * rendered after `action`. The alert does not hide itself: remove it from
+   * the tree in this handler.
+   */
+  onDismiss?: () => void;
+  /** Accessible name of the dismiss button. Default `'Dismiss'`. */
+  dismissLabel?: string;
   /**
    * Aria-live behavior for the alert. Default `'polite'`.
    *
@@ -70,6 +89,8 @@ export const Alert = forwardRef<HTMLDivElement, AlertProps>(function Alert(
     description,
     icon,
     action,
+    onDismiss,
+    dismissLabel = 'Dismiss',
     live = 'polite',
     className,
     children,
@@ -82,19 +103,32 @@ export const Alert = forwardRef<HTMLDivElement, AlertProps>(function Alert(
     <div
       ref={ref}
       role={live === 'assertive' ? 'alert' : 'status'}
-      aria-live={live === 'off' ? undefined : live}
+      // `role="status"` carries an implicit `aria-live="polite"`, so to truly
+      // suppress announcements we must set an explicit `aria-live="off"` —
+      // omitting the attribute would leave the polite live region active.
+      aria-live={live}
       className={cn(alertStyles({ tone }), className)}
       {...props}
     >
       <span aria-hidden className={cn('mt-[1px] text-[14px] leading-none', iconColorClass[t])}>
-        {icon ?? defaultGlyph[t]}
+        {icon ?? <IconGlyph name={defaultGlyph[t]} size={14} />}
       </span>
       <div className="min-w-0 flex-1">
         {title && <div className="font-medium">{title}</div>}
-        {description && <div className="text-text-muted mt-[2px] text-[12px]">{description}</div>}
+        {description && <div className="text-text-muted text-body-sm mt-[2px]">{description}</div>}
         {children}
       </div>
       {action && <div className="ml-1 shrink-0">{action}</div>}
+      {onDismiss && (
+        <button
+          type="button"
+          aria-label={dismissLabel}
+          onClick={() => onDismiss()}
+          className="text-text-dim hover:text-text focus-visible:ring-focus-ring grid h-[24px] w-[24px] shrink-0 place-items-center rounded-sm outline-none focus-visible:ring-[3px]"
+        >
+          <IconGlyph name="close" size={14} />
+        </button>
+      )}
     </div>
   );
 });

@@ -54,10 +54,17 @@ export const Slider = forwardRef<HTMLSpanElement, SliderProps>(function Slider(
     thumbLabels,
     'aria-label': ariaLabel,
     'aria-labelledby': ariaLabelledBy,
-    ...props
+    ...restProps
   },
   ref,
 ) {
+  // JSX accepts a `data-*` attribute that the props type does not declare. A
+  // caller's `data-interactive` goes to the outermost element, in place of the
+  // slider's own mark below; the rest of the props go to the slider root.
+  const { 'data-interactive': interactiveMark = '', ...props } = restProps as typeof restProps & {
+    'data-interactive'?: string | boolean;
+  };
+
   // Radix Slider's value is always an array; we accept either form for ergonomics.
   const arrValue = Array.isArray(value)
     ? value
@@ -108,6 +115,10 @@ export const Slider = forwardRef<HTMLSpanElement, SliderProps>(function Slider(
   return (
     <span
       ref={ref}
+      // A click anywhere on the slider, its track and the value text beside it
+      // included, is the slider's: a clickable card or a linked table row
+      // around it leaves it alone.
+      data-interactive={interactiveMark}
       className={cn('inline-flex items-center gap-[10px]', className)}
       style={{ width }}
     >
@@ -119,7 +130,7 @@ export const Slider = forwardRef<HTMLSpanElement, SliderProps>(function Slider(
         {...props}
       >
         <RadixSlider.Track className="bg-panel-2 relative h-1 grow rounded-full">
-          <RadixSlider.Range className="bg-accent absolute h-full rounded-full" />
+          <RadixSlider.Range className="bg-primary absolute h-full rounded-full" />
         </RadixSlider.Track>
         {Array.from({ length: thumbCount }, (_, i) => {
           const perThumb = thumbLabels?.[i];
@@ -129,8 +140,8 @@ export const Slider = forwardRef<HTMLSpanElement, SliderProps>(function Slider(
             <RadixSlider.Thumb
               key={i}
               className={cn(
-                'bg-text border-accent block h-[14px] w-[14px] rounded-full border-2 shadow',
-                'focus-visible:ring-accent-dim outline-none focus-visible:ring-[3px]',
+                'bg-text border-primary block h-[14px] w-[14px] rounded-full border-2 shadow',
+                'focus-visible:ring-focus-ring outline-none focus-visible:ring-[3px]',
                 'cursor-grab active:cursor-grabbing',
               )}
               aria-label={thumbAriaLabel}
@@ -140,7 +151,7 @@ export const Slider = forwardRef<HTMLSpanElement, SliderProps>(function Slider(
         })}
       </RadixSlider.Root>
       {showValue && (
-        <span className="text-text-muted min-w-[28px] text-right font-mono text-[11px]">
+        <span className="text-text-muted text-mono min-w-[28px] text-right font-mono">
           {display}
         </span>
       )}

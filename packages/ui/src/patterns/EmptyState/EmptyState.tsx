@@ -1,7 +1,7 @@
 'use client';
 
 import { cva, type VariantProps } from 'class-variance-authority';
-import { forwardRef, type HTMLAttributes, type ReactNode } from 'react';
+import { forwardRef, type HTMLAttributes, type Key, type ReactNode } from 'react';
 
 import { cn } from '../../utils/cn';
 import { Heading, type HeadingLevel } from '../../utils/Heading';
@@ -13,14 +13,16 @@ import { Heading, type HeadingLevel } from '../../utils/Heading';
  *
  * Tone controls the icon plate color. Omit `tone` for a neutral plate (the
  * default for empty lists / no-results); pass `accent | ok | warn | err` to
- * signal semantic intent (e.g., `err` for sync failures).
+ * signal semantic intent (e.g., `err` for sync failures). The plate holds an
+ * icon, a mark held to 3:1, so its status tones keep their base roles
+ * (allow-listed in `styles/status-text.test.ts`).
  */
 
 const plateStyles = cva('grid h-12 w-12 place-items-center rounded-base text-[22px]', {
   variants: {
     tone: {
       neutral: 'bg-panel-2 text-text-muted',
-      accent: 'bg-accent-dim text-accent',
+      accent: 'bg-accent-dim text-accent-text',
       ok: 'bg-[color-mix(in_oklab,var(--color-ok),transparent_85%)] text-ok',
       warn: 'bg-[color-mix(in_oklab,var(--color-warn),transparent_85%)] text-warn',
       err: 'bg-[color-mix(in_oklab,var(--color-err),transparent_85%)] text-err',
@@ -50,12 +52,57 @@ export interface EmptyStateProps extends Omit<HTMLAttributes<HTMLDivElement>, 't
   chips?: ReadonlyArray<{ label: ReactNode; onClick?: () => void }>;
   /** Semantic tone for the icon plate. Omit for the neutral default. */
   tone?: Exclude<PlateVariantProps['tone'], 'neutral' | null | undefined> | undefined;
+  /**
+   * Whether a screen reader announces the title and the description. Default
+   * `'off'`: no live region. `'polite'` wraps the two in a `role="status"`
+   * region, read once the screen reader is idle; `'assertive'` wraps them in a
+   * `role="alert"` region, announced as soon as the state appears and
+   * interrupting what is being read, so keep it for a failure. The icon, the
+   * chips and the action stay outside the region.
+   *
+   * A `'polite'` region that appears with its text already in it is not
+   * announced by every screen reader. A component that must announce an empty
+   * result reliably keeps its own status region mounted and changes its text.
+   */
+  live?: 'off' | 'polite' | 'assertive';
+  /**
+   * Change it to announce the title and description again: only the live
+   * region mounts anew; the icon, chips and action keep their elements, and
+   * focus. With `live` `'assertive'` (`role="alert"`, read when inserted) the
+   * text is announced again; a remounted `'polite'` region is not reliably
+   * read; with `'off'` it does nothing.
+   */
+  announceKey?: Key;
 }
 
 export const EmptyState = forwardRef<HTMLDivElement, EmptyStateProps>(function EmptyState(
-  { icon, title, titleAs = 'h3', description, action, chips, tone, className, ...props },
+  {
+    icon,
+    title,
+    titleAs = 'h3',
+    description,
+    action,
+    chips,
+    tone,
+    live = 'off',
+    announceKey,
+    className,
+    ...props
+  },
   ref,
 ) {
+  const text = (
+    <>
+      <Heading as={titleAs} className="text-title-sm font-medium">
+        {title}
+      </Heading>
+      {description && (
+        <div className="text-text-muted text-body-sm max-w-[260px] leading-[1.5]">
+          {description}
+        </div>
+      )}
+    </>
+  );
   return (
     <div
       ref={ref}
@@ -70,11 +117,16 @@ export const EmptyState = forwardRef<HTMLDivElement, EmptyStateProps>(function E
           {icon}
         </span>
       )}
-      <Heading as={titleAs} className="text-[14px] font-medium">
-        {title}
-      </Heading>
-      {description && (
-        <div className="text-text-muted max-w-[260px] text-[12px] leading-[1.5]">{description}</div>
+      {live === 'off' ? (
+        text
+      ) : (
+        <div
+          key={announceKey}
+          role={live === 'assertive' ? 'alert' : 'status'}
+          className="flex flex-col items-center gap-[10px]"
+        >
+          {text}
+        </div>
       )}
       {chips && chips.length > 0 && (
         <div className="flex w-full flex-col gap-1">
@@ -84,9 +136,9 @@ export const EmptyState = forwardRef<HTMLDivElement, EmptyStateProps>(function E
               type="button"
               onClick={c.onClick}
               className={cn(
-                'border-border bg-panel-2 text-text-muted cursor-pointer rounded-md border px-[10px] py-[6px] text-[11px]',
+                'border-border bg-panel-2 text-text-muted text-caption cursor-pointer rounded-md border px-[10px] py-[6px]',
                 'hover:border-border-strong hover:text-text outline-none',
-                'focus-visible:ring-accent-dim focus-visible:ring-[3px]',
+                'focus-visible:ring-focus-ring focus-visible:ring-[3px]',
               )}
             >
               {c.label}

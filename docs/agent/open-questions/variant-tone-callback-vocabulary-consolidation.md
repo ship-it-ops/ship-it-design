@@ -8,6 +8,8 @@ tags: [api, vocabulary, breaking-change, variant, tone, callbacks]
 
 # Should `variant`/`tone`/`info`/`danger`/`muted`/`onSelect`/`onChange` be migrated to one consolidated vocabulary before 1.0?
 
+Updated 2026-12-10: since 2026-12-10 `info` is its own colour role (`info`, `infoFg`, `infoText`), separate from the accent, and is a tone on Toast, Badge, Banner and Alert. The recommendation below to drop `info` as equal to `accent` no longer applies to it.
+
 ## Context
 
 The May 2026 audit (UI/UX P0 #2, #3) flagged that the design system

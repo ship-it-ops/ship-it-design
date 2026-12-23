@@ -1,0 +1,123 @@
+# SortableList
+
+A list whose rows a person can put in order. Each row has one handle.
+Dragging the handle with a pointer or a finger moves the row; a click on
+it, or Enter, Space or ArrowDown while it has focus, opens a menu with
+"Move up", "Move down", "Move to top" and "Move to bottom".
+
+`SortableList` is in the optional package `@ship-it-ui/boards`:
+
+```bash
+pnpm add @ship-it-ui/boards
+```
+
+Add its classes to the CSS file where your app sets Tailwind up, after the
+Ship-It stylesheet. This is a CSS import, not a JavaScript one:
+
+```css
+@import '@ship-it-ui/boards/tailwind.css';
+```
+
+## Default
+
+The parent keeps the order in state and applies each move it is given.
+
+<LivePreview example="sortable-list/default" />
+
+## Rows with their own controls
+
+Only the handle drags, so a row can hold buttons, links and badges that
+work as they always do. A finger on the rest of the row scrolls the page.
+`readOnly` shows the rows without handles, for a list that cannot be
+reordered now, such as a filtered view.
+
+<LivePreview example="sortable-list/with-controls" />
+
+## Moving without dragging
+
+The menu on each handle is the way to move a row for a keyboard, a screen
+reader, and anyone who cannot drag. The moves that cannot apply, such as
+"Move up" on the first row, are disabled. There is no keyboard dragging
+mode: four named moves are quicker to find and to hear than a row carried
+up and down one place at a time. Opened from a key, the menu puts focus on
+its first move; after a move, focus is on the row's handle at its new place.
+
+The last item of the menu, "Move to…", opens a small dialog where the
+row's position is typed: the quick way to a place far away, such as
+position 37 of a long list. "Move" makes the move as the menu would;
+"Cancel" and Escape change nothing. Either way, focus returns to the row's
+handle.
+
+## Saving a move
+
+The list is controlled. It shows the order you give it in `items`, and
+calls `onReorder(ids, move)` once for each completed move, with every id in
+the new order and the move itself: `{ id, from, to, afterId, beforeId }`.
+Use `ids` to store the whole order, or `afterId` and `beforeId` for a
+server that ranks an item between its neighbours.
+
+- **Apply it at once, and put it back if the save fails**, or **apply it
+  once it is saved**. Either way the list keeps showing a dropped row where
+  it was dropped while you save.
+- **Return `false`** from `onReorder` to refuse a move outright: a locked
+  row, or a rule the move breaks. A dragged row goes back at once.
+- **A move neither applied nor refused within 10 seconds** is announced as
+  not moved, and a dragged row goes back to where it was before its drop.
+
+Every move is computed against the order on screen. That order shows a
+drop at once, but a move from the menu only once you apply it, so apply
+each move as soon as you can: a move made before you applied a menu move
+does not include it.
+
+Any change to `items` that does not yet show a waiting move is taken as
+the answer to it: the row is announced as not moved, and shown where
+`items` has it. So while a save is in flight, do not render the list again
+with older items, such as a copy fetched before the move.
+
+When two dropped rows wait at once and the earlier one's 10 seconds run
+out, the order from before that drop comes back, so the later drop is
+shown undone too until your items show it.
+
+A move you undo, such as one whose save failed, is announced as put back
+only when the row returns between the rows it left. Once a person moves
+another row to or from beside it, or those rows are removed, its return is
+shown but not announced.
+
+This example saves each move for 800ms before applying it. The row marked
+"Locked" refuses every move, and every third save fails: the move shows,
+then goes back. The last announcement, received through `onAnnounce`, is
+shown below the list.
+
+<LivePreview example="sortable-list/slow-save" />
+
+## What is announced
+
+The list tells screen readers what became of each move through one status
+region, and passes each sentence to `onAnnounce` when you give it, so the
+page can show it too:
+
+- "Moved Fix the login redirect to position 3 of 5." once your data shows
+  the row at its new place;
+- "Quarterly audit was not moved. It is at position 3 of 5." when you
+  return `false`, when your data changes without the move, or when 10
+  seconds pass with no answer;
+- "Fix the login redirect was put back at position 2 of 5." when a later
+  change returns a moved row to where it came from.
+
+Nothing is announced when a move is only reported. Each row's move is
+followed on its own, so two quick moves are each announced. Every word can
+be replaced through `labels`.
+
+## Limits
+
+- One list: rows move within it, not between lists. A board moves cards
+  between columns.
+- Ids from `getId` must be unique and stable.
+- An ancestor with a CSS `scale()` transform throws the drag off: the row
+  and the pointer drift apart.
+
+## Props
+
+<PropsTable component="SortableList" />
+
+<EditOnGithub source="apps/docs-site/app/(docs)/patterns/sortable-list/page.mdx" />

@@ -4,16 +4,47 @@ UI is set in **Geist**; data, codes, and monospaced labels in **Geist Mono**.
 Both are self-hosted via `@fontsource-variable` and imported from
 `@ship-it-ui/ui/styles/globals.css` — consumers don't depend on Google Fonts.
 
+## Families
+
+| Token          | Utility              | Stack                                     |
+| -------------- | -------------------- | ----------------------------------------- |
+| `sans`         | `font-sans`          | Geist — UI text                           |
+| `mono`         | `font-mono`          | Geist Mono — data, codes, labels          |
+| `heading`      | `font-heading`       | Titles; falls back to `sans` when not set |
+| `displayTech`  | `font-display-tech`  | Space Grotesk                             |
+| `displayBold`  | `font-display-bold`  | Archivo                                   |
+| `displaySerif` | `font-display-serif` | Fraunces, with a Georgia fallback         |
+
+Dialog, Drawer, Sheet, Card and the other component titles use `font-heading`.
+A brand points it at its own face with `typography.fontFamily.heading` in
+`ship-it.config.ts`; loading that font is the app's job. The three display
+families are self-hosted with the others and ship with
+`@ship-it-ui/ui/styles/globals.css`.
+
 ## Type ramp
 
-Sizes are named, not numeric, so utilities stay semantic.
+Sizes are named, not numeric, so utilities stay semantic. Each step is a
+`--font-size-<name>` variable and a `text-<name>` utility.
+
+Four steps sit among the body sizes: `caption` (11px, `text-caption`),
+`bodySm` (12px, `text-body-sm`), `titleSm` (14px, `text-title-sm`) and `title`
+(16px, `text-title`).
+
+Most text inside the components reads this scale, so `typography.fontSize` in
+`ship-it.config.ts` changes component text as well as your own. Icon glyphs
+drawn as characters, and text at a size the scale has no step for, keep pixel
+sizes, such as the 20px `OTP` digits or the 26px `StatCard` metric; a
+`typography.fontSize` override does not reach them.
 
 export const Sample = ({ token, size, weight = 500, tracking = 'normal' }) => (
   <div
     style={{
       display: 'flex',
       alignItems: 'baseline',
-      gap: 24,
+      // Wraps on a narrow screen, where a large sample would not fit beside the two labels.
+      flexWrap: 'wrap',
+      columnGap: 24,
+      rowGap: 4,
       padding: '10px 0',
       borderBottom: '1px solid var(--color-border)',
     }}
@@ -56,8 +87,12 @@ export const Sample = ({ token, size, weight = 500, tracking = 'normal' }) => (
 <Sample token="h2" size="28px" tracking="-0.3px" />
 <Sample token="h3" size="22px" />
 <Sample token="h4" size="18px" />
+<Sample token="title" size="16px" />
 <Sample token="body-lg" size="15px" weight={400} />
+<Sample token="title-sm" size="14px" />
 <Sample token="body" size="13px" weight={400} />
+<Sample token="body-sm" size="12px" weight={400} />
+<Sample token="caption" size="11px" weight={400} />
 <Sample token="mono" size="11px" weight={500} />
 <Sample token="eyebrow" size="10px" weight={500} tracking="1.4px" />
 

@@ -63,7 +63,23 @@
 .ship-graph-editor .react-flow__node.selectable:focus-visible,
 .ship-graph-editor .react-flow__node.selected {
   box-shadow: none !important;
+}
+
+.ship-graph-editor .react-flow__node.selectable:hover,
+.ship-graph-editor .react-flow__node.selectable.selected,
+.ship-graph-editor .react-flow__node.selectable:focus,
+.ship-graph-editor .react-flow__node.selected {
   outline: none;
+}
+
+/* Nodes are Tab stops, and the shell draws a ring only when the node is
+   selected or on a path, so keyboard focus gets its own outline. It beats
+   RF's `.react-flow__node.selectable:focus-visible { outline: none }` on
+   specificity and the rule above on source order. A mouse click doesn't
+   match `:focus-visible`, so pointer use looks as before. */
+.ship-graph-editor .react-flow__node.selectable:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
 }
 
 /* Background dot pattern is opt-in via the `background="dots"` prop. The

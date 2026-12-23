@@ -57,6 +57,26 @@ describe('Topbar', () => {
     expect(screen.queryByText('Section')).not.toBeInTheDocument();
   });
 
+  it('density="touch" sets data-density="touch" on the header', () => {
+    render(<Topbar density="touch" title="Detail" />);
+    expect(screen.getByRole('banner')).toHaveAttribute('data-density', 'touch');
+  });
+
+  it('no density sets no data-density', () => {
+    render(<Topbar title="Detail" />);
+    expect(screen.getByRole('banner')).not.toHaveAttribute('data-density');
+  });
+
+  it('keeps the comfortable layout inside a touch scope when no density is given', () => {
+    render(
+      <div data-density="touch">
+        <Topbar title="Detail" back={true} onBack={vi.fn()} />
+      </div>,
+    );
+    expect(screen.queryByRole('button', { name: 'Back' })).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Detail' }).tagName).toBe('H2');
+  });
+
   it('has no a11y violations', async () => {
     const { container } = render(
       <Topbar title="Graph Explorer" actions={<button aria-label="Settings">⚙</button>} />,

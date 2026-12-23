@@ -1,6 +1,6 @@
 # EmptyState
 
-Each example below is a real component instance — flip the theme toggle to see how it adapts.
+Each example below is a real component instance — switch the theme from the Theme menu in the top bar to see how it adapts.
 
 ## Default
 
@@ -17,6 +17,24 @@ Each example below is a real component instance — flip the theme toggle to see
 ## Err
 
 <LivePreview example="empty-state/err" />
+
+## Announcing it
+
+By default an empty state is silent: when it replaces a loading spinner, or an
+error version of it appears, a screen reader says nothing. Set `live` to have the
+title and the description read out. `live="polite"` puts them in a status region,
+read once the screen reader is idle; `live="assertive"` puts them in an alert,
+read at once. The icon, the chips and the action stay outside the announced
+region, so a change to a control is not read out too.
+
+Two cautions:
+
+- An alert is announced as soon as the state appears and interrupts whatever is
+  being read. Keep `live="assertive"` for a failure, such as a sync that did not
+  finish.
+- A polite region that appears with its text already in it is not announced by
+  every screen reader. If a component must announce an empty result reliably,
+  keep its own status region mounted and change the text inside it instead.
 
 ## Props
 

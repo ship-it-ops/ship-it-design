@@ -1,10 +1,31 @@
 'use client';
 
 import * as RadixTabs from '@radix-ui/react-tabs';
-import { cva, type VariantProps } from 'class-variance-authority';
+import type { VariantProps } from 'class-variance-authority';
 import { createContext, forwardRef, useContext, type ReactNode } from 'react';
 
 import { cn } from '../../utils/cn';
+
+import {
+  actionsClasses,
+  actionsRowBaseClasses,
+  actionsRowClasses,
+  actionsScrollerClasses,
+  foldableListClasses,
+  foldableScrollerClasses,
+  foldableTabClasses,
+  isFoldable,
+  tabsListStyles,
+  tabsTriggerStyles,
+  verticalListClasses,
+  verticalPanelClasses,
+  verticalRootClasses,
+  verticalTabClasses,
+  type TabsBreakpoint,
+  type TabsLayout,
+  type TabsVariant,
+} from './tab-styles';
+import { useMediaQuery } from './useMediaQuery';
 
 /**
  * Tabs — two visual styles built on Radix Tabs.
@@ -14,72 +35,132 @@ import { cn } from '../../utils/cn';
  * rounded panel housing pill buttons. Both share Radix's keyboard semantics
  * (←/→ to move, Home/End to jump, Enter/Space to activate when activation is
  * manual).
+ *
+ * `orientation="vertical"` draws the tabs in a column beside the panels, and
+ * ↑/↓ move between them. With `collapseBelow`, the column folds to a
+ * horizontal strip that scrolls sideways below that breakpoint. The layout is
+ * drawn by CSS alone: each part carries `data-tabs-layout` and styles itself
+ * with the `tabs-vertical:` variant, so the first paint is right before any
+ * script runs.
  */
 
-type TabsVariant = 'underline' | 'pill';
+interface TabsContextValue {
+  variant: TabsVariant;
+  /** Absent for a horizontal Tabs, which renders as it did before layouts existed. */
+  layout?: TabsLayout;
+}
 
-const TabsVariantContext = createContext<TabsVariant>('underline');
+const TabsContext = createContext<TabsContextValue>({ variant: 'underline' });
 
-const tabsListStyles = cva('', {
-  variants: {
-    variant: {
-      underline: 'flex gap-6 border-b border-border',
-      pill: 'inline-flex gap-1 rounded-base border border-border bg-panel-2 p-[3px]',
-    },
-  },
-});
-
-const tabsTriggerStyles = cva(
-  'cursor-pointer outline-none transition-colors duration-(--duration-micro) focus-visible:ring-[3px] focus-visible:ring-accent-dim',
-  {
-    variants: {
-      variant: {
-        underline: cn(
-          'relative -mb-px inline-flex items-center px-[2px] py-2 text-[13px]',
-          'border-b-2 border-transparent text-text-muted',
-          'hover:text-text',
-          'data-[state=active]:border-accent data-[state=active]:text-text data-[state=active]:font-medium',
-        ),
-        pill: cn(
-          'inline-flex items-center rounded-sm px-[14px] py-[6px] text-[12px] font-normal',
-          'text-text-muted hover:text-text',
-          'data-[state=active]:bg-panel data-[state=active]:text-text data-[state=active]:font-medium',
-          'data-[state=active]:shadow-sm',
-        ),
-      },
-    },
-  },
-);
+/** The queries for Tailwind's `sm`, `md` and `lg` widths, which the `tabs-vertical:` variant uses too. */
+const breakpointQuery: Record<TabsBreakpoint, string> = {
+  sm: '(min-width: 40rem)',
+  md: '(min-width: 48rem)',
+  lg: '(min-width: 64rem)',
+};
 
 export interface TabsProps extends RadixTabs.TabsProps {
   /** Visual style — `underline` (default) or segmented `pill`. */
   variant?: TabsVariant;
+  /**
+   * With `orientation="vertical"`, fold the column of tabs to a horizontal
+   * strip that scrolls sideways when the window is narrower than this
+   * breakpoint (Tailwind's `sm` 40rem, `md` 48rem or `lg` 64rem). It watches
+   * the window's width, not the container's. Ignored when the Tabs is not
+   * vertical.
+   */
+  collapseBelow?: TabsBreakpoint;
 }
 
 export const Tabs = forwardRef<HTMLDivElement, TabsProps>(function Tabs(
-  { variant = 'underline', className, ...props },
+  { variant = 'underline', orientation, collapseBelow, className, ...props },
   ref,
 ) {
+  const vertical = orientation === 'vertical';
+  const foldBelow = vertical ? collapseBelow : undefined;
+  const layout: TabsLayout | undefined = !vertical
+    ? undefined
+    : foldBelow
+      ? `vertical-${foldBelow}`
+      : 'vertical';
+  // Called on every render; a null query never touches `matchMedia`.
+  const wideEnough = useMediaQuery(foldBelow ? breakpointQuery[foldBelow] : null);
+  // Match what is drawn, so `aria-orientation` and the arrow keys agree with it.
+  const drawnOrientation = vertical && (!foldBelow || wideEnough) ? 'vertical' : 'horizontal';
+
   return (
-    <TabsVariantContext.Provider value={variant}>
+    <TabsContext.Provider value={{ variant, layout }}>
       <RadixTabs.Root
         ref={ref}
-        className={cn('flex flex-col', variant === 'underline' && 'gap-3', className)}
+        className={cn(
+          'flex flex-col',
+          variant === 'underline' && 'gap-3',
+          layout && verticalRootClasses,
+          // A flex or grid item is at least as wide as its content by default, so the root
+          // would grow to the width of all its tabs and the folded strip overflow, not scroll.
+          isFoldable(layout) && 'min-w-0',
+          className,
+        )}
         {...props}
+        orientation={drawnOrientation}
+        data-tabs-layout={layout}
       />
-    </TabsVariantContext.Provider>
+    </TabsContext.Provider>
   );
 });
 
 Tabs.displayName = 'Tabs';
 
-export const TabsList = forwardRef<HTMLDivElement, RadixTabs.TabsListProps>(function TabsList(
-  { className, ...props },
+export interface TabsListProps extends RadixTabs.TabsListProps {
+  /**
+   * Controls shown beside the tabs, such as a button. They render after the
+   * tab list, outside the element with role `tablist`, which holds only tabs;
+   * `ref` and `className` stay on the tab list. In the `underline` variant the
+   * baseline runs under them too. In a vertical layout they sit below the tabs.
+   */
+  actions?: ReactNode;
+}
+
+export const TabsList = forwardRef<HTMLDivElement, TabsListProps>(function TabsList(
+  { actions, className, ...props },
   ref,
 ) {
-  const variant = useContext(TabsVariantContext);
+  const { variant, layout } = useContext(TabsContext);
+  const foldable = isFoldable(layout);
+  const hasActions = Boolean(actions);
+  const list = (
+    <RadixTabs.List
+      ref={ref}
+      className={cn(
+        tabsListStyles({ variant }),
+        layout && verticalListClasses[variant],
+        foldable && foldableListClasses[variant],
+        hasActions && variant === 'underline' && 'border-b-0',
+        className,
+      )}
+      {...props}
+      data-tabs-layout={layout}
+    />
+  );
+  const scrollable = foldable ? (
+    <div
+      className={cn(foldableScrollerClasses, hasActions && actionsScrollerClasses)}
+      data-tabs-layout={layout}
+    >
+      {list}
+    </div>
+  ) : (
+    list
+  );
+  if (!hasActions) return scrollable;
   return (
-    <RadixTabs.List ref={ref} className={cn(tabsListStyles({ variant }), className)} {...props} />
+    <div
+      className={cn(actionsRowBaseClasses, actionsRowClasses[variant])}
+      data-tabs-layout={layout}
+    >
+      {scrollable}
+      <div className={cn('shrink-0', actionsClasses[variant])}>{actions}</div>
+    </div>
   );
 });
 
@@ -87,19 +168,50 @@ TabsList.displayName = 'TabsList';
 
 export interface TabProps extends RadixTabs.TabsTriggerProps {
   children?: ReactNode;
+  /**
+   * A small count or label shown after the tab's text, such as the number of
+   * items behind it. It is part of the tab's accessible name, so a tab reads
+   * "Open 12". To announce more than the number, pass a node with its own
+   * hidden text, such as `<>12<span className="sr-only"> open issues</span></>`.
+   * `false` and `''` show no badge, so `badge={count > 0 && count}` works;
+   * `0` shows "0". It has no effect together with `asChild`, because Radix's
+   * Slot takes a single child.
+   */
+  badge?: ReactNode;
 }
 
 export const Tab = forwardRef<HTMLButtonElement, TabProps>(function Tab(
-  { className, ...props },
+  { badge, children, className, ...props },
   ref,
 ) {
-  const variant = useContext(TabsVariantContext);
+  const { variant, layout } = useContext(TabsContext);
+  // With `asChild` the children must stay a single element for Radix's Slot, so the badge is left out.
+  const showBadge = !props.asChild && badge != null && badge !== false && badge !== '';
   return (
     <RadixTabs.Trigger
       ref={ref}
-      className={cn(tabsTriggerStyles({ variant }), className)}
+      className={cn(
+        tabsTriggerStyles({ variant }),
+        layout && verticalTabClasses[variant],
+        isFoldable(layout) && foldableTabClasses,
+        className,
+      )}
       {...props}
-    />
+      data-tabs-layout={layout}
+    >
+      {/* Without a badge the children pass through alone, as `asChild` needs a single child. */}
+      {!showBadge ? (
+        children
+      ) : (
+        <>
+          {/* The space keeps the badge a separate word in the tab's name; the flex trigger never draws it. */}
+          {children}{' '}
+          <span className="bg-panel-2 text-text-muted text-eyebrow ms-[6px] rounded-full px-[6px] py-px font-mono">
+            {badge}
+          </span>
+        </>
+      )}
+    </RadixTabs.Trigger>
   );
 });
 
@@ -107,14 +219,17 @@ Tab.displayName = 'Tab';
 
 export const TabsContent = forwardRef<HTMLDivElement, RadixTabs.TabsContentProps>(
   function TabsContent({ className, ...props }, ref) {
+    const { layout } = useContext(TabsContext);
     return (
       <RadixTabs.Content
         ref={ref}
         className={cn(
-          'focus-visible:ring-accent-dim outline-none focus-visible:ring-[3px]',
+          'focus-visible:ring-focus-ring outline-none focus-visible:ring-[3px]',
+          layout && verticalPanelClasses,
           className,
         )}
         {...props}
+        data-tabs-layout={layout}
       />
     );
   },

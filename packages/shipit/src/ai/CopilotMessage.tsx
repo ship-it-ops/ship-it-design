@@ -20,17 +20,19 @@ export interface CopilotMessageProps extends HTMLAttributes<HTMLDivElement> {
   /** Streaming caret at the end of the body. */
   streaming?: boolean;
   /**
-   * `'comfortable'` (default) renders the desktop bubble. `'touch'` switches
-   * to the mobile chat layout: user bubbles right-aligned on `bg-accent`,
-   * assistant bubbles left-aligned on `bg-panel`, larger 15px text, and a
-   * max-width that keeps bubbles within 85% of the viewport.
+   * Sets the density of this component and the controls inside it. When
+   * omitted it follows the nearest `data-density`. The touch layout (the
+   * mobile chat layout: user bubbles right-aligned on `bg-accent`, assistant
+   * bubbles left-aligned on `bg-panel`, larger 15px text, and a max-width that
+   * keeps bubbles within 85% of the viewport) applies only when the prop is
+   * `"touch"`; otherwise it renders the desktop bubble.
    */
   density?: 'comfortable' | 'touch';
 }
 
 export const CopilotMessage = forwardRef<HTMLDivElement, CopilotMessageProps>(
   function CopilotMessage(
-    { role, avatar, streaming, density = 'comfortable', className, children, ...props },
+    { role, avatar, streaming, density, className, children, ...props },
     ref,
   ) {
     const isAssistant = role === 'assistant';
@@ -47,10 +49,11 @@ export const CopilotMessage = forwardRef<HTMLDivElement, CopilotMessageProps>(
             className,
           )}
           data-role={role}
+          data-density={density}
           {...props}
         >
           {isAssistant && (
-            <div className="text-m-eyebrow text-accent inline-flex items-center gap-[6px] font-mono tracking-wide uppercase">
+            <div className="text-m-eyebrow text-accent-text inline-flex items-center gap-[6px] font-mono tracking-wide uppercase">
               <span aria-hidden>✦</span>
               {streaming ? 'thinking' : 'ShipIt'}
             </div>
@@ -78,12 +81,13 @@ export const CopilotMessage = forwardRef<HTMLDivElement, CopilotMessageProps>(
         ref={ref}
         className={cn('flex items-start gap-[10px]', className)}
         data-role={role}
+        data-density={density}
         {...props}
       >
         {isAssistant ? (
           <span
             aria-hidden
-            className="bg-accent-dim text-accent grid h-6 w-6 shrink-0 place-items-center rounded-full text-[11px] font-semibold"
+            className="bg-accent-dim text-accent-text grid h-6 w-6 shrink-0 place-items-center rounded-full text-[11px] font-semibold"
           >
             ✦
           </span>
@@ -94,7 +98,7 @@ export const CopilotMessage = forwardRef<HTMLDivElement, CopilotMessageProps>(
         )}
         <div
           className={cn(
-            'rounded-base min-w-0 flex-1 px-[14px] py-3 text-[13px] leading-[1.6]',
+            'rounded-base text-body min-w-0 flex-1 px-[14px] py-3 leading-[1.6]',
             isAssistant ? 'bg-panel border-border border' : 'bg-panel-2',
           )}
         >

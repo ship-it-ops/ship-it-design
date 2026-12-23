@@ -112,6 +112,9 @@ export const Map = forwardRef<MapHandle, MapProps>(function Map(
         center: [...center],
         zoom,
       });
+      // The canvas fills a container that hides its overflow, so a focus outline drawn
+      // outside it would be clipped: pull it inside, in normal and forced colours alike.
+      map.getCanvas().style.outlineOffset = '-2px';
       mapRef.current = map;
     })();
 

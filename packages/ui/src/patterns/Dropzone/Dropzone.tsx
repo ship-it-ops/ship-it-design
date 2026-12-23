@@ -79,7 +79,7 @@ export const Dropzone = forwardRef<HTMLLabelElement, DropzoneProps>(function Dro
       className={cn(
         'rounded-base flex max-w-[420px] cursor-pointer flex-col items-center border-[1.5px] border-dashed p-8 text-center',
         'transition-[background,border] duration-(--duration-micro)',
-        'focus-within:ring-accent-dim focus-within:ring-[3px]',
+        'focus-within:ring-focus-ring focus-within:ring-[3px] focus-within:outline-hidden',
         isDragging
           ? 'border-accent bg-accent-dim'
           : 'border-border-strong bg-panel hover:bg-panel-2',
@@ -103,12 +103,12 @@ export const Dropzone = forwardRef<HTMLLabelElement, DropzoneProps>(function Dro
       />
       <div
         aria-hidden
-        className={cn('mb-2 text-[28px]', isDragging ? 'text-accent' : 'text-text-dim')}
+        className={cn('mb-2 text-[28px]', isDragging ? 'text-accent-text' : 'text-text-dim')}
       >
         {icon}
       </div>
-      <div className="mb-1 text-[13px] font-medium">{title}</div>
-      {description && <div className="text-text-dim text-[11px]">{description}</div>}
+      <div className="text-body mb-1 font-medium">{title}</div>
+      {description && <div className="text-text-dim text-caption">{description}</div>}
     </label>
   );
 });

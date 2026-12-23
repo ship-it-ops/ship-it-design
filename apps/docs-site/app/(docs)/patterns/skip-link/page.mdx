@@ -1,0 +1,67 @@
+# SkipLink
+
+A link that lets a keyboard user jump past the navigation to the page's main
+content. It is hidden until it has focus.
+
+## Default
+
+<LivePreview example="skip-link/default" />
+
+## What it is for
+
+A keyboard user moves through a page with Tab, one link or control at a time.
+Without a skip link they pass every navigation link, on every page, before they
+reach the content. A skip link is the first thing Tab reaches: it shows when it
+has focus, and Enter on it moves focus straight to the main content.
+
+## Where it goes
+
+First in the page, before any navigation, so that it is the first thing Tab
+reaches. Render it once, at the top of the application's layout.
+
+```tsx
+<SkipLink />
+<header>…</header>
+<nav aria-label="Main">…</nav>
+<main id="main-content" className="focus:outline-none">
+  …
+</main>
+```
+
+## What the target needs
+
+- **The id.** `href` points at the content by its id. It is `#main-content` by
+  default, so give the page's `<main>` `id="main-content"`, or pass the id you
+  use as `href`.
+- **No ring of its own.** Focus lands on the whole content, and the global focus
+  outline would draw around all of it, so give the `<main>` `focus:outline-none`.
+  The box in the example above keeps the outline, so you can see where focus
+  lands.
+
+The target does not need a `tabIndex`. When it has none, the skip link gives it
+`tabindex="-1"` so that it can take focus, and removes it when focus leaves, so a
+later click on an empty part of the page does not focus the content.
+
+## Why it moves focus instead of changing the address
+
+A plain link to `#main-content` adds an entry to the browser's history, so Back
+returns to the same page, and under a router that keeps the route in the hash it
+would change the route. `SkipLink` handles the click itself: it moves focus to
+the target, which scrolls it into view, and leaves the address alone. Enter on a
+link fires a click, so the keyboard takes the same path.
+
+It leaves a click alone when a modifier key such as Control is held, or when
+your `onClick` prevented its default. An `href` that does not start with `#` is
+followed as an ordinary link.
+
+## Where it shows
+
+When it has focus, the link shows fixed at the top start of the window (the top
+left on a left-to-right page), above everything else, including a sticky header.
+In the example above it shows there, not inside the example.
+
+## Props
+
+<PropsTable component="SkipLink" />
+
+<EditOnGithub source="apps/docs-site/app/(docs)/patterns/skip-link/page.mdx" />

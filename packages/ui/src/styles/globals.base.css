@@ -52,6 +52,17 @@
    * light (light-theme accent is dark, so near-black would fail contrast). */
   --color-on-accent: var(--color-on-accent);
 
+  /* Focus indicator colour: `ring-focus-ring`, `outline-focus-ring`. Use it for
+   * any ring or outline that is a control's only focus indicator; `accent-dim`
+   * is a halo and is far below the 3:1 an indicator needs. */
+  --color-focus-ring: var(--color-focus-ring);
+
+  /* Fill of filled actions and of a control's "on" state: `bg-primary`,
+   * `border-primary`, `ring-primary`. Aliases the accent by default. */
+  --color-primary: var(--color-primary);
+  /* Text on a `primary` fill: `text-on-primary`. */
+  --color-on-primary: var(--color-on-primary);
+
   /* Foregrounds for components on solid `bg-ok`/`bg-warn`/`bg-err` surfaces
    * (success/destructive Buttons, status badges). Theme-aware. */
   --color-ok-fg: var(--color-ok-fg);
@@ -64,6 +75,13 @@
   --color-ok-text: var(--color-ok-text);
   --color-warn-text: var(--color-warn-text);
   --color-err-text: var(--color-err-text);
+
+  /* Informational status, beside ok/warn/err. Aliases the accent by default. */
+  --color-info: var(--color-info);
+  /* Text on a solid `bg-info` surface. */
+  --color-info-fg: var(--color-info-fg);
+  /* Info-coloured text on bg/panel: `text-info-text`. */
+  --color-info-text: var(--color-info-text);
 
   /* Marketing surface gradient endpoints (CTAStrip). Theme-aware. */
   --color-cta-from: var(--color-cta-from);
@@ -81,6 +99,8 @@
   /* Typography — families. */
   --font-sans: var(--font-family-sans);
   --font-mono: var(--font-family-mono);
+  /* Title family: `font-heading`. Defaults to the sans family. */
+  --font-heading: var(--font-family-heading);
   --font-display-tech: var(--font-family-display-tech);
   --font-display-bold: var(--font-family-display-bold);
   --font-display-serif: var(--font-family-display-serif);
@@ -88,8 +108,12 @@
   /* Typography — sizes (named, not numeric, so utilities stay semantic). */
   --text-eyebrow: var(--font-size-eyebrow);
   --text-mono: var(--font-size-mono);
+  --text-caption: var(--font-size-caption);
+  --text-body-sm: var(--font-size-body-sm);
   --text-body: var(--font-size-body);
+  --text-title-sm: var(--font-size-title-sm);
   --text-body-lg: var(--font-size-body-lg);
+  --text-title: var(--font-size-title);
   --text-h4: var(--font-size-h4);
   --text-h3: var(--font-size-h3);
   --text-h2: var(--font-size-h2);
@@ -136,19 +160,6 @@
   --shadow: var(--shadow);
   --shadow-lg: var(--shadow-lg);
 
-  /* Z-index — named layers from the token scale.
-   * Use `z-modal`, `z-tooltip`, etc. instead of arbitrary `z-[51]` literals so
-   * stacking conflicts can be reasoned about globally. */
-  --z-base: var(--z-base);
-  --z-raised: var(--z-raised);
-  --z-dropdown: var(--z-dropdown);
-  --z-sticky: var(--z-sticky);
-  --z-overlay: var(--z-overlay);
-  --z-modal: var(--z-modal);
-  --z-popover: var(--z-popover);
-  --z-toast: var(--z-toast);
-  --z-tooltip: var(--z-tooltip);
-
   /* Mobile — touch & layout dimensions bridge into Tailwind's spacing scale
    * so `h-row`, `h-tabbar`, `min-h-touch`, `p-gutter` etc. resolve cleanly.
    * NB: the screen-edge padding key is `gutter`, NOT `screen` — a `screen`
@@ -179,6 +190,79 @@
   --radius-m-sheet: var(--radius-m-sheet);
 }
 
+/*
+ * Z-index — named layers from the token scale (`--z-modal`, `--z-toast`, …).
+ * Use `z-modal`, `z-tooltip`, etc. instead of arbitrary `z-[51]` literals so
+ * stacking conflicts can be reasoned about globally.
+ *
+ * These are `@utility` rules, not `@theme` keys: Tailwind v4 has no z-index
+ * theme namespace, so a `--z-*` key in `@theme` generates no class and `z-modal`
+ * compiles to nothing, silently. `globals.test.ts` compiles this file to prove
+ * every layer class exists.
+ *
+ * A modal's scrim and its panel share `z-modal`: within one layer the later
+ * element in the document wins, which is what lets a second modal (a confirm
+ * over a drawer, a lightbox over a detail dialog) cover the first one whole.
+ */
+@utility z-base {
+  z-index: var(--z-base);
+}
+@utility z-raised {
+  z-index: var(--z-raised);
+}
+@utility z-dropdown {
+  z-index: var(--z-dropdown);
+}
+@utility z-sticky {
+  z-index: var(--z-sticky);
+}
+@utility z-overlay {
+  z-index: var(--z-overlay);
+}
+@utility z-modal {
+  z-index: var(--z-modal);
+}
+@utility z-popover {
+  z-index: var(--z-popover);
+}
+@utility z-toast {
+  z-index: var(--z-toast);
+}
+@utility z-tooltip {
+  z-index: var(--z-tooltip);
+}
+
+/*
+ * `tabs-vertical:` — the Tabs vertical layout. Tabs switches between its
+ * vertical and horizontal styles by CSS alone, so the first paint is right
+ * before any script runs. Each Tabs part sets `data-tabs-layout` on itself, and
+ * the variant matches that element only, never a descendant, so a horizontal
+ * Tabs nested inside a vertical one keeps its own layout. `vertical` applies at
+ * every width; `vertical-sm`, `-md` and `-lg` apply from Tailwind's `sm`, `md`
+ * and `lg` widths up, and leave the horizontal styles below them.
+ * `tabs-variant.test.ts` compiles this file to check each case.
+ */
+@custom-variant tabs-vertical {
+  &[data-tabs-layout='vertical'] {
+    @slot;
+  }
+  @media (width >= 40rem) {
+    &[data-tabs-layout='vertical-sm'] {
+      @slot;
+    }
+  }
+  @media (width >= 48rem) {
+    &[data-tabs-layout='vertical-md'] {
+      @slot;
+    }
+  }
+  @media (width >= 64rem) {
+    &[data-tabs-layout='vertical-lg'] {
+      @slot;
+    }
+  }
+}
+
 @layer base {
   html {
     font-family: var(--font-family-sans);
@@ -190,6 +274,19 @@
     color-scheme: dark;
   }
   html[data-theme='light'] {
+    color-scheme: light;
+  }
+
+  /* Theme scopes: `data-theme` on any element re-themes its subtree. The
+   * element inherits `color` resolved against its parent's theme, so a scope
+   * restates the text colour (and the UA chrome) from its own tokens. No
+   * background is set: a scope paints its own surface. */
+  [data-theme='dark'] {
+    color: var(--color-text);
+    color-scheme: dark;
+  }
+  [data-theme='light'] {
+    color: var(--color-text);
     color-scheme: light;
   }
 
@@ -205,7 +302,21 @@
   }
 
   *:focus-visible {
-    outline: 2px solid var(--color-accent);
+    outline: 2px solid var(--color-focus-ring);
     outline-offset: 2px;
+  }
+}
+
+/* Forced colours drop box-shadows, so the `ring-*` most controls draw beside
+ * `outline-none` disappears there. This turns the base layer's focus outline
+ * back on in that mode (width, offset and colour still come from that rule and
+ * from any utility on the element). It sits outside every layer because
+ * unlayered styles beat Tailwind's `utilities` layer, where `outline-none`
+ * lives. An element with `tabindex="-1"` takes focus only from script and keeps
+ * none. To move the outline to a container, put `forced-colors:!outline-none`
+ * on the control and `outline-hidden` under the container's focus variant. */
+@media (forced-colors: active) {
+  :focus-visible:not([tabindex='-1']) {
+    outline-style: solid;
   }
 }

@@ -3,6 +3,8 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 
+import { Field } from '../../components/Field';
+
 import { DateRangePicker } from './DateRangePicker';
 
 describe('DateRangePicker', () => {
@@ -47,5 +49,106 @@ describe('DateRangePicker', () => {
   it('has no a11y violations', async () => {
     const { container } = render(<DateRangePicker aria-label="Trip dates" />);
     expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it('is described by the ids given in aria-describedby', () => {
+    render(
+      <>
+        <span id="trip-note">Up to 30 days</span>
+        <DateRangePicker aria-describedby="trip-note" />
+      </>,
+    );
+    expect(screen.getByRole('button')).toHaveAccessibleDescription('Up to 30 days');
+  });
+
+  it('shows the error border when given aria-invalid', () => {
+    render(<DateRangePicker aria-invalid />);
+    expect(screen.getByRole('button')).toHaveClass('border-err');
+  });
+
+  it('is named by its placeholder outside a Field', () => {
+    render(<DateRangePicker />);
+    expect(screen.getByRole('button')).toHaveAccessibleName('Pickup → Return');
+  });
+});
+
+describe('DateRangePicker in a Field', () => {
+  const trigger = () => screen.getByRole('button');
+  const formatDate = (date: Date) => date.toDateString();
+
+  it('is named by the label and then its range', () => {
+    render(
+      <Field label="Trip dates">
+        <DateRangePicker
+          value={{ from: new Date(2026, 4, 1), to: new Date(2026, 4, 10) }}
+          format={formatDate}
+        />
+      </Field>,
+    );
+    expect(trigger()).toHaveAccessibleName('Trip dates Fri May 01 2026 → Sun May 10 2026');
+  });
+
+  it('is named by the label and then the placeholder when no range is chosen', () => {
+    render(
+      <Field label="Trip dates">
+        <DateRangePicker />
+      </Field>,
+    );
+    expect(trigger()).toHaveAccessibleName('Trip dates Pickup → Return');
+  });
+
+  it("is described by the field's error, marked invalid and drawn in the error colour", () => {
+    render(
+      <Field label="Trip dates" error="Pick a date">
+        <DateRangePicker />
+      </Field>,
+    );
+    expect(trigger()).toHaveAccessibleDescription('Pick a date');
+    expect(trigger()).toHaveAttribute('aria-invalid', 'true');
+    expect(trigger()).toHaveClass('border-err');
+    expect(trigger()).not.toHaveClass('border-border');
+  });
+
+  it('takes no aria-required from a required field', () => {
+    render(
+      <Field label="Trip dates" required>
+        <DateRangePicker />
+      </Field>,
+    );
+    expect(trigger()).not.toHaveAttribute('aria-required');
+  });
+
+  it('keeps its placeholder as its name in a field without a label', () => {
+    render(
+      <Field hint="Up to 30 days">
+        <DateRangePicker />
+      </Field>,
+    );
+    expect(trigger()).toHaveAccessibleName('Pickup → Return');
+    expect(trigger()).toHaveAccessibleDescription('Up to 30 days');
+  });
+
+  it('has no a11y violations (closed)', async () => {
+    const { container } = render(
+      <Field label="Trip dates" hint="Up to 30 days" error="Pick a date" required>
+        <DateRangePicker />
+      </Field>,
+    );
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it('has no a11y violations (open)', async () => {
+    render(
+      <Field label="Trip dates" hint="Up to 30 days" error="Pick a date" required>
+        <DateRangePicker />
+      </Field>,
+    );
+    await userEvent.click(trigger());
+    await screen.findAllByRole('grid');
+    // The calendars are portalled to the body. The region rule judges a whole
+    // page, where all content sits in landmarks, not a component.
+    expect(
+      await axe(document.body, { rules: { region: { enabled: false } } }),
+    ).toHaveNoViolations();
   });
 });

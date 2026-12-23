@@ -6,10 +6,15 @@
  * scan the live workspace SOURCE of @ship-it-ui/ui + @ship-it-ui/shipit and
  * this app — so class-name changes surface without a `dist` rebuild. Published
  * consumers use `@ship-it-ui/ui/styles/globals.css` (which scans the shipped
- * `dist`) instead.
+ * `dist`) instead. @ship-it-ui/boards and @ship-it-ui/markdown are the
+ * exception: their classes come from each package's `tailwind.css`, which
+ * scans its built `dist`, exactly as a consumer takes them.
  */
 
 @import '@ship-it-ui/ui/styles/globals.workspace.css';
+/* The docs take these two packages' classes the way a consumer does. */
+@import '@ship-it-ui/boards/tailwind.css';
+@import '@ship-it-ui/markdown/tailwind.css';
 
 /* Docs-only chrome rules. */
 
@@ -24,11 +29,19 @@ body {
 }
 
 /* ───────────────────────── docs-prose ─────────────────────────
- * Typographic layer applied to MDX article content. Tailwind v4's reset
+ * Typographic rules applied to MDX article content. Tailwind v4's reset
  * strips default browser styles, so every element a writer can produce
- * via Markdown needs an explicit rule. All selectors are wrapped in
- * `:where()` so the layer has zero specificity — page-level styles or
- * inline JSX always win.
+ * via Markdown needs an explicit rule. Each element is wrapped in
+ * `:where()`, so a rule is no more specific than `.docs-prose` itself.
+ * The rules sit in no cascade layer, though, so they beat every Tailwind
+ * utility (all in `@layer utilities`) whatever its specificity; only
+ * inline styles and other unlayered rules override them. Live examples
+ * render inside the article too, so every rule for an element a component
+ * renders (links, headings, lists, paragraphs, code, tables, quotes, rules
+ * and images) skips anything inside a preview pane
+ * (`:not(:where(.docs-preview *))`) and the component keeps its own look.
+ * Only the `strong` and `em` rules do not skip it: their values match what
+ * the components set.
  */
 
 .docs-prose {
@@ -41,19 +54,19 @@ body {
 /* Heading scale — driven by the typography token ramp. The first child
  * resets its top margin so the page title sits flush under the
  * breadcrumbs instead of inheriting a 40px gap. */
-.docs-prose :where(h1, h2, h3, h4) {
+.docs-prose :where(h1, h2, h3, h4):not(:where(.docs-preview *)) {
   font-weight: 600;
   letter-spacing: -0.01em;
   color: var(--color-text);
   scroll-margin-top: 80px;
 }
-.docs-prose :where(h1) {
+.docs-prose :where(h1):not(:where(.docs-preview *)) {
   font-size: var(--font-size-h1);
   letter-spacing: -0.02em;
   line-height: 1.15;
   margin: 0 0 var(--space-3);
 }
-.docs-prose :where(h2) {
+.docs-prose :where(h2):not(:where(.docs-preview *)) {
   font-size: var(--font-size-h2);
   letter-spacing: -0.015em;
   line-height: 1.2;
@@ -61,26 +74,31 @@ body {
   padding-top: var(--space-4);
   border-top: 1px solid var(--color-border);
 }
-.docs-prose :where(h3) {
+.docs-prose :where(h3):not(:where(.docs-preview *)) {
   font-size: var(--font-size-h3);
   line-height: 1.3;
   margin: var(--space-6) 0 var(--space-2);
 }
-.docs-prose :where(h4) {
+.docs-prose :where(h4):not(:where(.docs-preview *)) {
   font-size: var(--font-size-h4);
   line-height: 1.4;
   margin: var(--space-5) 0 var(--space-2);
 }
+/* A word longer than the line, such as an API name in a heading or in inline
+ * code, breaks at the edge instead of pushing the page sideways on a phone. */
+.docs-prose :where(h1, h2, h3, h4, p, li, blockquote):not(:where(.docs-preview *)) {
+  overflow-wrap: break-word;
+}
 .docs-prose > :where(*:first-child) {
   margin-top: 0;
 }
-.docs-prose > :where(*:first-child):where(h1, h2, h3, h4) {
+.docs-prose > :where(*:first-child):where(h1, h2, h3, h4):not(:where(.docs-preview *)) {
   border-top: none;
   padding-top: 0;
 }
 
 /* Paragraphs and inline-level prose */
-.docs-prose :where(p) {
+.docs-prose :where(p):not(:where(.docs-preview *)) {
   margin: 0 0 var(--space-4);
 }
 .docs-prose :where(strong, b) {
@@ -90,19 +108,22 @@ body {
 .docs-prose :where(em, i) {
   font-style: italic;
 }
-.docs-prose :where(a) {
+.docs-prose :where(a):not(:where(.docs-preview *)) {
   color: var(--color-accent-text);
   text-decoration: none;
   border-bottom: 1px solid color-mix(in oklch, var(--color-accent) 35%, transparent);
   transition: border-color 120ms ease;
 }
-.docs-prose :where(a:hover) {
+.docs-prose :where(a:hover):not(:where(.docs-preview *)) {
   border-bottom-color: var(--color-accent);
 }
 
-/* Inline code — block code is rendered by the CodeBlock component, but
- * raw `<code>` inside prose still needs chrome. */
-.docs-prose :where(code) {
+/* Inline code. Block code has no rule here: every `<pre>` in an article is
+ * drawn by ui's `CodeBlock` (a fence through the MDX `pre` mapping, an
+ * example's source through `CodeBlockStatic`), which styles its own `<pre>`
+ * and the `<code>` inside it. This rule skips that `<code>` (`pre *`), which
+ * it would otherwise give the chrome of inline code. */
+.docs-prose :where(code):not(:where(.docs-preview *, pre *)) {
   font-family: var(--font-family-mono);
   font-size: 0.88em;
   background: var(--color-panel-2);
@@ -111,49 +132,50 @@ body {
   border-radius: var(--radius-xs);
   color: var(--color-text);
 }
-.docs-prose :where(pre) {
-  background: var(--color-panel);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-base);
-  padding: var(--space-3) var(--space-4);
-  overflow-x: auto;
-  margin: 0 0 var(--space-4);
-  font-size: 12.5px;
-  line-height: 1.6;
+
+/* Code colours. The highlighter (rehype-pretty-code for fences, Shiki for an
+ * example's source) writes each token's colour for both themes as custom
+ * properties on the token's element and leaves it to the page to pick one.
+ * Nothing read them, so no code on the site was coloured. A token takes the
+ * colour of the nearest `data-theme` around it; with none, the dark one, as
+ * the tokens do. */
+[style*='--shiki-dark'] {
+  color: var(--shiki-dark);
 }
-.docs-prose :where(pre code) {
-  background: transparent;
-  border: none;
-  padding: 0;
-  font-size: inherit;
+[data-theme='light'] [style*='--shiki-light'] {
+  color: var(--shiki-light);
+}
+[data-theme='light'] [data-theme='dark'] [style*='--shiki-dark'] {
+  color: var(--shiki-dark);
 }
 
-/* Lists */
-.docs-prose :where(ul, ol) {
+/* Lists — a pseudo-element cannot sit inside `:where()`, so the marker
+ * rule puts `::marker` after the exclusion. */
+.docs-prose :where(ul, ol):not(:where(.docs-preview *)) {
   margin: 0 0 var(--space-4);
   padding-left: var(--space-5);
 }
-.docs-prose :where(ul) {
+.docs-prose :where(ul):not(:where(.docs-preview *)) {
   list-style: disc;
 }
-.docs-prose :where(ol) {
+.docs-prose :where(ol):not(:where(.docs-preview *)) {
   list-style: decimal;
 }
-.docs-prose :where(li) {
+.docs-prose :where(li):not(:where(.docs-preview *)) {
   margin: var(--space-1) 0;
 }
-.docs-prose :where(li::marker) {
+.docs-prose :where(li):not(:where(.docs-preview *))::marker {
   color: var(--color-text-dim);
 }
-.docs-prose :where(li > p) {
+.docs-prose :where(li > p):not(:where(.docs-preview *)) {
   margin: 0;
 }
-.docs-prose :where(li ul, li ol) {
+.docs-prose :where(li ul, li ol):not(:where(.docs-preview *)) {
   margin: var(--space-1) 0;
 }
 
 /* Tables — markdown tables come through with no chrome at all. */
-.docs-prose :where(table) {
+.docs-prose :where(table):not(:where(.docs-preview *)) {
   width: 100%;
   border-collapse: collapse;
   margin: 0 0 var(--space-4);
@@ -162,10 +184,10 @@ body {
   border-radius: var(--radius-sm);
   overflow: hidden;
 }
-.docs-prose :where(thead) {
+.docs-prose :where(thead):not(:where(.docs-preview *)) {
   background: var(--color-panel);
 }
-.docs-prose :where(th) {
+.docs-prose :where(th):not(:where(.docs-preview *)) {
   text-align: left;
   font-weight: 600;
   font-size: 11px;
@@ -175,21 +197,32 @@ body {
   padding: var(--space-2) var(--space-3);
   border-bottom: 1px solid var(--color-border);
 }
-.docs-prose :where(td) {
+.docs-prose :where(td):not(:where(.docs-preview *)) {
   padding: var(--space-2) var(--space-3);
   border-bottom: 1px solid var(--color-border);
   vertical-align: top;
 }
-.docs-prose :where(tr:last-child td) {
+.docs-prose :where(tr:last-child td):not(:where(.docs-preview *)) {
   border-bottom: none;
 }
-.docs-prose :where(td code, th code) {
+.docs-prose :where(td code, th code):not(:where(.docs-preview *)) {
   font-size: 12px;
+}
+/* Below `md` a long word or API name in a cell of a Markdown table (the
+ * article's own child) breaks anywhere, so the table narrows to the column
+ * instead of pushing the page sideways. Only there: the rule changes how a
+ * table shares out its width even when it fits. `PropsTable` is left out: its
+ * box scrolls instead and takes focus while it does, which a Markdown table's
+ * markup cannot. */
+@media (width < 48rem) {
+  .docs-prose > :where(table) :where(td, th) {
+    overflow-wrap: anywhere;
+  }
 }
 
 /* Blockquote — used by Callout? Callout is a JSX component, but raw `>`
  * blockquotes still happen. */
-.docs-prose :where(blockquote) {
+.docs-prose :where(blockquote):not(:where(.docs-preview *)) {
   border-left: 2px solid var(--color-accent);
   padding: var(--space-1) var(--space-4);
   margin: 0 0 var(--space-4);
@@ -198,14 +231,14 @@ body {
 }
 
 /* Horizontal rule */
-.docs-prose :where(hr) {
+.docs-prose :where(hr):not(:where(.docs-preview *)) {
   border: 0;
   border-top: 1px solid var(--color-border);
   margin: var(--space-6) 0;
 }
 
 /* Images embedded in prose */
-.docs-prose :where(img) {
+.docs-prose :where(img):not(:where(.docs-preview *)) {
   max-width: 100%;
   border-radius: var(--radius-sm);
   border: 1px solid var(--color-border);

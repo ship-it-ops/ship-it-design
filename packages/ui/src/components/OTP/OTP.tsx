@@ -125,7 +125,7 @@ export const OTP = forwardRef<OTPHandle, OTPProps>(function OTP(
           className={cn(
             'text-text bg-panel h-12 w-10 rounded-md text-center font-mono text-[20px] font-medium',
             'border-border border transition-[border-color,box-shadow] duration-(--duration-micro) outline-none',
-            'focus:border-accent focus:ring-accent-dim focus:ring-[3px]',
+            'focus:border-focus-ring focus:ring-accent-dim focus:ring-[3px]',
             'disabled:cursor-not-allowed disabled:opacity-50',
           )}
         />

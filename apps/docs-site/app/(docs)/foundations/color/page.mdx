@@ -9,7 +9,7 @@ Override at runtime to reskin the whole UI in one declaration.
 ## Semantic palette
 
 Components consume **semantic** tokens (`bg`, `panel`, `accent`, `border`, …),
-never primitives. Use the theme toggle in the toolbar to flip dark / light.
+never primitives. Use the Theme menu in the top bar to switch between dark, light and your system setting.
 
 export const SwatchRow = ({ tokens }) => (
   <div
@@ -71,6 +71,26 @@ export const SwatchRow = ({ tokens }) => (
     ['accent-text', 'var(--color-accent-text)'],
     ['accent-dim', 'var(--color-accent-dim)'],
     ['accent-glow', 'var(--color-accent-glow)'],
+    ['focus-ring', 'var(--color-focus-ring)'],
+  ]}
+/>
+
+### Action and info roles
+
+`primary` is the fill of filled actions and of a control's on state;
+`on-primary` is text on it. `accent` is for marks and is never text: accent-coloured
+text is `accent-text`, and the focus indicator is `focus-ring`. `info`,
+`info-fg` and `info-text` are an informational status colour beside `ok`,
+`warn` and `err`. By default each aliases the accent family, so they look the
+same until a theme sets them.
+
+<SwatchRow
+  tokens={[
+    ['primary', 'var(--color-primary)'],
+    ['on-primary', 'var(--color-on-primary)'],
+    ['info', 'var(--color-info)'],
+    ['info-fg', 'var(--color-info-fg)'],
+    ['info-text', 'var(--color-info-text)'],
   ]}
 />
 

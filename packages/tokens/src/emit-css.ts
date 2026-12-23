@@ -5,16 +5,49 @@
  * intentionally free of file-system side-effects so it can be imported by
  * the build script, tests, and the consumer-facing CLI alike.
  *
- * Emission shape (matches the handoff's `colors_and_type.css`):
+ * Emission shape:
  *
  *   :root {
  *     --accent-h: 200;          // master hue knob
- *     // dark theme + theme-invariant tokens (radius, spacing, motion, type, …)
+ *     // theme-invariant tokens (type, spacing, radius, motion, z-index, …)
+ *   }
+ *
+ *   :root,
+ *   [data-theme='dark'] {
+ *     // dark theme (color + shadow + inset highlight) — the default, and
+ *     // restated on any element that opts a subtree back into dark
  *   }
  *
  *   [data-theme='light'] {
  *     // light theme overrides ONLY (color + shadow)
  *   }
+ *
+ *   :root,
+ *   [data-density='comfortable'],
+ *   [data-density='auto'] {
+ *     --control-h-md: var(--density-comfortable-control-h-md, 32px);
+ *     // one line per density token: the comfortable value, the default
+ *   }
+ *
+ *   :root[data-density='touch'],
+ *   [data-density='touch'] {
+ *     --control-h-md: var(--density-touch-control-h-md, var(--touch-min));
+ *     // one line per density token: the touch value
+ *   }
+ *
+ *   @media (pointer: coarse) {
+ *     :root[data-density='auto'],
+ *     [data-density='auto'] {
+ *       // the touch lines again: `auto` is touch when the main pointer is coarse
+ *     }
+ *   }
+ *
+ *   // The `--density-comfortable-…` and `--density-touch-…` source variables
+ *   // are never declared here: a consumer sets one to override a token, and an
+ *   // unset one falls through to the default. The order of the three density
+ *   // rules matters: a later rule of equal weight wins, and the
+ *   // `:root[data-density=…]` forms out-rank a bare `:root` rule that a
+ *   // consumer writes after this file.
  *
  *   @media (prefers-reduced-motion: reduce) {
  *     :root { --duration-micro: 0ms; --duration-step: 0ms; }
@@ -26,6 +59,8 @@ import {
   breakpoint,
   colorSemanticDark,
   colorSemanticLight,
+  density,
+  type DensityMode,
   duration,
   easing,
   elevation,
@@ -78,16 +113,19 @@ export const blockNoPrefix = (obj: Record<string, TokenValue>): string =>
 export const shadowBlock = (s: { sm: string; base: string; lg: string }): string =>
   [`  --shadow-sm: ${s.sm};`, `  --shadow: ${s.base};`, `  --shadow-lg: ${s.lg};`].join('\n');
 
+/**
+ * One line per density token for one mode: the resolved variable reads the
+ * mode's source variable and falls back to the token's value in that mode.
+ */
+const densityBlock = (mode: DensityMode, indent: string): string =>
+  Object.entries(density)
+    .map(([k, v]) => `${indent}--${kebab(k)}: var(--density-${mode}-${kebab(k)}, ${v[mode]});`)
+    .join('\n');
+
 export const buildTokenCss = (): string => {
   const root = [
     '  /* Master accent hue — override at runtime to reskin */',
     `  --accent-h: ${accentH};`,
-    '',
-    '  /* Color (semantic, dark theme — default) */',
-    block('color', colorSemanticDark),
-    '',
-    '  /* Shadow (dark recipe) */',
-    shadowBlock(shadowDark),
     '',
     '  /* Typography — families */',
     block('font-family', fontFamily),
@@ -116,9 +154,6 @@ export const buildTokenCss = (): string => {
     '  /* Motion — easings */',
     block('easing', easing),
     '',
-    '  /* Elevation accents (inset highlights for elevated dark surfaces) */',
-    `  --elevation-inset-highlight: ${elevation.insetHighlightDark};`,
-    '',
     '  /* Breakpoints (informational; Tailwind reads its own config) */',
     block('breakpoint', breakpoint),
     '',
@@ -138,6 +173,17 @@ export const buildTokenCss = (): string => {
     block('radius-m', radiusMobile),
   ].join('\n');
 
+  const dark = [
+    '  /* Color (semantic, dark theme — default) */',
+    block('color', colorSemanticDark),
+    '',
+    '  /* Shadow (dark recipe) */',
+    shadowBlock(shadowDark),
+    '',
+    '  /* Elevation accents (inset highlights for elevated dark surfaces) */',
+    `  --elevation-inset-highlight: ${elevation.insetHighlightDark};`,
+  ].join('\n');
+
   const lightOverrides = [
     '  /* Color (semantic, light theme — overrides only) */',
     block('color', colorSemanticLight),
@@ -155,8 +201,34 @@ export const buildTokenCss = (): string => {
 ${root}
 }
 
+:root,
+[data-theme='dark'] {
+${dark}
+}
+
 [data-theme='light'] {
 ${lightOverrides}
+}
+
+:root,
+[data-density='comfortable'],
+[data-density='auto'] {
+  /* Density (comfortable — the default). Override a token through its --density-comfortable- variable. */
+${densityBlock('comfortable', '  ')}
+}
+
+:root[data-density='touch'],
+[data-density='touch'] {
+  /* Density (touch). Override a token through its --density-touch- variable. */
+${densityBlock('touch', '  ')}
+}
+
+@media (pointer: coarse) {
+  :root[data-density='auto'],
+  [data-density='auto'] {
+    /* Density (auto is touch when the main pointer is coarse) */
+${densityBlock('touch', '    ')}
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -14,6 +14,7 @@ import {
 } from 'react';
 
 import { useControllableState } from '../../hooks/useControllableState';
+import { useEscapeWithin } from '../../hooks/useEscapeWithin';
 import { cn } from '../../utils/cn';
 
 /**
@@ -29,17 +30,17 @@ import { cn } from '../../utils/cn';
 
 const displayStyles = cva(
   [
-    'inline-block cursor-text rounded-[3px] px-[2px] -mx-[2px]',
+    'inline-block cursor-text rounded-xs px-[2px] -mx-[2px]',
     'outline-none transition-[background,box-shadow] duration-(--duration-micro)',
     'hover:bg-panel-2',
-    'focus-visible:ring-[2px] focus-visible:ring-accent-dim',
+    'focus-visible:ring-[2px] focus-visible:ring-focus-ring',
   ],
   {
     variants: {
       size: {
-        sm: 'text-[12px]',
-        md: 'text-[13px]',
-        lg: 'text-[14px]',
+        sm: 'text-body-sm',
+        md: 'text-body',
+        lg: 'text-title-sm',
       },
     },
     defaultVariants: { size: 'md' },
@@ -50,15 +51,15 @@ const inputStyles = cva(
   [
     'border bg-panel text-text font-sans outline-none',
     'transition-[border-color,box-shadow] duration-(--duration-micro)',
-    'focus:ring-[3px] focus:ring-accent-dim focus:border-accent',
+    'focus:ring-[3px] focus:ring-accent-dim focus:border-focus-ring',
     'placeholder:text-text-dim',
   ],
   {
     variants: {
       size: {
-        sm: 'h-6 px-2 text-[12px] rounded-md',
-        md: 'h-[28px] px-[8px] text-[13px] rounded-md',
-        lg: 'h-8 px-[10px] text-[14px] rounded-md',
+        sm: 'h-6 px-2 text-body-sm rounded-md',
+        md: 'h-[28px] px-[8px] text-body rounded-md',
+        lg: 'h-8 px-[10px] text-title-sm rounded-md',
       },
       tone: {
         default: 'border-border',
@@ -204,13 +205,16 @@ export const InlineEdit = forwardRef<InlineEditHandle, InlineEditProps>(function
     }
   };
 
+  // Escape is not handled in the input's `onKeyDown`: a Dialog or Drawer
+  // around the editor closes on an Escape it catches on `document` in the
+  // capture phase, before that handler runs. `useEscapeWithin` catches the key
+  // first and marks it handled, so it cancels the edit and the overlay stays.
+  useEscapeWithin(inputRef, cancel, editing);
+
   const onInputKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter') {
       e.preventDefault();
       commit();
-    } else if (e.key === 'Escape') {
-      e.preventDefault();
-      cancel();
     }
   };
 
@@ -243,7 +247,7 @@ export const InlineEdit = forwardRef<InlineEditHandle, InlineEditProps>(function
           className={cn(inputStyles({ size, tone: error ? 'err' : 'default' }), inputClassName)}
         />
         {error && (
-          <span id={errorId} role="alert" className="text-err text-[11px]">
+          <span id={errorId} role="alert" className="text-err-text text-caption">
             {error}
           </span>
         )}

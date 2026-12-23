@@ -48,6 +48,9 @@ App Router Server Components. Hydration mismatches in `useTheme` and
   synchronous inline `<script>` into `<head>` that reads the cookie and
   sets `data-theme` _before_ first paint. Pair with the cookie-seeded
   attribute on `<html data-theme={theme}>` for SSR.
+- Updated 2026-12-17: that script is now the ui theme controller's, and the
+  cookie-seeded attribute is only for an app with light and dark; see
+  [[next-theme-pieces-are-built-on-the-ui-theme-controller]].
 
 ### Externals
 

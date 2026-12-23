@@ -19,7 +19,9 @@ Pass `collapsible` to make a `NavSection` fold its children behind an
 expand/collapse button. The eyebrow becomes a `<button>` with
 `aria-expanded`, the body is removed when closed, and a `▾`/`▸` chevron
 mirrors the state. Use `defaultOpen` for uncontrolled, or `open` +
-`onOpenChange` to control state from a parent.
+`onOpenChange` to control state from a parent. A section's `action` sits
+beside the toggle, not inside it, and has its own click, so clicking it does
+not open or close the section.
 
 The optional `icon` slot renders next to the eyebrow — pair it with
 `<IconGlyph />` from `@ship-it-ui/icons` for consistent iconography.
@@ -38,6 +40,50 @@ body, the inner section indents its leaves further, and the rails stack
 into a tree.
 
 <LivePreview example="sidebar/nested" />
+
+## Counts
+
+A `NavItem`'s `badge` is read by a screen reader as it is shown, so a bare
+count reads as "Inbox 3". Pass `badgeLabel` to say what the count means: the
+visible badge is then hidden from assistive technology, and the words follow
+the label, so the item is named "Inbox, 3 unread".
+
+```tsx
+<NavItem icon={<IconGlyph name="inbox" />} label="Inbox" badge={3} badgeLabel="3 unread" />
+```
+
+## In a collapsed rail
+
+Inside `AppShell`, the navigation sits in a rail that can collapse to icons.
+There, each `NavItem` shows only its icon, keeps its label as its name, and
+shows the label in a tooltip on hover or focus. An item with no icon shows the
+first letter of a text label, and nothing for an element label, so give rail
+items an icon. A badge becomes a dot (none for `0`) while a screen reader still
+hears the count, or the `badgeLabel`.
+
+The tooltip shows the item's name and its count, such as "Inbox, 3 unread".
+While the tooltip is open, a screen reader hears those words twice, once as the
+item's name and once as its description, because Radix ties a tooltip to its
+trigger that way.
+
+A collapsed `NavSection` draws a thin divider in place of its eyebrow. Its
+label stays for screen readers, its icon, `action` and toggle are not rendered,
+its indent is dropped, and its items are always shown, whether or not the
+section is open; its open state is kept for when the rail expands again. In the
+phone drawer, nothing collapses.
+
+Outside `AppShell`, both components render as they always have.
+
+Custom rows in the rail, the brand and the account slot can adapt with
+`useNavRail()`, which returns `{ collapsed, inDrawer }` (both `false` outside
+an application shell):
+
+```tsx
+function Brand() {
+  const { collapsed } = useNavRail();
+  return collapsed ? <LogoMark /> : <Logo />;
+}
+```
 
 ## Props
 

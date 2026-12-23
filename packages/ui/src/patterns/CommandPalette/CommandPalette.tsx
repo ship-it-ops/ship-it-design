@@ -102,7 +102,7 @@ export const CommandPalette = forwardRef<HTMLDivElement, CommandPaletteProps>(
         <RadixDialog.Portal>
           <RadixDialog.Overlay
             className={cn(
-              'z-overlay fixed inset-0 bg-black/55 backdrop-blur-[4px]',
+              'z-modal fixed inset-0 bg-black/55 backdrop-blur-[4px]',
               'data-[state=open]:animate-[ship-fade-in_150ms_ease]',
             )}
           />
@@ -141,16 +141,16 @@ export const CommandPalette = forwardRef<HTMLDivElement, CommandPaletteProps>(
                 aria-expanded
                 aria-controls={listboxId}
                 aria-activedescendant={hasMatches ? optionId(cursor) : undefined}
-                className="text-text placeholder:text-text-dim flex-1 border-0 bg-transparent text-[14px] outline-none"
+                className="text-text placeholder:text-text-dim text-title-sm flex-1 border-0 bg-transparent outline-none"
               />
-              <span className="border-border text-text-dim rounded-xs border px-[6px] py-[2px] font-mono text-[10px]">
+              <span className="border-border text-text-dim text-eyebrow rounded-xs border px-[6px] py-[2px] font-mono">
                 ESC
               </span>
             </div>
             <div id={listboxId} className="min-h-[220px] p-2" role="listbox" aria-label="Results">
               {flat.length === 0 ? (
                 (emptyState ?? (
-                  <div className="text-text-dim px-3 py-5 text-center text-[12px]">No matches</div>
+                  <div className="text-text-dim text-body-sm px-3 py-5 text-center">No matches</div>
                 ))
               ) : (
                 <CommandGroups
@@ -163,7 +163,7 @@ export const CommandPalette = forwardRef<HTMLDivElement, CommandPaletteProps>(
               )}
             </div>
             {footer && (
-              <div className="border-border text-text-dim flex gap-4 border-t px-[14px] py-[10px] font-mono text-[10px]">
+              <div className="border-border text-text-dim text-eyebrow flex gap-4 border-t px-[14px] py-[10px] font-mono">
                 {footer}
               </div>
             )}
@@ -193,7 +193,7 @@ function CommandGroups({ groups, cursor, setCursor, onSelect, optionId }: Comman
         return (
           <div key={gIdx}>
             {group.label && (
-              <div className="text-text-dim px-2 pt-2 pb-1 font-mono text-[9px] tracking-[1.4px] uppercase">
+              <div className="text-text-dim text-eyebrow px-2 pt-2 pb-1 font-mono tracking-[1.4px] uppercase">
                 {group.label} · {group.items.length}
               </div>
             )}
@@ -210,8 +210,17 @@ function CommandGroups({ groups, cursor, setCursor, onSelect, optionId }: Comman
                   onClick={() => onSelect(item.id)}
                   onMouseEnter={() => setCursor(myIndex)}
                   className={cn(
-                    'flex w-full cursor-pointer items-center gap-[10px] rounded-md border-0 bg-transparent px-[10px] py-2 text-left outline-none',
-                    isActive ? 'bg-accent-dim text-accent' : 'text-text hover:bg-panel-2',
+                    'flex w-full cursor-pointer items-center gap-[10px] rounded-md border-0 bg-transparent px-[10px] py-2 text-left',
+                    // The background alone is too faint to see, so a ring in the
+                    // focus colour, drawn inside the option, marks it too. Forced
+                    // colours drop both; there `outline-hidden` draws an outline
+                    // the browser repaints visibly, kept inside the list by the
+                    // offset. Both classes remove the outline otherwise, but
+                    // `outline-none` comes later in the stylesheet and would
+                    // cancel `outline-hidden`, so only one is given.
+                    isActive
+                      ? 'bg-accent-dim text-accent-text ring-focus-ring ring-2 outline-hidden -outline-offset-2 ring-inset'
+                      : 'text-text hover:bg-panel-2 outline-none',
                   )}
                 >
                   {item.glyph != null && (
@@ -219,22 +228,22 @@ function CommandGroups({ groups, cursor, setCursor, onSelect, optionId }: Comman
                       aria-hidden
                       className={cn(
                         'font-mono text-[12px]',
-                        isActive ? 'text-accent' : 'text-text-muted',
+                        isActive ? 'text-accent-text' : 'text-text-muted',
                       )}
                     >
                       {item.glyph}
                     </span>
                   )}
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[13px]">{item.label}</span>
+                    <span className="text-body block truncate">{item.label}</span>
                     {item.description && (
-                      <span className="text-text-dim block truncate text-[11px]">
+                      <span className="text-text-dim text-caption block truncate">
                         {item.description}
                       </span>
                     )}
                   </span>
                   {item.trailing && (
-                    <span className="text-text-dim font-mono text-[10px]">{item.trailing}</span>
+                    <span className="text-text-dim text-eyebrow font-mono">{item.trailing}</span>
                   )}
                 </button>
               );

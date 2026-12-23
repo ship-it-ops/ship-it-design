@@ -38,8 +38,8 @@ export const ToolCallCard = forwardRef<HTMLDivElement, ToolCallCardProps>(functi
         <Badge size="sm" variant="accent">
           TOOL
         </Badge>
-        <span className="font-mono text-[12px] font-medium">{name}</span>
-        <span className="text-text-dim ml-auto inline-flex items-center font-mono text-[10px]">
+        <span className="text-body-sm font-mono font-medium">{name}</span>
+        <span className="text-text-dim text-eyebrow ml-auto inline-flex items-center font-mono">
           {running ? (
             <>
               running
@@ -54,7 +54,7 @@ export const ToolCallCard = forwardRef<HTMLDivElement, ToolCallCardProps>(functi
         </span>
       </div>
       {children && (
-        <pre className="text-text-muted m-0 mt-[6px] font-mono text-[11px] leading-[1.6] break-words whitespace-pre-wrap">
+        <pre className="text-text-muted text-mono m-0 mt-[6px] font-mono leading-[1.6] break-words whitespace-pre-wrap">
           {children}
         </pre>
       )}

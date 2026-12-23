@@ -21,8 +21,9 @@ export const writeTokenCss = (outputPath: string = OUTPUT_PATH): void => {
 // Re-export for back-compat with existing tests that import from this path.
 export { block, blockNoPrefix, buildTokenCss, kebab, shadowBlock } from '../src/emit-css.js';
 
-/* v8 ignore next 3 */
+/* v8 ignore start -- CLI entry point; exercised by the build, not by tests */
 if (import.meta.url === `file://${process.argv[1]}`) {
   writeTokenCss();
   console.log(`✓ wrote ${OUTPUT_PATH}`);
 }
+/* v8 ignore stop */

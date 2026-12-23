@@ -23,6 +23,24 @@ const OUT_FILE = join(OUT_DIR, 'examples.ts');
 
 const SLUG_RE = /^[a-z0-9][a-z0-9-]*(?:\/[a-z0-9][a-z0-9-]*)*$/;
 
+/**
+ * `JSON.stringify` alone is not safe for splicing a value into generated
+ * source: it leaves `<`, `>`, `/` and the U+2028/U+2029 line separators as-is.
+ * Escape those too so the emitted literal decodes to exactly the input string
+ * and can never close a surrounding context early.
+ */
+const UNSAFE_LITERAL_CHARS: Record<string, string> = {
+  '<': '\\u003C',
+  '>': '\\u003E',
+  '/': '\\u002F',
+  '\u2028': '\\u2028',
+  '\u2029': '\\u2029',
+};
+
+function toJsStringLiteral(value: string): string {
+  return JSON.stringify(value).replace(/[<>/\u2028\u2029]/g, (ch) => UNSAFE_LITERAL_CHARS[ch]!);
+}
+
 interface Entry {
   slug: string;
   importPath: string;
@@ -70,9 +88,9 @@ function main() {
   lines.push('');
   lines.push('export const examples: Record<string, ExampleEntry> = {');
   for (const e of entries) {
-    lines.push(`  ${JSON.stringify(e.slug)}: {`);
-    lines.push(`    Component: lazy(() => import(${JSON.stringify(e.importPath)})),`);
-    lines.push(`    source: ${JSON.stringify(e.source)},`);
+    lines.push(`  ${toJsStringLiteral(e.slug)}: {`);
+    lines.push(`    Component: lazy(() => import(${toJsStringLiteral(e.importPath)})),`);
+    lines.push(`    source: ${toJsStringLiteral(e.source)},`);
     lines.push('  },');
   }
   lines.push('};');

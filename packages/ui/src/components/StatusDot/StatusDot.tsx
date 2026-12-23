@@ -37,6 +37,13 @@ const stateColor: Record<StatusState, string> = {
   accent: 'bg-accent',
 };
 
+/**
+ * Sets `currentColor` on the empty dot so the decorative pulse ring
+ * (`ship-pulse-ring`, a `currentColor` box-shadow) matches its fill. No text
+ * reads it, so `sync` and `accent` keep `text-accent` (allow-listed in
+ * `styles/accent-text.test.ts`), and `ok`, `warn` and `err` keep the base
+ * status roles, not the text roles (allow-listed in `styles/status-text.test.ts`).
+ */
 const stateText: Record<StatusState, string> = {
   ok: 'text-ok',
   warn: 'text-warn',
@@ -82,7 +89,7 @@ export const StatusDot = forwardRef<HTMLSpanElement, StatusDotProps>(function St
           ...(useColor ? { backgroundColor: color, color: color! } : {}),
         }}
       />
-      {label && <span className="text-text-muted text-[12px]">{label}</span>}
+      {label && <span className="text-text-muted text-body-sm">{label}</span>}
     </span>
   );
 });

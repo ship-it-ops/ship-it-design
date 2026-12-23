@@ -1,5 +1,6 @@
 'use client';
 
+import { IconGlyph, type GlyphName } from '@ship-it-ui/icons';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { forwardRef, type HTMLAttributes, type ReactNode } from 'react';
 
@@ -11,14 +12,15 @@ import { cn } from '../../utils/cn';
  * positioning so it stays at the top of the viewport on scroll.
  */
 
-export type BannerTone = 'accent' | 'ok' | 'warn' | 'err';
+export type BannerTone = 'accent' | 'info' | 'ok' | 'warn' | 'err';
 
 const bannerStyles = cva(
-  'flex items-center gap-3 border-b border-border px-[14px] py-2 text-[12px]',
+  'flex items-center gap-3 border-b border-border px-[14px] py-2 text-body-sm',
   {
     variants: {
       tone: {
         accent: 'bg-[color-mix(in_oklab,var(--color-accent),transparent_82%)] text-accent-text',
+        info: 'bg-[color-mix(in_oklab,var(--color-info),transparent_82%)] text-info-text',
         ok: 'bg-[color-mix(in_oklab,var(--color-ok),transparent_82%)] text-ok-text',
         warn: 'bg-[color-mix(in_oklab,var(--color-warn),transparent_82%)] text-warn-text',
         err: 'bg-[color-mix(in_oklab,var(--color-err),transparent_82%)] text-err-text',
@@ -32,19 +34,31 @@ const bannerStyles = cva(
   },
 );
 
-const defaultGlyph: Record<BannerTone, string> = {
-  accent: '✦',
-  ok: '✓',
-  warn: '!',
-  err: '×',
+/** The status tones' glyphs; `accent` shows the `✦` brand mark instead. */
+const defaultGlyph: Record<Exclude<BannerTone, 'accent'>, GlyphName> = {
+  info: 'info',
+  ok: 'circleCheck',
+  warn: 'warn',
+  err: 'circleX',
 };
 
 export interface BannerProps
   extends HTMLAttributes<HTMLDivElement>, VariantProps<typeof bannerStyles> {
   /** Override the leading glyph. */
   icon?: ReactNode;
-  /** Optional trailing action (e.g., a link). Rendered with `ml-auto`. */
+  /**
+   * Optional trailing action (e.g., a link). Rendered with `ml-auto`. Takes any
+   * node, so two actions go in a fragment.
+   */
   action?: ReactNode;
+  /**
+   * Called when the dismiss button is pressed. When set, a dismiss button is
+   * rendered after `action`. The banner does not hide itself: remove it from
+   * the tree in this handler.
+   */
+  onDismiss?: () => void;
+  /** Accessible name of the dismiss button. Default `'Dismiss'`. */
+  dismissLabel?: string;
   /**
    * Aria-live behavior for the banner. Default `'polite'`.
    *
@@ -58,7 +72,18 @@ export interface BannerProps
 }
 
 export const Banner = forwardRef<HTMLDivElement, BannerProps>(function Banner(
-  { tone = 'accent', sticky, icon, action, live = 'polite', className, children, ...props },
+  {
+    tone = 'accent',
+    sticky,
+    icon,
+    action,
+    onDismiss,
+    dismissLabel = 'Dismiss',
+    live = 'polite',
+    className,
+    children,
+    ...props
+  },
   ref,
 ) {
   const t = (tone ?? 'accent') as BannerTone;
@@ -74,10 +99,20 @@ export const Banner = forwardRef<HTMLDivElement, BannerProps>(function Banner(
       {...props}
     >
       <span aria-hidden className="leading-none">
-        {icon ?? defaultGlyph[t]}
+        {icon ?? (t === 'accent' ? '✦' : <IconGlyph name={defaultGlyph[t]} size={14} />)}
       </span>
       <div className="min-w-0 flex-1">{children}</div>
       {action && <div className="ml-auto">{action}</div>}
+      {onDismiss && (
+        <button
+          type="button"
+          aria-label={dismissLabel}
+          onClick={() => onDismiss()}
+          className="text-text-dim hover:text-text focus-visible:ring-focus-ring grid h-[24px] w-[24px] shrink-0 place-items-center rounded-sm outline-none focus-visible:ring-[3px]"
+        >
+          <IconGlyph name="close" size={14} />
+        </button>
+      )}
     </div>
   );
 });

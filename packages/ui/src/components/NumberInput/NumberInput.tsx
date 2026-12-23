@@ -14,6 +14,7 @@ import {
 
 import { useControllableState } from '../../hooks/useControllableState';
 import { cn } from '../../utils/cn';
+import { useFieldControl } from '../Field';
 
 /**
  * NumberInput — numeric input with `−` / `+` stepper buttons. Long-press the
@@ -44,9 +45,9 @@ export interface NumberInputProps extends Omit<
 }
 
 const wrapperSizes = {
-  sm: 'h-7 text-[12px]',
-  md: 'h-[34px] text-[13px]',
-  lg: 'h-10 text-[14px]',
+  sm: 'h-[var(--field-h-sm)] text-[length:var(--field-text-sm)]',
+  md: 'h-[var(--field-h-md)] text-[length:var(--field-text-md)]',
+  lg: 'h-[var(--field-h-lg)] text-[length:var(--field-text-lg)]',
 } as const;
 
 const buttonSizes = {
@@ -70,7 +71,11 @@ export const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(functi
     className,
     disabled,
     id: idProp,
+    'aria-describedby': ariaDescribedBy,
+    'aria-invalid': ariaInvalid,
+    'aria-required': ariaRequired,
     'aria-label': ariaLabel,
+    'aria-labelledby': ariaLabelledBy,
     ...rest
   },
   ref,
@@ -80,8 +85,18 @@ export const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(functi
     defaultValue: defaultValue ?? min,
     onChange: onValueChange,
   });
+  const { controlProps, invalid } = useFieldControl({
+    id: idProp,
+    'aria-describedby': ariaDescribedBy,
+    'aria-invalid': ariaInvalid,
+    'aria-required': ariaRequired,
+    'aria-label': ariaLabel,
+    'aria-labelledby': ariaLabelledBy,
+  });
   const reactId = useId();
-  const id = idProp ?? `ni-${reactId}`;
+  // The caller's id, else the field's, else one of its own: the steppers'
+  // `aria-controls` points at whichever the input takes.
+  const id = controlProps.id ?? `ni-${reactId}`;
   const repeatTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const repeatInterval = useRef<ReturnType<typeof setInterval> | undefined>(undefined);
 
@@ -136,8 +151,11 @@ export const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(functi
   return (
     <div
       className={cn(
-        'border-border bg-panel inline-flex items-stretch overflow-hidden rounded-md border',
-        'focus-within:border-accent focus-within:ring-accent-dim focus-within:ring-[3px]',
+        'bg-panel inline-flex items-stretch overflow-hidden rounded-[var(--field-radius)] border',
+        'focus-within:ring-[3px] focus-within:outline-hidden',
+        invalid
+          ? 'border-err focus-within:border-err focus-within:ring-err/30'
+          : 'border-border focus-within:border-focus-ring focus-within:ring-accent-dim',
         wrapperSizes[size],
         disabled && 'opacity-50',
         className,
@@ -154,6 +172,8 @@ export const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(functi
         onPointerCancel={stopRepeat}
         className={cn(
           'text-text-muted hover:bg-panel-2 inline-grid cursor-pointer place-items-center disabled:cursor-not-allowed disabled:opacity-30',
+          // The frame hides its overflow, so the outline is drawn inside the button.
+          'focus-visible:-outline-offset-2',
           buttonSizes[size],
         )}
       >
@@ -165,7 +185,6 @@ export const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(functi
         type="number"
         role="spinbutton"
         inputMode="numeric"
-        aria-label={ariaLabel}
         aria-valuemin={min}
         aria-valuemax={Number.isFinite(max) ? max : undefined}
         aria-valuenow={current}
@@ -173,8 +192,9 @@ export const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(functi
         onChange={handleChange}
         onKeyDown={handleKey}
         disabled={disabled}
-        className="text-text min-w-0 flex-1 [appearance:textfield] border-x-0 bg-transparent px-1 text-center font-medium outline-none [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+        className="text-text min-w-0 flex-1 [appearance:textfield] border-x-0 bg-transparent px-1 text-center font-medium outline-none forced-colors:!outline-none [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
         {...rest}
+        {...controlProps}
       />
       <button
         type="button"
@@ -187,6 +207,7 @@ export const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(functi
         onPointerCancel={stopRepeat}
         className={cn(
           'text-text-muted hover:bg-panel-2 inline-grid cursor-pointer place-items-center disabled:cursor-not-allowed disabled:opacity-30',
+          'focus-visible:-outline-offset-2',
           buttonSizes[size],
         )}
       >

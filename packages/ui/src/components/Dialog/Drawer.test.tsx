@@ -1,9 +1,18 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { useState } from 'react';
-import { describe, expect, it } from 'vitest';
+import { useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 
+import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuTrigger,
+} from '../ContextMenu';
+import { Select } from '../Select';
+
+import { Dialog } from './Dialog';
 import { Drawer } from './Drawer';
 
 function Stateful({ initial = true }: { initial?: boolean }) {
@@ -13,6 +22,16 @@ function Stateful({ initial = true }: { initial?: boolean }) {
       <p>body</p>
     </Drawer>
   );
+}
+
+// The overlay has no role or name. Radix portals it straight into `body`
+// beside the content, so it is the open element there that is not the dialog.
+function getOverlay(): HTMLElement {
+  const overlay = document.querySelector<HTMLElement>(
+    'body > [data-state="open"]:not([role="dialog"])',
+  );
+  if (!overlay) throw new Error('Drawer overlay not found');
+  return overlay;
 }
 
 describe('Drawer', () => {
@@ -137,5 +156,588 @@ describe('Drawer', () => {
       // not the RTL `container` wrapper, because Radix portals `Content`.
       expect(await axe(document.body)).toHaveNoViolations();
     });
+
+    it('takes a description and a footer, and ignores actions and size', () => {
+      render(
+        <Drawer
+          open
+          side="bottom"
+          title="Filters"
+          description="Narrow the list"
+          footer={<button>Apply</button>}
+          actions={<button>Pin</button>}
+          size="xl"
+        >
+          <p>body</p>
+        </Drawer>,
+      );
+      const sheet = screen.getByRole('dialog');
+      expect(sheet).toHaveAccessibleDescription('Narrow the list');
+      expect(screen.getByRole('button', { name: 'Apply' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Pin' })).not.toBeInTheDocument();
+      expect(sheet.style.width).toBe('');
+    });
+  });
+
+  describe('description', () => {
+    it("is the dialog's accessible description", () => {
+      render(
+        <Drawer open title="Edit service" description="Changes apply on the next deploy">
+          <p>body</p>
+        </Drawer>,
+      );
+      expect(screen.getByRole('dialog')).toHaveAccessibleDescription(
+        'Changes apply on the next deploy',
+      );
+    });
+  });
+
+  describe('footer', () => {
+    it('renders below the scrolling body, outside it', () => {
+      render(
+        <Drawer open title="Edit service" footer={<button>Save</button>}>
+          <p>body</p>
+        </Drawer>,
+      );
+      const save = screen.getByRole('button', { name: 'Save' });
+      const scrollingBody = screen.getByText('body').parentElement;
+      expect(scrollingBody).not.toContainElement(save);
+      expect(screen.getByRole('dialog')).toContainElement(save);
+    });
+  });
+
+  describe('form', () => {
+    it('wraps the body and the footer in one form, and leaves the header out of it', () => {
+      render(
+        <Drawer
+          open
+          title="Edit service"
+          form={{ 'aria-label': 'Edit' }}
+          footer={<button>Save</button>}
+        >
+          <p>body</p>
+        </Drawer>,
+      );
+      expect(document.querySelectorAll('form')).toHaveLength(1);
+      const form = screen.getByRole('form', { name: 'Edit' });
+      expect(form).toContainElement(screen.getByText('body'));
+      expect(form).toContainElement(screen.getByRole('button', { name: 'Save' }));
+      expect(form).not.toContainElement(screen.getByText('Edit service'));
+    });
+
+    it('renders no form without `form`', () => {
+      render(
+        <Drawer open title="Edit service" footer={<button>Save</button>}>
+          <p>body</p>
+        </Drawer>,
+      );
+      expect(document.querySelector('form')).toBeNull();
+    });
+
+    describe('inside a form', () => {
+      // React passes events up through portals, so without stopping it the
+      // drawer's submit would also reach the form it is rendered inside.
+      function renderInsideForm() {
+        let innerDefaultPrevented: boolean | undefined;
+        const inner = vi.fn((event: FormEvent<HTMLFormElement>) => {
+          innerDefaultPrevented = event.defaultPrevented;
+          // jsdom does not implement a native submit and logs an error for one.
+          event.preventDefault();
+        });
+        const outer = vi.fn((event: FormEvent<HTMLFormElement>) => event.preventDefault());
+        render(
+          <form onSubmit={outer}>
+            <Drawer
+              open
+              title="Edit service"
+              form={{ onSubmit: inner }}
+              footer={<button type="submit">Go</button>}
+            >
+              <p>body</p>
+            </Drawer>
+          </form>,
+        );
+        return { inner, outer, innerDefaultPrevented: () => innerDefaultPrevented };
+      }
+
+      it("calls the drawer form's onSubmit, and never the outer form's", async () => {
+        const { inner, outer } = renderInsideForm();
+        await userEvent.click(screen.getByRole('button', { name: 'Go' }));
+        expect(inner).toHaveBeenCalledTimes(1);
+        expect(outer).not.toHaveBeenCalled();
+      });
+
+      it('leaves the native submit to the caller', async () => {
+        const { inner, innerDefaultPrevented } = renderInsideForm();
+        await userEvent.click(screen.getByRole('button', { name: 'Go' }));
+        expect(inner).toHaveBeenCalledTimes(1);
+        expect(innerDefaultPrevented()).toBe(false);
+      });
+    });
+
+    describe('with a Dialog inside that has a form of its own', () => {
+      // React passes events up through portals, so the submit of a form in a
+      // Dialog rendered in the drawer's body arrives at the drawer's form too.
+      function renderWithDialogForm() {
+        // jsdom does not implement a native submit and logs an error for one.
+        const preventNative = (event: FormEvent<HTMLFormElement>) => event.preventDefault();
+        const outer = vi.fn(preventNative);
+        const ofDrawer = vi.fn(preventNative);
+        const ofDialog = vi.fn(preventNative);
+        render(
+          <form onSubmit={outer}>
+            <Drawer
+              open
+              title="Edit order"
+              form={{ onSubmit: ofDrawer }}
+              footer={<button type="submit">Save</button>}
+            >
+              <Dialog open title="New customer">
+                <form onSubmit={ofDialog}>
+                  <button type="submit">Create</button>
+                </form>
+              </Dialog>
+            </Drawer>
+          </form>,
+        );
+        return { outer, ofDrawer, ofDialog };
+      }
+
+      it("calls the dialog form's onSubmit, and not the drawer form's", async () => {
+        const { ofDrawer, ofDialog } = renderWithDialogForm();
+        await userEvent.click(screen.getByRole('button', { name: 'Create' }));
+        expect(ofDialog).toHaveBeenCalledTimes(1);
+        expect(ofDrawer).not.toHaveBeenCalled();
+      });
+
+      it("keeps the dialog form's submit, too, from the form the drawer is rendered inside", async () => {
+        const { outer, ofDialog } = renderWithDialogForm();
+        await userEvent.click(screen.getByRole('button', { name: 'Create' }));
+        expect(ofDialog).toHaveBeenCalledTimes(1);
+        expect(outer).not.toHaveBeenCalled();
+      });
+    });
+  });
+
+  describe('actions', () => {
+    it('renders in the header, between the title and the close button', () => {
+      render(
+        <Drawer open title="Edit service" actions={<button>Pin</button>}>
+          <p>body</p>
+        </Drawer>,
+      );
+      const pin = screen.getByRole('button', { name: 'Pin' });
+      const close = screen.getByRole('button', { name: 'Close' });
+      const title = screen.getByText('Edit service');
+      expect(title.compareDocumentPosition(pin) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(pin.compareDocumentPosition(close) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+  });
+
+  describe('size', () => {
+    it.each([
+      ['sm', '320px'],
+      ['md', '420px'],
+      ['lg', '560px'],
+      ['xl', '720px'],
+    ] as const)('size="%s" gives a width of %s', (size, width) => {
+      render(
+        <Drawer open title="Edit service" size={size}>
+          <p>body</p>
+        </Drawer>,
+      );
+      expect(screen.getByRole('dialog').style.width).toBe(width);
+    });
+
+    it('is 420px wide with neither size nor width', () => {
+      render(
+        <Drawer open title="Edit service">
+          <p>body</p>
+        </Drawer>,
+      );
+      expect(screen.getByRole('dialog').style.width).toBe('420px');
+    });
+
+    it('takes `width` over `size`', () => {
+      render(
+        <Drawer open title="Edit service" width={300} size="xl">
+          <p>body</p>
+        </Drawer>,
+      );
+      expect(screen.getByRole('dialog').style.width).toBe('300px');
+    });
+
+    it('is never wider than the screen', () => {
+      render(
+        <Drawer open side="left" title="Nav" size="xl">
+          <p>body</p>
+        </Drawer>,
+      );
+      expect(screen.getByRole('dialog')).toHaveClass('max-w-[100vw]');
+    });
+  });
+
+  describe('dismissible={false}', () => {
+    // Restore the `console.warn` spies here, so a failing assertion cannot
+    // leave one in place for the tests that follow.
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it('renders no close button', () => {
+      const onOpenChange = vi.fn();
+      render(
+        <Drawer
+          open
+          onOpenChange={onOpenChange}
+          title="Edit service"
+          dismissible={false}
+          footer={<button>Done</button>}
+        >
+          <p>body</p>
+        </Drawer>,
+      );
+      expect(screen.getByText('Edit service')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Close' })).not.toBeInTheDocument();
+    });
+
+    it('does not close on Escape', async () => {
+      const onOpenChange = vi.fn();
+      render(
+        <Drawer
+          open
+          onOpenChange={onOpenChange}
+          title="Edit service"
+          dismissible={false}
+          footer={<button>Done</button>}
+        >
+          <p>body</p>
+        </Drawer>,
+      );
+      await userEvent.keyboard('{Escape}');
+      expect(onOpenChange).not.toHaveBeenCalled();
+    });
+
+    it('does not close on a click on the overlay', async () => {
+      const onOpenChange = vi.fn();
+      render(
+        <Drawer
+          open
+          onOpenChange={onOpenChange}
+          title="Edit service"
+          dismissible={false}
+          footer={<button>Done</button>}
+        >
+          <p>body</p>
+        </Drawer>,
+      );
+      await userEvent.click(getOverlay());
+      expect(onOpenChange).not.toHaveBeenCalled();
+    });
+
+    it('control: an ordinary drawer does close on Escape', async () => {
+      const onOpenChange = vi.fn();
+      render(
+        <Drawer open onOpenChange={onOpenChange} title="Edit service">
+          <p>body</p>
+        </Drawer>,
+      );
+      await userEvent.keyboard('{Escape}');
+      expect(onOpenChange).toHaveBeenCalledWith(false);
+    });
+
+    it('control: an ordinary drawer does close on a click on the overlay', async () => {
+      const onOpenChange = vi.fn();
+      render(
+        <Drawer open onOpenChange={onOpenChange} title="Edit service">
+          <p>body</p>
+        </Drawer>,
+      );
+      await userEvent.click(getOverlay());
+      expect(onOpenChange).toHaveBeenCalledWith(false);
+    });
+
+    it('warns once in development when it has no footer and no actions', () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      render(
+        <Drawer open onOpenChange={() => {}} title="Edit service" dismissible={false}>
+          <p>body</p>
+        </Drawer>,
+      );
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(String(warn.mock.calls[0]?.[0])).toMatch(/no way to close/);
+    });
+
+    it('does not warn when it has a footer', () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      render(
+        <Drawer
+          open
+          onOpenChange={() => {}}
+          title="Edit service"
+          dismissible={false}
+          footer={<button>Done</button>}
+        >
+          <p>body</p>
+        </Drawer>,
+      );
+      expect(warn).not.toHaveBeenCalled();
+    });
+
+    it('does not warn when it is a right drawer with a title and actions', () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      render(
+        <Drawer
+          open
+          onOpenChange={() => {}}
+          side="right"
+          title="Edit service"
+          dismissible={false}
+          actions={<button>Done</button>}
+        >
+          <p>body</p>
+        </Drawer>,
+      );
+      expect(warn).not.toHaveBeenCalled();
+    });
+
+    it('warns when it is a bottom drawer with actions and no footer', () => {
+      // A bottom drawer ignores `actions`, so they give the user no way out.
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      render(
+        <Drawer
+          open
+          onOpenChange={() => {}}
+          side="bottom"
+          title="Edit service"
+          dismissible={false}
+          actions={<button>Done</button>}
+        >
+          <p>body</p>
+        </Drawer>,
+      );
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(String(warn.mock.calls[0]?.[0])).toMatch(/no way to close/);
+    });
+
+    it('warns only once when a rerender gives it a footer and the next takes the footer away again', () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const drawer = (footer?: ReactNode) => (
+        <Drawer
+          open
+          onOpenChange={() => {}}
+          title="Edit service"
+          dismissible={false}
+          footer={footer}
+        >
+          <p>body</p>
+        </Drawer>
+      );
+      // No way out (warns), then a way out, then none again: the second time
+      // without one is a new reason to warn, and only the once-only guard
+      // keeps the warning from repeating.
+      const { rerender } = render(drawer());
+      rerender(drawer(<button>Done</button>));
+      rerender(drawer());
+      expect(warn).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('theme', () => {
+    it('writes theme="dark" as data-theme on the dialog', () => {
+      render(
+        <Drawer defaultOpen theme="dark" side="left" title="Navigation">
+          <p>body</p>
+        </Drawer>,
+      );
+      expect(screen.getByRole('dialog')).toHaveAttribute('data-theme', 'dark');
+    });
+
+    it('writes no data-theme without theme', () => {
+      render(
+        <Drawer defaultOpen side="left" title="Navigation">
+          <p>body</p>
+        </Drawer>,
+      );
+      expect(screen.getByRole('dialog')).not.toHaveAttribute('data-theme');
+    });
+
+    it('has no a11y violations when open with a theme', async () => {
+      render(
+        <Drawer defaultOpen theme="dark" side="left" title="Navigation">
+          <p>body</p>
+        </Drawer>,
+      );
+      // Radix portals `Content`, so scan the document body (see above).
+      expect(await axe(document.body)).toHaveNoViolations();
+    });
+  });
+
+  describe('onCloseAutoFocus', () => {
+    // The drawer is opened by a button of the caller's own, through state, so
+    // Radix has no trigger of its own to return focus to.
+    function OpenedByButton({ returnFocus }: { returnFocus: boolean }) {
+      const [open, setOpen] = useState(false);
+      const buttonRef = useRef<HTMLButtonElement>(null);
+      return (
+        <>
+          <button ref={buttonRef} onClick={() => setOpen(true)}>
+            Open filters
+          </button>
+          <Drawer
+            open={open}
+            onOpenChange={setOpen}
+            title="Filters"
+            onCloseAutoFocus={
+              returnFocus
+                ? (event) => {
+                    event.preventDefault();
+                    buttonRef.current?.focus();
+                  }
+                : undefined
+            }
+          >
+            <p>body</p>
+          </Drawer>
+        </>
+      );
+    }
+
+    // Radix moves focus on close in a timeout after the content unmounts.
+    async function openAndEscape() {
+      const button = screen.getByRole('button', { name: 'Open filters' });
+      await userEvent.click(button);
+      expect(screen.getByRole('dialog')).toBeInTheDocument();
+      await userEvent.keyboard('{Escape}');
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      return button;
+    }
+
+    it('lets the caller return focus to the button that opened the drawer', async () => {
+      render(<OpenedByButton returnFocus />);
+      const button = await openAndEscape();
+      expect(button).toHaveFocus();
+    });
+
+    it('control: without it, focus falls to the body after Escape', async () => {
+      render(<OpenedByButton returnFocus={false} />);
+      const button = await openAndEscape();
+      expect(button).not.toHaveFocus();
+      expect(document.body).toHaveFocus();
+    });
+  });
+
+  // The Select and the context menu open a layer of their own on top of the
+  // drawer's. These fail (the focus traps pull focus back and forth until the
+  // stack overflows) when either one carries its own copy of Radix's focus
+  // and layer internals instead of the copy the drawer uses.
+  describe('with a Select inside', () => {
+    function renderWithSelect() {
+      const onOpenChange = vi.fn();
+      render(
+        <Drawer open onOpenChange={onOpenChange} title="Edit">
+          <Select aria-label="Env" options={['A', 'B']} />
+        </Drawer>,
+      );
+      return { onOpenChange, trigger: screen.getByRole('combobox', { name: 'Env' }) };
+    }
+
+    it('shows the options when its trigger is clicked', async () => {
+      const { trigger } = renderWithSelect();
+      await userEvent.click(trigger);
+      expect(await screen.findByRole('listbox')).toBeInTheDocument();
+      expect(screen.getByRole('option', { name: 'A' })).toBeInTheDocument();
+      expect(screen.getByRole('option', { name: 'B' })).toBeInTheDocument();
+    });
+
+    it('closes the list on a choice and shows the choice in the trigger', async () => {
+      const { onOpenChange, trigger } = renderWithSelect();
+      await userEvent.click(trigger);
+      await userEvent.click(await screen.findByRole('option', { name: 'B' }));
+      expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+      expect(trigger).toHaveTextContent('B');
+      expect(onOpenChange).not.toHaveBeenCalled();
+    });
+
+    it('closes the list on Escape and leaves the drawer open, and a second Escape closes the drawer', async () => {
+      const { onOpenChange, trigger } = renderWithSelect();
+      await userEvent.click(trigger);
+      await userEvent.click(await screen.findByRole('option', { name: 'B' }));
+
+      await userEvent.click(trigger);
+      expect(await screen.findByRole('listbox')).toBeInTheDocument();
+      await userEvent.keyboard('{Escape}');
+      expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+      expect(onOpenChange).not.toHaveBeenCalled();
+
+      await userEvent.keyboard('{Escape}');
+      expect(onOpenChange).toHaveBeenCalledWith(false);
+    });
+  });
+
+  describe('with a context menu inside', () => {
+    function renderWithContextMenu() {
+      const onOpenChange = vi.fn();
+      const onSelect = vi.fn();
+      render(
+        <Drawer open onOpenChange={onOpenChange} title="Edit">
+          <ContextMenu>
+            <ContextMenuTrigger>
+              <div>target</div>
+            </ContextMenuTrigger>
+            <ContextMenuContent>
+              <ContextMenuItem onSelect={onSelect}>Rename</ContextMenuItem>
+            </ContextMenuContent>
+          </ContextMenu>
+        </Drawer>,
+      );
+      return { onOpenChange, onSelect, target: screen.getByText('target') };
+    }
+
+    it('shows its item on a right-click on its target', async () => {
+      const { target } = renderWithContextMenu();
+      await userEvent.pointer({ keys: '[MouseRight]', target });
+      expect(await screen.findByRole('menuitem', { name: 'Rename' })).toBeInTheDocument();
+    });
+
+    it('closes the menu on a choice and leaves the drawer open', async () => {
+      const { onOpenChange, onSelect, target } = renderWithContextMenu();
+      await userEvent.pointer({ keys: '[MouseRight]', target });
+      await userEvent.click(await screen.findByRole('menuitem', { name: 'Rename' }));
+      expect(onSelect).toHaveBeenCalledOnce();
+      expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+      expect(onOpenChange).not.toHaveBeenCalled();
+    });
+
+    it('closes the menu on Escape and leaves the drawer open, and a second Escape closes the drawer', async () => {
+      const { onOpenChange, target } = renderWithContextMenu();
+      await userEvent.pointer({ keys: '[MouseRight]', target });
+      await userEvent.click(await screen.findByRole('menuitem', { name: 'Rename' }));
+
+      await userEvent.pointer({ keys: '[MouseRight]', target });
+      expect(await screen.findByRole('menu')).toBeInTheDocument();
+      await userEvent.keyboard('{Escape}');
+      expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+      expect(onOpenChange).not.toHaveBeenCalled();
+
+      await userEvent.keyboard('{Escape}');
+      expect(onOpenChange).toHaveBeenCalledWith(false);
+    });
+  });
+
+  it('has no a11y violations when open with a description and a footer', async () => {
+    render(
+      <Drawer
+        open
+        title="Edit service"
+        description="Changes apply on the next deploy"
+        footer={<button>Save</button>}
+      >
+        <p>body</p>
+      </Drawer>,
+    );
+    // Radix portals `Content`, so scan the document body (see above).
+    expect(await axe(document.body)).toHaveNoViolations();
   });
 });
