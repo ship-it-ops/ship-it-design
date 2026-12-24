@@ -15,7 +15,7 @@ paths: [.github/PIPELINES.md, .github/workflows/release.yml]
 
 ## Decision
 
-The maintainer, 2026-12-24, asked what to do with the workflow that could no longer publish: "we do n out need snapshot releases at this time". The workflow file was deleted, and its row and section were taken out of `.github/PIPELINES.md` and the README.
+The maintainer, 2026-12-24, asked what to do with the workflow that could no longer publish: "we do [not] need snapshot releases at this time". The workflow file was deleted, and its row and section were taken out of `.github/PIPELINES.md` and the README.
 
 ## Alternatives Considered
 
