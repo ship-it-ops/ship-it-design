@@ -66,6 +66,8 @@ said to commit and push the result: thirteen commits on `next-release` after
 - The npm token: "lets assume it does for the repo in NPM we are uploading
   to". Nobody has checked that `NPM_TOKEN` may create
   `@ship-it-ui/boards` and `@ship-it-ui/markdown`; the first release shows it.
+  (It could not: the token had expired. See
+  [[a-release-fails-on-steps-pull-request-ci-never-runs]].)
 - A sandboxed renderer for Mermaid is wanted on this branch before the pull
   request, so the Mermaid entry can ship in this release. See "What is left".
 - The clickable `Card`'s wider contract is accepted

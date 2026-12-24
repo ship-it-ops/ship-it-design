@@ -32,7 +32,9 @@ in the plan ([[ds-upstream-gaps-roadmap]]):
 
 Re-verified the consumer's interim `@source`-at-dist workaround works (Tailwind v4
 scans built JS class-name string literals). Confirmed `snapshot.yml` exists as the
-real external-install gate.
+real external-install gate. (2026-12-24: `snapshot.yml` has since been removed, see
+[[snapshot-releases-are-removed-for-now]]; an external install now means a
+published version or a packed tarball.)
 
 ## Who can answer
 
