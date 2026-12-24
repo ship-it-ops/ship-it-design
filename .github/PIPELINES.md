@@ -8,7 +8,6 @@ How `@ship-it-ui/*` is verified and shipped.
 | --------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `ci.yml`              | every PR + push to `main`                                                       | Format, lint, typecheck, test, build on Node `[22, 24]`; uploads coverage, the built docs site and the package `dist` folders; then runs the Claude review on the PR.                             |
 | `changeset-check.yml` | PRs (label-aware)                                                               | Fails the PR if `packages/*` changed without an accompanying `.changeset/*.md`.                                                                                                                   |
-| `snapshot.yml`        | PR label `release: snapshot` or manual dispatch                                 | Publishes a one-off `pr-N` build to npm and comments the install command on the PR. **Not working at present:** see "Cutting a snapshot release".                                                 |
 | `release.yml`         | push to `main`                                                                  | Opens / updates the "Version Packages" PR. When that PR merges, publishes every bumped package to npm through trusted publishing (with provenance), pushes git tags, and creates GitHub releases. |
 | `pages.yml`           | push to `main`, PRs touching `apps/docs-site` or the packages it uses, dispatch | Builds the static docs site (with the repo-name subpath base) and deploys it to GitHub Pages. PR runs build-only.                                                                                 |
 
@@ -69,13 +68,14 @@ A package without the connection is refused when the workflow publishes it;
 npm answers `E404 … could not be found or you do not have permission`, the same
 words it uses for an expired token.
 
-Secrets under **Settings → Secrets and variables → Actions**:
+Secrets under **Settings → Secrets and variables → Actions** (there is no
+`NPM_TOKEN`: the last one expired on 2026-08-18 and the secret was removed on
+2026-12-23):
 
-| Secret                    | Used by                     | Notes                                                                                                         |
-| ------------------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `GITHUB_TOKEN`            | release, ci                 | Auto-provided by Actions. No setup.                                                                           |
-| `CLAUDE_CODE_OAUTH_TOKEN` | ci (the review job), claude | Signs the Claude action in.                                                                                   |
-| `NPM_TOKEN`               | snapshot only               | **Not set.** The last one expired on 2026-08-18 and was removed on 2026-12-23. `release.yml` does not use it. |
+| Secret                    | Used by                     | Notes                               |
+| ------------------------- | --------------------------- | ----------------------------------- |
+| `GITHUB_TOKEN`            | release, ci                 | Auto-provided by Actions. No setup. |
+| `CLAUDE_CODE_OAUTH_TOKEN` | ci (the review job), claude | Signs the Claude action in.         |
 
 ## Adding a package
 
@@ -132,31 +132,21 @@ without one.
 (refactors confined to internal tooling, CI changes, doc-only edits). The
 gate honors the label.
 
-## Cutting a snapshot release
+## Snapshot releases (removed)
 
-**Not working at present.** `snapshot.yml` publishes with an `NPM_TOKEN` secret, and
-there is none (see "Publishing credentials"); the packages' trusted publisher
-is `release.yml`, so npm refuses a publish from this workflow. The workflow has
-never published successfully. To use it, either add a granular npm token with
-write access to the `@ship-it-ui` scope as the `NPM_TOKEN` secret (npm restricts
-such tokens for direct publishing from January 2027), or move the snapshot
-publish into `release.yml`. What follows describes it as designed.
+There is no snapshot workflow. `snapshot.yml` published one-off `pr-<number>`
+builds of a pull request to npm; the maintainer removed it on 2026-12-24, as
+snapshot releases are not needed at this time. It had never published
+successfully, and it could not have since 2026-08-18: it used an npm token,
+which expired, while every package now trusts `release.yml` alone.
 
-Want consumers to try a PR before it merges?
-
-- **Easy path:** add the `release: snapshot` label to the PR. The
-  `snapshot.yml` workflow publishes every package with a pending changeset
-  under the `pr-<number>` dist-tag and comments the install command back on
-  the PR.
-- **Manual path:** Actions → "Snapshot release" → Run workflow. Optionally
-  pass a custom tag.
-
-Snapshots use versions like `0.0.0-pr-42-20260430120000` and **never**
-overwrite `latest`. They're purely opt-in via dist-tag.
-
-```bash
-pnpm add @ship-it-ui/ui@pr-42
-```
+To bring it back, start from the last version of the file
+(`git show f51e313:.github/workflows/snapshot.yml`) and decide how it
+authenticates first. Each package's trusted publisher names `release.yml`, so
+npm refuses a publish from any other workflow file: either the snapshot publish
+becomes a job in `release.yml`, or it uses a granular npm token with write
+access to the `@ship-it-ui` scope, which npm restricts for direct publishing
+from January 2027.
 
 ## Releasing to `latest`
 
