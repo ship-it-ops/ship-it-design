@@ -2,9 +2,9 @@
 type: status
 status: active
 created: 2026-12-09
-updated: 2026-12-19
-summary: Hand-off, read its Start here first. Twelve plans are built on `next-release`, no pull request yet; the sandboxed Mermaid renderer was built on 2026-12-19. Left are a small ci.yml pull request to main, the big pull request and checks only a person can do (among them Firefox and Safari on the Mermaid page).
-branch: next-release
+updated: 2026-12-24
+summary: Hand-off, read its Start here first. The twelve plans were released on 2026-12-23 (#123) and all eleven packages are on npm; `next-release` is gone, work starts from `main`. Left are checks only a person can do (Firefox and Safari on the Mermaid page among them) and a list of things noticed and not fixed.
+branch: main
 done_when: manual
 paths: [packages/tokens/src/*, packages/ui/src/styles/*]
 ---
@@ -12,6 +12,16 @@ paths: [packages/tokens/src/*, packages/ui/src/styles/*]
 # Branded-consumer support: plan and implement theming, router links and the missing components
 
 ## Start here (rewritten 2026-12-17, after an audit of the whole branch)
+
+**Released (added 2026-12-24).** The branch was merged as #123 on 2026-12-23
+and published the same day: eleven packages, among them the first versions of
+`@ship-it-ui/boards` and `@ship-it-ui/markdown`. `next-release` no longer
+exists; work starts from `main`. The release failed three times after the
+merge, on steps that pull-request CI does not run: read
+[[a-release-fails-on-steps-pull-request-ci-never-runs]] and
+`.github/PIPELINES.md` before the next one. The rest of this section was
+written before the release. The audit and the maintainer's decisions still
+describe what shipped; under "What is left", the first two entries are done.
 
 **Where things stand.** Branch `next-release`, head `72460e8`, pushed; no pull
 request is open from it, on purpose: the maintainer opens the one pull request
@@ -67,26 +77,21 @@ said to commit and push the result: thirteen commits on `next-release` after
 
 **What is left.**
 
-- **The sandboxed Mermaid renderer: built (updated 2026-12-19).** The plan
-  [[sandboxed-mermaid-renderer]] was approved and built on `next-release`, and
-  is marked completed; its Status section lists every commit, what the reviews
-  found and fixed, and what was left. Its first part was pushed at the
-  maintainer's choice on 2026-12-19; check `git log origin/next-release..` for
-  what has not been pushed since. Still for a person: open the built docs'
-  Mermaid page in Firefox and in Safari with the Network panel open and confirm
-  no request goes to any host but the docs site's own, and watch CI run the
-  package's browser test green on the release pull request.
-- **A review on the pull request.** The CI review job skips a pull request
-  that changes `.github/workflows/ci.yml`, which this branch does, and a
-  comment that mentions the reviewer does not run the same review (that
-  workflow loads no review skill). The maintainer chose a small pull request to
-  `main` holding only this branch's `ci.yml` changes: once it is merged and
-  `main` is merged back into `next-release`, the CI review runs on the big pull
-  request. Check `gh pr list` for it.
+- **The sandboxed Mermaid renderer: done (updated 2026-12-24).** The plan
+  [[sandboxed-mermaid-renderer]] was built and released as
+  `@ship-it-ui/markdown` 0.0.1; its Status section lists every commit and what
+  the reviews found. CI ran the package's browser test green on the release
+  pull request. Still for a person: open the docs' Mermaid page in Firefox and
+  in Safari with the Network panel open and confirm no request goes to any
+  host but the docs site's own.
+- **A review on the pull request: done (updated 2026-12-24).** The CI review
+  job skips a pull request that changes `.github/workflows/ci.yml`. The
+  `ci.yml` changes went to `main` first (#122), and the CI review then ran on
+  #123 and approved it.
 - **For a person, not an agent:** screen readers (among them a clickable
   `Card` with VoiceOver on a phone), Safari and Firefox, a real touch device,
-  Windows high contrast itself, a real OS appearance switch, CI on the pull
-  request, and the maintainer's look at the stronger focus ring, the entity
+  Windows high contrast itself, a real OS appearance switch, and the
+  maintainer's look at the stronger focus ring, the entity
   glyph colours and the light warning fill.
 - **Noticed and not fixed:** `InlineEdit` drops focus to the page after Enter
   or Escape; the public `useEscape` hook closes a dialog around it; two more

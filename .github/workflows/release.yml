@@ -9,8 +9,9 @@ concurrency:
   cancel-in-progress: false
 
 # Read for checkout, write to land the "Version Packages" PR + git tags,
-# pull-requests:write to open/update that PR, id-token:write to attach
-# npm provenance signatures (proves the package was built by this workflow).
+# pull-requests:write to open/update that PR, id-token:write so npm accepts
+# this workflow as each package's trusted publisher (no token is used) and
+# attaches a provenance signature (proves the package was built by this workflow).
 permissions:
   contents: write
   pull-requests: write
@@ -68,9 +69,13 @@ jobs:
         with:
           fetch-depth: 0
 
-      # `registry-url` makes setup-node write a project-scoped `.npmrc` that
-      # picks up `NODE_AUTH_TOKEN` from the publish step's env — no token ever
-      # touches `~/.npmrc` on disk. Mirrors `snapshot.yml` for symmetry.
+      # `registry-url` points npm at the public registry. There is no token:
+      # each published package names this repository and this file
+      # (`release.yml`) as its trusted publisher on npm, and npm exchanges the
+      # run's OIDC identity for a short-lived publish credential. A package
+      # without that connection is refused (npm answers 404), and a new package
+      # cannot have one until it exists: see "Publishing credentials" and
+      # "Adding a package" in .github/PIPELINES.md before the first release of one.
       - uses: ./.github/actions/setup
         with:
           registry-url: 'https://registry.npmjs.org'
@@ -98,12 +103,7 @@ jobs:
           createGithubReleases: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          # `setup-node` configured the project `.npmrc` with
-          # `//registry.npmjs.org/:_authToken=${NODE_AUTH_TOKEN}` — so we pass
-          # the token only via env, never to disk. Some tooling still reads
-          # `NPM_TOKEN`, so we expose both names pointing at the same secret.
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+          # No npm token here, on purpose (see the setup step above).
           # Force npm provenance on the publish step so each tarball is
           # signed by this workflow's OIDC token.
           NPM_CONFIG_PROVENANCE: 'true'

@@ -9,6 +9,13 @@ name: Snapshot release
 # Trigger by:
 #   - Adding the `release: snapshot` label to a PR, OR
 #   - Manually invoking via the Actions UI (workflow_dispatch).
+#
+# NOT WORKING as of 2026-12-23: this workflow publishes with the `NPM_TOKEN`
+# secret, and there is none (the token expired on 2026-08-18 and the secret was
+# removed). The packages' trusted publisher on npm is `release.yml`, not this
+# file, so npm refuses a publish from here. To use it again, add a granular npm
+# token with write access to the `@ship-it-ui` scope as `NPM_TOKEN`, or move
+# the snapshot publish into `release.yml`. See .github/PIPELINES.md.
 
 on:
   pull_request:
