@@ -25,8 +25,8 @@ inputs:
       Optional npm registry URL passed through to `actions/setup-node`. When
       set, the action writes a project `.npmrc` for that registry which reads
       `NODE_AUTH_TOKEN` from a step's env, so a token is never written to disk.
-      `release.yml` passes no token (it publishes through npm trusted
-      publishing); `snapshot.yml` passes one.
+      `release.yml`, the only workflow that publishes, passes no token: it
+      publishes through npm trusted publishing.
     required: false
     default: ''
 

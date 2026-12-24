@@ -43,7 +43,7 @@ jobs:
     #   2. The `no-changeset` label is present (manual opt-out for
     #      non-shipping PRs that don't fit the `chore` convention).
     #   3. The triggering event is a label add/remove for any label OTHER
-    #      than `no-changeset` (e.g. `release: snapshot`, `help wanted`) —
+    #      than `no-changeset` (e.g. `skip-claude`, `help wanted`) —
     #      without this guard every label change would spin up a runner.
     if: |
       !startsWith(github.event.pull_request.title, 'chore') &&

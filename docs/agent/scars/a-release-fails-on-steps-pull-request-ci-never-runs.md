@@ -4,13 +4,7 @@ status: active
 created: 2026-12-24
 updated: 2026-12-24
 summary: Releasing, adding a package or touching release.yml? Publishing is npm trusted publishing per package, with no token; a new package needs one publish by hand first; changesets/action stays on v1 while the CLI is v2. Rea…
-paths:
-  [
-    .github/workflows/release.yml,
-    .github/workflows/snapshot.yml,
-    .github/PIPELINES.md,
-    .github/dependabot.yml,
-  ]
+paths: [.github/workflows/release.yml, .github/PIPELINES.md, .github/dependabot.yml]
 ---
 
 # A release fails on steps that pull-request CI never runs
@@ -31,7 +25,7 @@ It was finished by setting `map`'s trusted publisher on npmjs.com and re-running
 - A hand-published version has no provenance (provenance is made only in CI). `boards` 0.0.1 and `markdown` 0.0.1 are the two.
 - npm's two-factor step needs a terminal and the maintainer's approval in a browser. An agent can run the command through a pseudo-terminal (`script -q /dev/null npm publish …`) and open the link npm prints; the approval stays the maintainer's.
 - A new package takes about ten minutes to appear on the registry, and existing ones a few. The Release workflow decides what to publish from the registry, so re-running it too early makes it try again.
-- `snapshot.yml` cannot publish: it needs a token, there is none, and the packages trust `release.yml` only. It has never published successfully.
+- `snapshot.yml` could not publish: it needed a token, there was none, and the packages trust `release.yml` only. It never published successfully, and was removed on 2026-12-24 ([[snapshot-releases-are-removed-for-now]]).
 - Check every pinned action against the version in its comment when a batch touches them: `gh api repos/<owner>/<repo>/commits/<sha> --jq .commit.message` shows the release a commit is.
 
 ## Tripwire
