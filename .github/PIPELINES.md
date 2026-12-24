@@ -4,13 +4,13 @@ How `@ship-it-ui/*` is verified and shipped.
 
 ## Topology
 
-| Workflow              | Trigger                                                         | What it does                                                                                                                                                           |
-| --------------------- | --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ci.yml`              | every PR + push to `main`                                       | Format, lint, typecheck, test, build across a Node `[20, 22, 24]` matrix; upload Storybook + dist artifacts.                                                           |
-| `changeset-check.yml` | PRs (label-aware)                                               | Fails the PR if `packages/*` changed without an accompanying `.changeset/*.md`.                                                                                        |
-| `snapshot.yml`        | PR label `release: snapshot` or manual dispatch                 | Publishes a one-off `pr-N` build to npm (with provenance) and comments the install command on the PR.                                                                  |
-| `release.yml`         | push to `main`                                                  | Opens / updates the "Version Packages" PR. When that PR merges, publishes every bumped package to npm (with provenance), pushes git tags, and creates GitHub releases. |
-| `pages.yml`           | push to `main`, PRs touching `apps/docs`/`packages/*`, dispatch | Builds the static Storybook (with the repo-name subpath base) and deploys it to GitHub Pages. PR runs build-only.                                                      |
+| Workflow              | Trigger                                                                         | What it does                                                                                                                                                                                      |
+| --------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ci.yml`              | every PR + push to `main`                                                       | Format, lint, typecheck, test, build on Node `[22, 24]`; uploads coverage, the built docs site and the package `dist` folders; then runs the Claude review on the PR.                             |
+| `changeset-check.yml` | PRs (label-aware)                                                               | Fails the PR if `packages/*` changed without an accompanying `.changeset/*.md`.                                                                                                                   |
+| `snapshot.yml`        | PR label `release: snapshot` or manual dispatch                                 | Publishes a one-off `pr-N` build to npm and comments the install command on the PR. **Not working at present:** see "Cutting a snapshot release".                                                 |
+| `release.yml`         | push to `main`                                                                  | Opens / updates the "Version Packages" PR. When that PR merges, publishes every bumped package to npm through trusted publishing (with provenance), pushes git tags, and creates GitHub releases. |
+| `pages.yml`           | push to `main`, PRs touching `apps/docs-site` or the packages it uses, dispatch | Builds the static docs site (with the repo-name subpath base) and deploys it to GitHub Pages. PR runs build-only.                                                                                 |
 
 These workflows share `.github/actions/setup/action.yml` for pnpm + Node +
 install, so the pnpm version, Node version, and registry-auth wiring live in
@@ -24,25 +24,84 @@ Every third-party action reference (`org/repo@<sha>`) is pinned to a full
 defends against the `tj-actions/changed-files`-style attack where a
 maintainer (or compromised account) force-pushes a malicious commit onto
 the floating major tag — which would otherwise execute under our
-`id-token: write` + `NPM_TOKEN` privileges on `release.yml` / `snapshot.yml`.
+`id-token: write` privilege on `release.yml`, the identity npm trusts to publish.
 First-party `actions/*` references are pinned the same way for uniformity.
 
+The comment must name the version the SHA really is. On 2026-12-23 a pin whose
+comment said `# v1` was `changesets/action` v2.1.0, which stops with an error on
+Changesets CLI v2; pull-request CI does not run that step, so it first failed
+on `main`, after the release had merged. `changesets/action` stays on v1 for as
+long as `@changesets/cli` in `package.json` is v2: move both together.
+
 Dependabot (`.github/dependabot.yml`) opens a single grouped PR with SHA
-bumps; that PR is reviewed and merged as time allows.
+bumps; that PR is reviewed and merged as time allows. It is told to ignore
+major updates of `changesets/action`, for the reason above.
 
-## Required secrets
+## Publishing credentials
 
-Configure these once at the repo (or org) level under
-**Settings → Secrets and variables → Actions**:
+There is no npm token. `release.yml` publishes through npm **trusted
+publishing**: each package on npm names this repository and that workflow as
+its trusted publisher, and npm exchanges the run's OIDC identity (the
+`id-token: write` permission) for a short-lived publish credential. The same
+identity signs each tarball's provenance.
 
-| Secret         | When               | Notes                                                              |
-| -------------- | ------------------ | ------------------------------------------------------------------ |
-| `NPM_TOKEN`    | release + snapshot | Automation token from npm with publish rights for `@ship-it-ui/*`. |
-| `GITHUB_TOKEN` | release            | Auto-provided by Actions. No setup.                                |
+Every published package needs this connection, set on npmjs.com under the
+package's **Settings → Trusted Publisher**:
 
-The `id-token: write` permission is granted in the workflows that publish so
-npm provenance can sign each tarball with the workflow's OIDC token. No extra
-secret needed.
+| Field                | Value                                      |
+| -------------------- | ------------------------------------------ |
+| Publisher            | GitHub Actions                             |
+| Organization or user | `ship-it-ops`                              |
+| Repository           | `ship-it-design`                           |
+| Workflow filename    | `release.yml`                              |
+| Environment name     | empty (the job uses no GitHub environment) |
+| Allowed actions      | "Allow npm publish" ticked                 |
+
+or, from a signed-in terminal with a recent npm:
+
+```bash
+npx npm@latest trust github @ship-it-ui/<package> --file release.yml \
+  --repository ship-it-ops/ship-it-design --allow-publish --allow-stage-publish --yes
+npx npm@latest trust list @ship-it-ui/<package>
+```
+
+A package without the connection is refused when the workflow publishes it;
+npm answers `E404 … could not be found or you do not have permission`, the same
+words it uses for an expired token.
+
+Secrets under **Settings → Secrets and variables → Actions**:
+
+| Secret                    | Used by                     | Notes                                                                                                         |
+| ------------------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `GITHUB_TOKEN`            | release, ci                 | Auto-provided by Actions. No setup.                                                                           |
+| `CLAUDE_CODE_OAUTH_TOKEN` | ci (the review job), claude | Signs the Claude action in.                                                                                   |
+| `NPM_TOKEN`               | snapshot only               | **Not set.** The last one expired on 2026-08-18 and was removed on 2026-12-23. `release.yml` does not use it. |
+
+## Adding a package
+
+A trusted publisher can only be set on a package that already exists on npm,
+so the first version of a new package cannot come from the workflow. Do this
+once, after the Version Packages PR that carries the package's first version
+has merged:
+
+1. In a clean checkout of that commit: `pnpm install --frozen-lockfile`, then
+   `pnpm exec turbo run build --filter=@ship-it-ui/<package>`.
+2. In the package folder: `pnpm pack --pack-destination <somewhere>`. `pnpm pack`
+   replaces the `workspace:*` ranges with real versions; check the tarball's
+   `package.json` and file list.
+3. Signed in to npm as a maintainer, from a folder outside the repository:
+   `npm publish <tarball> --access public --provenance=false`. Provenance can
+   only be made inside CI, so this one version has none. npm asks for a
+   two-factor approval in the browser.
+4. Wait until `https://registry.npmjs.org/@ship-it-ui/<package>/<version>`
+   answers: a new package takes about ten minutes to appear. Re-running the
+   Release workflow before that makes it try to publish the package again.
+5. Set the trusted publisher (above), then re-run the failed Release job if
+   other packages were waiting on it.
+6. Create the package's git tag and GitHub release by hand
+   (`gh release create '@ship-it-ui/<package>@<version>' --target <release commit>`,
+   with the changelog entry as notes): the workflow only makes them for
+   packages it publishes itself.
 
 ## Local equivalents
 
@@ -75,6 +134,14 @@ gate honors the label.
 
 ## Cutting a snapshot release
 
+**Not working at present.** `snapshot.yml` publishes with an `NPM_TOKEN` secret, and
+there is none (see "Publishing credentials"); the packages' trusted publisher
+is `release.yml`, so npm refuses a publish from this workflow. The workflow has
+never published successfully. To use it, either add a granular npm token with
+write access to the `@ship-it-ui` scope as the `NPM_TOKEN` secret (npm restricts
+such tokens for direct publishing from January 2027), or move the snapshot
+publish into `release.yml`. What follows describes it as designed.
+
 Want consumers to try a PR before it merges?
 
 - **Easy path:** add the `release: snapshot` label to the PR. The
@@ -100,15 +167,27 @@ The release workflow is fully automated. The flow:
    files exist on `main`, it opens a **"Version Packages"** PR. That PR
    bumps versions, regenerates `CHANGELOG.md` files, and deletes the
    consumed changesets.
-3. Reviewers approve and merge the Version Packages PR.
+3. A maintainer approves and merges the Version Packages PR. It is opened by
+   a bot, and the Claude review skips bot PRs, so nothing approves it
+   automatically, while `main` requires one approval. Check before approving
+   that it changes only `package.json` version lines, `CHANGELOG.md` files and
+   the consumed `.changeset/*.md` files.
 4. The next `release.yml` run sees no pending changesets but does see new
    versions; it runs `pnpm release` (build + `changeset publish`), which:
-   - Publishes each bumped package to npm with `--provenance`.
+   - Publishes each bumped package to npm with `--provenance`, through its
+     trusted publisher.
    - Pushes a git tag per published package.
    - Opens a GitHub release per published package, sourced from CHANGELOG.
 
 A **"Released the following packages"** summary is appended to the workflow
-run for quick verification.
+run for quick verification. Confirm against the registry itself
+(`https://registry.npmjs.org/@ship-it-ui/<package>/<version>`), not only the
+log: listings lag by a few minutes. The run is safe to re-run after a partial
+failure: it publishes only the versions npm does not have yet.
+
+`release.yml` skips a push whose commit message starts with `chore`, except
+`chore(release)`. A fix to the release pipeline itself must therefore not be
+titled `chore…`, or its merge will not run the workflow.
 
 ## Provenance + access
 
@@ -122,10 +201,11 @@ run for quick verification.
 
 ## Ignored packages
 
-`apps/docs` is the Storybook deployment target — never published to npm.
-It's listed in `.changeset/config.json`'s `ignore` array. Anything else
-under `apps/` should follow the same pattern.
+`docs-site` (the docs site, deployed to Pages) and `branded-fixture` (a test
+fixture app) are never published to npm. They are listed in
+`.changeset/config.json`'s `ignore` array. Anything else under `apps/` should
+follow the same pattern.
 
-`@ship-it-ui/eslint-config` and `@ship-it-ui/tsconfig` are workspace-internal and
-not currently set up for publish; mark them `private: true` if that ever
-needs enforcing.
+`@ship-it-ui/eslint-config`, `@ship-it-ui/tsconfig` and
+`@ship-it-ui/source-guards` are workspace-internal and marked `private: true`,
+so `changeset publish` skips them.
