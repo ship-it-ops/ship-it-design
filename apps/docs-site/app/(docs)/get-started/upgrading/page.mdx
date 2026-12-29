@@ -9,7 +9,12 @@ patch. A version number therefore does not say whether behaviour changed.
 
 No public export, prop, prop value or callback is renamed or removed. When a
 better name is added, it is added beside the old one, and the old one keeps
-working. Code written against today's names keeps compiling.
+working.
+
+There is one exception: a name that causes real faults may be changed before
+1.0. The changelog entry then says so, in a sentence that starts
+"Behaviour change:". Apart from that, code written against today's names keeps
+working.
 
 ## What can change
 
@@ -17,12 +22,17 @@ Behaviour can change in a patch release, when a fault is fixed or a default is
 improved. Each such change is written in the package's changelog, in a sentence
 that starts "Behaviour change:".
 
+That marker is used from the first release whose npm package includes
+`CHANGELOG.md`. Entries from before that release do not carry it, so read those
+in full.
+
 ## How to upgrade
 
-1. Upgrade every `@ship-it-ui/*` package you use at the same time. Each one
-   names, as a peer, the exact version of the others it was built with.
+1. Upgrade every `@ship-it-ui/*` package you use at the same time. A
+   package that builds on another names the exact version it was built with.
 2. Read `CHANGELOG.md` in each package (it is inside the npm package), and
-   search it for "Behaviour change:".
+   search it for "Behaviour change:". Read in full the entries from before the
+   first release that includes the file, because they do not carry that marker.
 3. Run your tests.
 
 <EditOnGithub source="apps/docs-site/app/(docs)/get-started/upgrading/page.mdx" />

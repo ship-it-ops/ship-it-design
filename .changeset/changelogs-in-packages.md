@@ -12,4 +12,4 @@
 '@ship-it-ui/ui': patch
 ---
 
-The package now includes its `CHANGELOG.md`. Every release before 1.0 is a patch, so the changelog, not the version number, says when behaviour changes: look for entries that start "Behaviour change:".
+The package now includes its `CHANGELOG.md`. Every release before 1.0 is a patch, so the changelog, not the version number, says when behaviour changes. The docs page "Upgrading and stability" says how those entries are marked.
