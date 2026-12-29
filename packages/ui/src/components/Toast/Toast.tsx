@@ -30,7 +30,10 @@ export interface ToastInput {
   description?: ReactNode;
   /** Inline action — typically a Button. */
   action?: ReactNode;
-  /** Auto-dismiss after N ms. Default 4000. Set to 0 to require manual dismiss. */
+  /**
+   * How long the toast stays, in milliseconds. `0` keeps it until dismissed.
+   * Defaults to the provider's `durations` for its variant, else 4000.
+   */
   duration?: number;
 }
 
@@ -38,6 +41,9 @@ interface ToastContextValue {
   toast: (t: ToastInput) => string;
   dismiss: (id: string) => void;
 }
+
+/** How long a toast stays, in milliseconds, when nothing else says. */
+const DEFAULT_DURATION = 4000;
 
 const ToastContext = createContext<ToastContextValue | null>(null);
 
@@ -72,6 +78,7 @@ const variantBorderLeft: Record<ToastVariant, string> = {
 /**
  * Removes toasts from `toasts` until one more fits under `max`: the oldest
  * that closes on its own first, so a `duration: 0` toast is the last to go.
+ * Each toast's `duration` is already settled, with its variant's applied.
  */
 function makeRoom(toasts: ToastEntry[], max: number): ToastEntry[] {
   const kept = [...toasts];
@@ -92,6 +99,22 @@ export interface ToastProviderProps {
    * 1 count as 1. Defaults to 5.
    */
   max?: number;
+  /**
+   * How long a toast of each variant stays, in milliseconds, when the toast
+   * gives no `duration` of its own. `0` keeps it until dismissed. Variants not
+   * listed stay 4000.
+   */
+  durations?: Partial<Record<ToastVariant, number>>;
+  /** The word a screen reader reads before each toast. Defaults to "Notification". */
+  label?: string;
+  /**
+   * The accessible name of the region that holds the toasts. `{hotkey}` in it
+   * is replaced by the key that moves focus there. Defaults to
+   * "Notifications ({hotkey})".
+   */
+  viewportLabel?: string;
+  /** The accessible name of each toast's dismiss button. Defaults to "Dismiss". */
+  dismissLabel?: string;
 }
 
 /**
@@ -100,9 +123,23 @@ export interface ToastProviderProps {
  * call `toast()`. With several providers mounted, `toast()` reaches the most
  * recently mounted one.
  */
-export function ToastProvider({ children, max = 5 }: ToastProviderProps) {
+export function ToastProvider({
+  children,
+  max = 5,
+  durations,
+  label,
+  viewportLabel,
+  dismissLabel,
+}: ToastProviderProps) {
   const [toasts, setToasts] = useState<ToastEntry[]>([]);
   const limit = Math.max(1, max);
+
+  // `toast` reads `durations` from a ref, so an inline object does not change
+  // the function on each render and re-run every effect that depends on it.
+  const latestDurations = useRef(durations);
+  useIsomorphicLayoutEffect(() => {
+    latestDurations.current = durations;
+  });
 
   const toast = useCallback(
     (t: ToastInput) => {
@@ -111,7 +148,9 @@ export function ToastProvider({ children, max = 5 }: ToastProviderProps) {
       // `toast({ id: 'save-status', ... })` a natural "replace existing" API.
       const explicitId = t.id;
       const id = explicitId ?? toastStore.nextId();
-      const entry = { ...t, id };
+      const duration =
+        t.duration ?? latestDurations.current?.[t.variant ?? 'default'] ?? DEFAULT_DURATION;
+      const entry = { ...t, id, duration };
       setToasts((prev) => {
         if (explicitId !== undefined && prev.some((existing) => existing.id === explicitId)) {
           return prev.map((existing) => (existing.id === explicitId ? entry : existing));
@@ -151,12 +190,20 @@ export function ToastProvider({ children, max = 5 }: ToastProviderProps) {
 
   return (
     <ToastContext.Provider value={value}>
-      <RadixToast.Provider swipeDirection="right">
+      <RadixToast.Provider swipeDirection="right" label={label}>
         {children}
         {toasts.map((t) => (
-          <ToastCard key={t.id} toast={t} onDismiss={() => dismiss(t.id)} />
+          <ToastCard
+            key={t.id}
+            toast={t}
+            onDismiss={() => dismiss(t.id)}
+            dismissLabel={dismissLabel}
+          />
         ))}
-        <RadixToast.Viewport className="z-toast fixed right-5 bottom-5 flex w-[380px] max-w-[calc(100vw-40px)] flex-col gap-2 outline-none" />
+        <RadixToast.Viewport
+          label={viewportLabel}
+          className="z-toast fixed right-5 bottom-5 flex w-[380px] max-w-[calc(100vw-40px)] flex-col gap-2 outline-none"
+        />
       </RadixToast.Provider>
     </ToastContext.Provider>
   );
@@ -171,23 +218,31 @@ export function useToast(): ToastContextValue {
 interface ToastCardProps {
   toast: ToastEntry;
   onDismiss: () => void;
+  /** The accessible name of the dismiss button. Defaults to "Dismiss". */
+  dismissLabel?: string;
 }
 
 export const ToastCard = forwardRef<HTMLLIElement, ToastCardProps>(function ToastCard(
-  { toast, onDismiss },
+  { toast, onDismiss, dismissLabel = 'Dismiss' },
   ref,
 ) {
   const variant = toast.variant ?? 'default';
+  const duration = toast.duration ?? DEFAULT_DURATION;
   return (
     <RadixToast.Root
       ref={ref}
       // `foreground` announces through an assertive live region and interrupts
       // a screen reader; only errors warrant that. The rest wait their turn.
       type={variant === 'err' ? 'foreground' : 'background'}
-      duration={toast.duration ?? 4000}
+      // Radix reads 0 as "not given" and falls back to 5000; it sets no timer
+      // for Infinity.
+      duration={duration === 0 ? Infinity : duration}
       onOpenChange={(open) => {
         if (!open) onDismiss();
       }}
+      // Radix gives a toast that was showing when a modal opened an inline
+      // `pointer-events: none`, which a class cannot override.
+      style={{ pointerEvents: 'auto' }}
       className={cn(
         'bg-panel border-border pointer-events-auto rounded-md border border-l-[2px] p-3 shadow-lg',
         'flex items-start gap-[10px]',
@@ -210,7 +265,7 @@ export const ToastCard = forwardRef<HTMLLIElement, ToastCardProps>(function Toas
         {toast.action && <div className="mt-2">{toast.action}</div>}
       </div>
       <RadixToast.Close
-        aria-label="Dismiss"
+        aria-label={dismissLabel}
         className="text-text-dim hover:text-text -mt-px inline-flex"
       >
         <IconGlyph name="close" size={14} />

@@ -8,7 +8,8 @@ Each example below is a real component instance — switch the theme from the Th
 
 ## Under a dialog
 
-Raise the toast, then open the dialog: the toast stays on the page while the dialog is open.
+Raise the toast, then open the dialog: the toast stays on the page while the dialog is open. A
+toast can be clicked while a dialog is open, and the click leaves the dialog open.
 
 <LivePreview example="toast/under-a-dialog" />
 
@@ -18,6 +19,30 @@ Wrap the app once in `ToastProvider`, and call `useToast()` in any component ins
 toast. Error toasts interrupt a screen reader; the others wait their turn. At most `max` toasts
 show at once, five by default: one more first removes the oldest toast that closes on its own, and
 a toast with `duration: 0` stays until it is dismissed, so it is the last to go.
+
+## Durations and labels
+
+A toast stays for 4 seconds by default. Its own `duration`, in milliseconds, changes that, and a
+toast with `duration: 0` stays until it is dismissed. `durations` on `ToastProvider` sets the time for each
+variant, for toasts that give none; there too, `0` keeps the toast until it is dismissed.
+
+Three more props of `ToastProvider` replace its built-in English text, for example to translate it:
+
+- `label`: the word a screen reader reads before each toast, "Notification" by default.
+- `viewportLabel`: the name of the region that holds the toasts, "Notifications (\{hotkey})" by
+  default. `{hotkey}` in the value is replaced by the key that moves focus to the toasts, F8.
+- `dismissLabel`: the name of each toast's dismiss button, "Dismiss" by default.
+
+```tsx
+<ToastProvider
+  durations={{ ok: 2500, err: 0 }}
+  label="Message"
+  viewportLabel="Messages ({hotkey})"
+  dismissLabel="Close message"
+>
+  <App />
+</ToastProvider>
+```
 
 ## Raising a toast from outside React
 
