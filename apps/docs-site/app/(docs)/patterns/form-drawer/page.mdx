@@ -20,6 +20,15 @@ drawer through `open` and `onOpenChange` when it is done.
 The drawer always prevents the native submit and is driven by `onSubmit`
 alone, so it takes no form `action`.
 
+The fields are 16px apart. Pass `bodyClassName` to lay them out another way,
+such as `grid grid-cols-2 gap-4`: it replaces the default classes of the
+element around the fields.
+
+Set `submitVariant` to change the look of the submit button, such as
+`destructive` for a form that deletes. `actions` puts controls in the header of
+a left or right drawer, between the title and the close button. The drawer does
+not disable them while `submitting`.
+
 It opens with focus in its first field. To choose another element, pass
 `onOpenAutoFocus`, call `event.preventDefault()` in it and focus the element.
 A field with `autoFocus` keeps focus, and the handler is not called. With no

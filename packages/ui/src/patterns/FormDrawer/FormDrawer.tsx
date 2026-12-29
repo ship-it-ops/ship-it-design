@@ -2,7 +2,7 @@
 
 import { forwardRef, type FormEvent, type FormHTMLAttributes, type ReactNode } from 'react';
 
-import { Button } from '../../components/Button';
+import { Button, type ButtonProps } from '../../components/Button';
 import { Drawer, type DrawerProps } from '../../components/Dialog';
 import { StatusRegion } from '../../components/StatusRegion';
 import { useControllableState } from '../../hooks/useControllableState';
@@ -38,6 +38,11 @@ export interface FormDrawerProps {
   title: ReactNode;
   /** Supporting text under the title, announced as the drawer's accessible description. */
   description?: ReactNode;
+  /**
+   * Controls in the header, between the title and the close button. The drawer
+   * does not disable them while `submitting`.
+   */
+  actions?: ReactNode;
   /** Side the drawer slides in from. Defaults to `right`. */
   side?: DrawerProps['side'];
   /**
@@ -78,6 +83,11 @@ export interface FormDrawerProps {
   onSubmit?: (event: FormEvent<HTMLFormElement>) => void;
   /** Label of the submit button. Defaults to `'Save'`. */
   submitLabel?: ReactNode;
+  /**
+   * Variant of the submit button, such as `'destructive'` for a form that
+   * deletes. Default `'primary'`.
+   */
+  submitVariant?: ButtonProps['variant'];
   /** Label of the Cancel button. Defaults to `'Cancel'`. */
   cancelLabel?: ReactNode;
   /** Accessible name of the close button. Default `'Close'`. */
@@ -109,6 +119,12 @@ export interface FormDrawerProps {
     FormHTMLAttributes<HTMLFormElement>,
     'onSubmit' | 'onSubmitCapture' | 'action' | 'method' | 'encType' | 'target'
   >;
+  /**
+   * Classes for the element around the fields. Default `space-y-4`, which puts
+   * 16px between them; a value given here replaces it, for example
+   * `grid grid-cols-2 gap-4`.
+   */
+  bodyClassName?: string;
   /** The fields. */
   children?: ReactNode;
 }
@@ -142,6 +158,7 @@ export const FormDrawer = forwardRef<HTMLDivElement, FormDrawerProps>(function F
     onOpenChange,
     title,
     description,
+    actions,
     side,
     size,
     width,
@@ -150,6 +167,7 @@ export const FormDrawer = forwardRef<HTMLDivElement, FormDrawerProps>(function F
     onCloseAutoFocus,
     onSubmit,
     submitLabel = 'Save',
+    submitVariant = 'primary',
     cancelLabel = 'Cancel',
     closeLabel,
     submitting = false,
@@ -157,6 +175,7 @@ export const FormDrawer = forwardRef<HTMLDivElement, FormDrawerProps>(function F
     submitDisabled = false,
     footerStart,
     formProps,
+    bodyClassName = 'space-y-4',
     children,
   },
   ref,
@@ -206,6 +225,7 @@ export const FormDrawer = forwardRef<HTMLDivElement, FormDrawerProps>(function F
       onOpenChange={handleOpenChange}
       title={title}
       description={description}
+      actions={actions}
       side={side}
       size={size}
       width={width}
@@ -223,6 +243,7 @@ export const FormDrawer = forwardRef<HTMLDivElement, FormDrawerProps>(function F
           </Button>
           <FocusKeepingButton
             type="submit"
+            variant={submitVariant}
             disabled={submitDisabled}
             // A submit from it while `submitting` is ignored by `handleSubmit`.
             busy={submitting}
@@ -234,7 +255,7 @@ export const FormDrawer = forwardRef<HTMLDivElement, FormDrawerProps>(function F
         </>
       }
     >
-      {children}
+      <div className={bodyClassName}>{children}</div>
     </Drawer>
   );
 });

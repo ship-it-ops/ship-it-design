@@ -1,9 +1,10 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useRef, useState, type FormEvent } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 
+import { Button } from '../../components/Button';
 import { Dialog } from '../../components/Dialog';
 import { Field } from '../../components/Field';
 import { Input } from '../../components/Input';
@@ -289,6 +290,73 @@ describe('FormDrawer', () => {
     const cancel = screen.getByRole('button', { name: 'Cancel' });
     expect(cancel.parentElement).toContainElement(remove);
     expect(remove.compareDocumentPosition(cancel) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('renders actions in the drawer, before the close button', () => {
+    renderDrawer({ actions: <button type="button">Help</button> });
+    const help = within(screen.getByRole('dialog')).getByRole('button', { name: 'Help' });
+    const close = screen.getByRole('button', { name: 'Close' });
+    expect(close.parentElement).toContainElement(help);
+    expect(help.compareDocumentPosition(close) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  describe('the element around the fields', () => {
+    function renderTwoFields(props: Partial<FormDrawerProps> = {}) {
+      render(
+        <FormDrawer open title="Edit service" {...props}>
+          <Field label="Name" data-testid="name-field">
+            <Input />
+          </Field>
+          <Field label="Owner" data-testid="owner-field">
+            <Input />
+          </Field>
+        </FormDrawer>,
+      );
+      const parent = screen.getByTestId('name-field').parentElement;
+      expect(screen.getByTestId('owner-field').parentElement).toBe(parent);
+      return parent;
+    }
+
+    it('puts space between them by default', () => {
+      expect(renderTwoFields()).toHaveClass('space-y-4');
+    });
+
+    it('takes bodyClassName in place of the default', () => {
+      const parent = renderTwoFields({ bodyClassName: 'grid gap-2' });
+      expect(parent).toHaveClass('grid', 'gap-2');
+      expect(parent).not.toHaveClass('space-y-4');
+    });
+  });
+
+  describe('submitVariant', () => {
+    function renderDestructive(submitting: boolean) {
+      render(
+        <FormDrawer
+          open
+          title="Delete service"
+          submitLabel="Delete"
+          submitVariant="destructive"
+          submitting={submitting}
+        >
+          <Button variant="destructive">Reference</Button>
+        </FormDrawer>,
+      );
+      return screen.getByRole('button', { name: 'Delete' });
+    }
+
+    it('draws the submit button as a Button of that variant', () => {
+      const submit = renderDestructive(false);
+      expect(submit).toHaveClass(screen.getByRole('button', { name: 'Reference' }).className);
+    });
+
+    it('keeps the submit button busy and focused while submitting', async () => {
+      const submit = renderDestructive(true);
+      await userEvent.click(submit);
+      expect(submit).toHaveClass(screen.getByRole('button', { name: 'Reference' }).className);
+      expect(submit).toHaveAttribute('aria-disabled', 'true');
+      expect(submit).toHaveAttribute('aria-busy', 'true');
+      expect(submit).toHaveFocus();
+    });
   });
 
   it('closes itself on Cancel when uncontrolled', async () => {

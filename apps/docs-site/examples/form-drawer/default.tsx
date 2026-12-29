@@ -32,18 +32,16 @@ export default function Example() {
           }, 1000);
         }}
       >
-        <div className="flex flex-col gap-4">
-          <Field label="Name">
-            <Input value={name} onChange={(e) => setName(e.target.value)} />
-          </Field>
-          <Field label="Environment">
-            <Select
-              options={['Production', 'Staging', 'Development']}
-              value={environment}
-              onValueChange={setEnvironment}
-            />
-          </Field>
-        </div>
+        <Field label="Name">
+          <Input value={name} onChange={(e) => setName(e.target.value)} />
+        </Field>
+        <Field label="Environment">
+          <Select
+            options={['Production', 'Staging', 'Development']}
+            value={environment}
+            onValueChange={setEnvironment}
+          />
+        </Field>
       </FormDrawer>
     </div>
   );
