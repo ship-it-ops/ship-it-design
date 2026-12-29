@@ -62,6 +62,23 @@ describe('Select', () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 
+  it('draws its arrow as an icon, not a text character', () => {
+    render(<Select aria-label="Env" options={['A', 'B']} defaultValue="B" />);
+    const trigger = screen.getByRole('combobox', { name: 'Env' });
+    expect(trigger.querySelector('svg')).toBeInTheDocument();
+    expect(trigger).not.toHaveTextContent('▾');
+  });
+
+  // jsdom has no layout, so the classes that cut a long value are asserted.
+  it('keeps a long value on one line, starting at the start edge', () => {
+    const owner = 'Infrastructure and platform operations';
+    render(<Select aria-label="Owner" options={[owner, 'Data']} defaultValue={owner} />);
+    const trigger = screen.getByRole('combobox', { name: 'Owner' });
+    expect(trigger).toHaveClass('min-w-0');
+    expect(trigger.querySelector(':scope > span')).toHaveTextContent(owner);
+    expect(trigger.querySelector(':scope > span')).toHaveClass('truncate', 'min-w-0', 'text-start');
+  });
+
   // Forced colours drop the highlighted option's background; an outline shows.
   it('in forced colours, draws an outline inside an option when highlighted', async () => {
     render(<Select aria-label="Env" options={['A', 'B']} placeholder="Choose" />);

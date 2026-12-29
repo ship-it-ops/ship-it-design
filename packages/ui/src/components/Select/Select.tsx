@@ -75,7 +75,9 @@ export const SelectTrigger = forwardRef<
       {...controlProps}
     >
       {children}
-      <RadixSelect.Icon className="text-text-dim text-[11px] leading-none">▾</RadixSelect.Icon>
+      <RadixSelect.Icon className="text-text-dim inline-flex shrink-0">
+        <IconGlyph name="caretDown" size={12} />
+      </RadixSelect.Icon>
     </RadixSelect.Trigger>
   );
 });
@@ -279,14 +281,17 @@ export function Select({
       <RadixSelect.Root {...rootProps} {...radixValueProps} disabled={disabled} form={form}>
         <SelectTrigger
           size={size}
-          className={className}
+          className={cn('min-w-0', className)}
           id={id}
           aria-label={ariaLabel}
           aria-labelledby={ariaLabelledBy}
           aria-describedby={ariaDescribedBy}
           aria-invalid={ariaInvalid}
         >
-          <SelectValue placeholder={placeholder} />
+          {/* Radix's value drops `className`, so a wrapper keeps it on one line. */}
+          <span className="min-w-0 flex-1 truncate text-start">
+            <SelectValue placeholder={placeholder} />
+          </span>
         </SelectTrigger>
         <SelectContent>
           {options.map((opt) => {
