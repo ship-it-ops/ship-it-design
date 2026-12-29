@@ -176,7 +176,10 @@ function normalize(option: ComboboxOption): NormalizedOption {
   };
 }
 
-/** Where an open list is drawn, and the theme and density it is drawn in. */
+/**
+ * Where an open list is drawn, and the theme and density of the region around
+ * the box, each absent when the list inherits it where it is drawn.
+ */
 interface ListLayer {
   container: Element | ShadowRoot;
   theme?: string;
@@ -185,12 +188,19 @@ interface ListLayer {
 
 function listLayerFor(wrapper: HTMLElement): ListLayer {
   const root = wrapper.getRootNode();
-  const nearest = (attribute: string) =>
-    wrapper.closest(`[${attribute}]`)?.getAttribute(attribute) ?? undefined;
+  const container = root instanceof ShadowRoot ? root : document.body;
+  // An attribute on `html` or `body` is not copied: the list inherits from it
+  // there, and a copy would set the theme's tokens again on the layer, over any
+  // the page overrides on `:root`.
+  const fromRegion = (attribute: string) => {
+    const region = wrapper.closest(`[${attribute}]`);
+    if (!region || region.contains(container)) return undefined;
+    return region.getAttribute(attribute) ?? undefined;
+  };
   return {
-    container: root instanceof ShadowRoot ? root : document.body,
-    theme: nearest('data-theme'),
-    density: nearest('data-density'),
+    container,
+    theme: fromRegion('data-theme'),
+    density: fromRegion('data-density'),
   };
 }
 

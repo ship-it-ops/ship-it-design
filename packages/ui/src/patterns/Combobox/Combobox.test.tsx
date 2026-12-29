@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useLayoutEffect, useRef, useState, type FormEvent } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 
 import { Drawer } from '../../components/Dialog';
@@ -221,6 +221,38 @@ describe('Combobox', () => {
       expect(getLayer()).not.toHaveAttribute('data-density');
     });
 
+    // A copy of the page's own attribute would set the theme's tokens again on
+    // the layer, over any the page overrides on `:root`.
+    describe('with a theme and density on the page itself', () => {
+      const page = document.documentElement;
+      beforeEach(() => {
+        page.setAttribute('data-theme', 'dark');
+        page.setAttribute('data-density', 'comfortable');
+      });
+      afterEach(() => {
+        page.removeAttribute('data-theme');
+        page.removeAttribute('data-density');
+      });
+
+      it('leaves both to be inherited', async () => {
+        render(<Combobox options={repos} aria-label="Repos" />);
+        await userEvent.click(screen.getByRole('combobox'));
+        expect(getLayer()).not.toHaveAttribute('data-theme');
+        expect(getLayer()).not.toHaveAttribute('data-density');
+      });
+
+      it('takes only what a nested region sets', async () => {
+        render(
+          <div data-theme="light">
+            <Combobox options={repos} aria-label="Repos" />
+          </div>,
+        );
+        await userEvent.click(screen.getByRole('combobox'));
+        expect(getLayer()).toHaveAttribute('data-theme', 'light');
+        expect(getLayer()).not.toHaveAttribute('data-density');
+      });
+    });
+
     it('stays open on a press on a disabled option, which takes no focus', async () => {
       const onValueChange = vi.fn();
       render(
@@ -294,6 +326,24 @@ describe('Combobox', () => {
     afterEach(() => {
       host?.remove();
       host = undefined;
+    });
+
+    it('takes the theme and density of a region inside the root', async () => {
+      host = document.createElement('div');
+      document.body.appendChild(host);
+      const container = document.createElement('div');
+      host.attachShadow({ mode: 'open' }).appendChild(container);
+      const view = render(
+        <div data-theme="light" data-density="touch">
+          <Combobox options={repos} aria-label="Repos" />
+        </div>,
+        { container },
+      );
+      await userEvent.click(view.getByRole('combobox', { name: 'Repos' }));
+      const root = within(host.shadowRoot as unknown as HTMLElement);
+      const layer = root.getByRole('listbox').parentElement;
+      expect(layer).toHaveAttribute('data-theme', 'light');
+      expect(layer).toHaveAttribute('data-density', 'touch');
     });
 
     it('closes its list on Escape and marks the key handled', async () => {
