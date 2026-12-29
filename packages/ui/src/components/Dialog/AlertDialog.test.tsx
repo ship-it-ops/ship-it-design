@@ -76,6 +76,40 @@ describe('AlertDialog', () => {
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
   });
 
+  it('stays open on Escape with dismissible={false}', async () => {
+    const onOpenChange = vi.fn();
+    render(
+      <AlertDialog
+        defaultOpen
+        onOpenChange={onOpenChange}
+        title="Disconnect?"
+        dismissible={false}
+        footer={<AlertDialogCancel>Cancel</AlertDialogCancel>}
+      />,
+    );
+    await userEvent.keyboard('{Escape}');
+    expect(screen.getByRole('alertdialog')).toBeInTheDocument();
+    expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
+  it('still closes from its cancel button with dismissible={false}', async () => {
+    render(
+      <AlertDialog
+        defaultOpen
+        title="Disconnect?"
+        dismissible={false}
+        footer={<AlertDialogCancel>Cancel</AlertDialogCancel>}
+      />,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+  });
+
+  it('wraps its footer', () => {
+    render(<Stateful />);
+    expect(screen.getByRole('button', { name: 'Cancel' }).parentElement).toHaveClass('flex-wrap');
+  });
+
   it('has no a11y violations when open', async () => {
     render(<AlertDialog open title="Disconnect?" description="Cannot be undone." />);
     // Radix portals `Content` outside the RTL render root, so scanning

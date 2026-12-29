@@ -42,6 +42,11 @@ describe('WizardDialog', () => {
     expect(onComplete).toHaveBeenCalledTimes(1);
   });
 
+  it('wraps its footer', () => {
+    render(<WizardDialog open steps={STEPS} />);
+    expect(screen.getByRole('button', { name: 'Next' }).parentElement).toHaveClass('flex-wrap');
+  });
+
   it('has no a11y violations', async () => {
     const { baseElement } = render(
       <WizardDialog open steps={STEPS} title="Wizard" description="Test wizard." />,

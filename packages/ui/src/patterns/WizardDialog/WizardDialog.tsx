@@ -160,7 +160,7 @@ export const WizardDialog = forwardRef<HTMLDivElement, WizardDialogProps>(functi
           <Stepper steps={stepperSteps} current={safeCurrent} />
         </div>
         <div className="mb-5">{body}</div>
-        <div className="flex justify-end gap-2">
+        <div className="flex flex-wrap justify-end gap-2">
           {cancelLabel && (
             <Button type="button" variant="ghost" onClick={onCancel}>
               {cancelLabel}

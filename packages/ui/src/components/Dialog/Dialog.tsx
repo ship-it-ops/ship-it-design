@@ -53,6 +53,8 @@ export interface DialogContentProps extends RadixDialog.DialogContentProps {
    * `dismissible` is `false`. Defaults to `false`.
    */
   closeButton?: boolean;
+  /** Accessible name of the close button. Default `'Close'`. */
+  closeLabel?: string;
 }
 
 export const DialogContent = forwardRef<HTMLDivElement, DialogContentProps>(function DialogContent(
@@ -62,6 +64,7 @@ export const DialogContent = forwardRef<HTMLDivElement, DialogContentProps>(func
     style,
     dismissible = true,
     closeButton = false,
+    closeLabel = 'Close',
     onEscapeKeyDown,
     onPointerDownOutside,
     onInteractOutside,
@@ -100,7 +103,7 @@ export const DialogContent = forwardRef<HTMLDivElement, DialogContentProps>(func
         {children}
         {closeButton && dismissible && (
           <RadixDialog.Close
-            aria-label="Close"
+            aria-label={closeLabel}
             className={cn(
               'absolute top-4 right-4 grid h-[28px] w-[28px] place-items-center rounded-sm',
               'text-text-dim hover:text-text',
@@ -137,6 +140,8 @@ export interface DialogProps extends RadixDialog.DialogProps {
    * `dismissible` is `false`. Defaults to `false`.
    */
   closeButton?: boolean;
+  /** Accessible name of the close button. Default `'Close'`. */
+  closeLabel?: string;
   /** When set, content is wrapped in a content frame; omit for full custom layout. */
   children?: ReactNode;
 }
@@ -148,6 +153,7 @@ export function Dialog({
   width,
   dismissible = true,
   closeButton = false,
+  closeLabel,
   children,
   ...rootProps
 }: DialogProps) {
@@ -159,6 +165,7 @@ export function Dialog({
         width={width}
         dismissible={dismissible}
         closeButton={closeButton}
+        closeLabel={closeLabel}
         // When the caller omits `description`, pass `aria-describedby={undefined}`
         // explicitly so Radix's dev-mode a11y check sees the intentional opt-out.
         {...(description ? {} : { 'aria-describedby': undefined })}
@@ -183,7 +190,7 @@ export function Dialog({
           </RadixDialog.Description>
         )}
         {children}
-        {footer && <div className="mt-5 flex justify-end gap-2">{footer}</div>}
+        {footer && <div className="mt-5 flex flex-wrap justify-end gap-2">{footer}</div>}
       </DialogContent>
     </DialogRoot>
   );

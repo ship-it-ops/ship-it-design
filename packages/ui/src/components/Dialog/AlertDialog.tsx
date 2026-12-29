@@ -21,10 +21,17 @@ export interface AlertDialogProps extends RadixAlert.AlertDialogProps {
   /** Confirm + cancel buttons or any custom footer slot. */
   footer?: ReactNode;
   width?: number | string;
+  /**
+   * When `false`, Escape does not close the dialog. A click outside never
+   * closes an alert dialog. `AlertDialogAction` and `AlertDialogCancel` still
+   * close it when pressed: disable them, or keep `open` true, while a request
+   * runs. Defaults to `true`.
+   */
+  dismissible?: boolean;
 }
 
 export const AlertDialog = forwardRef<HTMLDivElement, AlertDialogProps>(function AlertDialog(
-  { title, description, footer, width = 460, children, ...rootProps },
+  { title, description, footer, width = 460, dismissible = true, children, ...rootProps },
   ref,
 ) {
   return (
@@ -39,6 +46,9 @@ export const AlertDialog = forwardRef<HTMLDivElement, AlertDialogProps>(function
         <RadixAlert.Content
           ref={ref}
           style={{ maxWidth: width }}
+          onEscapeKeyDown={(event) => {
+            if (!dismissible) event.preventDefault();
+          }}
           className={cn(
             'z-modal fixed top-1/2 left-1/2 w-[calc(100%-40px)] -translate-x-1/2 -translate-y-1/2 p-6',
             'bg-panel border-border-strong rounded-lg border shadow-lg outline-none',
@@ -62,7 +72,7 @@ export const AlertDialog = forwardRef<HTMLDivElement, AlertDialogProps>(function
             <RadixAlert.Description className="sr-only">{title}</RadixAlert.Description>
           )}
           {children}
-          {footer && <div className="mt-5 flex justify-end gap-2">{footer}</div>}
+          {footer && <div className="mt-5 flex flex-wrap justify-end gap-2">{footer}</div>}
         </RadixAlert.Content>
       </RadixAlert.Portal>
     </AlertDialogRoot>

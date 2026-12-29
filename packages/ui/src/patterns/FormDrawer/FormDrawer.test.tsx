@@ -133,6 +133,12 @@ describe('FormDrawer', () => {
     });
   });
 
+  it('names the header close button from closeLabel', () => {
+    renderDrawer({ closeLabel: 'Shut' });
+    expect(screen.getByRole('button', { name: 'Shut' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Close' })).not.toBeInTheDocument();
+  });
+
   it('disables the submit button with submitDisabled', () => {
     renderDrawer({ submitDisabled: true });
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();

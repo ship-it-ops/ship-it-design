@@ -80,6 +80,8 @@ export interface DrawerProps extends RadixDialog.DialogProps {
    * `onOpenChange`, usually from a button in the `footer`. Defaults to `true`.
    */
   dismissible?: boolean;
+  /** Accessible name of the close button. Default `'Close'`. */
+  closeLabel?: string;
   /**
    * Sets the theme of the drawer's content, for a drawer opened from a region
    * with its own theme. Without it, the drawer takes the document's theme.
@@ -130,12 +132,14 @@ const DrawerHeader = ({
   description,
   actions,
   dismissible,
+  closeLabel,
   onClose,
 }: {
   title: ReactNode;
   description?: ReactNode;
   actions?: ReactNode;
   dismissible: boolean;
+  closeLabel: string;
   onClose?: () => void;
 }) => (
   <div className="border-border flex items-center justify-between gap-2 border-b p-[16px] px-5">
@@ -149,7 +153,7 @@ const DrawerHeader = ({
     {dismissible && (
       <RadixDialog.Close
         onClick={onClose}
-        aria-label="Close"
+        aria-label={closeLabel}
         className="text-text-dim hover:text-text inline-flex p-1"
       >
         <IconGlyph name="close" size={18} />
@@ -194,6 +198,7 @@ export const Drawer = forwardRef<HTMLDivElement, DrawerProps>(function Drawer(
     height = '85vh',
     handle,
     dismissible = true,
+    closeLabel = 'Close',
     theme,
     onCloseAutoFocus,
     children,
@@ -225,7 +230,9 @@ export const Drawer = forwardRef<HTMLDivElement, DrawerProps>(function Drawer(
     </div>
   );
   const footerRow = footer && (
-    <div className="border-border flex justify-end gap-2 border-t px-5 py-[16px]">{footer}</div>
+    <div className="border-border flex flex-wrap justify-end gap-2 border-t px-5 py-[16px]">
+      {footer}
+    </div>
   );
 
   return (
@@ -258,6 +265,7 @@ export const Drawer = forwardRef<HTMLDivElement, DrawerProps>(function Drawer(
                 description={description}
                 actions={actions}
                 dismissible={dismissible}
+                closeLabel={closeLabel}
               />
             )
           ) : (

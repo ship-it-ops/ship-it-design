@@ -193,6 +193,12 @@ describe('Dialog', () => {
       expect(onOpenChange).toHaveBeenCalledWith(false);
     });
 
+    it('takes its name from closeLabel', () => {
+      render(<Dialog open title="Confirm" closeButton closeLabel="Shut" />);
+      expect(screen.getByRole('button', { name: 'Shut' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Close' })).not.toBeInTheDocument();
+    });
+
     it('is not rendered with dismissible={false}', () => {
       const onOpenChange = vi.fn();
       render(
@@ -207,5 +213,10 @@ describe('Dialog', () => {
       );
       expect(screen.queryByRole('button', { name: 'Close' })).not.toBeInTheDocument();
     });
+  });
+
+  it('wraps its footer', () => {
+    render(<Dialog open title="Confirm" footer={<button>Done</button>} />);
+    expect(screen.getByRole('button', { name: 'Done' }).parentElement).toHaveClass('flex-wrap');
   });
 });

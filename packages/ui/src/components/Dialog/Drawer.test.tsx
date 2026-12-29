@@ -79,6 +79,12 @@ describe('Drawer', () => {
     expect(screen.queryByText('body')).not.toBeInTheDocument();
   });
 
+  it('names the header close button from closeLabel', () => {
+    render(<Drawer open title="Filters" closeLabel="Shut" />);
+    expect(screen.getByRole('button', { name: 'Shut' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Close' })).not.toBeInTheDocument();
+  });
+
   it('closes via ESC', async () => {
     render(<Stateful />);
     await userEvent.keyboard('{Escape}');
@@ -193,6 +199,11 @@ describe('Drawer', () => {
   });
 
   describe('footer', () => {
+    it('wraps', () => {
+      render(<Drawer open title="Filters" footer={<button>Apply</button>} />);
+      expect(screen.getByRole('button', { name: 'Apply' }).parentElement).toHaveClass('flex-wrap');
+    });
+
     it('renders below the scrolling body, outside it', () => {
       render(
         <Drawer open title="Edit service" footer={<button>Save</button>}>

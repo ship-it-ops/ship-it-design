@@ -71,6 +71,8 @@ export interface FormDrawerProps {
   submitLabel?: ReactNode;
   /** Label of the Cancel button. Defaults to `'Cancel'`. */
   cancelLabel?: ReactNode;
+  /** Accessible name of the close button. Default `'Close'`. */
+  closeLabel?: string;
   /**
    * The form is being submitted. The submit button shows a spinner, is
    * `aria-disabled` and `aria-busy`, and keeps its focus; a screen reader hears
@@ -117,6 +119,7 @@ export const FormDrawer = forwardRef<HTMLDivElement, FormDrawerProps>(function F
     onSubmit,
     submitLabel = 'Save',
     cancelLabel = 'Cancel',
+    closeLabel,
     submitting = false,
     submittingLabel = 'Saving your changes.',
     submitDisabled = false,
@@ -167,6 +170,7 @@ export const FormDrawer = forwardRef<HTMLDivElement, FormDrawerProps>(function F
       theme={theme}
       onCloseAutoFocus={onCloseAutoFocus}
       dismissible={!submitting}
+      closeLabel={closeLabel}
       form={{ ...formProps, onSubmit: handleSubmit }}
       footer={
         <>
