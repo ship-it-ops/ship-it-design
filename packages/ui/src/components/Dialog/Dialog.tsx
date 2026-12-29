@@ -5,6 +5,7 @@ import { IconGlyph } from '@ship-it-ui/icons';
 import { Children, forwardRef, type ReactNode } from 'react';
 
 import { cn } from '../../utils/cn';
+import { ToastFocusBranch } from '../Toast/ToastFocusBranch';
 
 import { useOpenerFocus } from './useOpenerFocus';
 
@@ -103,6 +104,7 @@ export const DialogContent = forwardRef<HTMLDivElement, DialogContentProps>(func
         {...props}
       >
         {children}
+        <ToastFocusBranch />
         {closeButton && dismissible && (
           <RadixDialog.Close
             aria-label={closeLabel}

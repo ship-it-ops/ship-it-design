@@ -4,6 +4,7 @@ import * as RadixAlert from '@radix-ui/react-alert-dialog';
 import { Children, forwardRef, type ReactNode } from 'react';
 
 import { cn } from '../../utils/cn';
+import { ToastFocusBranch } from '../Toast/ToastFocusBranch';
 
 import { useOpenerFocus } from './useOpenerFocus';
 
@@ -135,6 +136,7 @@ export const AlertDialog = forwardRef<HTMLDivElement, AlertDialogProps>(function
             </div>
           )}
           {footer && <div className="mt-5 flex flex-wrap justify-end gap-2">{footer}</div>}
+          <ToastFocusBranch />
         </RadixAlert.Content>
       </RadixAlert.Portal>
     </AlertDialogRoot>

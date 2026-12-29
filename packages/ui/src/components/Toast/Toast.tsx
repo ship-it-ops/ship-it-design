@@ -17,6 +17,7 @@ import { useIsomorphicLayoutEffect } from '../../hooks/useIsomorphicLayoutEffect
 import { cn } from '../../utils/cn';
 
 import { toastStore, type ToastEntry } from './toast-store';
+import { ToastFocusBranchContext, useToastFocusBranches } from './ToastFocusBranch';
 
 export { toast } from './toast-store';
 
@@ -133,6 +134,7 @@ export function ToastProvider({
 }: ToastProviderProps) {
   const [toasts, setToasts] = useState<ToastEntry[]>([]);
   const limit = Math.max(1, max);
+  const { branches, setViewport } = useToastFocusBranches();
 
   // `toast` reads `durations` from a ref, so an inline object does not change
   // the function on each render and re-run every effect that depends on it.
@@ -191,7 +193,9 @@ export function ToastProvider({
   return (
     <ToastContext.Provider value={value}>
       <RadixToast.Provider swipeDirection="right" label={label}>
-        {children}
+        <ToastFocusBranchContext.Provider value={branches}>
+          {children}
+        </ToastFocusBranchContext.Provider>
         {toasts.map((t) => (
           <ToastCard
             key={t.id}
@@ -201,6 +205,7 @@ export function ToastProvider({
           />
         ))}
         <RadixToast.Viewport
+          ref={setViewport}
           label={viewportLabel}
           className="z-toast fixed right-5 bottom-5 flex w-[380px] max-w-[calc(100vw-40px)] flex-col gap-2 outline-none"
         />

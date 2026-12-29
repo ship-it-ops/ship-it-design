@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 
-import { Dialog } from '../Dialog';
+import { AlertDialog, Dialog, Drawer } from '../Dialog';
 
 import { toast, ToastProvider, useToast, type ToastInput, type ToastVariant } from './Toast';
 
@@ -271,6 +271,162 @@ describe('Toast', () => {
       await userEvent.click(screen.getByText('Undo'));
       expect(onUndo).toHaveBeenCalledTimes(1);
       expect(screen.getByRole('dialog', { name: 'Settings' })).toBeInTheDocument();
+    });
+  });
+
+  describe('reached by keyboard from a modal', () => {
+    /** Radix moves focus in zero-delay timers. */
+    const settleFocus = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 0)));
+
+    const viewport = () => screen.getByText('Save failed').closest('ol');
+
+    type Modal = 'dialog' | 'alert dialog' | 'drawer';
+
+    /** A page button that opens the modal, and a "Save" in it that raises a toast that stays. */
+    function SaveInModal({ modal, onRetry }: { modal: Modal; onRetry?: () => void }) {
+      const { toast } = useToast();
+      const [open, setOpen] = useState(false);
+      const [saving, setSaving] = useState(false);
+      const save = () =>
+        toast({
+          variant: 'err',
+          title: 'Save failed',
+          duration: 0,
+          action: <button onClick={onRetry}>Retry</button>,
+        });
+      const shared = { open, onOpenChange: setOpen, title: 'Settings' };
+      const body = (
+        <>
+          <button onClick={save}>Save</button>
+          {!saving && (
+            <button
+              onClick={() => {
+                save();
+                setSaving(true);
+              }}
+            >
+              Save and go
+            </button>
+          )}
+        </>
+      );
+      return (
+        <>
+          <button onClick={() => setOpen(true)}>open</button>
+          {modal === 'dialog' && <Dialog {...shared}>{body}</Dialog>}
+          {modal === 'alert dialog' && <AlertDialog {...shared}>{body}</AlertDialog>}
+          {modal === 'drawer' && <Drawer {...shared}>{body}</Drawer>}
+        </>
+      );
+    }
+
+    async function openAndSave(modal: Modal, onRetry?: () => void) {
+      render(
+        <ToastProvider>
+          <SaveInModal modal={modal} onRetry={onRetry} />
+        </ToastProvider>,
+      );
+      await clickAll('open', 'Save');
+      await screen.findByText('Save failed');
+      expect(screen.getByRole('button', { name: 'Save' })).toHaveFocus();
+    }
+
+    const queryModal = (modal: Modal) =>
+      screen.queryByRole(modal === 'alert dialog' ? 'alertdialog' : 'dialog', { name: 'Settings' });
+
+    it.each<Modal>(['dialog', 'alert dialog', 'drawer'])(
+      'moves to the toasts on F8 and back into an open %s on Escape',
+      async (modal) => {
+        const onRetry = vi.fn();
+        await openAndSave(modal, onRetry);
+
+        await userEvent.keyboard('[F8]');
+        await settleFocus();
+        expect(viewport()).toHaveFocus();
+
+        // The toast itself is the first stop, its action the second.
+        await userEvent.tab();
+        await userEvent.tab();
+        await settleFocus();
+        expect(screen.getByText('Retry')).toHaveFocus();
+        await userEvent.keyboard('{Enter}');
+        expect(onRetry).toHaveBeenCalledTimes(1);
+
+        await userEvent.keyboard('{Escape}');
+        await settleFocus();
+        expect(queryModal(modal)).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Save' })).toHaveFocus();
+        expect(screen.getByText('Save failed')).toBeInTheDocument();
+
+        await userEvent.keyboard('[F8]');
+        await settleFocus();
+        await userEvent.keyboard('{Escape}');
+        await settleFocus();
+        expect(queryModal(modal)).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Save' })).toHaveFocus();
+      },
+    );
+
+    it('returns on Escape after Tab has gone past the last button of the toasts', async () => {
+      await openAndSave('dialog');
+      await userEvent.keyboard('[F8]');
+      for (let presses = 0; presses < 6; presses += 1) await userEvent.tab();
+      await settleFocus();
+      expect(viewport()).toContainElement(document.activeElement as HTMLElement);
+      await userEvent.keyboard('{Escape}');
+      await settleFocus();
+      expect(queryModal('dialog')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Save' })).toHaveFocus();
+    });
+
+    it('returns to the dialog itself when the control focus came from has gone', async () => {
+      render(
+        <ToastProvider>
+          <SaveInModal modal="dialog" />
+        </ToastProvider>,
+      );
+      await clickAll('open', 'Save and go');
+      await screen.findByText('Save failed');
+      await userEvent.keyboard('[F8]');
+      await settleFocus();
+      expect(viewport()).toHaveFocus();
+      await userEvent.keyboard('{Escape}');
+      await settleFocus();
+      expect(queryModal('dialog')).toHaveFocus();
+    });
+
+    it('opens and closes a dialog with no provider around it', async () => {
+      const onOpenChange = vi.fn();
+      const { rerender } = render(<Dialog open onOpenChange={onOpenChange} title="Settings" />);
+      expect(await screen.findByRole('dialog', { name: 'Settings' })).toHaveFocus();
+      await userEvent.keyboard('{Escape}');
+      expect(onOpenChange).toHaveBeenCalledWith(false);
+      rerender(<Dialog open={false} onOpenChange={onOpenChange} title="Settings" />);
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    it('leaves F8 and Escape to Radix when no modal is open, also after one has closed', async () => {
+      render(
+        <ToastProvider>
+          <SaveInModal modal="dialog" />
+        </ToastProvider>,
+      );
+      await clickAll('open', 'Save');
+      await screen.findByText('Save failed');
+      await userEvent.keyboard('[F8]{Escape}');
+      // Back in the dialog. The toast, raised after it, is the top layer.
+      await userEvent.keyboard('{Escape}{Escape}');
+      await waitFor(() => expect(queryModal('dialog')).not.toBeInTheDocument());
+      await settleFocus();
+      act(() => {
+        toast({ title: 'Save failed', duration: 0 });
+      });
+      await screen.findByText('Save failed');
+      await userEvent.keyboard('[F8]');
+      expect(viewport()).toHaveFocus();
+      await userEvent.tab();
+      await userEvent.keyboard('{Escape}');
+      expect(screen.queryByText('Save failed')).not.toBeInTheDocument();
     });
   });
 

@@ -13,6 +13,13 @@ toast can be clicked while a dialog is open, and the click leaves the dialog ope
 
 <LivePreview example="toast/under-a-dialog" />
 
+## Reaching a toast from a dialog
+
+While a dialog, an alert dialog or a drawer is open, F8 moves focus to the toasts, and Tab moves
+through them and their buttons and stops at the last one. Escape moves focus back to where it was in the dialog, and leaves
+both the dialog and the toast open. The overlay must be rendered inside the `ToastProvider`. To try
+it, raise the toast above, open the dialog and press F8.
+
 ## Usage
 
 Wrap the app once in `ToastProvider`, and call `useToast()` in any component inside it to raise a

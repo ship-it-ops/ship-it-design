@@ -5,6 +5,7 @@ import { IconGlyph } from '@ship-it-ui/icons';
 import { forwardRef, useEffect, useRef, type FormHTMLAttributes, type ReactNode } from 'react';
 
 import { cn } from '../../utils/cn';
+import { ToastFocusBranch } from '../Toast/ToastFocusBranch';
 
 import { DialogOverlay, DialogPortal, DialogRoot } from './Dialog';
 import { useOpenerFocus } from './useOpenerFocus';
@@ -314,6 +315,7 @@ export const Drawer = forwardRef<HTMLDivElement, DrawerProps>(function Drawer(
               {footerRow}
             </>
           )}
+          <ToastFocusBranch />
         </RadixDialog.Content>
       </DialogPortal>
     </DialogRoot>
