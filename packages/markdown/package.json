@@ -44,7 +44,8 @@
     "mermaid-frame",
     "bin",
     "tailwind.css",
-    "README.md"
+    "README.md",
+    "CHANGELOG.md"
   ],
   "sideEffects": false,
   "publishConfig": {
