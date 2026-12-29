@@ -1,6 +1,6 @@
-import { act, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 
@@ -224,6 +224,209 @@ describe('Combobox', () => {
     it('submits an empty string when nothing is chosen', () => {
       const form = renderInForm();
       expect(new FormData(form).getAll('country')).toEqual(['']);
+    });
+  });
+
+  describe('the shown selection', () => {
+    const greek = [
+      { value: 'alpha', label: 'Alpha' },
+      { value: 'beta', label: 'Beta' },
+      { value: 'gamma', label: 'Gamma' },
+    ];
+
+    // Types over the shown label, so the box is never emptied on the way.
+    const typeOver = async (input: HTMLInputElement, text: string) => {
+      await userEvent.type(input, text, {
+        initialSelectionStart: 0,
+        initialSelectionEnd: input.value.length,
+      });
+      expect(input).toHaveValue(text);
+    };
+
+    it('shows the label of a controlled value and follows it when it changes', () => {
+      const { rerender } = render(<Combobox options={greek} aria-label="Letter" value="beta" />);
+      const input = screen.getByRole('combobox', { name: 'Letter' });
+      expect(input).toHaveValue('Beta');
+      rerender(<Combobox options={greek} aria-label="Letter" value="gamma" />);
+      expect(input).toHaveValue('Gamma');
+      rerender(<Combobox options={greek} aria-label="Letter" value="" />);
+      expect(input).toHaveValue('');
+    });
+
+    it('shows the label of a controlled value whose option arrives later', () => {
+      const { rerender } = render(<Combobox options={[]} aria-label="Letter" value="beta" />);
+      const input = screen.getByRole('combobox', { name: 'Letter' });
+      expect(input).toHaveValue('');
+      rerender(<Combobox options={greek} aria-label="Letter" value="beta" />);
+      expect(input).toHaveValue('Beta');
+    });
+
+    it('shows the label of the default value, ahead of a default query', () => {
+      render(
+        <Combobox options={greek} aria-label="Letter" defaultValue="beta" defaultQuery="ga" />,
+      );
+      expect(screen.getByRole('combobox', { name: 'Letter' })).toHaveValue('Beta');
+    });
+
+    it('shows the textValue of an option whose label is not a string', () => {
+      render(
+        <Combobox
+          options={[{ value: 'x', label: <b>X</b>, textValue: 'Ex' }]}
+          aria-label="Letter"
+          value="x"
+        />,
+      );
+      expect(screen.getByRole('combobox', { name: 'Letter' })).toHaveValue('Ex');
+    });
+
+    it('shows the value of an option that has no label', () => {
+      render(<Combobox options={[{ value: 'plain' }]} aria-label="Letter" value="plain" />);
+      expect(screen.getByRole('combobox', { name: 'Letter' })).toHaveValue('plain');
+    });
+
+    it('keeps the label of the picked option when the options no longer hold it', async () => {
+      const { rerender } = render(<Combobox options={greek} aria-label="Letter" />);
+      const input = screen.getByRole('combobox', { name: 'Letter' });
+      await userEvent.click(input);
+      await userEvent.click(screen.getByRole('option', { name: 'Beta' }));
+      rerender(<Combobox options={[greek[0]!]} aria-label="Letter" />);
+      expect(input).toHaveValue('Beta');
+    });
+
+    it('lists every option while the label is shown, and the matches while typing', async () => {
+      render(<Combobox options={greek} aria-label="Letter" defaultValue="beta" />);
+      const input = screen.getByRole<HTMLInputElement>('combobox', { name: 'Letter' });
+      await userEvent.click(input);
+      expect(screen.getAllByRole('option')).toHaveLength(greek.length);
+      await typeOver(input, 'ga');
+      expect(screen.getByRole('option')).toHaveTextContent('Gamma');
+    });
+
+    const endings: [string, () => Promise<void> | void][] = [
+      ['Escape', () => userEvent.keyboard('{Escape}')],
+      ['moving focus to another element', () => userEvent.tab()],
+      [
+        'a press outside',
+        () => {
+          fireEvent.pointerDown(document.body);
+        },
+      ],
+    ];
+
+    it.each(endings)('puts the label back on %s, without a change of value', async (_, end) => {
+      const onValueChange = vi.fn();
+      render(
+        <>
+          <Combobox
+            options={greek}
+            aria-label="Letter"
+            defaultValue="beta"
+            onValueChange={onValueChange}
+          />
+          <button type="button">Next</button>
+        </>,
+      );
+      const input = screen.getByRole<HTMLInputElement>('combobox', { name: 'Letter' });
+      await typeOver(input, 'ga');
+      await end();
+      expect(input).toHaveValue('Beta');
+      expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+      expect(onValueChange).not.toHaveBeenCalled();
+    });
+
+    it.each(endings)('keeps the typed text on %s when nothing is selected', async (_, end) => {
+      render(
+        <>
+          <Combobox options={greek} aria-label="Letter" />
+          <button type="button">Next</button>
+        </>,
+      );
+      const input = screen.getByRole('combobox', { name: 'Letter' });
+      await userEvent.type(input, 'ga');
+      await end();
+      expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+      expect(input).toHaveValue('ga');
+    });
+
+    it('clears the selection once when the box is emptied, and stays empty after blur', async () => {
+      const onValueChange = vi.fn();
+      render(
+        <Combobox
+          options={greek}
+          aria-label="Letter"
+          defaultValue="beta"
+          onValueChange={onValueChange}
+        />,
+      );
+      const input = screen.getByRole('combobox', { name: 'Letter' });
+      await userEvent.clear(input);
+      await userEvent.tab();
+      expect(input).not.toHaveFocus();
+      expect(input).toHaveValue('');
+      expect(onValueChange.mock.calls).toEqual([['']]);
+    });
+
+    it('is empty after a pick when the caller always passes an empty value', async () => {
+      const onValueChange = vi.fn();
+      render(
+        <Combobox options={greek} aria-label="Letter" value="" onValueChange={onValueChange} />,
+      );
+      const input = screen.getByRole('combobox', { name: 'Letter' });
+      await userEvent.type(input, 'be');
+      await userEvent.click(screen.getByRole('option', { name: 'Beta' }));
+      expect(onValueChange.mock.calls).toEqual([['beta']]);
+      expect(input).toHaveValue('');
+    });
+
+    it('empties a controlled query when a typed search ends in a pick', async () => {
+      const onQueryChange = vi.fn();
+      function Controlled() {
+        const [query, setQuery] = useState('');
+        return (
+          <Combobox
+            options={greek}
+            aria-label="Letter"
+            query={query}
+            onQueryChange={(next) => {
+              onQueryChange(next);
+              setQuery(next);
+            }}
+          />
+        );
+      }
+      render(<Controlled />);
+      const input = screen.getByRole('combobox', { name: 'Letter' });
+      await userEvent.type(input, 'ga');
+      await userEvent.click(screen.getByRole('option', { name: 'Gamma' }));
+      expect(onQueryChange.mock.calls).toEqual([['g'], ['ga'], ['']]);
+      expect(input).toHaveValue('Gamma');
+    });
+
+    it('leaves the typed text after picking an option that has no text form', async () => {
+      const onValueChange = vi.fn();
+      render(
+        <Combobox
+          options={[{ value: 'x', label: <b>X</b>, description: 'cross' }]}
+          aria-label="Letter"
+          onValueChange={onValueChange}
+        />,
+      );
+      const input = screen.getByRole('combobox', { name: 'Letter' });
+      await userEvent.type(input, 'cro');
+      await userEvent.click(screen.getByRole('option'));
+      expect(onValueChange).toHaveBeenCalledWith('x');
+      expect(input).toHaveValue('cro');
+    });
+
+    it('submits the current selection while text is being typed', async () => {
+      render(
+        <form aria-label="Letters">
+          <Combobox options={greek} aria-label="Letter" name="letter" defaultValue="beta" />
+        </form>,
+      );
+      await typeOver(screen.getByRole<HTMLInputElement>('combobox', { name: 'Letter' }), 'ga');
+      const form = screen.getByRole<HTMLFormElement>('form', { name: 'Letters' });
+      expect(new FormData(form).getAll('letter')).toEqual(['beta']);
     });
   });
 

@@ -5,17 +5,17 @@ WAI-ARIA combobox pattern — the input owns focus, the listbox is
 referenced via `aria-controls`, and the highlighted option moves via
 `aria-activedescendant` rather than focus.
 
-Selection and the visible query are **separate state**: selecting
-an option syncs the query to the option's label so the user sees what
-was picked. Typing after that reopens the list, re-filters and clears
-the selection — `onValueChange('')` fires — until a new option is
-committed.
+Selection and the search text are **separate state**. The box shows the
+selected option's label unless the user is typing a search. Typing opens
+and filters the list but does not change the selection; picking another
+option replaces it, and emptying the box clears it. Escape, a press
+outside or leaving the box puts the label back.
 
 ## The data shape
 
 `options` is an array where each entry is either a plain string (for
 the simple case) or an object with a `value` and optional `label` /
-`description` / `disabled`.
+`textValue` / `description` / `disabled`.
 
 ```tsx
 <Combobox
@@ -37,7 +37,7 @@ Custom filtering operates on the `NormalizedOption` shape — see below.
 
 The default example demonstrates the simple string-array shape.
 Type to filter; arrow keys navigate the list; Enter or click commits
-the selection and syncs the input.
+the selection, and the input shows it.
 
 <LivePreview example="combobox/default" />
 
@@ -72,12 +72,14 @@ descriptions and disabled state.
 - **`string`** — shorthand for `{ value: string, label: string }`.
   The string is used as both the committed value and the visible
   label.
-- **`{ value: string, label?: ReactNode, description?: ReactNode, disabled?: boolean }`** —
+- **`{ value: string, label?: ReactNode, textValue?: string, description?: ReactNode, disabled?: boolean }`** —
   the rich shape:
   - **`value`** (required) — the string committed to `onValueChange`
     and stored as `value`.
   - **`label`** — visible primary line. Defaults to `value` when
     omitted. Accepts JSX for icons / formatting.
+  - **`textValue`** — the text shown in the box when this option is
+    selected, for an option whose `label` is not a string.
   - **`description`** — small muted secondary line under the label.
   - **`disabled`** — keeps the row in the list, dimmed, but it cannot
     be chosen: a click does nothing, and the arrow keys can highlight
@@ -93,6 +95,8 @@ or interpolate label/description on every keystroke.
 
 - **`value`** — the option's commit value.
 - **`label`** — the option's visible label (ReactNode).
+- **`text`** — the text the box shows when the option is selected.
+  Absent when the label is not a string and there is no `textValue`.
 - **`description`** — the option's description (ReactNode, if any).
 - **`searchText`** — lowercase `label + " " + description`, pre-joined
   for substring matching.
@@ -105,16 +109,35 @@ The two are independent and each can be controlled or uncontrolled:
 
 - **Selection** — `value` + `onValueChange` (controlled), or
   `defaultValue` (uncontrolled). Fires when a row is clicked or Enter
-  commits the highlighted row, and with `''` when typing clears the
-  selection.
+  commits the highlighted row, and with `''` when the user empties the
+  box. In controlled use pass `''`, not `undefined`, for "nothing
+  selected".
 - **Query** — `query` + `onQueryChange` (controlled), or
-  `defaultQuery` (uncontrolled). Fires on every keystroke.
+  `defaultQuery` (uncontrolled). Fires on every keystroke, and with
+  `''` when a search ends and the box goes back to showing a label.
 
-When a selection is committed, the query is synced to the selected
-option's label so the input reflects the choice. Typing in the input
-after that clears the selection: `onValueChange('')` fires on the
-first keystroke, and the value stays empty until the user commits
-another option.
+The box shows the selected option's label, and follows `value` when it
+changes. While a label is shown the open list holds every option. With
+both `value` and `defaultQuery`, the label shows first.
+
+Typing starts a search: the box shows the typed text and the list is
+filtered by it, while the selection stays as it was. A form submitted
+at that point submits the current selection. The search ends in one of
+three ways:
+
+- **A pick** changes the selection. The box shows the new label and the
+  query is `''`.
+- **Escape, a press outside or leaving the box** keeps the selection,
+  puts its label back and sets the query to `''`. With nothing selected,
+  the typed text stays in the box.
+- **Emptying the box** clears the selection: `onValueChange('')` fires.
+
+The label comes from `options`. The Combobox also remembers the option
+picked in it, so that label stays when `options` change to a list
+without it, such as the results of a new request. A `value` whose option
+is not in `options` and was not picked in this Combobox has no label to
+show, so include the option for a saved choice. An option whose `label`
+is JSX needs a `textValue` for the box to show it.
 
 ## Keyboard
 

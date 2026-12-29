@@ -25,10 +25,12 @@ import { cn } from '../../utils/cn';
  * the WAI-ARIA combobox pattern (input owns focus; listbox is referenced via
  * aria-controls; highlighted option via aria-activedescendant).
  *
- * Selection (`value`) and the visible query are separate state. Selecting an
- * option syncs the query to the option's label so the user sees what was
- * picked; subsequent typing reopens the list, re-filters and clears the
- * selection.
+ * Selection (`value`) and the search text (`query`) are separate state. The box
+ * shows the selected option's label unless the user is typing a search. Typing
+ * opens and filters the list but does not change the selection; emptying the
+ * box clears it (`onValueChange('')`). Escape, a press outside or leaving the
+ * box puts the label back. After a pick `query` is `''`. In controlled use pass
+ * `''`, not `undefined`, for "nothing selected".
  *
  * Keys reach the list only while it is open. On a closed list ArrowDown opens
  * it on the first option and ArrowUp on the last, and every other key keeps its
@@ -45,6 +47,11 @@ export type ComboboxOption =
   | {
       value: string;
       label?: ReactNode;
+      /**
+       * The text shown in the box when this option is selected, for an option
+       * whose `label` is not a string.
+       */
+      textValue?: string;
       description?: ReactNode;
       /** Disable selection without removing the option from the list. */
       disabled?: boolean;
@@ -53,17 +60,33 @@ export type ComboboxOption =
 export interface ComboboxProps {
   /** Available options. Strings are normalized to `{ value, label: value }`. */
   options: ReadonlyArray<ComboboxOption>;
-  /** Controlled selected option value. */
+  /**
+   * Controlled selected option value. The box shows that option's label unless
+   * the user is typing a search. Pass `''`, not `undefined`, for "nothing
+   * selected".
+   */
   value?: string;
   /** Default selected value (uncontrolled). */
   defaultValue?: string;
-  /** Fires with the option's `value` when a selection is committed. */
+  /**
+   * Fires with the option's `value` when an option is picked, and with `''`
+   * when the user empties the box. Typing a search does not change the
+   * selection, so it does not fire this.
+   */
   onValueChange?: (value: string) => void;
-  /** Controlled query. */
+  /**
+   * Controlled query: the text the user is searching for. The box shows it, and
+   * it filters the list, while the user types or when no selected label can be
+   * shown. After a pick it is `''`.
+   */
   query?: string;
   /** Default query (uncontrolled). */
   defaultQuery?: string;
-  /** Fires whenever the query changes. */
+  /**
+   * Fires whenever the query changes: as the user types, and with `''` when a
+   * search ends with a label to show, by a pick, Escape, a press outside or
+   * leaving the box.
+   */
   onQueryChange?: (query: string) => void;
   placeholder?: string;
   /** Custom matcher. Default: case-insensitive substring on label/description. */
@@ -109,6 +132,8 @@ export interface ComboboxProps {
 export interface NormalizedOption {
   value: string;
   label: ReactNode;
+  /** The text shown in the box when selected; absent when there is none. */
+  text?: string;
   description?: ReactNode;
   searchText: string;
   disabled?: boolean;
@@ -116,7 +141,7 @@ export interface NormalizedOption {
 
 function normalize(option: ComboboxOption): NormalizedOption {
   if (typeof option === 'string') {
-    return { value: option, label: option, searchText: option.toLowerCase() };
+    return { value: option, label: option, text: option, searchText: option.toLowerCase() };
   }
   const labelString =
     typeof option.label === 'string'
@@ -125,9 +150,11 @@ function normalize(option: ComboboxOption): NormalizedOption {
         ? option.value
         : '';
   const descriptionString = typeof option.description === 'string' ? option.description : '';
+  const label = option.label ?? option.value;
   return {
     value: option.value,
-    label: option.label ?? option.value,
+    label,
+    text: option.textValue ?? (typeof label === 'string' ? label : undefined),
     description: option.description,
     searchText: `${labelString} ${descriptionString}`.toLowerCase(),
     disabled: option.disabled,
@@ -181,35 +208,44 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
     onChange: onValueChange,
   });
 
-  const initialQuery = useMemo(() => {
-    if (defaultQuery !== undefined) return defaultQuery;
-    if (defaultValue !== undefined) {
-      const opt = normalized.find((o) => o.value === defaultValue);
-      if (opt && typeof opt.label === 'string') return opt.label;
-    }
-    return '';
-  }, [defaultQuery, defaultValue, normalized]);
-
   const [query, setQuery] = useControllableState<string>({
     value: queryProp,
-    defaultValue: initialQuery,
+    defaultValue: defaultQuery ?? '',
     onChange: onQueryChange,
   });
+
+  // The user is typing a search, so the box shows `query`, not the selection.
+  const [searching, setSearching] = useState(false);
+  // The last pick's text, for when `options` no longer hold the picked option.
+  const [picked, setPicked] = useState<{ value: string; text: string } | null>(null);
+
+  const selected = value ? normalized.find((o) => o.value === value) : undefined;
+  const selectedText = selected?.text ?? (picked?.value === value ? picked?.text : undefined);
+  const showsSelection = selectedText !== undefined && !searching;
+  const filterQuery = showsSelection ? '' : (query ?? '');
 
   const [open, setOpen] = useState(false);
   const wrapperRef = useRef<HTMLDivElement>(null);
 
-  useOutsideClick(wrapperRef, () => setOpen(false));
+  // Ends a search without a pick: the selection stands and its label returns.
+  // With no label to show, the typed text stays.
+  const endSearch = () => {
+    setOpen(false);
+    setSearching(false);
+    if (selectedText !== undefined) setQuery('');
+  };
+
+  useOutsideClick(wrapperRef, endSearch);
 
   // A Dialog or Drawer closes on an Escape it catches on `document` in the
   // capture phase, before the input's own key handler runs, unless the key is
   // already handled. While the list is open, `useEscapeWithin` catches Escape
   // first: it closes the list and is marked handled, so the overlay stays.
-  useEscapeWithin(wrapperRef, () => setOpen(false), open);
+  useEscapeWithin(wrapperRef, endSearch, open);
 
   const filtered = useMemo(
-    () => (query ? normalized.filter((o) => filter(o, query)) : normalized),
-    [normalized, query, filter],
+    () => (filterQuery ? normalized.filter((o) => filter(o, filterQuery)) : normalized),
+    [normalized, filterQuery, filter],
   );
 
   const { cursor, setCursor, onKeyDown } = useKeyboardList({
@@ -223,17 +259,19 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
 
   useEffect(() => {
     setCursor(0);
-  }, [query, setCursor]);
+  }, [filterQuery, setCursor]);
 
   function commit(option: NormalizedOption) {
     setValue(option.value);
-    if (typeof option.label === 'string') setQuery(option.label);
+    setPicked(option.text !== undefined ? { value: option.value, text: option.text } : null);
+    setSearching(false);
+    if (option.text !== undefined) setQuery('');
     setOpen(false);
   }
 
   const handleKey = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === 'Escape') {
-      if (!isComposing(event.nativeEvent)) setOpen(false);
+      if (!isComposing(event.nativeEvent)) endSearch();
       return;
     }
     if (!open) {
@@ -256,7 +294,7 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
 
   const handleBlur = (event: FocusEvent<HTMLInputElement>) => {
     if (wrapperRef.current && !wrapperRef.current.contains(event.relatedTarget as Node | null)) {
-      setOpen(false);
+      endSearch();
     }
   };
 
@@ -277,11 +315,13 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
         }
         disabled={disabled}
         placeholder={placeholder}
-        value={query ?? ''}
+        value={showsSelection ? selectedText : (query ?? '')}
         onChange={(e) => {
-          setQuery(e.target.value);
+          const text = e.target.value;
+          setQuery(text);
+          setSearching(true);
           setOpen(true);
-          if (value !== undefined) setValue('');
+          if (text === '' && value) setValue('');
         }}
         onFocus={() => setOpen(true)}
         onBlur={handleBlur}
