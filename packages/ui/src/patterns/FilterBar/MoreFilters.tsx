@@ -22,9 +22,8 @@ import { cn } from '../../utils/cn';
  * The content is rendered at the end of `body`, so it takes the document's
  * density and theme, not those of a region around the bar.
  *
- * A `Combobox` inside it has its list cut off, because that list is not
- * portalled and the content scrolls. Put a combobox in the bar itself; a
- * `Select` or a `DatePicker` works here.
+ * A `Combobox`, a `Select` and a `DatePicker` all work inside it, because each
+ * draws its list above the page.
  */
 
 export interface MoreFiltersProps {

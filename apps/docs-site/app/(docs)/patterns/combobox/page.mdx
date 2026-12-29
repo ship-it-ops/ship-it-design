@@ -55,6 +55,14 @@ the drawer open.
 
 <LivePreview example="combobox/in-drawer" />
 
+## Where the list is drawn
+
+The list is drawn at the end of `body`, not inside the Combobox, so a scrolling
+popover, drawer or dialog does not cut it off. It is as wide as the box and
+opens under it, or above it when there is no room below. It takes the theme and
+density of the nearest `data-theme` and `data-density` around the box when it
+opens. Styles that reached the list through an ancestor selector no longer do.
+
 ## Rich options
 
 When you need a secondary description line, a disabled state, or a

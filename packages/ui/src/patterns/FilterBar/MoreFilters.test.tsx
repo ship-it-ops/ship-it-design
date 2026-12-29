@@ -1,8 +1,10 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createRef, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
+
+import { Combobox } from '../Combobox';
 
 import { MoreFilters } from './MoreFilters';
 
@@ -194,6 +196,25 @@ describe('MoreFilters', () => {
         'overflow-y-auto',
       );
     });
+  });
+
+  it('stays open while a Combobox inside it opens its list and an option is chosen', async () => {
+    render(
+      <MoreFilters>
+        <Combobox aria-label="Repository" options={['api', 'web']} />
+      </MoreFilters>,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'More filters' }));
+    const dialog = screen.getByRole('dialog', { name: 'More filters' });
+    const input = screen.getByRole('combobox', { name: 'Repository' });
+    await userEvent.click(input);
+    const option = screen.getByRole('option', { name: 'web' });
+    expect(dialog).not.toContainElement(option);
+    fireEvent.pointerDown(option);
+    await userEvent.click(option);
+    expect(input).toHaveValue('web');
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    expect(dialog).toBeInTheDocument();
   });
 
   it('forwards its ref to the button', () => {

@@ -1,7 +1,10 @@
 'use client';
 
+import { useFocusScopeBranch } from '@radix-ui/react-focus-scope';
+import * as Popper from '@radix-ui/react-popper';
 import {
   forwardRef,
+  useCallback,
   useEffect,
   useId,
   useMemo,
@@ -13,12 +16,12 @@ import {
   type MouseEvent,
   type ReactNode,
 } from 'react';
+import { createPortal } from 'react-dom';
 
 import { useFieldControl } from '../../components/Field';
 import { useControllableState } from '../../hooks/useControllableState';
 import { isComposing, useEscapeWithin } from '../../hooks/useEscapeWithin';
 import { useKeyboardList } from '../../hooks/useKeyboardList';
-import { useOutsideClick } from '../../hooks/useOutsideClick';
 import { cn } from '../../utils/cn';
 import { scrollTopToReveal } from '../../utils/reveal-in-scroller';
 
@@ -43,6 +46,11 @@ import { scrollTopToReveal } from '../../utils/reveal-in-scroller';
  * enclosing form. On a closed list every key but ArrowDown and ArrowUp keeps its
  * native behaviour in the input (Home/End move the caret, Enter submits an
  * enclosing form).
+ *
+ * The list is drawn in a layer of its own at the end of `body` (or of the shadow
+ * root the box is in), so nothing around the box clips or covers it. It opens
+ * under the box, or above it when there is no room, and takes the nearest
+ * `data-theme` and `data-density` of the box. Focus never moves to it.
  *
  * As a plain child of a `Field`, the input binds to it: the field's label
  * names it, its hint and error describe it, and it is marked invalid and
@@ -168,6 +176,24 @@ function normalize(option: ComboboxOption): NormalizedOption {
   };
 }
 
+/** Where an open list is drawn, and the theme and density it is drawn in. */
+interface ListLayer {
+  container: Element | ShadowRoot;
+  theme?: string;
+  density?: string;
+}
+
+function listLayerFor(wrapper: HTMLElement): ListLayer {
+  const root = wrapper.getRootNode();
+  const nearest = (attribute: string) =>
+    wrapper.closest(`[${attribute}]`)?.getAttribute(attribute) ?? undefined;
+  return {
+    container: root instanceof ShadowRoot ? root : document.body,
+    theme: nearest('data-theme'),
+    density: nearest('data-density'),
+  };
+}
+
 const defaultFilter = (option: NormalizedOption, query: string) =>
   option.searchText.includes(query.toLowerCase());
 
@@ -234,6 +260,12 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
   const [open, setOpen] = useState(false);
   const wrapperRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
+  const [layer, setLayer] = useState<ListLayer | null>(null);
+
+  // A Dialog or Drawer blocks wheel and touch scrolling outside its content,
+  // except in elements registered with it as branches.
+  const [layerElement, setLayerElement] = useState<HTMLDivElement | null>(null);
+  useFocusScopeBranch(layerElement);
 
   // Ends a search without a pick: the selection stands and its label returns.
   // With no label to show, the typed text stays.
@@ -243,13 +275,26 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
     if (selectedText !== undefined) setQuery('');
   };
 
-  useOutsideClick(wrapperRef, endSearch);
+  // The list is outside the wrapper, so a press on either is inside. The path
+  // is read, not the target, which a shadow root retargets to its host. No
+  // dependency list: `endSearch` is a new function on every render.
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (event: PointerEvent) => {
+      const path = event.composedPath();
+      const isInside = [wrapperRef.current, listRef.current].some((el) => el && path.includes(el));
+      if (!isInside) endSearch();
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    return () => document.removeEventListener('pointerdown', onPointerDown);
+  });
 
   // A Dialog or Drawer closes on an Escape it catches on `document` in the
   // capture phase, before the input's own key handler runs, unless the key is
   // already handled. While the list is open, `useEscapeWithin` catches Escape
   // first: it closes the list and is marked handled, so the overlay stays.
   useEscapeWithin(wrapperRef, endSearch, open);
+  useEscapeWithin(listRef, endSearch, open);
 
   const filtered = useMemo(
     () => (filterQuery ? normalized.filter((o) => filter(o, filterQuery)) : normalized),
@@ -279,22 +324,26 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
   const openList = (fallback = 0, labelShown = showsSelection) => {
     const index = labelShown ? filtered.findIndex((o) => o.value === value) : -1;
     setCursor(index >= 0 ? index : fallback);
+    if (wrapperRef.current) setLayer(listLayerFor(wrapperRef.current));
     setOpen(true);
   };
 
   // Keeps the highlighted option in view. The option is found through the list,
   // as `document.getElementById` finds nothing inside a shadow root.
-  useEffect(() => {
+  const revealActiveOption = useCallback(() => {
     const list = listRef.current;
     const option = list?.children[cursor] as HTMLElement | undefined;
-    if (!open || !list || !option) return;
+    if (!list || !option) return;
     list.scrollTop = scrollTopToReveal(
       list.scrollTop,
       list.clientHeight,
       option.offsetTop,
       option.offsetHeight,
     );
-  }, [cursor, open, filterQuery]);
+  }, [cursor]);
+  useEffect(() => {
+    if (open) revealActiveOption();
+  }, [revealActiveOption, open, filterQuery]);
 
   function commit(option: NormalizedOption) {
     setValue(option.value);
@@ -340,121 +389,148 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
   const rowClass = 'text-text-dim text-body-sm px-2 py-3 text-center';
 
   const handleBlur = (event: FocusEvent<HTMLInputElement>) => {
-    if (wrapperRef.current && !wrapperRef.current.contains(event.relatedTarget as Node | null)) {
-      endSearch();
-    }
+    const next = event.relatedTarget as Node | null;
+    if (!wrapperRef.current?.contains(next) && !listRef.current?.contains(next)) endSearch();
   };
 
   return (
-    <div ref={wrapperRef} className="relative" style={{ width }}>
-      <input
-        ref={ref}
-        {...controlProps}
-        id={inputId}
-        type="text"
-        role="combobox"
-        autoComplete="off"
-        aria-autocomplete="list"
-        aria-expanded={open}
-        aria-controls={listboxId}
-        aria-activedescendant={
-          open && filtered.length > 0 ? `${listboxId}-option-${cursor}` : undefined
-        }
-        disabled={disabled}
-        placeholder={placeholder}
-        value={showsSelection ? selectedText : (query ?? '')}
-        onChange={(e) => {
-          const text = e.target.value;
-          setQuery(text);
-          setSearching(true);
-          openList(0, false);
-          if (text === '' && value) setValue('');
-        }}
-        onFocus={() => openList()}
-        onClick={handleClick}
-        onBlur={handleBlur}
-        onKeyDown={handleKey}
-        className={cn(
-          'bg-panel text-text text-body block w-full rounded-md border px-3 py-2 outline-none',
-          'transition-[border,box-shadow] duration-(--duration-micro)',
-          'placeholder:text-text-dim',
-          'focus-visible:ring-[3px]',
-          invalid
-            ? 'border-err focus-visible:border-err focus-visible:ring-err/30'
-            : 'border-border focus-visible:border-focus-ring focus-visible:ring-accent-dim',
-          'disabled:cursor-not-allowed disabled:opacity-40',
-        )}
-      />
-      {open && (
-        <ul
-          ref={listRef}
-          id={listboxId}
-          role="listbox"
-          aria-labelledby={ariaLabelledBy}
-          aria-label={ariaLabelledBy ? undefined : (ariaLabel ?? 'Suggestions')}
-          className={cn(
-            // The list must stay positioned: an option's `offsetTop`, which
-            // scrolling to the highlight uses, is measured from the nearest
-            // positioned ancestor.
-            'z-dropdown absolute top-full right-0 left-0 mt-1 max-h-[220px] overflow-auto',
-            'border-border bg-panel rounded-md border p-1 shadow-lg',
-          )}
-        >
-          {filtered.length === 0 && !loading ? (
-            <li className={rowClass} role="presentation">
-              {emptyState ?? 'No matches'}
-            </li>
-          ) : (
-            filtered.map((option, i) => {
-              const isActive = i === cursor;
-              return (
-                <li
-                  key={option.value}
-                  id={`${listboxId}-option-${i}`}
-                  role="option"
-                  aria-selected={isActive}
-                  aria-disabled={option.disabled || undefined}
-                  onMouseEnter={() => setCursor(i)}
-                  onMouseDown={(e) => {
-                    e.preventDefault(); // keep focus on input
-                    if (!option.disabled) commit(option);
-                  }}
-                  className={cn(
-                    'text-text text-body-sm cursor-pointer rounded-sm px-[10px] py-2',
-                    // The background alone is too faint to see, so a ring in the
-                    // focus colour, drawn inside the option, marks it too. Forced
-                    // colours drop both; there `outline-hidden` draws an outline
-                    // the browser repaints visibly, kept inside the scrolling
-                    // list by the offset.
-                    isActive &&
-                      'bg-accent-dim text-accent-text ring-focus-ring ring-2 outline-hidden -outline-offset-2 ring-inset',
-                    option.disabled && 'pointer-events-none opacity-40',
-                  )}
-                >
-                  <div>{option.label}</div>
-                  {option.description && (
-                    <div className="text-text-dim text-caption">{option.description}</div>
-                  )}
+    <Popper.Root>
+      <Popper.Anchor asChild>
+        <div ref={wrapperRef} className="relative" style={{ width }}>
+          <input
+            ref={ref}
+            {...controlProps}
+            id={inputId}
+            type="text"
+            role="combobox"
+            autoComplete="off"
+            aria-autocomplete="list"
+            aria-expanded={open}
+            aria-controls={listboxId}
+            aria-activedescendant={
+              open && filtered.length > 0 ? `${listboxId}-option-${cursor}` : undefined
+            }
+            disabled={disabled}
+            placeholder={placeholder}
+            value={showsSelection ? selectedText : (query ?? '')}
+            onChange={(e) => {
+              const text = e.target.value;
+              setQuery(text);
+              setSearching(true);
+              openList(0, false);
+              if (text === '' && value) setValue('');
+            }}
+            onFocus={() => openList()}
+            onClick={handleClick}
+            onBlur={handleBlur}
+            onKeyDown={handleKey}
+            className={cn(
+              'bg-panel text-text text-body block w-full rounded-md border px-3 py-2 outline-none',
+              'transition-[border,box-shadow] duration-(--duration-micro)',
+              'placeholder:text-text-dim',
+              'focus-visible:ring-[3px]',
+              invalid
+                ? 'border-err focus-visible:border-err focus-visible:ring-err/30'
+                : 'border-border focus-visible:border-focus-ring focus-visible:ring-accent-dim',
+              'disabled:cursor-not-allowed disabled:opacity-40',
+            )}
+          />
+          {/* Mounted for the Combobox's lifetime so the loading text is announced
+              when it arrives; the row in the list is presentational and not
+              announced. It holds the text only while the list is open, so
+              options that load as the page mounts are not announced to someone
+              nowhere near them. */}
+          <span role="status" className="sr-only">
+            {loading && open ? loadingAnnouncement : null}
+          </span>
+          {name && <input type="hidden" name={name} value={value ?? ''} readOnly />}
+        </div>
+      </Popper.Anchor>
+      {open &&
+        layer &&
+        createPortal(
+          <Popper.Content
+            ref={setLayerElement}
+            side="bottom"
+            align="start"
+            sideOffset={4}
+            collisionPadding={8}
+            // A list opened on a selection far down is measured before it is placed.
+            onPlaced={revealActiveOption}
+            data-theme={layer.theme}
+            data-density={layer.density}
+            className="z-popover"
+            // A modal sets `pointer-events: none` on `body`, which the list would inherit.
+            style={{ pointerEvents: 'auto' }}
+          >
+            <ul
+              ref={listRef}
+              id={listboxId}
+              role="listbox"
+              aria-labelledby={ariaLabelledBy}
+              aria-label={ariaLabelledBy ? undefined : (ariaLabel ?? 'Suggestions')}
+              // Chrome makes a scrolling element a Tab stop unless it has a tabindex.
+              tabIndex={-1}
+              // Keeps focus in the input wherever the list is pressed: an option,
+              // a disabled option, which lets the press through, or the padding.
+              onMouseDown={(e) => e.preventDefault()}
+              className={cn(
+                // The list must stay positioned: an option's `offsetTop`, which
+                // scrolling to the highlight uses, is measured from the nearest
+                // positioned ancestor. The height falls back to 220px until the
+                // layer is placed and Radix sets the space available.
+                'relative max-h-[min(220px,var(--radix-popper-available-height,220px))] w-[var(--radix-popper-anchor-width)] overflow-auto',
+                'border-border bg-panel rounded-md border p-1 shadow-lg',
+              )}
+            >
+              {filtered.length === 0 && !loading ? (
+                <li className={rowClass} role="presentation">
+                  {emptyState ?? 'No matches'}
                 </li>
-              );
-            })
-          )}
-          {loading && (
-            <li className={rowClass} role="presentation">
-              {loadingText}
-            </li>
-          )}
-        </ul>
-      )}
-      {/* Mounted for the Combobox's lifetime so the loading text is announced
-          when it arrives; the row above is presentational and not announced.
-          It holds the text only while the list is open, so options that load
-          as the page mounts are not announced to someone nowhere near them. */}
-      <span role="status" className="sr-only">
-        {loading && open ? loadingAnnouncement : null}
-      </span>
-      {name && <input type="hidden" name={name} value={value ?? ''} readOnly />}
-    </div>
+              ) : (
+                filtered.map((option, i) => {
+                  const isActive = i === cursor;
+                  return (
+                    <li
+                      key={option.value}
+                      id={`${listboxId}-option-${i}`}
+                      role="option"
+                      aria-selected={isActive}
+                      aria-disabled={option.disabled || undefined}
+                      onMouseEnter={() => setCursor(i)}
+                      onMouseDown={() => {
+                        if (!option.disabled) commit(option);
+                      }}
+                      className={cn(
+                        'text-text text-body-sm cursor-pointer rounded-sm px-[10px] py-2',
+                        // The background alone is too faint to see, so a ring in the
+                        // focus colour, drawn inside the option, marks it too. Forced
+                        // colours drop both; there `outline-hidden` draws an outline
+                        // the browser repaints visibly, kept inside the scrolling
+                        // list by the offset.
+                        isActive &&
+                          'bg-accent-dim text-accent-text ring-focus-ring ring-2 outline-hidden -outline-offset-2 ring-inset',
+                        option.disabled && 'pointer-events-none opacity-40',
+                      )}
+                    >
+                      <div>{option.label}</div>
+                      {option.description && (
+                        <div className="text-text-dim text-caption">{option.description}</div>
+                      )}
+                    </li>
+                  );
+                })
+              )}
+              {loading && (
+                <li className={rowClass} role="presentation">
+                  {loadingText}
+                </li>
+              )}
+            </ul>
+          </Popper.Content>,
+          layer.container,
+        )}
+    </Popper.Root>
   );
 });
 
