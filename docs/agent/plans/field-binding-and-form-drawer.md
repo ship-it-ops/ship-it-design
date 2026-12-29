@@ -60,7 +60,7 @@ Everything a user of an existing app could see or hear change without touching t
 - `dismissible` and a form option on `WizardDialog`, `Dialog` or `Sheet`.
 - Upgrading Radix packages beyond what F-17 needs: two packages move, and the lower bounds of the nine other overlay packages rise to what is installed today, with no resolved version changing.
 - The loading, error and empty states, the page header, the description list, the filter bar, the record card and the app shell: the next plans.
-- The open question about one vocabulary for callbacks ([variant-tone-callback-vocabulary-consolidation](../open-questions/variant-tone-callback-vocabulary-consolidation.md)). New controls here use `onValueChange` where they have a value of their own, as that note's proposal and their neighbours do.
+- The open question about one vocabulary for callbacks ([variant-tone-callback-vocabulary-consolidation](../archive/variant-tone-callback-vocabulary-consolidation.md)). New controls here use `onValueChange` where they have a value of their own, as that note's proposal and their neighbours do.
 
 ## Constraints
 
@@ -550,4 +550,4 @@ Left open, none blocking:
 - [a-form-control-binds-to-its-field-with-usefieldcontrol](../patterns/a-form-control-binds-to-its-field-with-usefieldcontrol.md): how a new control binds, written from this build
 - [two-copies-of-radix-focus-internals-loop-forever](../scars/two-copies-of-radix-focus-internals-loop-forever.md), [radix-dialog-takes-escape-before-a-controls-own-handler](../scars/radix-dialog-takes-escape-before-a-controls-own-handler.md) and [radix-select-needs-an-undefined-value-to-submit-blank](../scars/radix-select-needs-an-undefined-value-to-submit-blank.md): three traps this build met
 - [form-drawer-says-nothing-while-saving](../archive/form-drawer-says-nothing-while-saving.md): left for the maintainer
-- [variant-tone-callback-vocabulary-consolidation](../open-questions/variant-tone-callback-vocabulary-consolidation.md): the naming question this plan does not settle
+- [variant-tone-callback-vocabulary-consolidation](../archive/variant-tone-callback-vocabulary-consolidation.md): the naming question this plan does not settle

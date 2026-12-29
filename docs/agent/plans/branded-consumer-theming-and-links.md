@@ -597,7 +597,7 @@ Left open, none blocking:
 - [hoisted-linker-stale-nested-node-modules](../scars/hoisted-linker-stale-nested-node-modules.md) — why T1 removes every `node_modules`
 - [v0-changeset-patch-policy](../decisions/v0-changeset-patch-policy.md) — every changeset is a patch
 - [ds-upstream-gaps-roadmap](../plans/ds-upstream-gaps-roadmap.md) — the earlier gap list from another consumer
-- [variant-tone-callback-vocabulary-consolidation](../open-questions/variant-tone-callback-vocabulary-consolidation.md) — its recommendation to drop `info` predates the `info` role; T19 adds a line to it
+- [variant-tone-callback-vocabulary-consolidation](../archive/variant-tone-callback-vocabulary-consolidation.md) — its recommendation to drop `info` predates the `info` role; T19 adds a line to it
 - [primary-role-split-from-accent](../decisions/primary-role-split-from-accent.md) — why the action colour is its own role and the accent is for marks only
 - [nested-theme-scopes-over-inverse-tokens](../decisions/nested-theme-scopes-over-inverse-tokens.md) — why a dark region is a theme scope, and the selectors that make it work
 - [link-provider-over-aschild](../decisions/link-provider-over-aschild.md) — why router links go through one provider
