@@ -355,6 +355,8 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
   // Ends a search the user left without a pick or Escape: the option the text
   // names is picked.
   const settleSearch = () => {
+    // Focus may leave during a tap: its `click` must not settle a second time.
+    touchedOutsideRef.current = false;
     // A `query` the caller has yet to empty is not reported again.
     if (!showsUnpickedText) {
       setOpen(false);
@@ -367,11 +369,16 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
 
   // The list is outside the wrapper, so a press on either is inside. The path
   // is read, not the target, which a shadow root retargets to its host. No
-  // dependency list: `settleSearch` is a new function on every render. A search
-  // may go on with the list closed, after the window has lost focus.
+  // dependency list: `settleSearch` is a new function on every render. Text that
+  // was not picked may stay with the list closed: after the window has lost
+  // focus, or until the `click` of a tap.
   useEffect(() => {
-    if (!open && !searching) return;
+    if (!open && !showsUnpickedText) return;
     const onPointerDown = (event: PointerEvent) => {
+      // A `query` the app set in a box the user is not in is left alone.
+      const root = wrapperRef.current?.getRootNode() as Document | ShadowRoot | undefined;
+      const hasFocus = !!wrapperRef.current?.contains(root?.activeElement ?? null);
+      if (!open && !searching && !hasFocus) return;
       const path = event.composedPath();
       const isInside = [wrapperRef.current, listRef.current].some((el) => el && path.includes(el));
       // A finger that goes down may start to scroll, which leaves the focus in
@@ -383,7 +390,6 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
     const onClick = (event: globalThis.MouseEvent) => {
       // `detail` is 0 for a click made by a script.
       if (!touchedOutsideRef.current || event.detail === 0) return;
-      touchedOutsideRef.current = false;
       settleSearch();
     };
     document.addEventListener('pointerdown', onPointerDown);
@@ -404,14 +410,16 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
   // `onSubmit` and before the browser reads the form; `flushSync` has the hidden
   // input hold the new value by then. A `submit` event does not leave a shadow
   // root, so the root is the wrapper's own, read again when a list opens in
-  // another container. The listener is not replaced on a render: settling one
-  // Combobox renders the others of the form, and a listener added while the event
-  // is dispatched is not called.
+  // another container. The document is listened to as well, for a box that was
+  // rendered in a fragment and then put on the page; where it is the root, the
+  // second call adds nothing. The listener is not replaced on a render: settling
+  // one Combobox renders the others of the form, and a listener added while the
+  // event is dispatched is not called.
   const container = layer?.container;
   useEffect(() => {
     const wrapper = wrapperRef.current;
     if (!wrapper) return;
-    const root = wrapper.getRootNode();
+    const roots = [wrapper.getRootNode(), wrapper.ownerDocument];
     const onSubmit = (event: Event) => {
       if (event.target !== wrapper.closest('form')) return;
       // Renders what the handler that submits has set, such as a pick when the
@@ -419,8 +427,9 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
       flushSync(() => {});
       if (settleRef.current) flushSync(settleRef.current);
     };
-    root.addEventListener('submit', onSubmit, { capture: true });
-    return () => root.removeEventListener('submit', onSubmit, { capture: true });
+    roots.forEach((root) => root.addEventListener('submit', onSubmit, { capture: true }));
+    return () =>
+      roots.forEach((root) => root.removeEventListener('submit', onSubmit, { capture: true }));
   }, [container]);
 
   // A Dialog or Drawer closes on an Escape it catches on `document` in the

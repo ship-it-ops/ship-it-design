@@ -1185,6 +1185,40 @@ describe('Combobox', () => {
       }
     });
 
+    it('settles a prefilled text after the box has moved from a fragment to the page', async () => {
+      const container = document.createElement('div');
+      const fragment = document.createDocumentFragment();
+      fragment.append(container);
+      const onValueChange = vi.fn();
+      let sent: FormDataEntryValue | null | undefined;
+      render(
+        <form
+          aria-label="Order"
+          onSubmit={(event) => {
+            event.preventDefault();
+            sent = new FormData(event.currentTarget).get('plan');
+          }}
+        >
+          <Combobox
+            name="plan"
+            aria-label="Plan"
+            options={plans}
+            defaultQuery="Gamma"
+            onValueChange={onValueChange}
+          />
+        </form>,
+        { container },
+      );
+      document.body.append(fragment);
+      try {
+        act(() => getForm().requestSubmit());
+        expect({ box: getBox().value, sent }).toEqual({ box: 'Gamma', sent: 'g' });
+        expect(onValueChange.mock.calls).toEqual([['g']]);
+      } finally {
+        container.remove();
+      }
+    });
+
     // Settling one Combobox renders the parent they share, and with it the others,
     // while the `submit` event is still being dispatched.
     describe('several in one form, their values in the parent', () => {
@@ -1322,6 +1356,47 @@ describe('Combobox', () => {
         await act();
         expect({ box: getBox().value, sent, changes }).toEqual(expected);
       });
+
+      it('reports the emptied query before the new value on a pick', async () => {
+        const calls: string[] = [];
+        renderInForm({
+          onQueryChange: (next) => calls.push(`query=${next}`),
+          onValueChange: (next) => calls.push(`value=${next}`),
+        });
+        await typeInBox('g{Enter}');
+        expect(calls).toEqual(['query=g', 'query=', 'value=g']);
+      });
+
+      it('reports a pick once to a caller that submits before it sets its state', async () => {
+        const changes: string[] = [];
+        let isSubmitting = false;
+        function Order() {
+          const [plan, setPlan] = useState('');
+          return (
+            <form aria-label="Order" onSubmit={(event) => event.preventDefault()}>
+              <Combobox
+                name="plan"
+                aria-label="Plan"
+                options={plans}
+                value={plan}
+                onValueChange={(next) => {
+                  changes.push(next);
+                  // As in a browser, which ignores a submission during another.
+                  if (!isSubmitting) {
+                    isSubmitting = true;
+                    getForm().requestSubmit();
+                    isSubmitting = false;
+                  }
+                  setPlan(next);
+                }}
+              />
+            </form>
+          );
+        }
+        render(<Order />);
+        await typeInBox('gamma{Enter}');
+        expect({ box: getBox().value, changes }).toEqual({ box: 'Gamma', changes: ['g'] });
+      });
     });
 
     it('sends a value the app set in the handler that submits', async () => {
@@ -1397,6 +1472,60 @@ describe('Combobox', () => {
         fireEvent.click(document.body, { detail: 1 });
         expect(getBox()).toHaveValue(shown);
         expect(onValueChange.mock.calls).toEqual(changes);
+      });
+
+      const tapOutside = () => {
+        fireEvent.pointerDown(document.body, touch);
+        fireEvent.pointerUp(document.body, touch);
+        fireEvent.click(document.body, { detail: 1 });
+      };
+
+      describe.each([
+        ['Gamma', 'Gamma', [['g']]],
+        ['ga', '', []],
+      ])('with a default query of %s', (defaultQuery, shown, changes) => {
+        it('settles it on a tap outside that moves no focus', async () => {
+          const onValueChange = vi.fn();
+          renderInForm({ defaultQuery, onValueChange });
+          await userEvent.click(getBox());
+          tapOutside();
+          expect(getBox()).toHaveValue(shown);
+          expect(onValueChange.mock.calls).toEqual(changes);
+        });
+
+        it('settles it on such a tap after a swipe has closed the list', async () => {
+          const onValueChange = vi.fn();
+          renderInForm({ defaultQuery, onValueChange });
+          await userEvent.click(getBox());
+          fireEvent.pointerDown(document.body, touch);
+          fireEvent.pointerCancel(document.body, touch);
+          expect(getBox()).toHaveValue(defaultQuery);
+          tapOutside();
+          expect(getBox()).toHaveValue(shown);
+          expect(onValueChange.mock.calls).toEqual(changes);
+        });
+
+        it('leaves it alone on a press outside a box the user never touched', () => {
+          const onValueChange = vi.fn();
+          const onQueryChange = vi.fn();
+          renderInForm({ defaultQuery, onValueChange, onQueryChange });
+          tapOutside();
+          fireEvent.pointerDown(document.body, { pointerType: 'mouse' });
+          fireEvent.click(document.body, { detail: 1 });
+          expect(getBox()).toHaveValue(defaultQuery);
+          expect(onValueChange).not.toHaveBeenCalled();
+          expect(onQueryChange).not.toHaveBeenCalled();
+        });
+      });
+
+      it('reports the emptied query once on a tap that moves focus, when the caller keeps it', async () => {
+        const onQueryChange = vi.fn();
+        renderInForm({ query: 'ga', onQueryChange });
+        await userEvent.click(getBox());
+        fireEvent.pointerDown(document.body, touch);
+        act(() => getBox().blur());
+        fireEvent.click(document.body, { detail: 1 });
+        expect(onQueryChange.mock.calls).toEqual([['']]);
       });
 
       it('keeps the typed text on a click by a script after a swipe', async () => {
