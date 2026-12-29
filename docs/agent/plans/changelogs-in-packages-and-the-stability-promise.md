@@ -1,6 +1,6 @@
 ---
 type: plan
-status: active
+status: completed
 approval: approved
 created: 2026-12-28
 updated: 2026-12-29
@@ -147,13 +147,20 @@ graph TD
 
 ## Audit
 
-Review pending.
+Not reviewed before the build. The change itself was reviewed; see Status.
 
 ## Status
 
-Approved by the maintainer on 2026-12-29 ("Okay yeah go ahead"). Linted only; no reviewer read it. Not built. All the plans for this list of requests land on one branch, `consumer-requests-2026-12`, and are published together in one release (the maintainer, 2026-12-29: "we want one release for all the work"). Build this plan on that branch.
+Approved by the maintainer on 2026-12-29 ("Okay yeah go ahead"). Linted only; no reviewer read it. All the plans for this list of requests land on one branch, `consumer-requests-2026-12`, and are published together in one release (the maintainer, 2026-12-29: "we want one release for all the work"). Build this plan on that branch.
 
 2026-12-29, plan correction, approved by the maintainer: T1's Verify ran `pnpm pack --dry-run`, an option pnpm 9.12.0 does not have, so it could never pass. It now runs `npm pack --dry-run --ignore-scripts`, which finds the changelog with the change and not without it.
+
+2026-12-29, built on `consumer-requests-2026-12`, `1881c10` to `8110571`. Still to be shown, after the release, by a person or the executor: `npm pack @ship-it-ui/ui@latest --dry-run` lists `CHANGELOG.md` (SC-1 on npm itself).
+
+- T1: done, `965564c`. All eleven packages list the file, and a dry-run pack of `@ship-it-ui/ui` holds it.
+- T2: done, `1881c10`, corrected by `1e2b21d` and `8110571`.
+- Review: one independent reviewer, two rounds. The first found statements on the page that were not true, all from this plan's wording: the "Behaviour change:" marker is in no changelog from before this release, not every package names the others as peers, and the promise left out the exception the decision note allows. The maintainer approved correcting them, stating the exception, and removing "Tree-shakeable ESM" from the Principles page, which no card covered. The second round found that a corrected sentence promised unchanged behaviour; it now promises only the names. That last one-line fix was not reviewed again.
+- Left open: `docs/contributing.md`, `.changeset/README.md` and `.github/PIPELINES.md` still describe choosing patch, minor or major and do not mention the marker. The page says the changelog is in the npm package, which becomes true only when the release is published.
 
 ## Related
 
