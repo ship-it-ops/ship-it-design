@@ -141,14 +141,24 @@ is JSX needs a `textValue` for the box to show it.
 
 ## Keyboard
 
-The list opens when the input is focused. While it is open, ArrowDown
-and ArrowUp move the highlight, Home and End jump to the first and
-last option, Enter commits the highlighted option and Escape closes
-the list. While it is closed the keys belong to the text input: Home
-and End move the caret, and Enter is left to the browser (so it
-submits an enclosing form). ArrowDown opens the list with its first
-option highlighted and ArrowUp opens it with its last option
-highlighted, wherever the highlight was when the list closed.
+The list opens when the input is focused, and a click on the input opens
+it again after a pick or Escape has closed it. While a label is shown, a
+click also selects it, so the next typed character replaces it.
+
+While the list is open, ArrowDown and ArrowUp move the highlight, Home and
+End jump to the first and last option, Enter commits the highlighted
+option and Escape closes the list. The list scrolls to keep the
+highlighted option in view. Enter with the list open never submits a form,
+even when no option matches.
+
+While the list is closed the keys belong to the text input: Home and End
+move the caret, and Enter is left to the browser (so it submits an
+enclosing form). ArrowDown and ArrowUp open the list.
+
+When a label is shown, the list opens with the selected option
+highlighted. Otherwise ArrowUp opens it with its last option highlighted,
+and every other way of opening it highlights the first, wherever the
+highlight was when the list closed.
 
 With `name`, a form receives the chosen option's value under that
 name, and an empty string when nothing is chosen.

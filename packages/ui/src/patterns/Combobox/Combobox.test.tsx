@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { useState, type FormEvent } from 'react';
+import { useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 
@@ -706,5 +706,147 @@ describe('Combobox', () => {
       const last = screen.getByRole('option', { name: 'repo:shipit-graph' });
       expect(input).toHaveAttribute('aria-activedescendant', last.id);
     });
+  });
+
+  describe('opening the list', () => {
+    const plans = [
+      { value: 'alpha', label: 'Alpha plan' },
+      { value: 'beta', label: 'Beta plan' },
+      { value: 'unit', label: 'Unit plan' },
+      { value: 'union', label: 'Union plan' },
+    ];
+    const getInput = () => screen.getByRole<HTMLInputElement>('combobox', { name: 'Plan' });
+    const expectActive = (name: string) => {
+      expect(getInput()).toHaveAttribute(
+        'aria-activedescendant',
+        screen.getByRole('option', { name }).id,
+      );
+    };
+
+    it('opens on one click after a pick, on every option with the chosen one highlighted', async () => {
+      render(<Combobox options={plans} aria-label="Plan" />);
+      await userEvent.click(getInput());
+      await userEvent.click(screen.getByRole('option', { name: 'Unit plan' }));
+      expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+      await userEvent.click(getInput());
+      expect(screen.getAllByRole('option')).toHaveLength(plans.length);
+      expectActive('Unit plan');
+    });
+
+    it('opens on one click after Escape, and a further click leaves it open', async () => {
+      render(<Combobox options={plans} aria-label="Plan" />);
+      await userEvent.click(getInput());
+      await userEvent.keyboard('{Escape}');
+      expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+      await userEvent.click(getInput());
+      expect(screen.getByRole('listbox')).toBeInTheDocument();
+      await userEvent.click(getInput());
+      expect(screen.getByRole('listbox')).toBeInTheDocument();
+    });
+
+    it('stays closed on a click when disabled', async () => {
+      render(<Combobox options={plans} aria-label="Plan" disabled />);
+      await userEvent.click(getInput());
+      expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    });
+
+    it('selects the shown label on a click, so typing replaces it', async () => {
+      const user = userEvent.setup();
+      render(<Combobox options={plans} aria-label="Plan" defaultValue="beta" />);
+      await user.tab();
+      await user.keyboard('{Escape}');
+      await user.click(getInput());
+      expect(getInput().selectionStart).toBe(0);
+      expect(getInput().selectionEnd).toBe('Beta plan'.length);
+      await user.keyboard('uni');
+      expect(getInput()).toHaveValue('uni');
+      expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual([
+        'Unit plan',
+        'Union plan',
+      ]);
+    });
+
+    it('leaves a range the user selected in the label alone', () => {
+      render(<Combobox options={plans} aria-label="Plan" defaultValue="beta" />);
+      act(() => getInput().focus());
+      getInput().setSelectionRange(1, 4);
+      fireEvent.click(getInput());
+      expect(getInput().selectionStart).toBe(1);
+      expect(getInput().selectionEnd).toBe(4);
+    });
+
+    it('does not select a typed search on a click', async () => {
+      render(<Combobox options={plans} aria-label="Plan" />);
+      await userEvent.type(getInput(), 'uni');
+      await userEvent.click(getInput());
+      expect(getInput().selectionStart).toBe(getInput().selectionEnd);
+    });
+
+    it.each(['{ArrowDown}', '{ArrowUp}'])(
+      'opens on the selected option on %s while its label is shown',
+      async (key) => {
+        render(<Combobox options={plans} aria-label="Plan" defaultValue="beta" />);
+        await userEvent.tab();
+        expectActive('Beta plan');
+        await userEvent.keyboard('{Escape}');
+        await userEvent.keyboard(key);
+        expectActive('Beta plan');
+      },
+    );
+
+    it('highlights the selected option when focused as it mounts', () => {
+      function FocusedOnMount() {
+        const ref = useRef<HTMLInputElement>(null);
+        useLayoutEffect(() => ref.current?.focus(), []);
+        return <Combobox ref={ref} options={plans} aria-label="Plan" defaultValue="beta" />;
+      }
+      render(<FocusedOnMount />);
+      expectActive('Beta plan');
+    });
+
+    it('highlights the first option when the box is emptied', async () => {
+      render(<Combobox options={plans} aria-label="Plan" defaultValue="beta" />);
+      await userEvent.clear(getInput());
+      expectActive('Alpha plan');
+    });
+
+    it('scrolls the list to keep the highlighted option in view', async () => {
+      // jsdom has no layout: 40px options in a list that shows 100px.
+      const spies = [
+        vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockImplementation(function (
+          this: HTMLElement,
+        ) {
+          return Array.from(this.parentElement?.children ?? []).indexOf(this) * 40;
+        }),
+        vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(40),
+        vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(100),
+      ];
+      try {
+        render(<Combobox options={plans} aria-label="Plan" defaultValue="union" />);
+        await userEvent.click(getInput());
+        const listbox = screen.getByRole('listbox');
+        expect(listbox.scrollTop).toBe(60);
+        await userEvent.keyboard('{Home}');
+        expect(listbox.scrollTop).toBe(0);
+        await userEvent.keyboard('{ArrowDown}{ArrowDown}');
+        expect(listbox.scrollTop).toBe(20);
+      } finally {
+        spies.forEach((spy) => spy.mockRestore());
+      }
+    });
+  });
+
+  it('Enter with the list open and no matches does not submit the enclosing form', async () => {
+    const onSubmit = vi.fn((event: FormEvent) => event.preventDefault());
+    render(
+      <form onSubmit={onSubmit}>
+        <Combobox options={repos} aria-label="Repos" />
+        <button type="submit">Save</button>
+      </form>,
+    );
+    await userEvent.type(screen.getByRole('combobox'), 'zzz');
+    expect(screen.getByText('No matches')).toBeInTheDocument();
+    await userEvent.keyboard('{Enter}');
+    expect(onSubmit).not.toHaveBeenCalled();
   });
 });

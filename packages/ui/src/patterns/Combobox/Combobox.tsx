@@ -10,6 +10,7 @@ import {
   type AriaAttributes,
   type FocusEvent,
   type KeyboardEvent,
+  type MouseEvent,
   type ReactNode,
 } from 'react';
 
@@ -19,6 +20,7 @@ import { isComposing, useEscapeWithin } from '../../hooks/useEscapeWithin';
 import { useKeyboardList } from '../../hooks/useKeyboardList';
 import { useOutsideClick } from '../../hooks/useOutsideClick';
 import { cn } from '../../utils/cn';
+import { scrollTopToReveal } from '../../utils/reveal-in-scroller';
 
 /**
  * Combobox — text input with an attached, type-to-filter listbox. Implements
@@ -32,8 +34,13 @@ import { cn } from '../../utils/cn';
  * box puts the label back. After a pick `query` is `''`. In controlled use pass
  * `''`, not `undefined`, for "nothing selected".
  *
- * Keys reach the list only while it is open. On a closed list ArrowDown opens
- * it on the first option and ArrowUp on the last, and every other key keeps its
+ * Focus, a click, typing, ArrowDown and ArrowUp open the list. While the label
+ * is shown it opens with the selected option highlighted; otherwise ArrowUp
+ * opens it on the last option and the rest on the first. A click also selects
+ * the shown label, so typing replaces it.
+ *
+ * Keys reach the list only while it is open, and Enter then never submits an
+ * enclosing form. On a closed list every key but ArrowDown and ArrowUp keeps its
  * native behaviour in the input (Home/End move the caret, Enter submits an
  * enclosing form).
  *
@@ -226,6 +233,7 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
 
   const [open, setOpen] = useState(false);
   const wrapperRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
 
   // Ends a search without a pick: the selection stands and its label returns.
   // With no label to show, the typed text stays.
@@ -257,9 +265,36 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
     },
   });
 
-  useEffect(() => {
+  // A new filter puts the highlight back on the first option. Reset during
+  // render: an effect would also run after mount, and undo the highlight of a
+  // list that opened because the input was focused as it mounted.
+  const [prevFilterQuery, setPrevFilterQuery] = useState(filterQuery);
+  if (filterQuery !== prevFilterQuery) {
+    setPrevFilterQuery(filterQuery);
     setCursor(0);
-  }, [filterQuery, setCursor]);
+  }
+
+  // Every way of opening the list comes through here. It highlights the selected
+  // option while its label is shown, and the option at `fallback` otherwise.
+  const openList = (fallback = 0, labelShown = showsSelection) => {
+    const index = labelShown ? filtered.findIndex((o) => o.value === value) : -1;
+    setCursor(index >= 0 ? index : fallback);
+    setOpen(true);
+  };
+
+  // Keeps the highlighted option in view. The option is found through the list,
+  // as `document.getElementById` finds nothing inside a shadow root.
+  useEffect(() => {
+    const list = listRef.current;
+    const option = list?.children[cursor] as HTMLElement | undefined;
+    if (!open || !list || !option) return;
+    list.scrollTop = scrollTopToReveal(
+      list.scrollTop,
+      list.clientHeight,
+      option.offsetTop,
+      option.offsetHeight,
+    );
+  }, [cursor, open, filterQuery]);
 
   function commit(option: NormalizedOption) {
     setValue(option.value);
@@ -276,17 +311,29 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
     }
     if (!open) {
       // A closed list takes no keys, so Home/End move the caret and Enter is
-      // left to the browser (it submits an enclosing form). ArrowDown opens the
-      // list on its first option and ArrowUp on its last, as the WAI-ARIA
-      // combobox pattern has it, wherever the highlight was when it closed.
+      // left to the browser (it submits an enclosing form). With no selection
+      // shown, ArrowDown opens the list on its first option and ArrowUp on its
+      // last, as the WAI-ARIA combobox pattern has it, wherever the highlight
+      // was when it closed.
       if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
         event.preventDefault();
-        setCursor(event.key === 'ArrowUp' ? Math.max(0, filtered.length - 1) : 0);
-        setOpen(true);
+        openList(event.key === 'ArrowUp' ? Math.max(0, filtered.length - 1) : 0);
       }
       return;
     }
+    // `useKeyboardList` ignores keys while the list has no options, so Enter
+    // would submit an enclosing form with text that is not the selection.
+    if (event.key === 'Enter') event.preventDefault();
     onKeyDown(event);
+  };
+
+  const handleClick = (event: MouseEvent<HTMLInputElement>) => {
+    if (disabled) return;
+    if (!open) openList();
+    // Done here and not on focus, as a browser places the caret after the focus
+    // event of a mouse press. A range the user dragged is left alone.
+    const input = event.currentTarget;
+    if (showsSelection && input.selectionStart === input.selectionEnd) input.select();
   };
 
   const loadingAnnouncement = typeof loadingText === 'string' ? loadingText : 'Loading';
@@ -320,10 +367,11 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
           const text = e.target.value;
           setQuery(text);
           setSearching(true);
-          setOpen(true);
+          openList(0, false);
           if (text === '' && value) setValue('');
         }}
-        onFocus={() => setOpen(true)}
+        onFocus={() => openList()}
+        onClick={handleClick}
         onBlur={handleBlur}
         onKeyDown={handleKey}
         className={cn(
@@ -339,11 +387,15 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
       />
       {open && (
         <ul
+          ref={listRef}
           id={listboxId}
           role="listbox"
           aria-labelledby={ariaLabelledBy}
           aria-label={ariaLabelledBy ? undefined : (ariaLabel ?? 'Suggestions')}
           className={cn(
+            // The list must stay positioned: an option's `offsetTop`, which
+            // scrolling to the highlight uses, is measured from the nearest
+            // positioned ancestor.
             'z-dropdown absolute top-full right-0 left-0 mt-1 max-h-[220px] overflow-auto',
             'border-border bg-panel rounded-md border p-1 shadow-lg',
           )}
