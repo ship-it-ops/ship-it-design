@@ -1,6 +1,6 @@
 ---
 type: plan
-status: active
+status: completed
 approval: approved
 created: 2026-12-28
 updated: 2026-12-29
@@ -430,7 +430,23 @@ Light review, 2026-12-29: one cold-read reviewer (an independent agent given the
 
 ## Status
 
-Approved by the maintainer on 2026-12-29 ("Okay yeah go ahead"), after the revision that followed the cold-read review (see Audit). Not built. All the plans for this list of requests land on one branch, `consumer-requests-2026-12`, and are published together in one release (the maintainer, 2026-12-29: "we want one release for all the work"). Build this plan on that branch. Design challenged once before the cards were written; the challenge changed the list layer from Radix Popover to Radix Popper with a portal, moved the text selection from focus to click, and added the remembered label, the consumed Enter and the scrolling of the highlighted option.
+Approved by the maintainer on 2026-12-29 ("Okay yeah go ahead"), after the revision that followed the cold-read review (see Audit). All the plans for this list of requests land on one branch, `consumer-requests-2026-12`, and are published together in one release (the maintainer, 2026-12-29: "we want one release for all the work"). Build this plan on that branch. Design challenged once before the cards were written; the challenge changed the list layer from Radix Popover to Radix Popper with a portal, moved the text selection from focus to click, and added the remembered label, the consumed Enter and the scrolling of the highlighted option.
+
+2026-12-29, built on `consumer-requests-2026-12`, `7e4d6c4` to `023de4e`. Still to be shown, by a person: the Chrome checks repeated in Safari and Firefox; a real finger on a touch device (SC-10, and on an iPhone whether a tap on a blank part of the page settles typed text); a screen reader on the Combobox.
+
+2026-12-29, plan correction, decided by the maintainer: "I would like to ensure that what is written is indeed what is submitted". This replaces the part of FR-4, FR-5, AC-3 and the edge-case table that let typed text stay in the box unpicked, and V-4.
+
+- When the user leaves the box, presses outside it or submits its form, typed text that is the label of exactly one enabled option, ignoring case and outer spaces, picks that option. Any other typed text is removed. Escape removes it and never picks.
+- A selection with no text form shows its raw `value`.
+- Known limits, on the docs page: `form.submit()` fires no event; `requestSubmit()` in a React effect is too early; a `value` applied late is not waited for; a form that submits on every change event cannot be searched in. Known limit, not on the page and found by reading only: a box that starts with an unpicked `query`, is moved into a shadow root after it mounted and never had its list opened there submits the old value.
+
+Tasks, all done: T1 `7e4d6c4`; T2 `b7d3e20`; T3 `24ebc06`; T4 `f056f83` and `914792e`; T5 `84cf935`; T6 `097997d`; T7 `4b9e3fc`; T8 `26226c4`; T9 `dddfb9f`. Fixes after review: `a6ea605`, `c65fc57`, `78aae96`, `023de4e`.
+
+- Checks on `0e9a3f6`, uncached: build, test, typecheck and lint of every package pass (`@ship-it-ui/ui`: 156 files, 3,124 tests; the baseline was 153 and 2,830); `picker-check.mjs` prints `ok` for its ten checks; `changeset status` lists only patches. `format:check` names one file, which is untracked and private.
+- Success criteria: SC-1 to SC-9 and SC-11 are met. SC-10 is met with a mouse in Chrome.
+- Deviations. T4: the list copies `data-theme`, `data-density` and `dir` only from a region that does not hold the portal container, so a value set on the page's root still reaches it by inheritance; the `ul` has `tabIndex={-1}`, so Chrome does not make the scrolling list a Tab stop. T7: the check `select-narrow` was corrected to measure the visible part of the label. A tenth check, `combobox-submits-what-it-shows`, was added for the maintainer's rule. On a pick `onQueryChange` now fires before `onValueChange`.
+- Review: four rounds by independent reviewers, more than the usual two because the maintainer's rule changed the design after the first. The last found nothing that blocks. `023de4e`, which closes its smaller findings, was read and tested by the executor and not reviewed again; its two new cases are covered in jsdom, not in Chrome.
+- Left open: Enter that confirms IME text also picks an option; a Combobox disabled while its list is open can still pick; the highlight stays on the first option when options arrive late; a disabled named Combobox still submits its value; the Foundations layout page says the list uses `z-dropdown` where it uses `z-popover`.
 
 ## Related
 

@@ -1,6 +1,6 @@
 ---
 type: plan
-status: active
+status: completed
 approval: approved
 created: 2026-12-28
 updated: 2026-12-29
@@ -414,7 +414,20 @@ Light review, 2026-12-29: one cold-read reviewer (an independent agent given the
 
 ## Status
 
-Approved by the maintainer on 2026-12-29 ("Okay yeah go ahead"), after the revision that followed the cold-read review (see Audit). Not built. All the plans for this list of requests land on one branch, `consumer-requests-2026-12`, and are published together in one release (the maintainer, 2026-12-29: "we want one release for all the work"). Build this plan on that branch. Design challenged once before the cards were written; the challenge added the rule that focus returns only when it has fallen to the page, the fallback from a menu's `aria-labelledby` to `aria-controls`, the check that a first field really took focus, the alert dialog's focus on its panel, the description inside the scrolling body, and replaced a second focus scope for the toast list with a focus-scope branch.
+Approved by the maintainer on 2026-12-29 ("Okay yeah go ahead"), after the revision that followed the cold-read review (see Audit). All the plans for this list of requests land on one branch, `consumer-requests-2026-12`, and are published together in one release (the maintainer, 2026-12-29: "we want one release for all the work"). Build this plan on that branch. Design challenged once before the cards were written; the challenge added the rule that focus returns only when it has fallen to the page, the fallback from a menu's `aria-labelledby` to `aria-controls`, the check that a first field really took focus, the alert dialog's focus on its panel, the description inside the scrolling body, and replaced a second focus scope for the toast list with a focus-scope branch.
+
+2026-12-29, built on `consumer-requests-2026-12`, `3e02e74` to `0e9a3f6`. Still to be shown, by a person: the Chrome checks repeated in Safari and Firefox; a screen reader hearing where focus lands when each overlay opens and closes; the keyboard of a phone with a `FormDrawer`.
+
+Open, with the maintainer: OQ-4. The long alert was found out of reach by keyboard in Chrome too, not only in Safari. The default stands until the maintainer answers. The executor recommended a Tab stop on the scrolling part only when it overflows and holds nothing else that takes focus; a long `Dialog` of text alone would then open with focus on its text.
+
+Tasks, all done: T1 `3e02e74`; T2 `7b35b43`; T3 `8186797`; T4 `e4e2c24`; T5 `0a178da`; T6 `d81cd95`; T7 `8aa7b58`; T8 `9c3f800`, with result A: F8 reaches the toasts from inside a modal and Escape returns. Fixes after review: `5c820eb`, `0e9a3f6`.
+
+- Checks on `0e9a3f6`, uncached: build, test, typecheck and lint of every package pass (`@ship-it-ui/ui`: 156 files, 3,124 tests; `@ship-it-ui/boards`: 289 tests); `overlay-check.mjs` prints `ok` for its thirteen checks; `changeset status` lists only patches. `format:check` names one file, which is untracked and private.
+- Success criteria: SC-1 to SC-8 are met in Chrome and in the tests.
+- Deviations from the cards. FR-2: a `Dialog` or `Drawer` with `modal={false}` closed by a press outside leaves focus alone, or the page would scroll back to the opener. T5: in a `WizardDialog` the description and the progress list scroll with the step, and each step opens at its top unless it focuses a field or scrolls as it mounts. The scrolling parts are `relative`, so a hidden control far down scrolls into view; an absolutely positioned child is therefore placed from them. T4: a group of radios that comes first opens on its checked radio. Six Chrome checks were added to the seven.
+- Added while fixing: the hidden native input of `SegmentedControl`, `Switch`, `Checkbox` and `Radio` stays inside the control. It used to stick out to the left, which made a right-to-left overlay scroll sideways.
+- Review: two rounds by independent reviewers. The first found four faults that block, the second none, and two smaller regressions. `0e9a3f6`, which fixes those, was read and tested by the executor and not reviewed again.
+- Left open: `closeLabel` and `actions` have no effect on a bottom drawer, which has no header buttons; `WizardDialog` does not return focus; `Sheet` has neither the focus return nor the F8 route; focus is lost when a button inside a drawer closes it and opens a dialog; F8 has no Chrome check; the wizard page says `goNext` on the last step fires `onComplete`, which it does not; a `SegmentedControl` probably keeps left-to-right order in a right-to-left page (read, not tested).
 
 ## Related
 
