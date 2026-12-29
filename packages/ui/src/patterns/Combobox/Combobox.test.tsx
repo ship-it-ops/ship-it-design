@@ -1019,6 +1019,14 @@ describe('Combobox', () => {
     });
   });
 
+  it('draws an arrow beside the input, hidden from assistive technology', async () => {
+    const { container } = render(<Combobox options={repos} aria-label="Repos" />);
+    const input = screen.getByRole('combobox', { name: 'Repos' });
+    expect(input.parentElement?.querySelector('[aria-hidden="true"] svg')).toBeInTheDocument();
+    expect(input).toHaveClass('ps-3', 'pe-[32px]');
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
   it('Enter with the list open and no matches does not submit the enclosing form', async () => {
     const onSubmit = vi.fn((event: FormEvent) => event.preventDefault());
     render(

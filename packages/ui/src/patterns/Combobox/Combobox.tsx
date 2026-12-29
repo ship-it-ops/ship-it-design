@@ -2,6 +2,7 @@
 
 import { useFocusScopeBranch } from '@radix-ui/react-focus-scope';
 import * as Popper from '@radix-ui/react-popper';
+import { IconGlyph } from '@ship-it-ui/icons';
 import {
   forwardRef,
   useCallback,
@@ -435,7 +436,7 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
             onBlur={handleBlur}
             onKeyDown={handleKey}
             className={cn(
-              'bg-panel text-text text-body block w-full rounded-md border px-3 py-2 outline-none',
+              'bg-panel text-text text-body block w-full rounded-md border py-2 ps-3 pe-[32px] outline-none',
               'transition-[border,box-shadow] duration-(--duration-micro)',
               'placeholder:text-text-dim',
               'focus-visible:ring-[3px]',
@@ -445,6 +446,12 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
               'disabled:cursor-not-allowed disabled:opacity-40',
             )}
           />
+          <span
+            aria-hidden
+            className="text-text-dim pointer-events-none absolute end-3 top-1/2 inline-flex -translate-y-1/2"
+          >
+            <IconGlyph name="caretDown" size={12} />
+          </span>
           {/* Mounted for the Combobox's lifetime so the loading text is announced
               when it arrives; the row in the list is presentational and not
               announced. It holds the text only while the list is open, so
