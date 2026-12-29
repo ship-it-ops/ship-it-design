@@ -1,6 +1,7 @@
 'use client';
 
 import * as RadixSelect from '@radix-ui/react-select';
+import { IconGlyph } from '@ship-it-ui/icons';
 import { forwardRef, type AriaAttributes, type ReactNode } from 'react';
 
 import { useControllableState } from '../../hooks/useControllableState';
@@ -81,6 +82,11 @@ export const SelectTrigger = forwardRef<
 
 SelectTrigger.displayName = 'SelectTrigger';
 
+// Radix hides the viewport's scrollbar and renders each button only while the
+// list can scroll that way, so an arrow is the sign that there are more options.
+const scrollButtonClasses =
+  'text-text-dim flex h-[20px] cursor-default items-center justify-center';
+
 export const SelectContent = forwardRef<HTMLDivElement, RadixSelect.SelectContentProps>(
   function SelectContent(
     { className, children, position = 'popper', sideOffset = 6, ...props },
@@ -94,12 +100,19 @@ export const SelectContent = forwardRef<HTMLDivElement, RadixSelect.SelectConten
           sideOffset={sideOffset}
           className={cn(
             'bg-panel border-border z-popover min-w-[var(--radix-select-trigger-width)] rounded-md border p-1 shadow',
+            'max-h-(--radix-select-content-available-height)',
             'data-[state=open]:animate-[ship-pop-in_140ms_var(--easing-out)]',
             className,
           )}
           {...props}
         >
+          <RadixSelect.ScrollUpButton className={scrollButtonClasses}>
+            <IconGlyph name="caretUp" size={12} />
+          </RadixSelect.ScrollUpButton>
           <RadixSelect.Viewport>{children}</RadixSelect.Viewport>
+          <RadixSelect.ScrollDownButton className={scrollButtonClasses}>
+            <IconGlyph name="caretDown" size={12} />
+          </RadixSelect.ScrollDownButton>
         </RadixSelect.Content>
       </RadixSelect.Portal>
     );

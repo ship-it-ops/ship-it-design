@@ -83,6 +83,15 @@ describe('Select', () => {
     );
   });
 
+  // jsdom has no layout, so the class that caps the list's height is asserted.
+  it('keeps its open list no taller than the space available', async () => {
+    render(<Select aria-label="Env" options={['A', 'B']} placeholder="Choose" />);
+    await userEvent.click(screen.getByRole('combobox'));
+    expect(await screen.findByRole('listbox')).toHaveClass(
+      'max-h-(--radix-select-content-available-height)',
+    );
+  });
+
   describe('an option whose value is the empty string', () => {
     it('renders without throwing', () => {
       expect(() =>
