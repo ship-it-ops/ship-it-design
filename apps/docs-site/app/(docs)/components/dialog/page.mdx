@@ -12,6 +12,18 @@ Set `closeButton` to show a close button in the top right corner of the dialog, 
 
 <LivePreview example="dialog/modal-locked" />
 
+### A tall dialog
+
+This dialog holds forty paragraphs, more than most windows can show at once.
+
+<LivePreview example="dialog/tall" />
+
+### Opened from a menu
+
+A menu item can open a dialog: set the state that opens it in the item's `onSelect`, and render the `Dialog` beside the menu rather than inside it, because the menu's content is removed when the menu closes.
+
+<LivePreview example="dialog/from-menu" />
+
 ## Drawer Story
 
 <LivePreview example="dialog/drawer-story" />
@@ -24,6 +36,12 @@ For a form, use [`FormDrawer`](/patterns/form-drawer): it puts the fields and a 
 
 <LivePreview example="dialog/drawer-form" />
 
+### A footer with several buttons
+
+This drawer's footer holds six buttons, more than fit on one line of a phone.
+
+<LivePreview example="dialog/drawer-footer" />
+
 <PropsTable component="Drawer" />
 
 ## Sheet Story
@@ -33,6 +51,12 @@ For a form, use [`FormDrawer`](/patterns/form-drawer): it puts the fields and a 
 ## Alert Confirm
 
 <LivePreview example="dialog/alert-confirm" />
+
+### A long alert
+
+This alert's description is longer than most windows can show at once.
+
+<LivePreview example="dialog/alert-long" />
 
 ## Props
 
