@@ -60,10 +60,10 @@ export interface FormDrawerProps {
   theme?: DrawerProps['theme'];
   /**
    * Called when the overlay has opened and focus is about to move into it. By
-   * default focus goes to the first field in the body. Call
-   * `event.preventDefault()` and focus an element yourself to choose where it
-   * goes. Not called when an element inside has `autoFocus`: that element
-   * keeps focus.
+   * default focus goes to the first field in the body, and in a group of radios
+   * to the checked one. Call `event.preventDefault()` and focus an element
+   * yourself to choose where it goes. Not called when an element inside has
+   * `autoFocus`: that element keeps focus.
    */
   onOpenAutoFocus?: DrawerProps['onOpenAutoFocus'];
   /**
@@ -133,20 +133,34 @@ const FIELD_SELECTOR = 'input:not([type="hidden"]), select, textarea, button, [t
 const SKIPPED_FIELD_SELECTOR = ':disabled, [tabindex="-1"]';
 const HIDDEN_SELECTOR = '[hidden], [inert], [aria-hidden="true"]';
 
+const canBeFocused = (element: HTMLElement) =>
+  !element.matches(SKIPPED_FIELD_SELECTOR) && !element.closest(HIDDEN_SELECTOR);
+
+/** The checked radio of the group a native radio is in, which is where Tab would go, or `field`. */
+function findCheckedRadio(field: HTMLElement, body: Element): HTMLElement {
+  if (!(field instanceof HTMLInputElement) || field.type !== 'radio' || !field.name) return field;
+  const checked = Array.from(
+    body.querySelectorAll<HTMLInputElement>('input[type="radio"]:checked'),
+  ).find((radio) => radio.name === field.name && radio.form === field.form);
+  return checked && canBeFocused(checked) ? checked : field;
+}
+
 /**
  * Focuses the first control in the drawer's body that takes focus, and returns
  * whether one did. `focus()` fails silently, on an element that is not
- * displayed for example, so each candidate is checked after it.
+ * displayed for example, so each candidate is checked after it. A `RadioGroup`
+ * or `SegmentedControl` passes the focus on to one of its items.
  */
 function focusFirstField(drawer: HTMLElement): boolean {
   const body = drawer.querySelector('[data-drawer-body]');
   if (!body) return false;
   for (const candidate of body.querySelectorAll<HTMLElement>(FIELD_SELECTOR)) {
-    if (candidate.matches(SKIPPED_FIELD_SELECTOR) || candidate.closest(HIDDEN_SELECTOR)) continue;
+    if (!canBeFocused(candidate)) continue;
+    const field = findCheckedRadio(candidate, body);
     // Quietly, so a Combobox stays closed; without scrolling, because the
     // drawer is still sliding in.
-    focusQuietly(candidate, { preventScroll: true });
-    if (document.activeElement === candidate) return true;
+    focusQuietly(field, { preventScroll: true });
+    if (field.contains(document.activeElement)) return true;
   }
   return false;
 }

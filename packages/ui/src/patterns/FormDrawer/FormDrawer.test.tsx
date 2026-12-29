@@ -8,6 +8,8 @@ import { Button } from '../../components/Button';
 import { Dialog } from '../../components/Dialog';
 import { Field } from '../../components/Field';
 import { Input } from '../../components/Input';
+import { Radio, RadioGroup } from '../../components/Radio';
+import { SegmentedControl } from '../../components/SegmentedControl';
 import { Select } from '../../components/Select';
 import { Combobox } from '../Combobox';
 
@@ -577,6 +579,75 @@ describe('FormDrawer', () => {
       const combobox = screen.getByRole('combobox', { name: 'Region' });
       expect(combobox).toHaveFocus();
       expect(combobox).toHaveAttribute('aria-expanded', 'false');
+    });
+
+    describe('with a group of radios first', () => {
+      const BILLING = [
+        { value: 'monthly', label: 'Monthly' },
+        { value: 'yearly', label: 'Yearly' },
+      ];
+      const kitRadios = BILLING.map((option) => <Radio key={option.value} {...option} />);
+
+      it.each([
+        ['RadioGroup', <RadioGroup key="group">{kitRadios}</RadioGroup>, 'Monthly'],
+        [
+          'RadioGroup with a checked radio',
+          <RadioGroup key="group" defaultValue="yearly">
+            {kitRadios}
+          </RadioGroup>,
+          'Yearly',
+        ],
+        ['SegmentedControl', <SegmentedControl key="group" options={BILLING} />, 'Monthly'],
+        [
+          'SegmentedControl with a checked option',
+          <SegmentedControl key="group" options={BILLING} defaultValue="yearly" />,
+          'Yearly',
+        ],
+      ])('goes into a %s', (_what, group, radio) => {
+        render(
+          <FormDrawer open title="Edit service">
+            <Field group label="Billing">
+              {group}
+            </Field>
+            <Input aria-label="Owner" />
+          </FormDrawer>,
+        );
+        expect(screen.getByRole('radio', { name: radio })).toHaveFocus();
+      });
+
+      it.each([
+        ['the checked one', false, 'Yearly'],
+        ['the first when the checked one is disabled', true, 'Monthly'],
+      ])('goes to %s of native radios', (_what, disabled, radio) => {
+        render(
+          <FormDrawer open title="Edit service">
+            <input type="radio" name="billing" aria-label="Monthly" />
+            <input type="radio" name="plan" aria-label="Team" defaultChecked />
+            <input
+              type="radio"
+              name="billing"
+              aria-label="Yearly"
+              defaultChecked
+              disabled={disabled}
+            />
+          </FormDrawer>,
+        );
+        expect(screen.getByRole('radio', { name: radio })).toHaveFocus();
+      });
+    });
+
+    it('skips a field that does not take focus when it is given it', () => {
+      // jsdom has no layout, so this stands in for a field that is not displayed.
+      const refuseFocus = (input: HTMLInputElement | null) => {
+        if (input) input.focus = () => {};
+      };
+      render(
+        <FormDrawer open title="Edit service">
+          <Input aria-label="Name" ref={refuseFocus} />
+          <Input aria-label="Owner" />
+        </FormDrawer>,
+      );
+      expect(owner()).toHaveFocus();
     });
 
     it('goes to the close button when there is no field', () => {

@@ -61,7 +61,7 @@ export const AlertDialog = forwardRef<HTMLDivElement, AlertDialogProps>(function
   },
   ref,
 ) {
-  const returnFocus = useOpenerFocus(rootProps.open);
+  const { returnFocus } = useOpenerFocus(rootProps.open);
   const hasChildren = Children.toArray(children).length > 0;
   // Margins add up in the panel's flex column, so the text above the footer
   // leaves that space to the footer's own margin.
@@ -120,8 +120,9 @@ export const AlertDialog = forwardRef<HTMLDivElement, AlertDialogProps>(function
           )}
           {(description || hasChildren) && (
             // The padding leaves room for a focus ring, which the scroller would
-            // clip; the negative margin keeps the content where it was.
-            <div className="-mx-6 -my-[3px] min-h-0 overflow-y-auto px-6 py-[3px]">
+            // clip; the negative margin keeps the content where it was. It is
+            // positioned so that absolutely positioned content scrolls with it.
+            <div className="relative -mx-6 -my-[3px] min-h-0 overflow-y-auto px-6 py-[3px]">
               {description && (
                 <RadixAlert.Description
                   className={cn(

@@ -198,6 +198,15 @@ describe('Drawer', () => {
     });
   });
 
+  it('positions its scrolling body, so what is absolutely positioned scrolls with it', () => {
+    render(
+      <Drawer open title="Filters">
+        body
+      </Drawer>,
+    );
+    expect(screen.getByText('body')).toHaveClass('relative', 'overflow-auto');
+  });
+
   describe('footer', () => {
     it('wraps', () => {
       render(<Drawer open title="Filters" footer={<button>Apply</button>} />);

@@ -1,10 +1,11 @@
 'use client';
 
 import * as RadixDialog from '@radix-ui/react-dialog';
-import { forwardRef, useCallback, useMemo, useState, type ReactNode } from 'react';
+import { forwardRef, useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import { Button } from '../../components/Button';
 import { DialogContent, DialogRoot } from '../../components/Dialog';
+import { useIsomorphicLayoutEffect } from '../../hooks/useIsomorphicLayoutEffect';
 import { Stepper } from '../Stepper';
 
 /**
@@ -16,6 +17,9 @@ import { Stepper } from '../Stepper';
  * `canAdvance` lets a step gate the Next button (e.g. when a form field is
  * empty). When the last step's Next is clicked, the wizard calls
  * `onComplete()` and lets the consumer close the dialog from there.
+ *
+ * The dialog is never taller than the window: the description, the stepper and
+ * the step scroll together, and each step opens at its top.
  */
 
 export interface WizardContext {
@@ -101,6 +105,13 @@ export const WizardDialog = forwardRef<HTMLDivElement, WizardDialogProps>(functi
   const safeCurrent = Math.min(current, Math.max(0, total - 1));
   const step = steps[safeCurrent];
 
+  // The scroller stays from one step to the next, and with it its position.
+  const scrollerRef = useRef<HTMLDivElement>(null);
+  const stepId = step?.id;
+  useIsomorphicLayoutEffect(() => {
+    if (scrollerRef.current) scrollerRef.current.scrollTop = 0;
+  }, [stepId]);
+
   const goTo = useCallback(
     (index: number) => {
       setCurrent(Math.min(Math.max(0, index), Math.max(0, total - 1)));
@@ -156,12 +167,19 @@ export const WizardDialog = forwardRef<HTMLDivElement, WizardDialogProps>(functi
           // the contract is met even when no title prop is supplied.
           <RadixDialog.Title className="sr-only">Wizard</RadixDialog.Title>
         )}
-        {description && <WizardDescription>{description}</WizardDescription>}
-        <div className="mb-5">
-          <Stepper steps={stepperSteps} current={safeCurrent} />
-        </div>
         <div className="mb-5 flex min-h-0 flex-col">
-          <div className="-mx-6 -my-[3px] min-h-0 overflow-y-auto px-6 py-[3px]">{body}</div>
+          {/* The scroller of `Dialog`: see the comment on it there. */}
+          <div
+            ref={scrollerRef}
+            className="relative -mx-6 -my-[3px] min-h-0 overflow-y-auto px-6 py-[3px]"
+          >
+            {description && <WizardDescription>{description}</WizardDescription>}
+            <div className="mb-5">
+              <Stepper steps={stepperSteps} current={safeCurrent} />
+            </div>
+            {/* Keeps a margin at the top of the step apart from the stepper's. */}
+            <div className="flow-root">{body}</div>
+          </div>
         </div>
         <div className="flex flex-wrap justify-end gap-2">
           {cancelLabel && (

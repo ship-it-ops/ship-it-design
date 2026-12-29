@@ -298,6 +298,15 @@ describe('Dialog', () => {
       expect(screen.getByText('Sure?')).toHaveClass('mb-[18px]');
     });
 
+    it('positions its scrolling element, so what is absolutely positioned scrolls with it', () => {
+      render(
+        <Dialog open title="Confirm">
+          <p>body</p>
+        </Dialog>,
+      );
+      expect(scroller(screen.getByText('body'))).toHaveClass('relative');
+    });
+
     it('has no scrolling element with only a title and a footer', () => {
       render(<Dialog open title="Confirm" footer={<button>Done</button>} />);
       expect(screen.getByRole('dialog').querySelector('.overflow-y-auto')).toBeNull();

@@ -2,6 +2,14 @@
 '@ship-it-ui/ui': patch
 ---
 
-Behaviour change: a `Dialog`, `AlertDialog` or `WizardDialog` taller than the window is now capped at the window's height less 40px and scrolls its description and content, with the title and footer in view. In a `WizardDialog` the step's content scrolls, and the description stays in view with the title.
+Behaviour change: a `Dialog`, `AlertDialog` or `WizardDialog` taller than the window is now capped at the window's height less 40px, and what is between its title and its footer scrolls. In a `WizardDialog` that is the description, the progress list and the step, and each step opens at its top. The title and footer stay in view.
 
-The content of `Dialog` and `AlertDialog` is now inside a scrolling element: something positioned to overhang the panel is clipped by it, and the outer margins of the first and last child no longer collapse with the title's and the footer's. A child that renders nothing (a component that returns `null`) still counts as content, and then adds the space a body would have. Otherwise a dialog that fits looks as before.
+Behaviour change: in `Dialog`, `AlertDialog` and `WizardDialog`, something in the content that is positioned to overhang it, such as a badge on a corner, is now cut off at the edge of the scrolling element.
+
+Behaviour change: in `Dialog`, `AlertDialog`, `WizardDialog`, `Drawer` and `FormDrawer`, an absolutely positioned element in the content that has no positioned parent of its own is now placed from the scrolling element, where it used to be placed from the panel. It scrolls with the content, so focus on a visually hidden control brings it into view.
+
+Behaviour change: in `Dialog`, `AlertDialog` and `WizardDialog`, the outer margins of the first and last element of the content no longer collapse with the space around them, so content with such margins takes more height.
+
+Behaviour change: in `Dialog` and `AlertDialog`, a child that renders nothing (a component that returns `null`) counts as content, and now adds the space a body would have.
+
+Otherwise a dialog that fits the window looks as before.

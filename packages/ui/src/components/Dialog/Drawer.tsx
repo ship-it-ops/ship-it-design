@@ -100,7 +100,8 @@ export interface DrawerProps extends RadixDialog.DialogProps {
   /**
    * Called when the overlay has closed and focus is about to move. By default
    * focus returns to the element that had focus when it opened; for a menu
-   * item, to the menu's button. Call `event.preventDefault()` to send focus
+   * item, to the menu's button. With `modal={false}`, focus is left alone when
+   * a press outside closed it. Call `event.preventDefault()` to send focus
    * somewhere else yourself.
    */
   onCloseAutoFocus?: (event: Event) => void;
@@ -216,7 +217,7 @@ export const Drawer = forwardRef<HTMLDivElement, DrawerProps>(function Drawer(
   },
   ref,
 ) {
-  const returnFocus = useOpenerFocus(rootProps.open);
+  const { returnFocus, noteInteractOutside } = useOpenerFocus(rootProps.open, rootProps.modal);
   const isBottom = side === 'bottom';
   const showHandle = isBottom && (handle ?? true);
   const dimensionStyle = isBottom ? { height } : { width: width ?? sizeWidths[size] };
@@ -233,8 +234,12 @@ export const Drawer = forwardRef<HTMLDivElement, DrawerProps>(function Drawer(
   }, [hasCloseRoute]);
 
   const body = (
-    // `FormDrawer` finds the body by `data-drawer-body`.
-    <div data-drawer-body="" className={cn('flex-1 overflow-auto', isBottom ? 'px-5 pb-6' : 'p-5')}>
+    // `FormDrawer` finds the body by `data-drawer-body`. It is positioned so
+    // that absolutely positioned content scrolls with it.
+    <div
+      data-drawer-body=""
+      className={cn('relative flex-1 overflow-auto', isBottom ? 'px-5 pb-6' : 'p-5')}
+    >
       {!title && description && (
         <DrawerDescription className="mb-[12px]">{description}</DrawerDescription>
       )}
@@ -264,7 +269,7 @@ export const Drawer = forwardRef<HTMLDivElement, DrawerProps>(function Drawer(
           }}
           onEscapeKeyDown={dismissible ? undefined : preventDismiss}
           onPointerDownOutside={dismissible ? undefined : preventDismiss}
-          onInteractOutside={dismissible ? undefined : preventDismiss}
+          onInteractOutside={dismissible ? noteInteractOutside : preventDismiss}
           className={cn(
             'bg-panel z-modal fixed flex flex-col shadow-lg outline-none',
             sideClasses[side],

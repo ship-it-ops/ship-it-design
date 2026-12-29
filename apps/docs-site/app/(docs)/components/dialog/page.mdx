@@ -16,9 +16,13 @@ Set `closeButton` to show a close button in the top right corner of the dialog, 
 
 A `Dialog` or `Drawer` opens with focus on the first control inside it, and an `AlertDialog` on its `AlertDialogCancel`, or on the panel itself when it has none. To choose another element, pass `onOpenAutoFocus`, call `event.preventDefault()` in it and focus the element. An element with `autoFocus` keeps focus, and the handler is not called.
 
+A [`FormDrawer`](/patterns/form-drawer) opens with focus on the first field of its body. When that field is a group of radios, focus is on the checked one, or on the first when none is checked.
+
+<LivePreview example="dialog/form-drawer-radio" />
+
 ### A tall dialog
 
-A `Dialog` or `AlertDialog` is never taller than the window: its description and content scroll, while the title and footer stay in view. `DialogContent` used directly leaves the layout to you, including what happens when its content is taller than the window.
+A `Dialog` or `AlertDialog` is never taller than the window: its description and content scroll, while the title and footer stay in view. A [`WizardDialog`](/patterns/wizard-dialog) does the same. Something in the content that overhangs it, such as a badge on a corner, is cut off at the edge of the scrolling area. `DialogContent` used directly leaves the layout to you, including what happens when its content is taller than the window.
 
 This dialog holds forty paragraphs, more than most windows can show at once.
 
@@ -28,7 +32,7 @@ This dialog holds forty paragraphs, more than most windows can show at once.
 
 A menu item can open a dialog: set the state that opens it in the item's `onSelect`, and render the `Dialog` beside the menu rather than inside it, because the menu's content is removed when the menu closes.
 
-When a `Dialog`, `AlertDialog`, `Drawer` or `FormDrawer` opened through `open` closes, focus returns to what opened it, and for a menu item to the menu's button. Pass `onCloseAutoFocus` only to send focus elsewhere: call `event.preventDefault()` in it and focus the element you choose. An overlay opened from a context menu has no button to return to.
+When a `Dialog`, `AlertDialog`, `Drawer` or `FormDrawer` opened through `open` closes, focus returns to what opened it, and for a menu item to the menu's button. Pass `onCloseAutoFocus` only to send focus elsewhere: call `event.preventDefault()` in it and focus the element you choose. An overlay opened from a context menu has no button to return to. A `Dialog` or `Drawer` with `modal={false}` that is closed by a press outside it leaves focus alone, so the page does not scroll back to what opened it.
 
 <LivePreview example="dialog/from-menu" />
 

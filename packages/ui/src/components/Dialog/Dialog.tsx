@@ -156,7 +156,8 @@ export interface DialogProps extends RadixDialog.DialogProps {
   /**
    * Called when the overlay has closed and focus is about to move. By default
    * focus returns to the element that had focus when it opened; for a menu
-   * item, to the menu's button. Call `event.preventDefault()` to send focus
+   * item, to the menu's button. With `modal={false}`, focus is left alone when
+   * a press outside closed it. Call `event.preventDefault()` to send focus
    * somewhere else yourself.
    */
   onCloseAutoFocus?: (event: Event) => void;
@@ -177,7 +178,7 @@ export function Dialog({
   children,
   ...rootProps
 }: DialogProps) {
-  const returnFocus = useOpenerFocus(rootProps.open);
+  const { returnFocus, noteInteractOutside } = useOpenerFocus(rootProps.open, rootProps.modal);
   const showsCloseButton = closeButton && dismissible;
   const hasChildren = Children.toArray(children).length > 0;
   // Margins add up in the panel's flex column, so the text above the footer
@@ -197,6 +198,7 @@ export function Dialog({
           onCloseAutoFocus?.(event);
           returnFocus(event);
         }}
+        onInteractOutside={dismissible ? noteInteractOutside : undefined}
         // When the caller omits `description`, pass `aria-describedby={undefined}`
         // explicitly so Radix's dev-mode a11y check sees the intentional opt-out.
         {...(description ? {} : { 'aria-describedby': undefined })}
@@ -217,8 +219,9 @@ export function Dialog({
         )}
         {(description || hasChildren) && (
           // The padding leaves room for a focus ring, which the scroller would
-          // clip; the negative margin keeps the content where it was.
-          <div className="-mx-6 -my-[3px] min-h-0 overflow-y-auto px-6 py-[3px]">
+          // clip; the negative margin keeps the content where it was. It is
+          // positioned so that absolutely positioned content scrolls with it.
+          <div className="relative -mx-6 -my-[3px] min-h-0 overflow-y-auto px-6 py-[3px]">
             {description && (
               <RadixDialog.Description
                 className={cn(

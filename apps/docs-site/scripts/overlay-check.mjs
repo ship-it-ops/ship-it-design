@@ -1,9 +1,10 @@
 /**
  * Overlay check: confirms, in Chrome, what jsdom cannot see of the Dialog, the AlertDialog, the
- * Drawer and the Toast: that a tall one fits the window and scrolls, that a dialog that fits
- * keeps its height, that a footer's buttons stay in view, that focus starts on the right control
- * and goes back to the button that opened the overlay, and that a toast can be used while a
- * dialog is open. Each check is a module in `overlay-checks/`.
+ * WizardDialog, the Drawer and the Toast: that a tall one fits the window and scrolls, that a
+ * dialog that fits keeps its height, that a footer's buttons stay in view, that each step of a
+ * wizard opens at its top, that focus on a hidden control scrolls to it, that focus starts on the
+ * right control and goes back to the button that opened the overlay, and that a toast can be used
+ * while a dialog is open. Each check is a module in `overlay-checks/`.
  *
  * It needs a docs build (`pnpm exec turbo run build --filter=docs-site`, which writes
  * `apps/docs-site/out`) and Google Chrome installed locally. It is run by hand, from the
@@ -34,16 +35,22 @@ import * as dialogTall from './overlay-checks/dialog-tall.mjs';
 import * as drawerFooterWraps from './overlay-checks/drawer-footer-wraps.mjs';
 import * as focusReturns from './overlay-checks/focus-returns.mjs';
 import * as formDrawerFirstField from './overlay-checks/form-drawer-first-field.mjs';
+import * as formDrawerRadioFirst from './overlay-checks/form-drawer-radio-first.mjs';
+import * as hiddenControlScrolls from './overlay-checks/hidden-control-scrolls.mjs';
 import * as toastUnderDialog from './overlay-checks/toast-under-dialog.mjs';
+import * as wizardTall from './overlay-checks/wizard-tall.mjs';
 
 /** Every check, in the order its line is printed. */
 const CHECKS = [
   dialogHeightUnchanged,
   dialogTall,
   alertLong,
+  wizardTall,
+  hiddenControlScrolls,
   drawerFooterWraps,
   focusReturns,
   formDrawerFirstField,
+  formDrawerRadioFirst,
   toastUnderDialog,
 ];
 

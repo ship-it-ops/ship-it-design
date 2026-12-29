@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { focusQuietly } from '../../utils/quiet-focus';
 
@@ -38,13 +38,18 @@ function findOpener(): HTMLElement | null {
 
 /**
  * Remembers what had focus when `open` turned true, for an overlay opened
- * through `open`: it has no Radix trigger to return focus to. Call the
- * returned function at the end of the content's `onCloseAutoFocus`, after the
- * caller's own handler. It focuses the opener, unless the default was
- * prevented, the opener has left the document or something else already has
- * focus.
+ * through `open`: it has no Radix trigger to return focus to.
+ *
+ * - Call `returnFocus` at the end of the content's `onCloseAutoFocus`, after
+ *   the caller's own handler. It focuses the opener, unless the default was
+ *   prevented, the opener has left the document or something else already has
+ *   focus.
+ * - Pass `noteInteractOutside` as the content's `onInteractOutside` when such an
+ *   interaction closes the overlay. One that is not `modal` then leaves focus
+ *   alone, as Radix does: the user is busy elsewhere on the page, and returning
+ *   focus would scroll it back to the opener.
  */
-export function useOpenerFocus(open: boolean | undefined): (event: Event) => void {
+export function useOpenerFocus(open: boolean | undefined, modal = true) {
   const isOpen = open === true;
   const [wasOpen, setWasOpen] = useState(false);
   const [opener, setOpener] = useState<HTMLElement | null>(null);
@@ -56,11 +61,34 @@ export function useOpenerFocus(open: boolean | undefined): (event: Event) => voi
     if (isOpen) setOpener(findOpener());
   }
 
-  return (event) => {
-    if (event.defaultPrevented || !opener?.isConnected) return;
-    const focused = document.activeElement;
-    if (focused && focused !== document.body) return;
-    event.preventDefault();
-    focusQuietly(opener);
+  const interactedOutsideRef = useRef(false);
+  useEffect(() => {
+    if (!isOpen || modal) return;
+    // The app may keep the overlay open after a press outside. Only the last
+    // press or key counts, so each new one clears what an earlier one noted.
+    const forget = () => {
+      interactedOutsideRef.current = false;
+    };
+    forget();
+    document.addEventListener('pointerdown', forget, true);
+    document.addEventListener('keydown', forget, true);
+    return () => {
+      document.removeEventListener('pointerdown', forget, true);
+      document.removeEventListener('keydown', forget, true);
+    };
+  }, [isOpen, modal]);
+
+  return {
+    returnFocus: (event: Event) => {
+      if (event.defaultPrevented || !opener?.isConnected) return;
+      if (!modal && interactedOutsideRef.current) return;
+      const focused = document.activeElement;
+      if (focused && focused !== document.body) return;
+      event.preventDefault();
+      focusQuietly(opener);
+    },
+    noteInteractOutside: () => {
+      interactedOutsideRef.current = true;
+    },
   };
 }

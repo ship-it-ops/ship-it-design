@@ -14,7 +14,7 @@ import {
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuItem } from '../DropdownMenu';
 
 import { AlertDialog, AlertDialogCancel } from './AlertDialog';
-import { Dialog } from './Dialog';
+import { Dialog, type DialogProps } from './Dialog';
 import { Drawer } from './Drawer';
 
 interface OverlayProps {
@@ -275,6 +275,28 @@ describe('useOpenerFocus', () => {
     expect(screen.getByRole('button', { name: 'Other' })).toHaveFocus();
   });
 
+  it('leaves focus on the page when the caller prevents the default and focuses nothing', async () => {
+    function PreventsDefault() {
+      const [open, setOpen] = useState(false);
+      return (
+        <>
+          <button onClick={() => setOpen(true)}>Open</button>
+          <Dialog
+            open={open}
+            onOpenChange={setOpen}
+            title="Edit"
+            onCloseAutoFocus={(event) => event.preventDefault()}
+          />
+        </>
+      );
+    }
+    render(<PreventsDefault />);
+    await userEvent.click(screen.getByRole('button', { name: 'Open' }));
+    await userEvent.keyboard('{Escape}');
+    await waitForClose();
+    expect(document.body).toHaveFocus();
+  });
+
   it('leaves focus on the page when the opener is gone', async () => {
     function OpenerGoes() {
       const [open, setOpen] = useState(false);
@@ -296,5 +318,95 @@ describe('useOpenerFocus', () => {
     await userEvent.keyboard('{Escape}');
     await waitForClose();
     expect(document.body).toHaveFocus();
+  });
+});
+
+describe.each([
+  ['Dialog', (props: DialogProps) => <Dialog title="Edit" closeButton {...props} />],
+  ['Drawer', (props: DialogProps) => <Drawer title="Edit" {...props} />],
+])('closing a %s by a press outside it', (_name, Overlay) => {
+  /** The app keeps the overlay open the first `refusals` times it is asked to close it. */
+  function OpenedByButton({ modal, refusals = 0 }: { modal: boolean; refusals?: number }) {
+    const [open, setOpen] = useState(false);
+    const refusalsLeft = useRef(refusals);
+    return (
+      <>
+        <button onClick={() => setOpen(true)}>Open</button>
+        <p>Empty part of the page</p>
+        <Overlay
+          modal={modal}
+          open={open}
+          onOpenChange={(next) => {
+            if (refusalsLeft.current > 0) refusalsLeft.current -= 1;
+            else setOpen(next);
+          }}
+        >
+          <button onClick={() => setOpen(false)}>Done</button>
+        </Overlay>
+      </>
+    );
+  }
+
+  const pressPage = () => userEvent.click(screen.getByText('Empty part of the page'));
+
+  async function openFromButton() {
+    const opener = screen.getByRole('button', { name: 'Open' });
+    await userEvent.click(opener);
+    // Radix listens for presses outside from a timeout after it opens.
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    return opener;
+  }
+
+  it('leaves focus on the page when it is not modal', async () => {
+    render(<OpenedByButton modal={false} />);
+    await openFromButton();
+    await pressPage();
+    await waitForClose();
+    expect(document.body).toHaveFocus();
+  });
+
+  it('returns focus to the opener when it is modal', async () => {
+    render(<OpenedByButton modal />);
+    const opener = await openFromButton();
+    const overlay = document.querySelector('body > [data-state="open"]:not([role="dialog"])');
+    await userEvent.click(overlay!);
+    await waitForClose();
+    expect(opener).toHaveFocus();
+  });
+
+  it.each([
+    ['Escape', () => userEvent.keyboard('{Escape}')],
+    ['its close button', () => userEvent.click(screen.getByRole('button', { name: 'Close' }))],
+  ])('control: returns focus from one that is not modal after %s', async (_way, close) => {
+    render(<OpenedByButton modal={false} />);
+    const opener = await openFromButton();
+    await close();
+    await waitForClose();
+    expect(opener).toHaveFocus();
+  });
+
+  it.each([
+    ['its own button', () => userEvent.click(screen.getByRole('button', { name: 'Done' }))],
+    ['Escape', () => userEvent.keyboard('{Escape}')],
+  ])('returns focus after %s, when an earlier press outside left it open', async (_way, close) => {
+    render(<OpenedByButton modal={false} refusals={1} />);
+    const opener = await openFromButton();
+    await pressPage();
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    await close();
+    await waitForClose();
+    expect(opener).toHaveFocus();
+  });
+
+  it('returns focus when the app closes it, after a press outside closed it before', async () => {
+    render(<OpenedByButton modal={false} />);
+    await openFromButton();
+    await pressPage();
+    await waitForClose();
+    const opener = await openFromButton();
+    // A bare click event, with no press or key before it, as when a request ends.
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    await waitForClose();
+    expect(opener).toHaveFocus();
   });
 });
