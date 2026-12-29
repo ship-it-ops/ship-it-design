@@ -1156,6 +1156,258 @@ describe('Combobox', () => {
       }
     });
 
+    it('settles the text after the form has moved into a shadow root', async () => {
+      const host = document.createElement('div');
+      const container = document.createElement('div');
+      document.body.append(host, container);
+      try {
+        let sent: FormDataEntryValue | null | undefined;
+        const view = render(
+          <form
+            aria-label="Order"
+            onSubmit={(event) => {
+              event.preventDefault();
+              sent = new FormData(event.currentTarget).get('plan');
+            }}
+          >
+            <Combobox name="plan" aria-label="Plan" options={plans} />
+          </form>,
+          { container },
+        );
+        host.attachShadow({ mode: 'open' }).appendChild(container);
+        const box = view.getByRole('combobox', { name: 'Plan' }) as HTMLInputElement;
+        fireEvent.change(box, { target: { value: 'Gamma' } });
+        act(() => box.form!.requestSubmit());
+        expect({ box: box.value, sent }).toEqual({ box: 'Gamma', sent: 'g' });
+      } finally {
+        host.remove();
+        container.remove();
+      }
+    });
+
+    // Settling one Combobox renders the parent they share, and with it the others,
+    // while the `submit` event is still being dispatched.
+    describe('several in one form, their values in the parent', () => {
+      const names = ['p', 'q', 'r'];
+
+      /** Renders one Combobox per name and returns what the form sent, and each change. */
+      const renderSeveral = (propsFor: (name: string) => Partial<ComboboxProps>) => {
+        const sent: string[] = [];
+        const changes: string[] = [];
+        function Order() {
+          const [values, setValues] = useState<Record<string, string>>({});
+          return (
+            <form
+              aria-label="Order"
+              onSubmit={(event) => {
+                event.preventDefault();
+                const data = new FormData(event.currentTarget);
+                sent.push(names.map((name) => `${name}=${String(data.get(name))}`).join('&'));
+              }}
+            >
+              {names.map((name) => (
+                <Combobox
+                  key={name}
+                  name={name}
+                  aria-label={name}
+                  options={plans}
+                  value={values[name] ?? ''}
+                  onValueChange={(next) => {
+                    changes.push(`${name}=${next}`);
+                    setValues((current) => ({ ...current, [name]: next }));
+                  }}
+                  {...propsFor(name)}
+                />
+              ))}
+              <button type="submit">Save</button>
+            </form>
+          );
+        }
+        return { Order, sent, changes };
+      };
+      const boxes = () => screen.getAllByRole<HTMLInputElement>('combobox').map((box) => box.value);
+
+      it.each([
+        ['', false],
+        [' in StrictMode', true],
+      ])('settles the default query of each on Save%s', async (_, reactStrictMode) => {
+        const { Order, sent, changes } = renderSeveral(() => ({ defaultQuery: 'Gamma' }));
+        render(<Order />, { reactStrictMode });
+        await save();
+        expect({ boxes: boxes(), sent, changes: changes.sort() }).toEqual({
+          boxes: ['Gamma', 'Gamma', 'Gamma'],
+          sent: ['p=g&q=g&r=g'],
+          changes: ['p=g', 'q=g', 'r=g'],
+        });
+      });
+
+      it('settles a controlled query in one while the user types in another', async () => {
+        const { Order, sent, changes } = renderSeveral((name) =>
+          name === 'q' ? { query: 'Beta' } : {},
+        );
+        render(<Order />);
+        await userEvent.click(screen.getByRole('combobox', { name: 'p' }));
+        await userEvent.keyboard('gamma');
+        act(() => getForm().requestSubmit());
+        expect({ boxes: boxes(), sent, changes: changes.sort() }).toEqual({
+          boxes: ['Gamma', 'Beta', ''],
+          sent: ['p=g&q=b&r='],
+          changes: ['p=g', 'q=b'],
+        });
+      });
+    });
+
+    describe('submitted from onValueChange', () => {
+      const pickGamma = async () => {
+        await userEvent.click(getBox());
+        await userEvent.click(screen.getByRole('option', { name: 'Gamma' }));
+      };
+      const picked = { box: 'Gamma', sent: ['g'], changes: ['g'] };
+      const cases: [string, string, () => Promise<void>, typeof picked][] = [
+        ['a click on an option', '', pickGamma, picked],
+        ['Enter on an option', '', () => typeInBox('ga{Enter}'), picked],
+        ['a full label and Enter', '', () => typeInBox('gamma{Enter}'), picked],
+        ['a full label and Tab', '', () => typeInBox('gamma{Tab}'), picked],
+        ['a full label typed over a selection and Tab', 'b', () => typeInBox('gamma{Tab}'), picked],
+        [
+          'emptying the box',
+          'b',
+          () => userEvent.clear(getBox()),
+          { box: '', sent: [''], changes: [''] },
+        ],
+      ];
+
+      it.each(
+        cases.flatMap(([what, initial, act, expected]) =>
+          ['controlled', 'uncontrolled'].map((mode) => ({ what, mode, initial, act, expected })),
+        ),
+      )('sends the new value once on $what, $mode', async ({ mode, initial, act, expected }) => {
+        const sent: string[] = [];
+        const changes: string[] = [];
+        // A browser ignores `requestSubmit()` while the form's `submit` event is
+        // being dispatched; jsdom does not.
+        let isSubmitting = false;
+        const submit = () => {
+          if (isSubmitting) return;
+          isSubmitting = true;
+          getForm().requestSubmit();
+          isSubmitting = false;
+        };
+        function Order() {
+          const [plan, setPlan] = useState(initial);
+          return (
+            <form
+              aria-label="Order"
+              onSubmit={(event) => {
+                event.preventDefault();
+                sent.push(String(new FormData(event.currentTarget).get('plan')));
+              }}
+            >
+              <Combobox
+                name="plan"
+                aria-label="Plan"
+                options={plans}
+                {...(mode === 'controlled' ? { value: plan } : { defaultValue: initial })}
+                onValueChange={(next) => {
+                  changes.push(next);
+                  setPlan(next);
+                  submit();
+                }}
+              />
+              <button type="button">Next</button>
+            </form>
+          );
+        }
+        render(<Order />);
+        await act();
+        expect({ box: getBox().value, sent, changes }).toEqual(expected);
+      });
+    });
+
+    it('sends a value the app set in the handler that submits', async () => {
+      const sent: string[] = [];
+      function Order() {
+        const [plan, setPlan] = useState('b');
+        return (
+          <form
+            aria-label="Order"
+            onSubmit={(event) => {
+              event.preventDefault();
+              sent.push(String(new FormData(event.currentTarget).get('plan')));
+            }}
+          >
+            <Combobox name="plan" aria-label="Plan" options={plans} value={plan} />
+            <button
+              type="button"
+              onClick={() => {
+                setPlan('g');
+                getForm().requestSubmit();
+              }}
+            >
+              Choose Gamma
+            </button>
+          </form>
+        );
+      }
+      render(<Order />);
+      await userEvent.click(screen.getByRole('button', { name: 'Choose Gamma' }));
+      expect({ box: getBox().value, sent }).toEqual({ box: 'Gamma', sent: ['g'] });
+    });
+
+    it('reports each change once on Save when the caller applies the query late', async () => {
+      const onValueChange = vi.fn();
+      const onQueryChange = vi.fn();
+      // Never applied here, as if it came after the form was submitted.
+      renderInForm({ query: 'Gamma', onValueChange, onQueryChange });
+      await userEvent.click(getBox());
+      await save();
+      expect(getBox()).toHaveValue('Gamma');
+      expect(onValueChange.mock.calls).toEqual([['g']]);
+      expect(onQueryChange.mock.calls).toEqual([['']]);
+    });
+
+    describe('on a touch screen', () => {
+      const touch = { pointerType: 'touch' };
+
+      it('keeps the typed text on a swipe outside, and settles it when the box is left', async () => {
+        const onValueChange = vi.fn();
+        renderInForm({ onValueChange });
+        await typeInBox('Gamma');
+        // The browser cancels the pointer when it starts to scroll: no click follows.
+        fireEvent.pointerDown(document.body, touch);
+        fireEvent.pointerCancel(document.body, touch);
+        expect(getBox()).toHaveValue('Gamma');
+        expect(getBox()).toHaveFocus();
+        expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+        expect(onValueChange).not.toHaveBeenCalled();
+        await userEvent.tab();
+        expect(onValueChange.mock.calls).toEqual([['g']]);
+      });
+
+      // A press that prevents the default of its `mousedown` moves no focus.
+      it.each([
+        ['Gamma', 'Gamma', [['g']]],
+        ['ga', '', []],
+      ])('settles %s on a tap outside that moves no focus', async (text, shown, changes) => {
+        const onValueChange = vi.fn();
+        renderInForm({ onValueChange });
+        await typeInBox(text);
+        fireEvent.pointerDown(document.body, touch);
+        fireEvent.pointerUp(document.body, touch);
+        fireEvent.click(document.body, { detail: 1 });
+        expect(getBox()).toHaveValue(shown);
+        expect(onValueChange.mock.calls).toEqual(changes);
+      });
+
+      it('keeps the typed text on a click by a script after a swipe', async () => {
+        renderInForm();
+        await typeInBox('ga');
+        fireEvent.pointerDown(document.body, touch);
+        act(() => document.body.click());
+        expect(getBox()).toHaveValue('ga');
+      });
+    });
+
     it('leaves the typed text alone when another form is submitted', async () => {
       renderInForm();
       render(<form aria-label="Other" onSubmit={(event) => event.preventDefault()} />);

@@ -22,6 +22,7 @@ import { createPortal, flushSync } from 'react-dom';
 import { useFieldControl } from '../../components/Field';
 import { useControllableState } from '../../hooks/useControllableState';
 import { isComposing, useEscapeWithin } from '../../hooks/useEscapeWithin';
+import { useIsomorphicLayoutEffect } from '../../hooks/useIsomorphicLayoutEffect';
 import { useKeyboardList } from '../../hooks/useKeyboardList';
 import { cn } from '../../utils/cn';
 import { isQuietFocus } from '../../utils/quiet-focus';
@@ -45,8 +46,11 @@ import { scrollTopToReveal } from '../../utils/reveal-in-scroller';
  * it and never picks. Removing it puts the selected label back, also when
  * `options` no longer hold the selected option, or leaves the box empty when
  * nothing is selected. A selection with no label to show as text shows its raw
- * `value`. The browser window losing focus only closes the list. `form.submit()`
- * fires no `submit` event, so it submits the selection and leaves the text.
+ * `value`. The browser window losing focus only closes the list, and so does a
+ * swipe outside the box on a touch screen. `form.submit()` fires no `submit`
+ * event, so it submits the selection and leaves the text. `requestSubmit()` in a
+ * React effect settles the text only after the form is sent. A `value` the caller
+ * applies late, such as from a timer, is not waited for.
  *
  * Focus, a click, typing, ArrowDown and ArrowUp open the list. While the label
  * is shown it opens with the selected option highlighted; otherwise ArrowUp
@@ -98,6 +102,8 @@ export interface ComboboxProps {
    * Fires with the option's `value` when an option is picked, and with `''`
    * when the user empties the box. Typing a search does not fire it. Leaving the
    * box or submitting its form picks the option whose label was typed in full.
+   * To save on every change, set your own state here first, then call
+   * `form.requestSubmit()`: the form sends the new value.
    */
   onValueChange?: (value: string) => void;
   /**
@@ -127,7 +133,8 @@ export interface ComboboxProps {
   /**
    * Name under which the chosen option's value is submitted with a form. Typed
    * text is not submitted: it is settled first, unless the app calls
-   * `form.submit()`, which fires no `submit` event. Use `form.requestSubmit()`.
+   * `form.submit()`, which fires no `submit` event. Use `form.requestSubmit()`,
+   * from an event handler and not from a React effect.
    */
   name?: string;
   id?: string;
@@ -320,6 +327,8 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
     x: number;
     y: number;
   } | null>(null);
+  // A finger went down outside, and may yet scroll the page.
+  const touchedOutsideRef = useRef(false);
   const [layer, setLayer] = useState<ListLayer | null>(null);
 
   // A Dialog or Drawer blocks wheel and touch scrolling outside its content,
@@ -335,15 +344,23 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
   };
 
   function commit(option: NormalizedOption) {
-    setValue(option.value);
     setPicked({ value: option.value, text: option.text });
     endSearch();
+    // Last: `onValueChange` may submit the form, which renders what is set so far.
+    setValue(option.value);
   }
+
+  const showsUnpickedText = searching || (!showsSelection && !!query);
 
   // Ends a search the user left without a pick or Escape: the option the text
   // names is picked.
   const settleSearch = () => {
-    const named = showsSelection ? undefined : optionNamed(normalized, query ?? '');
+    // A `query` the caller has yet to empty is not reported again.
+    if (!showsUnpickedText) {
+      setOpen(false);
+      return;
+    }
+    const named = optionNamed(normalized, query ?? '');
     if (named) commit(named);
     else endSearch();
   };
@@ -357,28 +374,54 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
     const onPointerDown = (event: PointerEvent) => {
       const path = event.composedPath();
       const isInside = [wrapperRef.current, listRef.current].some((el) => el && path.includes(el));
-      if (!isInside) settleSearch();
+      // A finger that goes down may start to scroll, which leaves the focus in
+      // the box. The `click` of a tap says that it did not.
+      touchedOutsideRef.current = !isInside && event.pointerType === 'touch';
+      if (touchedOutsideRef.current) setOpen(false);
+      else if (!isInside) settleSearch();
+    };
+    const onClick = (event: globalThis.MouseEvent) => {
+      // `detail` is 0 for a click made by a script.
+      if (!touchedOutsideRef.current || event.detail === 0) return;
+      touchedOutsideRef.current = false;
+      settleSearch();
     };
     document.addEventListener('pointerdown', onPointerDown);
-    return () => document.removeEventListener('pointerdown', onPointerDown);
+    document.addEventListener('click', onClick, { capture: true });
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('click', onClick, { capture: true });
+    };
+  });
+
+  const settleRef = useRef<(() => void) | null>(null);
+  useIsomorphicLayoutEffect(() => {
+    settleRef.current = showsUnpickedText ? settleSearch : null;
   });
 
   // Settles the text when the form is submitted while the box shows it. The
   // listener is on the root, in the capture phase, so it runs before React's
   // `onSubmit` and before the browser reads the form; `flushSync` has the hidden
   // input hold the new value by then. A `submit` event does not leave a shadow
-  // root, so the root is the wrapper's own. No dependency list, as above.
-  const showsUnpickedText = searching || (!showsSelection && !!query);
+  // root, so the root is the wrapper's own, read again when a list opens in
+  // another container. The listener is not replaced on a render: settling one
+  // Combobox renders the others of the form, and a listener added while the event
+  // is dispatched is not called.
+  const container = layer?.container;
   useEffect(() => {
     const wrapper = wrapperRef.current;
-    if (!showsUnpickedText || !wrapper) return;
+    if (!wrapper) return;
     const root = wrapper.getRootNode();
     const onSubmit = (event: Event) => {
-      if (event.target === wrapper.closest('form')) flushSync(settleSearch);
+      if (event.target !== wrapper.closest('form')) return;
+      // Renders what the handler that submits has set, such as a pick when the
+      // form is submitted from `onValueChange`.
+      flushSync(() => {});
+      if (settleRef.current) flushSync(settleRef.current);
     };
     root.addEventListener('submit', onSubmit, { capture: true });
     return () => root.removeEventListener('submit', onSubmit, { capture: true });
-  });
+  }, [container]);
 
   // A Dialog or Drawer closes on an Escape it catches on `document` in the
   // capture phase, before the input's own key handler runs, unless the key is

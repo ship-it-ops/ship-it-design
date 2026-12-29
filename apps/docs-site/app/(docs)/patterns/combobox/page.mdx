@@ -49,6 +49,10 @@ example when a form opens with a choice that was saved earlier.
 
 <LivePreview example="combobox/preselected" />
 
+If you have a saved id and its options arrive later, the box shows that id
+until they do. To avoid this, include the saved option in `options` from the
+start, with its label.
+
 ## In a form
 
 Give the Combobox a `name` to submit the chosen option's value with a form.
@@ -57,6 +61,17 @@ picked is settled first: type a full label and save, and that option is
 picked; type part of one, and the text is removed.
 
 <LivePreview example="combobox/in-form" />
+
+A form can hold more than one Combobox. Each is settled before the form is
+sent. Here both boxes start with a search that nobody has picked from.
+
+<LivePreview example="combobox/two-in-form" />
+
+To save as soon as the user picks, submit the form from `onValueChange`. Set
+your own state first, then call `requestSubmit()`. The form sends the new
+value.
+
+<LivePreview example="combobox/save-on-pick" />
 
 ## In a drawer
 
@@ -150,7 +165,8 @@ one of four ways:
   typed text. When it is the label of exactly one enabled option, ignoring
   case and spaces around it, that option is picked. Any other text is
   removed: the selected option's label comes back, or the box is empty when
-  nothing is selected.
+  nothing is selected. On a touch screen a tap outside settles the text. A
+  swipe that scrolls the page only closes the list.
 - **Escape** never picks. It removes the typed text in the same way.
 - **Emptying the box** clears the selection: `onValueChange('')` fires.
 
@@ -169,8 +185,9 @@ without that option, such as the results of a new request.
 
 Some selections have no label to show as text: a `value` whose option was
 never in `options`, and an option whose `label` is JSX and that has no
-`textValue`. The box then shows the raw `value`, until a label is known. To
-show something better, include the option for a saved choice, and give an
+`textValue`. The box then shows the raw `value`, until a label is known. So a
+saved id whose options arrive later shows as that id until they arrive. To
+show a label instead, include the option for a saved choice, and give an
 option with a JSX label a `textValue`.
 
 ### Submitting from your own code
@@ -178,10 +195,22 @@ option with a JSX label a `textValue`.
 Use `form.requestSubmit()`. It fires a `submit` event, so typed text is
 settled before your `onSubmit` runs and before the browser sends the form.
 `form.submit()` fires no such event: it sends the current selection and
-leaves the typed text in the box. So does calling `requestSubmit()` inside a
-React effect, where React cannot update the form in time: call it from an
-event handler. Reading the form with `new FormData(form)` at any other time
-gives the current selection and does not touch the text.
+leaves the typed text in the box. Reading the form with `new FormData(form)`
+at any other time gives the current selection and does not touch the text.
+
+Call `requestSubmit()` from an event handler, not inside a React effect. In an
+effect React cannot update the form in time. Typed text is settled just after
+the form is sent, so the form carries the earlier value. In development React
+also logs an error about `flushSync`, even when there is no typed text.
+
+When you control `value`, apply a change at once. If you apply it later, from
+a timer, a transition or a request, a form submitted before then sends the
+value you had. The Combobox cannot wait for the new one.
+
+Do not submit the form on every change event, such as from the form's
+`onChange`. Each keystroke then submits the form and settles the text, so the
+user cannot type a search. Submit from `onValueChange` instead: it fires only
+when the selection changes.
 
 ## Keyboard
 
