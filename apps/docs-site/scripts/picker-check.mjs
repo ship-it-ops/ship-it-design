@@ -32,6 +32,7 @@ import * as comboboxClickReplaces from './picker-checks/combobox-click-replaces.
 import * as comboboxInDrawer from './picker-checks/combobox-in-drawer.mjs';
 import * as comboboxInMoreFilters from './picker-checks/combobox-in-more-filters.mjs';
 import * as comboboxShowsValue from './picker-checks/combobox-shows-value.mjs';
+import * as comboboxSubmitsWhatItShows from './picker-checks/combobox-submits-what-it-shows.mjs';
 import * as fieldPress from './picker-checks/field-press.mjs';
 import * as selectArrow from './picker-checks/select-arrow.mjs';
 import * as selectLongList from './picker-checks/select-long-list.mjs';
@@ -44,6 +45,7 @@ const CHECKS = [
   comboboxArrow,
   comboboxInMoreFilters,
   comboboxInDrawer,
+  comboboxSubmitsWhatItShows,
   selectLongList,
   selectArrow,
   selectNarrow,

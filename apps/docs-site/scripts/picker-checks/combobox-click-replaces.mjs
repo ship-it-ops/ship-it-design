@@ -1,7 +1,8 @@
 /**
  * One click shows every option, typing replaces the shown label, and Escape brings it back. A click
- * on a label that is already selected keeps it selected, so typing still replaces it; a range the
- * user drags, and the caret in a typed search, stay where the pointer put them.
+ * on a label that is already selected, in full or in part, selects all of it, so typing still replaces
+ * it. A range the user drags over a label that was not selected stays, and so does the caret in a
+ * typed search.
  */
 export const name = 'combobox-click-replaces';
 
@@ -69,6 +70,10 @@ export async function run(page, { open, centre, expectValue, fail, openListbox, 
   if (start === end || end - start === 'Beta plan'.length) {
     fail(`the range after dragging over part of the label is ${start} to ${end}`);
   }
+  await pause();
+  await page.mouse.click(left + 32, y);
+  await page.waitForTimeout(200);
+  await expectTypingReplaces('dragging over part of the label and a click inside that part');
 
   await input.fill('unit plan');
   await pause();

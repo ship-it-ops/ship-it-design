@@ -8,9 +8,9 @@ referenced via `aria-controls`, and the highlighted option moves via
 Selection and the search text are **separate state**. The box shows the
 selected option's label unless the user is typing a search. Typing opens
 and filters the list but does not change the selection; picking another
-option replaces it, and emptying the box clears it. Escape, a press
-outside or leaving the box puts the label back. A selection with no label
-to show as text is the exception: typing clears it.
+option replaces it, and emptying the box clears it. What the box shows is
+what a form submits, so typed text that was not picked does not stay: see
+[Selection vs query state](#selection-vs-query-state).
 
 ## The data shape
 
@@ -48,6 +48,15 @@ Pass `value` and `onValueChange` to hold the choice in your own state, for
 example when a form opens with a choice that was saved earlier.
 
 <LivePreview example="combobox/preselected" />
+
+## In a form
+
+Give the Combobox a `name` to submit the chosen option's value with a form.
+What the box shows is what the form submits. Text that was typed but not
+picked is settled first: type a full label and save, and that option is
+picked; type part of one, and the text is removed.
+
+<LivePreview example="combobox/in-form" />
 
 ## In a drawer
 
@@ -88,7 +97,8 @@ descriptions and disabled state.
   - **`label`** — visible primary line. Defaults to `value` when
     omitted. Accepts JSX for icons / formatting.
   - **`textValue`** — the text shown in the box when this option is
-    selected, for an option whose `label` is not a string.
+    selected, for an option whose `label` is not a string. Without it the
+    box shows the `value`.
   - **`description`** — small muted secondary line under the label.
   - **`disabled`** — keeps the row in the list, dimmed, but it cannot
     be chosen: a click does nothing, and the arrow keys can highlight
@@ -118,12 +128,12 @@ The two are independent and each can be controlled or uncontrolled:
 
 - **Selection** — `value` + `onValueChange` (controlled), or
   `defaultValue` (uncontrolled). Fires when a row is clicked or Enter
-  commits the highlighted row, and with `''` when the user empties the
-  box or types over a selection that has no label to show. In controlled use pass `''`, not `undefined`, for "nothing
-  selected".
+  commits the highlighted row, when the user leaves the box or submits the
+  form after typing a full label, and with `''` when the user empties the
+  box. In controlled use pass `''`, not `undefined`, for "nothing selected".
 - **Query** — `query` + `onQueryChange` (controlled), or
   `defaultQuery` (uncontrolled). Fires on every keystroke, and with
-  `''` when a search ends and the box goes back to showing a label.
+  `''` when a search ends.
 
 The box shows the selected option's label, and follows `value` when it
 changes. While a label is shown the box ignores `query`, and the open list
@@ -131,29 +141,47 @@ holds every option. With both a selection (`value` or `defaultValue`) and
 `defaultQuery`, the label shows first.
 
 Typing starts a search: the box shows the typed text and the list is
-filtered by it, while the selection stays as it was. A form submitted
-at that point submits the current selection. The search ends in one of
-three ways:
+filtered by it, while the selection stays as it was. The search ends in
+one of four ways:
 
 - **A pick** changes the selection. The box shows the new label and the
   query is `''`.
-- **Escape, a press outside or leaving the box** keeps the selection,
-  puts its label back and sets the query to `''`. With nothing selected,
-  the typed text stays in the box and in the query. It also shows again if
-  you set `value` and later empty it; to drop it, control `query` and set it
-  to `''`.
+- **Leaving the box, a press outside or submitting the form** settles the
+  typed text. When it is the label of exactly one enabled option, ignoring
+  case and spaces around it, that option is picked. Any other text is
+  removed: the selected option's label comes back, or the box is empty when
+  nothing is selected.
+- **Escape** never picks. It removes the typed text in the same way.
 - **Emptying the box** clears the selection: `onValueChange('')` fires.
+
+For this, an option's label is its `textValue`, its `label` when that is a
+string, or its `value` when it has no `label`. When the browser window loses
+focus the list closes, but the typed text stays.
+
+When you control `value` and do not accept a change, the box goes back to
+showing the value you kept. When you control `query`, set it to `''` when
+`onQueryChange('')` fires. If you keep the text and nothing is selected, the
+box goes on showing text that the form does not submit.
 
 The label comes from `options`. The Combobox remembers it for as long as
 `value` stays the same, so it stays when `options` change to a list
 without that option, such as the results of a new request.
 
-Two selections have no label to show: a `value` whose option was never in
-`options`, and an option whose `label` is JSX and that has no `textValue`.
-The box then shows the query, and since no label could be put back, typing
-clears the selection and calls `onValueChange('')`. To avoid this, include
-the option for a saved choice, and give an option with a JSX label a
-`textValue`.
+Some selections have no label to show as text: a `value` whose option was
+never in `options`, and an option whose `label` is JSX and that has no
+`textValue`. The box then shows the raw `value`, until a label is known. To
+show something better, include the option for a saved choice, and give an
+option with a JSX label a `textValue`.
+
+### Submitting from your own code
+
+Use `form.requestSubmit()`. It fires a `submit` event, so typed text is
+settled before your `onSubmit` runs and before the browser sends the form.
+`form.submit()` fires no such event: it sends the current selection and
+leaves the typed text in the box. So does calling `requestSubmit()` inside a
+React effect, where React cannot update the form in time: call it from an
+event handler. Reading the form with `new FormData(form)` at any other time
+gives the current selection and does not touch the text.
 
 ## Keyboard
 

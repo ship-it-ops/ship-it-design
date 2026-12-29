@@ -17,7 +17,7 @@ import {
   type MouseEvent,
   type ReactNode,
 } from 'react';
-import { createPortal } from 'react-dom';
+import { createPortal, flushSync } from 'react-dom';
 
 import { useFieldControl } from '../../components/Field';
 import { useControllableState } from '../../hooks/useControllableState';
@@ -35,11 +35,18 @@ import { scrollTopToReveal } from '../../utils/reveal-in-scroller';
  * Selection (`value`) and the search text (`query`) are separate state. The box
  * shows the selected option's label unless the user is typing a search. Typing
  * opens and filters the list but does not change the selection; emptying the
- * box clears it (`onValueChange('')`). Escape, a press outside or leaving the
- * box puts the label back, also when `options` no longer hold the selected
- * option. A selection that never had a label to show, as text, could not be put
- * back, so typing clears it. After a pick `query` is `''`. In controlled use
- * pass `''`, not `undefined`, for "nothing selected".
+ * box clears it (`onValueChange('')`). After a pick `query` is `''`. In
+ * controlled use pass `''`, not `undefined`, for "nothing selected".
+ *
+ * What the box shows is what a form submits. Typed text that was not picked is
+ * settled when the user leaves the box, presses outside or submits the form: if
+ * it is the label of exactly one enabled option, ignoring case and outer
+ * spaces, that option is picked; otherwise the text is removed. Escape removes
+ * it and never picks. Removing it puts the selected label back, also when
+ * `options` no longer hold the selected option, or leaves the box empty when
+ * nothing is selected. A selection with no label to show as text shows its raw
+ * `value`. The browser window losing focus only closes the list. `form.submit()`
+ * fires no `submit` event, so it submits the selection and leaves the text.
  *
  * Focus, a click, typing, ArrowDown and ArrowUp open the list. While the label
  * is shown it opens with the selected option highlighted; otherwise ArrowUp
@@ -68,7 +75,7 @@ export type ComboboxOption =
       label?: ReactNode;
       /**
        * The text shown in the box when this option is selected, for an option
-       * whose `label` is not a string.
+       * whose `label` is not a string. Without it the box shows the `value`.
        */
       textValue?: string;
       description?: ReactNode;
@@ -81,31 +88,32 @@ export interface ComboboxProps {
   options: ReadonlyArray<ComboboxOption>;
   /**
    * Controlled selected option value. The box shows that option's label unless
-   * the user is typing a search. Pass `''`, not `undefined`, for "nothing
-   * selected".
+   * the user is typing a search, and the value itself when no label is known.
+   * Pass `''`, not `undefined`, for "nothing selected".
    */
   value?: string;
   /** Default selected value (uncontrolled). */
   defaultValue?: string;
   /**
    * Fires with the option's `value` when an option is picked, and with `''`
-   * when the user empties the box. Typing a search does not change the
-   * selection, so it does not fire this, except with `''` when the selection has
-   * no label that the box could show again.
+   * when the user empties the box. Typing a search does not fire it. Leaving the
+   * box or submitting its form picks the option whose label was typed in full.
    */
   onValueChange?: (value: string) => void;
   /**
    * Controlled query: the text the user is searching for. The box shows it, and
-   * it filters the list, while the user types or when no selected label can be
-   * shown. After a pick it is `''`.
+   * it filters the list, while the user types or when nothing is selected. After
+   * a pick it is `''`. Set it to `''` when `onQueryChange` says so: a caller that
+   * keeps it with nothing selected keeps the box showing text that is not
+   * submitted.
    */
   query?: string;
   /** Default query (uncontrolled). */
   defaultQuery?: string;
   /**
    * Fires whenever the query changes: as the user types, and with `''` when a
-   * search ends with a label to show, by a pick, Escape, a press outside or
-   * leaving the box.
+   * search ends by a pick, Escape, a press outside, leaving the box or
+   * submitting its form.
    */
   onQueryChange?: (query: string) => void;
   placeholder?: string;
@@ -117,8 +125,9 @@ export interface ComboboxProps {
   width?: number | string;
   disabled?: boolean;
   /**
-   * Name under which the chosen option's value is submitted with a form; the
-   * typed text is not submitted.
+   * Name under which the chosen option's value is submitted with a form. Typed
+   * text is not submitted: it is settled first, unless the app calls
+   * `form.submit()`, which fires no `submit` event. Use `form.requestSubmit()`.
    */
   name?: string;
   id?: string;
@@ -213,6 +222,17 @@ function listLayerFor(wrapper: HTMLElement): ListLayer {
   };
 }
 
+/** The one enabled option whose text is `typed`, ignoring case and outer spaces. */
+function optionNamed(options: NormalizedOption[], typed: string): NormalizedOption | undefined {
+  const name = typed.trim().toLowerCase();
+  if (!name) return undefined;
+  const matches = options.filter((o) => !o.disabled && o.text?.trim().toLowerCase() === name);
+  return matches.length === 1 ? matches[0] : undefined;
+}
+
+/** A pointer that moves less than this between press and release, in px, has clicked. */
+const DRAG_THRESHOLD = 4;
+
 const defaultFilter = (option: NormalizedOption, query: string) =>
   option.searchText.includes(query.toLowerCase());
 
@@ -270,25 +290,36 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
   const [searching, setSearching] = useState(false);
   // The last pick's text, until `value` changes: a controlled `value` may follow
   // the pick only after `options` have dropped the picked option.
-  const [picked, setPicked] = useState<{ value: string; text: string } | null>(null);
-  // The current value and the last text shown for it, for when `options` no
+  const [picked, setPicked] = useState<{ value: string; text?: string } | null>(null);
+  // The current value and the last label known for it, for when `options` no
   // longer hold its option.
   const [shown, setShown] = useState<{ value?: string; text?: string }>({ value });
 
   const selected = value ? normalized.find((o) => o.value === value) : undefined;
-  const selectedText = selected?.text ?? [shown, picked].find((s) => s?.value === value)?.text;
+  const selectedText =
+    selected?.text ??
+    [shown, picked].find((s) => s?.value === value && s?.text !== undefined)?.text;
   // Updated during render, so that no frame shows the box without its label.
   // Only strings are compared: a new `options` array alone sets nothing.
   if (shown.value !== value || shown.text !== selectedText) {
     setShown({ value, text: selectedText });
     if (shown.value !== value) setPicked(null);
   }
-  const showsSelection = selectedText !== undefined && !searching;
+  // With no label to show, the raw value: a form must not submit it unseen.
+  const selectionText = selectedText || value || undefined;
+  const showsSelection = selectionText !== undefined && !searching;
   const filterQuery = showsSelection ? '' : (query ?? '');
 
   const [open, setOpen] = useState(false);
   const wrapperRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
+  // The input's range and the pointer's place as a mouse button went down.
+  const pressRef = useRef<{
+    selectionStart: number | null;
+    selectionEnd: number | null;
+    x: number;
+    y: number;
+  } | null>(null);
   const [layer, setLayer] = useState<ListLayer | null>(null);
 
   // A Dialog or Drawer blocks wheel and touch scrolling outside its content,
@@ -296,26 +327,57 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
   const [layerElement, setLayerElement] = useState<HTMLDivElement | null>(null);
   useFocusScopeBranch(layerElement);
 
-  // Ends a search without a pick: the selection stands and its label returns.
-  // With no label to show, the typed text stays.
+  // Ends a search: the typed text goes, and the box shows the selection.
   const endSearch = () => {
     setOpen(false);
     setSearching(false);
-    if (selectedText !== undefined) setQuery('');
+    setQuery('');
+  };
+
+  function commit(option: NormalizedOption) {
+    setValue(option.value);
+    setPicked({ value: option.value, text: option.text });
+    endSearch();
+  }
+
+  // Ends a search the user left without a pick or Escape: the option the text
+  // names is picked.
+  const settleSearch = () => {
+    const named = showsSelection ? undefined : optionNamed(normalized, query ?? '');
+    if (named) commit(named);
+    else endSearch();
   };
 
   // The list is outside the wrapper, so a press on either is inside. The path
   // is read, not the target, which a shadow root retargets to its host. No
-  // dependency list: `endSearch` is a new function on every render.
+  // dependency list: `settleSearch` is a new function on every render. A search
+  // may go on with the list closed, after the window has lost focus.
   useEffect(() => {
-    if (!open) return;
+    if (!open && !searching) return;
     const onPointerDown = (event: PointerEvent) => {
       const path = event.composedPath();
       const isInside = [wrapperRef.current, listRef.current].some((el) => el && path.includes(el));
-      if (!isInside) endSearch();
+      if (!isInside) settleSearch();
     };
     document.addEventListener('pointerdown', onPointerDown);
     return () => document.removeEventListener('pointerdown', onPointerDown);
+  });
+
+  // Settles the text when the form is submitted while the box shows it. The
+  // listener is on the root, in the capture phase, so it runs before React's
+  // `onSubmit` and before the browser reads the form; `flushSync` has the hidden
+  // input hold the new value by then. A `submit` event does not leave a shadow
+  // root, so the root is the wrapper's own. No dependency list, as above.
+  const showsUnpickedText = searching || (!showsSelection && !!query);
+  useEffect(() => {
+    const wrapper = wrapperRef.current;
+    if (!showsUnpickedText || !wrapper) return;
+    const root = wrapper.getRootNode();
+    const onSubmit = (event: Event) => {
+      if (event.target === wrapper.closest('form')) flushSync(settleSearch);
+    };
+    root.addEventListener('submit', onSubmit, { capture: true });
+    return () => root.removeEventListener('submit', onSubmit, { capture: true });
   });
 
   // A Dialog or Drawer closes on an Escape it catches on `document` in the
@@ -374,14 +436,6 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
     if (open) revealActiveOption();
   }, [revealActiveOption, open, filterQuery]);
 
-  function commit(option: NormalizedOption) {
-    setValue(option.value);
-    setPicked(option.text !== undefined ? { value: option.value, text: option.text } : null);
-    setSearching(false);
-    if (option.text !== undefined) setQuery('');
-    setOpen(false);
-  }
-
   const handleKey = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === 'Escape') {
       // On an open list `useEscapeWithin` has ended the search and prevented the
@@ -402,9 +456,32 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
       return;
     }
     // `useKeyboardList` ignores keys while the list has no options, so Enter
-    // would submit an enclosing form with text that is not the selection.
+    // would submit an enclosing form, not choose.
     if (event.key === 'Enter') event.preventDefault();
     onKeyDown(event);
+  };
+
+  const handleMouseDown = (event: MouseEvent<HTMLInputElement>) => {
+    const { selectionStart, selectionEnd } = event.currentTarget;
+    pressRef.current = { selectionStart, selectionEnd, x: event.clientX, y: event.clientY };
+  };
+
+  // A click inside a highlighted part of the label selects the whole label. Chrome
+  // collapses such a range after the click event, where `handleClick` cannot see
+  // it, so the default is prevented here. A drag, and a double-click, which
+  // changes the range, are left alone.
+  const handleMouseUp = (event: MouseEvent<HTMLInputElement>) => {
+    const press = pressRef.current;
+    if (event.button !== 0 || !press || !showsSelection) return;
+    const input = event.currentTarget;
+    const isSameRange =
+      input.selectionStart !== input.selectionEnd &&
+      input.selectionStart === press.selectionStart &&
+      input.selectionEnd === press.selectionEnd;
+    const distance = Math.hypot(event.clientX - press.x, event.clientY - press.y);
+    if (!isSameRange || distance >= DRAG_THRESHOLD) return;
+    event.preventDefault();
+    input.select();
   };
 
   const handleClick = (event: MouseEvent<HTMLInputElement>) => {
@@ -416,21 +493,17 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
     if (showsSelection && input.selectionStart === input.selectionEnd) input.select();
   };
 
-  // Chrome collapses a range that is already selected after the click event,
-  // where `handleClick` cannot see it. A label that is selected in full stays so.
-  const handleMouseUp = (event: MouseEvent<HTMLInputElement>) => {
-    const { selectionStart, selectionEnd, value: text } = event.currentTarget;
-    if (showsSelection && selectionStart === 0 && selectionEnd === text.length) {
-      event.preventDefault();
-    }
-  };
-
   const loadingAnnouncement = typeof loadingText === 'string' ? loadingText : 'Loading';
   const rowClass = 'text-text-dim text-body-sm px-2 py-3 text-center';
 
-  const handleBlur = (event: FocusEvent<HTMLInputElement>) => {
+  // For the input and the list, which holds focus only when a script moves it there.
+  const handleBlur = (event: FocusEvent<HTMLElement>) => {
     const next = event.relatedTarget as Node | null;
-    if (!wrapperRef.current?.contains(next) && !listRef.current?.contains(next)) endSearch();
+    if (wrapperRef.current?.contains(next) || listRef.current?.contains(next)) return;
+    // The window lost focus, not the element, which gets it back with the window.
+    const root = event.currentTarget.getRootNode() as Document | ShadowRoot;
+    if (root.activeElement === event.currentTarget) setOpen(false);
+    else settleSearch();
   };
 
   return (
@@ -452,20 +525,26 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
             }
             disabled={disabled}
             placeholder={placeholder}
-            value={showsSelection ? selectedText : (query ?? '')}
+            value={showsSelection ? selectionText : (query ?? '')}
             onChange={(e) => {
               const text = e.target.value;
               setQuery(text);
               setSearching(true);
               openList(0, false);
-              // Without a label to put back, the box would go on showing the typed
-              // text while a form submits the selection.
-              if (value && (text === '' || selectedText === undefined)) setValue('');
+              if (text !== '') return;
+              if (value) {
+                setValue('');
+              } else {
+                // The label of an option whose value is `''` must not come back.
+                setShown({ value });
+                setPicked(null);
+              }
             }}
             onFocus={(event) => {
               // A closing overlay that gives focus back must not open the list.
               if (!isQuietFocus(event.currentTarget)) openList();
             }}
+            onMouseDown={handleMouseDown}
             onMouseUp={handleMouseUp}
             onClick={handleClick}
             onBlur={handleBlur}
@@ -529,6 +608,7 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
               // Keeps focus in the input wherever the list is pressed: an option,
               // a disabled option, which lets the press through, or the padding.
               onMouseDown={(e) => e.preventDefault()}
+              onBlur={handleBlur}
               className={cn(
                 // The list must stay positioned: an option's `offsetTop`, which
                 // scrolling to the highlight uses, is measured from the nearest
