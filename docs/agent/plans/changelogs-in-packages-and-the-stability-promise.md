@@ -113,7 +113,7 @@ N/A — no interface changes.
 - **Covers:** AC-1
 - **Files:** `packages/boards/package.json` (modify), `packages/cytoscape/package.json` (modify), `packages/graph-editor/package.json` (modify), `packages/graph-tokens/package.json` (modify), `packages/icons/package.json` (modify), `packages/map/package.json` (modify), `packages/markdown/package.json` (modify), `packages/next/package.json` (modify), `packages/shipit/package.json` (modify), `packages/tokens/package.json` (modify), `packages/ui/package.json` (modify), `.changeset/changelogs-in-packages.md` (new)
 - **Do:** Each of the eleven published packages has a `CHANGELOG.md` beside its `package.json`, written by Changesets at every release, and a `files` list that leaves it out, so it never reaches npm. In each of the eleven `package.json` files, add `"CHANGELOG.md"` to the `files` array, after `"README.md"`. Change nothing else in them. Add `.changeset/changelogs-in-packages.md`: its frontmatter lists all eleven packages by name, each as `patch` (`@ship-it-ui/boards`, `@ship-it-ui/cytoscape`, `@ship-it-ui/graph-editor`, `@ship-it-ui/graph-tokens`, `@ship-it-ui/icons`, `@ship-it-ui/map`, `@ship-it-ui/markdown`, `@ship-it-ui/next`, `@ship-it-ui/shipit`, `@ship-it-ui/tokens`, `@ship-it-ui/ui`), and its text says: "The package now includes its `CHANGELOG.md`. Every release before 1.0 is a patch, so the changelog, not the version number, says when behaviour changes: look for entries that start "Behaviour change:"."
-- **Verify:** `node -e "const fs=require('fs');let bad=0;for(const d of fs.readdirSync('packages')){const f='packages/'+d+'/package.json';if(!fs.existsSync(f))continue;const p=JSON.parse(fs.readFileSync(f,'utf8'));if(p.private)continue;if(!(p.files||[]).includes('CHANGELOG.md')||!fs.existsSync('packages/'+d+'/CHANGELOG.md')){console.log('missing',p.name);bad++}}console.log('missing total',bad)"` → `missing total 0`; `bash -c 'cd packages/ui && pnpm pack --dry-run 2>&1 | grep -c CHANGELOG.md'` → 1 or more; `pnpm exec changeset status` → lists the eleven packages
+- **Verify:** `node -e "const fs=require('fs');let bad=0;for(const d of fs.readdirSync('packages')){const f='packages/'+d+'/package.json';if(!fs.existsSync(f))continue;const p=JSON.parse(fs.readFileSync(f,'utf8'));if(p.private)continue;if(!(p.files||[]).includes('CHANGELOG.md')||!fs.existsSync('packages/'+d+'/CHANGELOG.md')){console.log('missing',p.name);bad++}}console.log('missing total',bad)"` → `missing total 0`; `bash -c 'cd packages/ui && npm pack --dry-run --ignore-scripts 2>&1 | grep -c CHANGELOG.md'` → 1 or more; `pnpm exec changeset status` → lists the eleven packages
 - **Kind:** config · **Size:** S · **Reversibility:** safe
 
 ### T2 — A docs page for upgrading and the stability promise
@@ -152,6 +152,8 @@ Review pending.
 ## Status
 
 Approved by the maintainer on 2026-12-29 ("Okay yeah go ahead"). Linted only; no reviewer read it. Not built. All the plans for this list of requests land on one branch, `consumer-requests-2026-12`, and are published together in one release (the maintainer, 2026-12-29: "we want one release for all the work"). Build this plan on that branch.
+
+2026-12-29, plan correction, approved by the maintainer: T1's Verify ran `pnpm pack --dry-run`, an option pnpm 9.12.0 does not have, so it could never pass. It now runs `npm pack --dry-run --ignore-scripts`, which finds the changelog with the change and not without it.
 
 ## Related
 
