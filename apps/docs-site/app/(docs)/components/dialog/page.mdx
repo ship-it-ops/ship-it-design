@@ -18,6 +18,8 @@ A `Dialog` or `Drawer` opens with focus on the first control inside it, and an `
 
 ### A tall dialog
 
+A `Dialog` or `AlertDialog` is never taller than the window: its description and content scroll, while the title and footer stay in view. `DialogContent` used directly leaves the layout to you, including what happens when its content is taller than the window.
+
 This dialog holds forty paragraphs, more than most windows can show at once.
 
 <LivePreview example="dialog/tall" />

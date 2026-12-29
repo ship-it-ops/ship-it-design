@@ -2,7 +2,7 @@
 
 import * as RadixDialog from '@radix-ui/react-dialog';
 import { IconGlyph } from '@ship-it-ui/icons';
-import { forwardRef, type ReactNode } from 'react';
+import { Children, forwardRef, type ReactNode } from 'react';
 
 import { cn } from '../../utils/cn';
 
@@ -177,10 +177,15 @@ export function Dialog({
 }: DialogProps) {
   const returnFocus = useOpenerFocus(rootProps.open);
   const showsCloseButton = closeButton && dismissible;
+  const hasChildren = Children.toArray(children).length > 0;
+  // Margins add up in the panel's flex column, so the text above the footer
+  // leaves that space to the footer's own margin.
+  const endsAtFooter = Boolean(footer) && !hasChildren;
   // If consumer passed only children, render in convenience mode.
   return (
     <DialogRoot {...rootProps}>
       <DialogContent
+        className="flex max-h-[calc(100dvh-40px)] flex-col"
         width={width}
         dismissible={dismissible}
         closeButton={closeButton}
@@ -198,7 +203,7 @@ export function Dialog({
           <RadixDialog.Title
             className={cn(
               'font-heading text-title font-medium',
-              description ? 'mb-[6px]' : 'mb-4',
+              description ? 'mb-[6px]' : endsAtFooter ? 'mb-0' : 'mb-4',
               // Keep long titles clear of the close button, which sits 16px
               // from the panel's edge and is 28px wide: inside the panel's
               // 28px padding, 24px more leaves an 8px gap before the button.
@@ -208,12 +213,23 @@ export function Dialog({
             {title}
           </RadixDialog.Title>
         )}
-        {description && (
-          <RadixDialog.Description className="text-text-muted text-body mb-[18px] leading-[1.55]">
-            {description}
-          </RadixDialog.Description>
+        {(description || hasChildren) && (
+          // The padding leaves room for a focus ring, which the scroller would
+          // clip; the negative margin keeps the content where it was.
+          <div className="-mx-6 -my-[3px] min-h-0 overflow-y-auto px-6 py-[3px]">
+            {description && (
+              <RadixDialog.Description
+                className={cn(
+                  'text-text-muted text-body leading-[1.55]',
+                  endsAtFooter ? 'mb-0' : 'mb-[18px]',
+                )}
+              >
+                {description}
+              </RadixDialog.Description>
+            )}
+            {children}
+          </div>
         )}
-        {children}
         {footer && <div className="mt-5 flex flex-wrap justify-end gap-2">{footer}</div>}
       </DialogContent>
     </DialogRoot>

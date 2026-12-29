@@ -53,4 +53,13 @@ describe('WizardDialog', () => {
     );
     expect(await axe(baseElement)).toHaveNoViolations();
   });
+
+  it('scrolls the step content and keeps its buttons in view', () => {
+    render(<WizardDialog open steps={STEPS} title="New flow" />);
+    expect(screen.getByRole('dialog')).toHaveClass('max-h-[calc(100dvh-40px)]', 'flex-col');
+    const body = screen.getByText('Plan content').closest('.overflow-y-auto');
+    expect(body).toBeInTheDocument();
+    expect(body).not.toContainElement(screen.getByRole('button', { name: 'Back' }));
+    expect(body).not.toContainElement(screen.getByRole('button', { name: 'Next' }));
+  });
 });

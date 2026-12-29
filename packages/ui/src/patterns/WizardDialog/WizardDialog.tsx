@@ -142,6 +142,7 @@ export const WizardDialog = forwardRef<HTMLDivElement, WizardDialogProps>(functi
     <DialogRoot open={open} defaultOpen={defaultOpen} onOpenChange={onOpenChange}>
       <DialogContent
         ref={ref}
+        className="flex max-h-[calc(100dvh-40px)] flex-col"
         width={width}
         // Opt out of Radix's a11y description warning when the caller omits a
         // visible description (see comment in `Dialog.tsx`).
@@ -159,7 +160,9 @@ export const WizardDialog = forwardRef<HTMLDivElement, WizardDialogProps>(functi
         <div className="mb-5">
           <Stepper steps={stepperSteps} current={safeCurrent} />
         </div>
-        <div className="mb-5">{body}</div>
+        <div className="mb-5 flex min-h-0 flex-col">
+          <div className="-mx-6 -my-[3px] min-h-0 overflow-y-auto px-6 py-[3px]">{body}</div>
+        </div>
         <div className="flex flex-wrap justify-end gap-2">
           {cancelLabel && (
             <Button type="button" variant="ghost" onClick={onCancel}>

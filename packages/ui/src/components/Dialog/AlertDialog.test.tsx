@@ -209,4 +209,40 @@ describe('AlertDialog', () => {
     // whole document body to exercise the open dialog.
     expect(await axe(document.body)).toHaveNoViolations();
   });
+
+  describe('when it is taller than the window', () => {
+    const scroller = (element: HTMLElement) => element.closest('.overflow-y-auto');
+
+    it('caps its panel at the height of the window', () => {
+      render(<AlertDialog open title="Confirm" description="Sure?" />);
+      expect(screen.getByRole('alertdialog')).toHaveClass('max-h-[calc(100dvh-40px)]', 'flex-col');
+    });
+
+    it('scrolls the description and children together, not the title or footer', () => {
+      render(
+        <AlertDialog open title="Confirm" description="Sure?" footer={<button>Done</button>}>
+          <p>body</p>
+        </AlertDialog>,
+      );
+      const body = scroller(screen.getByText('body'));
+      expect(body).toBeInTheDocument();
+      expect(body).toContainElement(screen.getByText('Sure?'));
+      expect(body).not.toContainElement(screen.getByRole('heading', { name: 'Confirm' }));
+      expect(body).not.toContainElement(screen.getByRole('button', { name: 'Done' }));
+      expect(screen.getByText('Sure?')).toHaveClass('mb-[18px]');
+    });
+
+    it('has no scrolling element with only a title and a footer', () => {
+      render(<AlertDialog open title="Confirm" footer={<button>Done</button>} />);
+      expect(screen.getByRole('alertdialog').querySelector('.overflow-y-auto')).toBeNull();
+      expect(screen.getByRole('heading', { name: 'Confirm' })).toHaveClass('mb-0');
+    });
+
+    it('leaves the space above the footer to the footer when there are no children', () => {
+      render(
+        <AlertDialog open title="Confirm" description="Sure?" footer={<button>Done</button>} />,
+      );
+      expect(screen.getByText('Sure?')).toHaveClass('mb-0');
+    });
+  });
 });

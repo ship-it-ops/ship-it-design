@@ -1,7 +1,7 @@
 'use client';
 
 import * as RadixAlert from '@radix-ui/react-alert-dialog';
-import { forwardRef, type ReactNode } from 'react';
+import { Children, forwardRef, type ReactNode } from 'react';
 
 import { cn } from '../../utils/cn';
 
@@ -61,6 +61,10 @@ export const AlertDialog = forwardRef<HTMLDivElement, AlertDialogProps>(function
   ref,
 ) {
   const returnFocus = useOpenerFocus(rootProps.open);
+  const hasChildren = Children.toArray(children).length > 0;
+  // Margins add up in the panel's flex column, so the text above the footer
+  // leaves that space to the footer's own margin.
+  const endsAtFooter = Boolean(footer) && !hasChildren;
   return (
     <AlertDialogRoot {...rootProps}>
       <RadixAlert.Portal>
@@ -93,27 +97,43 @@ export const AlertDialog = forwardRef<HTMLDivElement, AlertDialogProps>(function
           }}
           className={cn(
             'z-modal fixed top-1/2 left-1/2 w-[calc(100%-40px)] -translate-x-1/2 -translate-y-1/2 p-6',
+            'flex max-h-[calc(100dvh-40px)] flex-col',
             'bg-panel border-border-strong rounded-lg border shadow-lg outline-none',
             'data-[state=open]:animate-[ship-dialog-in_180ms_var(--easing-out)]',
           )}
         >
           <RadixAlert.Title
-            className={cn('font-heading text-title font-medium', description ? 'mb-[6px]' : 'mb-4')}
+            className={cn(
+              'font-heading text-title font-medium',
+              description ? 'mb-[6px]' : endsAtFooter ? 'mb-0' : 'mb-4',
+            )}
           >
             {title}
           </RadixAlert.Title>
-          {description ? (
-            <RadixAlert.Description className="text-text-muted text-body mb-[18px] leading-[1.55]">
-              {description}
-            </RadixAlert.Description>
-          ) : (
+          {!description && (
             // Radix AlertDialog requires a description for screen-reader users
             // and warns in dev mode when one is missing. When the caller opts
             // out of a visible description, fall back to the title text in a
             // visually-hidden Description so the a11y contract is still met.
             <RadixAlert.Description className="sr-only">{title}</RadixAlert.Description>
           )}
-          {children}
+          {(description || hasChildren) && (
+            // The padding leaves room for a focus ring, which the scroller would
+            // clip; the negative margin keeps the content where it was.
+            <div className="-mx-6 -my-[3px] min-h-0 overflow-y-auto px-6 py-[3px]">
+              {description && (
+                <RadixAlert.Description
+                  className={cn(
+                    'text-text-muted text-body leading-[1.55]',
+                    endsAtFooter ? 'mb-0' : 'mb-[18px]',
+                  )}
+                >
+                  {description}
+                </RadixAlert.Description>
+              )}
+              {children}
+            </div>
+          )}
           {footer && <div className="mt-5 flex flex-wrap justify-end gap-2">{footer}</div>}
         </RadixAlert.Content>
       </RadixAlert.Portal>

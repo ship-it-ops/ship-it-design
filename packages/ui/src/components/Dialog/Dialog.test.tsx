@@ -275,4 +275,47 @@ describe('Dialog', () => {
     render(<Dialog open title="Confirm" footer={<button>Done</button>} />);
     expect(screen.getByRole('button', { name: 'Done' }).parentElement).toHaveClass('flex-wrap');
   });
+
+  describe('when it is taller than the window', () => {
+    const scroller = (element: HTMLElement) => element.closest('.overflow-y-auto');
+
+    it('caps its panel at the height of the window', () => {
+      render(<Dialog open title="Confirm" description="Sure?" />);
+      expect(screen.getByRole('dialog')).toHaveClass('max-h-[calc(100dvh-40px)]', 'flex-col');
+    });
+
+    it('scrolls the description and children together, not the title or footer', () => {
+      render(
+        <Dialog open title="Confirm" description="Sure?" footer={<button>Done</button>}>
+          <p>body</p>
+        </Dialog>,
+      );
+      const body = scroller(screen.getByText('body'));
+      expect(body).toBeInTheDocument();
+      expect(body).toContainElement(screen.getByText('Sure?'));
+      expect(body).not.toContainElement(screen.getByRole('heading', { name: 'Confirm' }));
+      expect(body).not.toContainElement(screen.getByRole('button', { name: 'Done' }));
+      expect(screen.getByText('Sure?')).toHaveClass('mb-[18px]');
+    });
+
+    it('has no scrolling element with only a title and a footer', () => {
+      render(<Dialog open title="Confirm" footer={<button>Done</button>} />);
+      expect(screen.getByRole('dialog').querySelector('.overflow-y-auto')).toBeNull();
+      expect(screen.getByRole('heading', { name: 'Confirm' })).toHaveClass('mb-0');
+    });
+
+    it('leaves the space above the footer to the footer when there are no children', () => {
+      render(<Dialog open title="Confirm" description="Sure?" footer={<button>Done</button>} />);
+      expect(screen.getByText('Sure?')).toHaveClass('mb-0');
+    });
+
+    it('scrolls its children when it has no title', () => {
+      render(
+        <Dialog open>
+          <p>body</p>
+        </Dialog>,
+      );
+      expect(scroller(screen.getByText('body'))).toBeInTheDocument();
+    });
+  });
 });
