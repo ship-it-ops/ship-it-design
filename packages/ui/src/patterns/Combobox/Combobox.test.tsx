@@ -221,6 +221,35 @@ describe('Combobox', () => {
       expect(getLayer()).not.toHaveAttribute('data-density');
     });
 
+    it('takes the direction of the region around the box', async () => {
+      render(
+        <div dir="rtl">
+          <Combobox options={repos} aria-label="Repos" />
+        </div>,
+      );
+      await userEvent.click(screen.getByRole('combobox'));
+      expect(getLayer()).toHaveAttribute('dir', 'rtl');
+      // Radix aligns the layer by the direction of the element it wraps it in.
+      expect(getLayer()?.parentElement).toHaveAttribute('dir', 'rtl');
+    });
+
+    // On the list, `auto` would follow the text of the options.
+    it('takes the resolved direction of a region whose direction is auto', async () => {
+      render(
+        <div dir="auto" style={{ direction: 'rtl' }}>
+          <Combobox options={repos} aria-label="Repos" />
+        </div>,
+      );
+      await userEvent.click(screen.getByRole('combobox'));
+      expect(getLayer()).toHaveAttribute('dir', 'rtl');
+    });
+
+    it('has no direction of its own outside such a region', async () => {
+      render(<Combobox options={repos} aria-label="Repos" />);
+      await userEvent.click(screen.getByRole('combobox'));
+      expect(getLayer()).not.toHaveAttribute('dir');
+    });
+
     // A copy of the page's own attribute would set the theme's tokens again on
     // the layer, over any the page overrides on `:root`.
     describe('with a theme and density on the page itself', () => {
@@ -476,6 +505,93 @@ describe('Combobox', () => {
       expect(input).toHaveValue('Beta');
     });
 
+    it.each([
+      ['value', { value: 'beta' }],
+      ['defaultValue', { defaultValue: 'beta' }],
+    ])(
+      'puts back the label of a %s whose option a search has dropped from the options',
+      async (_, selection) => {
+        const onValueChange = vi.fn();
+        // Options loaded per search, in a new array on every render.
+        function Remote() {
+          const [query, setQuery] = useState('');
+          return (
+            <Combobox
+              {...selection}
+              options={greek.filter((o) => o.value.startsWith(query))}
+              aria-label="Letter"
+              onQueryChange={setQuery}
+              onValueChange={onValueChange}
+              filter={() => true}
+            />
+          );
+        }
+        render(<Remote />);
+        const input = screen.getByRole<HTMLInputElement>('combobox', { name: 'Letter' });
+        await typeOver(input, 'ga');
+        expect(screen.getByRole('option')).toHaveTextContent('Gamma');
+        await userEvent.tab();
+        expect(input).toHaveValue('Beta');
+        expect(onValueChange).not.toHaveBeenCalled();
+      },
+    );
+
+    it('follows a new label of the selected option, and keeps the latest one', () => {
+      const { rerender } = render(<Combobox options={greek} aria-label="Letter" value="beta" />);
+      const input = screen.getByRole('combobox', { name: 'Letter' });
+      const renamed = [{ value: 'beta', label: 'Beta two' }];
+      rerender(<Combobox options={renamed} aria-label="Letter" value="beta" />);
+      expect(input).toHaveValue('Beta two');
+      rerender(<Combobox options={[]} aria-label="Letter" value="beta" />);
+      expect(input).toHaveValue('Beta two');
+    });
+
+    it('forgets the label once the value has been another one', () => {
+      const { rerender } = render(<Combobox options={greek} aria-label="Letter" value="beta" />);
+      const input = screen.getByRole('combobox', { name: 'Letter' });
+      rerender(<Combobox options={[]} aria-label="Letter" value="gamma" />);
+      expect(input).toHaveValue('');
+      rerender(<Combobox options={[]} aria-label="Letter" value="beta" />);
+      expect(input).toHaveValue('');
+    });
+
+    it('shows the label of a pick the caller accepts after its option has gone', async () => {
+      const { rerender } = render(<Combobox options={greek} aria-label="Letter" value="alpha" />);
+      const input = screen.getByRole('combobox', { name: 'Letter' });
+      await userEvent.click(input);
+      await userEvent.click(screen.getByRole('option', { name: 'Beta' }));
+      expect(input).toHaveValue('Alpha');
+      rerender(<Combobox options={[]} aria-label="Letter" value="alpha" />);
+      expect(input).toHaveValue('Alpha');
+      rerender(<Combobox options={[]} aria-label="Letter" value="beta" />);
+      expect(input).toHaveValue('Beta');
+    });
+
+    it.each([
+      ['an option without a text form', [{ value: 'x', label: <b>X</b> }]],
+      ['a value whose option was never given', greek],
+    ])('clears a selection of %s when the user types', async (_, options) => {
+      const onValueChange = vi.fn();
+      render(
+        <form aria-label="Letters">
+          <Combobox
+            options={options}
+            aria-label="Letter"
+            name="letter"
+            defaultValue="x"
+            onValueChange={onValueChange}
+          />
+        </form>,
+      );
+      const input = screen.getByRole('combobox', { name: 'Letter' });
+      await userEvent.type(input, 'ga');
+      expect(onValueChange.mock.calls).toEqual([['']]);
+      await userEvent.tab();
+      expect(input).toHaveValue('ga');
+      const form = screen.getByRole<HTMLFormElement>('form', { name: 'Letters' });
+      expect(new FormData(form).getAll('letter')).toEqual(['']);
+    });
+
     it('lists every option while the label is shown, and the matches while typing', async () => {
       render(<Combobox options={greek} aria-label="Letter" defaultValue="beta" />);
       const input = screen.getByRole<HTMLInputElement>('combobox', { name: 'Letter' });
@@ -515,6 +631,51 @@ describe('Combobox', () => {
       expect(input).toHaveValue('Beta');
       expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
       expect(onValueChange).not.toHaveBeenCalled();
+    });
+
+    it('reports the emptied query once on Escape', async () => {
+      const onQueryChange = vi.fn();
+      render(
+        <Combobox
+          options={greek}
+          aria-label="Letter"
+          defaultValue="beta"
+          onQueryChange={onQueryChange}
+        />,
+      );
+      await typeOver(screen.getByRole<HTMLInputElement>('combobox', { name: 'Letter' }), 'ga');
+      onQueryChange.mockClear();
+      await userEvent.keyboard('{Escape}');
+      expect(onQueryChange.mock.calls).toEqual([['']]);
+    });
+
+    it('empties the query on Escape while the list is closed', async () => {
+      const onQueryChange = vi.fn();
+      render(
+        <Combobox
+          options={greek}
+          aria-label="Letter"
+          value="beta"
+          query="ga"
+          onQueryChange={onQueryChange}
+        />,
+      );
+      await userEvent.tab();
+      await userEvent.keyboard('{Escape}');
+      expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+      onQueryChange.mockClear();
+      await userEvent.keyboard('{Escape}');
+      expect(onQueryChange.mock.calls).toEqual([['']]);
+    });
+
+    it('goes on with a search when focus moves into the list', async () => {
+      render(<Combobox options={greek} aria-label="Letter" defaultValue="beta" />);
+      const input = screen.getByRole<HTMLInputElement>('combobox', { name: 'Letter' });
+      await typeOver(input, 'ga');
+      act(() => screen.getByRole('listbox').focus());
+      expect(input).not.toHaveFocus();
+      expect(screen.getByRole('listbox')).toBeInTheDocument();
+      expect(input).toHaveValue('ga');
     });
 
     it.each(endings)('keeps the typed text on %s when nothing is selected', async (_, end) => {
@@ -1025,6 +1186,16 @@ describe('Combobox', () => {
     expect(input.parentElement?.querySelector('[aria-hidden="true"] svg')).toBeInTheDocument();
     expect(input).toHaveClass('ps-3', 'pe-[32px]');
     expect(await axe(container)).toHaveNoViolations();
+  });
+
+  // jsdom loads no Tailwind CSS: `peer-disabled` fades the arrow with the input.
+  it('fades the arrow with a disabled input', () => {
+    render(<Combobox options={repos} aria-label="Repos" disabled />);
+    const input = screen.getByRole('combobox', { name: 'Repos' });
+    expect(input).toHaveClass('peer', 'disabled:opacity-40');
+    expect(
+      input.parentElement?.querySelector('svg')?.closest('[aria-hidden="true"].absolute'),
+    ).toHaveClass('peer-disabled:opacity-40');
   });
 
   it('Enter with the list open and no matches does not submit the enclosing form', async () => {

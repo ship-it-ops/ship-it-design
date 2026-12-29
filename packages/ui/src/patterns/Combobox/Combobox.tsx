@@ -35,8 +35,10 @@ import { scrollTopToReveal } from '../../utils/reveal-in-scroller';
  * shows the selected option's label unless the user is typing a search. Typing
  * opens and filters the list but does not change the selection; emptying the
  * box clears it (`onValueChange('')`). Escape, a press outside or leaving the
- * box puts the label back. After a pick `query` is `''`. In controlled use pass
- * `''`, not `undefined`, for "nothing selected".
+ * box puts the label back, also when `options` no longer hold the selected
+ * option. A selection that never had a label to show, as text, could not be put
+ * back, so typing clears it. After a pick `query` is `''`. In controlled use
+ * pass `''`, not `undefined`, for "nothing selected".
  *
  * Focus, a click, typing, ArrowDown and ArrowUp open the list. While the label
  * is shown it opens with the selected option highlighted; otherwise ArrowUp
@@ -51,7 +53,7 @@ import { scrollTopToReveal } from '../../utils/reveal-in-scroller';
  * The list is drawn in a layer of its own at the end of `body` (or of the shadow
  * root the box is in), so nothing around the box clips or covers it. It opens
  * under the box, or above it when there is no room, and takes the nearest
- * `data-theme` and `data-density` of the box. Focus never moves to it.
+ * `data-theme`, `data-density` and `dir` of the box. Focus never moves to it.
  *
  * As a plain child of a `Field`, the input binds to it: the field's label
  * names it, its hint and error describe it, and it is marked invalid and
@@ -87,7 +89,8 @@ export interface ComboboxProps {
   /**
    * Fires with the option's `value` when an option is picked, and with `''`
    * when the user empties the box. Typing a search does not change the
-   * selection, so it does not fire this.
+   * selection, so it does not fire this, except with `''` when the selection has
+   * no label that the box could show again.
    */
   onValueChange?: (value: string) => void;
   /**
@@ -178,13 +181,14 @@ function normalize(option: ComboboxOption): NormalizedOption {
 }
 
 /**
- * Where an open list is drawn, and the theme and density of the region around
- * the box, each absent when the list inherits it where it is drawn.
+ * Where an open list is drawn, and the theme, density and direction of the
+ * region around the box, each absent when the list inherits it where it is drawn.
  */
 interface ListLayer {
   container: Element | ShadowRoot;
   theme?: string;
   density?: string;
+  dir?: string;
 }
 
 function listLayerFor(wrapper: HTMLElement): ListLayer {
@@ -198,10 +202,13 @@ function listLayerFor(wrapper: HTMLElement): ListLayer {
     if (!region || region.contains(container)) return undefined;
     return region.getAttribute(attribute) ?? undefined;
   };
+  const dir = fromRegion('dir');
   return {
     container,
     theme: fromRegion('data-theme'),
     density: fromRegion('data-density'),
+    // `auto` on the list would follow the text of its options, not the region's.
+    dir: dir === 'auto' ? getComputedStyle(wrapper).direction : dir,
   };
 }
 
@@ -260,11 +267,21 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
 
   // The user is typing a search, so the box shows `query`, not the selection.
   const [searching, setSearching] = useState(false);
-  // The last pick's text, for when `options` no longer hold the picked option.
+  // The last pick's text, until `value` changes: a controlled `value` may follow
+  // the pick only after `options` have dropped the picked option.
   const [picked, setPicked] = useState<{ value: string; text: string } | null>(null);
+  // The current value and the last text shown for it, for when `options` no
+  // longer hold its option.
+  const [shown, setShown] = useState<{ value?: string; text?: string }>({ value });
 
   const selected = value ? normalized.find((o) => o.value === value) : undefined;
-  const selectedText = selected?.text ?? (picked?.value === value ? picked?.text : undefined);
+  const selectedText = selected?.text ?? [shown, picked].find((s) => s?.value === value)?.text;
+  // Updated during render, so that no frame shows the box without its label.
+  // Only strings are compared: a new `options` array alone sets nothing.
+  if (shown.value !== value || shown.text !== selectedText) {
+    setShown({ value, text: selectedText });
+    if (shown.value !== value) setPicked(null);
+  }
   const showsSelection = selectedText !== undefined && !searching;
   const filterQuery = showsSelection ? '' : (query ?? '');
 
@@ -366,7 +383,9 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
 
   const handleKey = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === 'Escape') {
-      if (!isComposing(event.nativeEvent)) endSearch();
+      // On an open list `useEscapeWithin` has ended the search and prevented the
+      // default; a second call would report the emptied query twice.
+      if (!event.defaultPrevented && !isComposing(event.nativeEvent)) endSearch();
       return;
     }
     if (!open) {
@@ -394,6 +413,15 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
     // event of a mouse press. A range the user dragged is left alone.
     const input = event.currentTarget;
     if (showsSelection && input.selectionStart === input.selectionEnd) input.select();
+  };
+
+  // Chrome collapses a range that is already selected after the click event,
+  // where `handleClick` cannot see it. A label that is selected in full stays so.
+  const handleMouseUp = (event: MouseEvent<HTMLInputElement>) => {
+    const { selectionStart, selectionEnd, value: text } = event.currentTarget;
+    if (showsSelection && selectionStart === 0 && selectionEnd === text.length) {
+      event.preventDefault();
+    }
   };
 
   const loadingAnnouncement = typeof loadingText === 'string' ? loadingText : 'Loading';
@@ -429,14 +457,17 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
               setQuery(text);
               setSearching(true);
               openList(0, false);
-              if (text === '' && value) setValue('');
+              // Without a label to put back, the box would go on showing the typed
+              // text while a form submits the selection.
+              if (value && (text === '' || selectedText === undefined)) setValue('');
             }}
             onFocus={() => openList()}
+            onMouseUp={handleMouseUp}
             onClick={handleClick}
             onBlur={handleBlur}
             onKeyDown={handleKey}
             className={cn(
-              'bg-panel text-text text-body block w-full rounded-md border py-2 ps-3 pe-[32px] outline-none',
+              'peer bg-panel text-text text-body block w-full rounded-md border py-2 ps-3 pe-[32px] outline-none',
               'transition-[border,box-shadow] duration-(--duration-micro)',
               'placeholder:text-text-dim',
               'focus-visible:ring-[3px]',
@@ -448,7 +479,7 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
           />
           <span
             aria-hidden
-            className="text-text-dim pointer-events-none absolute end-3 top-1/2 inline-flex -translate-y-1/2"
+            className="text-text-dim pointer-events-none absolute end-3 top-1/2 inline-flex -translate-y-1/2 peer-disabled:opacity-40"
           >
             <IconGlyph name="caretDown" size={12} />
           </span>
@@ -476,6 +507,9 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
             onPlaced={revealActiveOption}
             data-theme={layer.theme}
             data-density={layer.density}
+            // Radix copies it to its positioning wrapper, whose direction decides
+            // which edge of the box the list is aligned with.
+            dir={layer.dir}
             className="z-popover"
             // A modal sets `pointer-events: none` on `body`, which the list would inherit.
             style={{ pointerEvents: 'auto' }}

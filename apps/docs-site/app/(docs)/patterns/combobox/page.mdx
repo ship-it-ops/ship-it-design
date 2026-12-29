@@ -9,7 +9,8 @@ Selection and the search text are **separate state**. The box shows the
 selected option's label unless the user is typing a search. Typing opens
 and filters the list but does not change the selection; picking another
 option replaces it, and emptying the box clears it. Escape, a press
-outside or leaving the box puts the label back.
+outside or leaving the box puts the label back. A selection with no label
+to show as text is the exception: typing clears it.
 
 ## The data shape
 
@@ -59,9 +60,9 @@ the drawer open.
 
 The list is drawn at the end of `body`, not inside the Combobox, so a scrolling
 popover, drawer or dialog does not cut it off. It is as wide as the box and
-opens under it, or above it when there is no room below. It takes the theme and
-density of the nearest `data-theme` and `data-density` around the box when it
-opens. Styles that reached the list through an ancestor selector no longer do.
+opens under it, or above it when there is no room below. It takes the theme,
+density and direction of the nearest `data-theme`, `data-density` and `dir`
+around the box when it opens. Styles that reached the list through an ancestor selector no longer do.
 
 ## Rich options
 
@@ -118,15 +119,16 @@ The two are independent and each can be controlled or uncontrolled:
 - **Selection** — `value` + `onValueChange` (controlled), or
   `defaultValue` (uncontrolled). Fires when a row is clicked or Enter
   commits the highlighted row, and with `''` when the user empties the
-  box. In controlled use pass `''`, not `undefined`, for "nothing
+  box or types over a selection that has no label to show. In controlled use pass `''`, not `undefined`, for "nothing
   selected".
 - **Query** — `query` + `onQueryChange` (controlled), or
   `defaultQuery` (uncontrolled). Fires on every keystroke, and with
   `''` when a search ends and the box goes back to showing a label.
 
 The box shows the selected option's label, and follows `value` when it
-changes. While a label is shown the open list holds every option. With
-both `value` and `defaultQuery`, the label shows first.
+changes. While a label is shown the box ignores `query`, and the open list
+holds every option. With both a selection (`value` or `defaultValue`) and
+`defaultQuery`, the label shows first.
 
 Typing starts a search: the box shows the typed text and the list is
 filtered by it, while the selection stays as it was. A form submitted
@@ -137,15 +139,21 @@ three ways:
   query is `''`.
 - **Escape, a press outside or leaving the box** keeps the selection,
   puts its label back and sets the query to `''`. With nothing selected,
-  the typed text stays in the box.
+  the typed text stays in the box and in the query. It also shows again if
+  you set `value` and later empty it; to drop it, control `query` and set it
+  to `''`.
 - **Emptying the box** clears the selection: `onValueChange('')` fires.
 
-The label comes from `options`. The Combobox also remembers the option
-picked in it, so that label stays when `options` change to a list
-without it, such as the results of a new request. A `value` whose option
-is not in `options` and was not picked in this Combobox has no label to
-show, so include the option for a saved choice. An option whose `label`
-is JSX needs a `textValue` for the box to show it.
+The label comes from `options`. The Combobox remembers it for as long as
+`value` stays the same, so it stays when `options` change to a list
+without that option, such as the results of a new request.
+
+Two selections have no label to show: a `value` whose option was never in
+`options`, and an option whose `label` is JSX and that has no `textValue`.
+The box then shows the query, and since no label could be put back, typing
+clears the selection and calls `onValueChange('')`. To avoid this, include
+the option for a saved choice, and give an option with a JSX label a
+`textValue`.
 
 ## Keyboard
 
