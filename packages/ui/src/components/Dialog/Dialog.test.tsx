@@ -215,6 +215,34 @@ describe('Dialog', () => {
     });
   });
 
+  it('lets the caller choose where focus goes with onOpenAutoFocus', () => {
+    const onOpenAutoFocus = vi.fn((event: Event) => {
+      event.preventDefault();
+      screen.getByRole('button', { name: 'Second' }).focus();
+    });
+    render(
+      <Dialog open title="Confirm" onOpenAutoFocus={onOpenAutoFocus}>
+        <button type="button">First</button>
+        <button type="button">Second</button>
+      </Dialog>,
+    );
+    expect(onOpenAutoFocus).toHaveBeenCalledOnce();
+    expect(screen.getByRole('button', { name: 'Second' })).toHaveFocus();
+  });
+
+  it('does not call onOpenAutoFocus when a field has autoFocus', () => {
+    const onOpenAutoFocus = vi.fn();
+    render(
+      <Dialog open title="Confirm" onOpenAutoFocus={onOpenAutoFocus}>
+        <button type="button">First</button>
+        {/* eslint-disable-next-line jsx-a11y/no-autofocus -- autoFocus is what this tests */}
+        <input aria-label="Name" autoFocus />
+      </Dialog>,
+    );
+    expect(onOpenAutoFocus).not.toHaveBeenCalled();
+    expect(screen.getByRole('textbox', { name: 'Name' })).toHaveFocus();
+  });
+
   it('lets the caller send focus elsewhere with onCloseAutoFocus', async () => {
     function SendsFocusElsewhere() {
       const [open, setOpen] = useState(false);

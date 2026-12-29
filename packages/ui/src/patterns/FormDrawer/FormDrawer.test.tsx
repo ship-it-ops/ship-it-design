@@ -8,6 +8,7 @@ import { Dialog } from '../../components/Dialog';
 import { Field } from '../../components/Field';
 import { Input } from '../../components/Input';
 import { Select } from '../../components/Select';
+import { Combobox } from '../Combobox';
 
 import { FormDrawer, type FormDrawerProps } from './FormDrawer';
 
@@ -427,6 +428,135 @@ describe('FormDrawer', () => {
       await userEvent.keyboard('{Escape}');
       expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
       expect(onOpenChange).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('focus when it opens', () => {
+    const name = () => screen.getByRole('textbox', { name: 'Name' });
+    const owner = () => screen.getByRole('textbox', { name: 'Owner' });
+
+    it('goes to the first field', () => {
+      render(
+        <FormDrawer open title="Edit service">
+          <a href="/help">Help</a>
+          <Field label="Name">
+            <Input />
+          </Field>
+          <Field label="Owner">
+            <Input />
+          </Field>
+        </FormDrawer>,
+      );
+      expect(name()).toHaveFocus();
+    });
+
+    it('skips a disabled field', () => {
+      render(
+        <FormDrawer open title="Edit service">
+          <Field label="Name">
+            <Input disabled />
+          </Field>
+          <Field label="Owner">
+            <Input />
+          </Field>
+        </FormDrawer>,
+      );
+      expect(owner()).toHaveFocus();
+    });
+
+    it.each([
+      ['hidden', { hidden: true }],
+      ['inert', { inert: true }],
+      ['aria-hidden', { 'aria-hidden': true }],
+    ])('skips a field inside an element that is %s', (_what, attributes) => {
+      render(
+        <FormDrawer open title="Edit service">
+          <div {...attributes}>
+            <Field label="Name">
+              <Input />
+            </Field>
+          </div>
+          <Field label="Owner">
+            <Input />
+          </Field>
+        </FormDrawer>,
+      );
+      expect(owner()).toHaveFocus();
+    });
+
+    it('skips a hidden input and an element with tabindex="-1"', () => {
+      render(
+        <FormDrawer open title="Edit service">
+          <input type="hidden" name="id" value="1" />
+          <button type="button" tabIndex={-1}>
+            Skipped
+          </button>
+          <Field label="Owner">
+            <Input />
+          </Field>
+        </FormDrawer>,
+      );
+      expect(owner()).toHaveFocus();
+    });
+
+    it('goes to a Combobox that comes first and leaves its list closed', () => {
+      render(
+        <FormDrawer open title="Edit service">
+          <Combobox aria-label="Region" options={['Europe', 'America']} />
+          <Input aria-label="Name" />
+        </FormDrawer>,
+      );
+      const combobox = screen.getByRole('combobox', { name: 'Region' });
+      expect(combobox).toHaveFocus();
+      expect(combobox).toHaveAttribute('aria-expanded', 'false');
+    });
+
+    it('goes to the close button when there is no field', () => {
+      render(
+        <FormDrawer open title="Edit service">
+          <p>Nothing to edit</p>
+        </FormDrawer>,
+      );
+      expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus();
+    });
+
+    it('stays on a field with autoFocus, and onOpenAutoFocus is not called', () => {
+      const onOpenAutoFocus = vi.fn();
+      render(
+        <FormDrawer open title="Edit service" onOpenAutoFocus={onOpenAutoFocus}>
+          <Input aria-label="Name" />
+          {/* eslint-disable-next-line jsx-a11y/no-autofocus -- autoFocus is what this tests */}
+          <Input aria-label="Owner" autoFocus />
+        </FormDrawer>,
+      );
+      expect(owner()).toHaveFocus();
+      expect(onOpenAutoFocus).not.toHaveBeenCalled();
+    });
+
+    it('goes to the first field when onOpenAutoFocus does not prevent the default', () => {
+      const onOpenAutoFocus = vi.fn();
+      render(
+        <FormDrawer open title="Edit service" onOpenAutoFocus={onOpenAutoFocus}>
+          <Input aria-label="Name" />
+        </FormDrawer>,
+      );
+      expect(onOpenAutoFocus).toHaveBeenCalledOnce();
+      expect(name()).toHaveFocus();
+    });
+
+    it('goes where an onOpenAutoFocus that prevents the default sends it', () => {
+      const onOpenAutoFocus = vi.fn((event: Event) => {
+        event.preventDefault();
+        owner().focus();
+      });
+      render(
+        <FormDrawer open title="Edit service" onOpenAutoFocus={onOpenAutoFocus}>
+          <Input aria-label="Name" />
+          <Input aria-label="Owner" />
+        </FormDrawer>,
+      );
+      expect(onOpenAutoFocus).toHaveBeenCalledOnce();
+      expect(owner()).toHaveFocus();
     });
   });
 

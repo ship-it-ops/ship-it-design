@@ -145,6 +145,13 @@ export interface DialogProps extends RadixDialog.DialogProps {
   /** Accessible name of the close button. Default `'Close'`. */
   closeLabel?: string;
   /**
+   * Called when the overlay has opened and focus is about to move into it.
+   * Call `event.preventDefault()` and focus an element yourself to choose
+   * where it goes. Not called when an element inside has `autoFocus`: that
+   * element keeps focus.
+   */
+  onOpenAutoFocus?: (event: Event) => void;
+  /**
    * Called when the overlay has closed and focus is about to move. By default
    * focus returns to the element that had focus when it opened; for a menu
    * item, to the menu's button. Call `event.preventDefault()` to send focus
@@ -163,6 +170,7 @@ export function Dialog({
   dismissible = true,
   closeButton = false,
   closeLabel,
+  onOpenAutoFocus,
   onCloseAutoFocus,
   children,
   ...rootProps
@@ -177,6 +185,7 @@ export function Dialog({
         dismissible={dismissible}
         closeButton={closeButton}
         closeLabel={closeLabel}
+        onOpenAutoFocus={onOpenAutoFocus}
         onCloseAutoFocus={(event) => {
           onCloseAutoFocus?.(event);
           returnFocus(event);

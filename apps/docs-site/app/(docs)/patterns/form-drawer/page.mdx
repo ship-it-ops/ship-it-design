@@ -20,6 +20,11 @@ drawer through `open` and `onOpenChange` when it is done.
 The drawer always prevents the native submit and is driven by `onSubmit`
 alone, so it takes no form `action`.
 
+It opens with focus in its first field. To choose another element, pass
+`onOpenAutoFocus`, call `event.preventDefault()` in it and focus the element.
+A field with `autoFocus` keeps focus, and the handler is not called. With no
+field, focus goes to the first control in the drawer.
+
 When it closes, focus returns to what opened it. Pass `onCloseAutoFocus` only
 to send focus elsewhere: call `event.preventDefault()` in it and focus the
 element you choose. An overlay opened from a context menu has no button to

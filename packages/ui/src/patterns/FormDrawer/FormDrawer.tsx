@@ -6,6 +6,7 @@ import { Button } from '../../components/Button';
 import { Drawer, type DrawerProps } from '../../components/Dialog';
 import { StatusRegion } from '../../components/StatusRegion';
 import { useControllableState } from '../../hooks/useControllableState';
+import { focusQuietly } from '../../utils/quiet-focus';
 import { FocusKeepingButton } from '../FocusKeepingButton';
 
 /**
@@ -52,6 +53,14 @@ export interface FormDrawerProps {
    * The overlay always takes the document's theme.
    */
   theme?: DrawerProps['theme'];
+  /**
+   * Called when the overlay has opened and focus is about to move into it. By
+   * default focus goes to the first field in the body. Call
+   * `event.preventDefault()` and focus an element yourself to choose where it
+   * goes. Not called when an element inside has `autoFocus`: that element
+   * keeps focus.
+   */
+  onOpenAutoFocus?: DrawerProps['onOpenAutoFocus'];
   /**
    * Called when the overlay has closed and focus is about to move. By default
    * focus returns to the element that had focus when it opened; for a menu
@@ -104,6 +113,28 @@ export interface FormDrawerProps {
   children?: ReactNode;
 }
 
+const FIELD_SELECTOR = 'input:not([type="hidden"]), select, textarea, button, [tabindex]';
+const SKIPPED_FIELD_SELECTOR = ':disabled, [tabindex="-1"]';
+const HIDDEN_SELECTOR = '[hidden], [inert], [aria-hidden="true"]';
+
+/**
+ * Focuses the first control in the drawer's body that takes focus, and returns
+ * whether one did. `focus()` fails silently, on an element that is not
+ * displayed for example, so each candidate is checked after it.
+ */
+function focusFirstField(drawer: HTMLElement): boolean {
+  const body = drawer.querySelector('[data-drawer-body]');
+  if (!body) return false;
+  for (const candidate of body.querySelectorAll<HTMLElement>(FIELD_SELECTOR)) {
+    if (candidate.matches(SKIPPED_FIELD_SELECTOR) || candidate.closest(HIDDEN_SELECTOR)) continue;
+    // Quietly, so a Combobox stays closed; without scrolling, because the
+    // drawer is still sliding in.
+    focusQuietly(candidate, { preventScroll: true });
+    if (document.activeElement === candidate) return true;
+  }
+  return false;
+}
+
 export const FormDrawer = forwardRef<HTMLDivElement, FormDrawerProps>(function FormDrawer(
   {
     open,
@@ -115,6 +146,7 @@ export const FormDrawer = forwardRef<HTMLDivElement, FormDrawerProps>(function F
     size,
     width,
     theme,
+    onOpenAutoFocus,
     onCloseAutoFocus,
     onSubmit,
     submitLabel = 'Save',
@@ -147,6 +179,16 @@ export const FormDrawer = forwardRef<HTMLDivElement, FormDrawerProps>(function F
     else requestClose();
   };
 
+  const handleOpenAutoFocus = (event: Event) => {
+    onOpenAutoFocus?.(event);
+    if (event.defaultPrevented) return;
+    // Prevent Radix's own focus only once a field has it: with nothing
+    // focused, focus would stay on the page behind the drawer.
+    if (event.target instanceof HTMLElement && focusFirstField(event.target)) {
+      event.preventDefault();
+    }
+  };
+
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     // A native submit would navigate away from the page the drawer is on.
     event.preventDefault();
@@ -168,6 +210,7 @@ export const FormDrawer = forwardRef<HTMLDivElement, FormDrawerProps>(function F
       size={size}
       width={width}
       theme={theme}
+      onOpenAutoFocus={handleOpenAutoFocus}
       onCloseAutoFocus={onCloseAutoFocus}
       dismissible={!submitting}
       closeLabel={closeLabel}

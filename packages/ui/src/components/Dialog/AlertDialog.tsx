@@ -31,6 +31,13 @@ export interface AlertDialogProps extends RadixAlert.AlertDialogProps {
    */
   dismissible?: boolean;
   /**
+   * Called when the overlay has opened and focus is about to move into it.
+   * Call `event.preventDefault()` and focus an element yourself to choose
+   * where it goes. Not called when an element inside has `autoFocus`: that
+   * element keeps focus.
+   */
+  onOpenAutoFocus?: (event: Event) => void;
+  /**
    * Called when the overlay has closed and focus is about to move. By default
    * focus returns to the element that had focus when it opened; for a menu
    * item, to the menu's button. Call `event.preventDefault()` to send focus
@@ -46,6 +53,7 @@ export const AlertDialog = forwardRef<HTMLDivElement, AlertDialogProps>(function
     footer,
     width = 460,
     dismissible = true,
+    onOpenAutoFocus,
     onCloseAutoFocus,
     children,
     ...rootProps
@@ -65,6 +73,17 @@ export const AlertDialog = forwardRef<HTMLDivElement, AlertDialogProps>(function
         <RadixAlert.Content
           ref={ref}
           style={{ maxWidth: width }}
+          onOpenAutoFocus={(event) => {
+            onOpenAutoFocus?.(event);
+            // Radix now focuses `AlertDialogCancel` and nothing else. Without
+            // one, focus would stay on the page behind the modal.
+            const panel = event.target;
+            queueMicrotask(() => {
+              if (panel instanceof HTMLElement && !panel.contains(document.activeElement)) {
+                panel.focus();
+              }
+            });
+          }}
           onCloseAutoFocus={(event) => {
             onCloseAutoFocus?.(event);
             returnFocus(event);

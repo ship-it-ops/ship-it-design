@@ -12,6 +12,10 @@ Set `closeButton` to show a close button in the top right corner of the dialog, 
 
 <LivePreview example="dialog/modal-locked" />
 
+### Where focus starts
+
+A `Dialog` or `Drawer` opens with focus on the first control inside it, and an `AlertDialog` on its `AlertDialogCancel`, or on the panel itself when it has none. To choose another element, pass `onOpenAutoFocus`, call `event.preventDefault()` in it and focus the element. An element with `autoFocus` keeps focus, and the handler is not called.
+
 ### A tall dialog
 
 This dialog holds forty paragraphs, more than most windows can show at once.

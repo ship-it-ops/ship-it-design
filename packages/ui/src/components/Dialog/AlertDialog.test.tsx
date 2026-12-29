@@ -1,8 +1,10 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useRef, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
+
+import { Button } from '../Button';
 
 import { AlertDialog, AlertDialogAction, AlertDialogCancel } from './AlertDialog';
 
@@ -103,6 +105,68 @@ describe('AlertDialog', () => {
     );
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+  });
+
+  it('lets the caller choose where focus goes with onOpenAutoFocus', () => {
+    const onOpenAutoFocus = vi.fn((event: Event) => {
+      event.preventDefault();
+      screen.getByRole('button', { name: 'Second' }).focus();
+    });
+    render(
+      <AlertDialog open title="Confirm" onOpenAutoFocus={onOpenAutoFocus}>
+        <button type="button">First</button>
+        <button type="button">Second</button>
+      </AlertDialog>,
+    );
+    expect(onOpenAutoFocus).toHaveBeenCalledOnce();
+    expect(screen.getByRole('button', { name: 'Second' })).toHaveFocus();
+  });
+
+  it('does not call onOpenAutoFocus when a field has autoFocus', () => {
+    const onOpenAutoFocus = vi.fn();
+    render(
+      <AlertDialog open title="Confirm" onOpenAutoFocus={onOpenAutoFocus}>
+        <button type="button">First</button>
+        {/* eslint-disable-next-line jsx-a11y/no-autofocus -- autoFocus is what this tests */}
+        <input aria-label="Name" autoFocus />
+      </AlertDialog>,
+    );
+    expect(onOpenAutoFocus).not.toHaveBeenCalled();
+    expect(screen.getByRole('textbox', { name: 'Name' })).toHaveFocus();
+  });
+
+  it('opens with focus on its panel when it has plain buttons and no AlertDialogCancel', async () => {
+    function OpenedByButton() {
+      const [open, setOpen] = useState(false);
+      return (
+        <>
+          <button onClick={() => setOpen(true)}>Open</button>
+          <AlertDialog
+            open={open}
+            title="Disconnect?"
+            dismissible={false}
+            footer={
+              <>
+                <Button>Keep</Button>
+                <Button>Disconnect</Button>
+              </>
+            }
+          />
+        </>
+      );
+    }
+    render(<OpenedByButton />);
+    await userEvent.click(screen.getByRole('button', { name: 'Open' }));
+    await waitFor(() => expect(screen.getByRole('alertdialog')).toHaveFocus());
+    await userEvent.tab();
+    expect(screen.getByRole('button', { name: 'Keep' })).toHaveFocus();
+  });
+
+  it('opens with focus on AlertDialogCancel when it has one', async () => {
+    render(<Stateful />);
+    // The panel would take focus in a microtask: let it pass.
+    await act(async () => {});
+    expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus();
   });
 
   it('lets the caller send focus elsewhere with onCloseAutoFocus', async () => {

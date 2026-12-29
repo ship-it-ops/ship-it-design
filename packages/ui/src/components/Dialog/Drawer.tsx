@@ -90,6 +90,13 @@ export interface DrawerProps extends RadixDialog.DialogProps {
    */
   theme?: 'light' | 'dark';
   /**
+   * Called when the overlay has opened and focus is about to move into it.
+   * Call `event.preventDefault()` and focus an element yourself to choose
+   * where it goes. Not called when an element inside has `autoFocus`: that
+   * element keeps focus.
+   */
+  onOpenAutoFocus?: (event: Event) => void;
+  /**
    * Called when the overlay has closed and focus is about to move. By default
    * focus returns to the element that had focus when it opened; for a menu
    * item, to the menu's button. Call `event.preventDefault()` to send focus
@@ -201,6 +208,7 @@ export const Drawer = forwardRef<HTMLDivElement, DrawerProps>(function Drawer(
     dismissible = true,
     closeLabel = 'Close',
     theme,
+    onOpenAutoFocus,
     onCloseAutoFocus,
     children,
     ...rootProps
@@ -224,7 +232,8 @@ export const Drawer = forwardRef<HTMLDivElement, DrawerProps>(function Drawer(
   }, [hasCloseRoute]);
 
   const body = (
-    <div className={cn('flex-1 overflow-auto', isBottom ? 'px-5 pb-6' : 'p-5')}>
+    // `FormDrawer` finds the body by `data-drawer-body`.
+    <div data-drawer-body="" className={cn('flex-1 overflow-auto', isBottom ? 'px-5 pb-6' : 'p-5')}>
       {!title && description && (
         <DrawerDescription className="mb-[12px]">{description}</DrawerDescription>
       )}
@@ -247,6 +256,7 @@ export const Drawer = forwardRef<HTMLDivElement, DrawerProps>(function Drawer(
           // Radix's dev-mode a11y check sees the intentional omission.
           {...(description ? {} : { 'aria-describedby': undefined })}
           data-theme={theme}
+          onOpenAutoFocus={onOpenAutoFocus}
           onCloseAutoFocus={(event) => {
             onCloseAutoFocus?.(event);
             returnFocus(event);
