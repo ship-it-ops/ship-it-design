@@ -1,9 +1,10 @@
 'use client';
 
 import { cva, type VariantProps } from 'class-variance-authority';
-import { forwardRef, type InputHTMLAttributes, type ReactNode } from 'react';
+import { forwardRef, type InputHTMLAttributes, type MouseEvent, type ReactNode } from 'react';
 
 import { cn } from '../../utils/cn';
+import { clickStartedOnInteractive } from '../../utils/interactive-target';
 import { useFieldControl } from '../Field';
 
 const inputWrapperStyles = cva(
@@ -51,6 +52,22 @@ export interface InputProps
   width?: number | string;
 }
 
+/**
+ * Moves focus to the input when a press lands on the rest of its box: the
+ * padding, the border or an icon. A press on the input itself, or on another
+ * control in the box, is left alone. For the box's `onMouseDown`.
+ */
+export function focusInputOnBoxPress(event: MouseEvent<HTMLElement>) {
+  if (event.button !== 0) return;
+  const box = event.currentTarget;
+  const input = box.querySelector('input');
+  if (!input || input.matches(':disabled') || event.target === input) return;
+  if (clickStartedOnInteractive(event, box, input)) return;
+  // The default would blur an input that already has focus.
+  event.preventDefault();
+  input.focus();
+}
+
 export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
   {
     size,
@@ -83,17 +100,22 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
   });
   const computedTone = error || invalid ? 'err' : tone;
   return (
+    // Keyboard and assistive-technology users reach the input itself; the box
+    // only passes a pointer press elsewhere in it to the input.
+    // eslint-disable-next-line jsx-a11y/no-static-element-interactions
     <div
       className={cn(inputWrapperStyles({ size, tone: computedTone, density }), className)}
       style={{ width, ...style }}
       data-density={density ?? undefined}
+      data-interactive=""
+      onMouseDown={focusInputOnBoxPress}
     >
       {icon && <span className="text-text-dim leading-none">{icon}</span>}
       <input
         ref={ref}
         disabled={disabled}
         className={cn(
-          'text-text min-w-0 flex-1 border-none bg-transparent font-sans outline-none forced-colors:!outline-none',
+          'text-text min-w-0 flex-1 self-stretch border-none bg-transparent font-sans outline-none forced-colors:!outline-none',
           'placeholder:text-text-dim',
           'disabled:cursor-not-allowed',
         )}

@@ -1,8 +1,9 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 
+import { Card } from '../Card';
 import { Field } from '../Field';
 
 import { Input } from './Input';
@@ -74,6 +75,76 @@ describe('Input', () => {
     const input = screen.getByRole('textbox', { name: 'Email' });
     expect(wrapperOf(input)).toHaveClass('focus-within:ring-[3px]', 'focus-within:outline-hidden');
     expect(input).toHaveClass('forced-colors:!outline-none');
+  });
+
+  describe('a press on the box', () => {
+    it('focuses the input and prevents the default, so a focused input does not blur', () => {
+      render(<Input aria-label="Email" />);
+      const input = screen.getByRole('textbox', { name: 'Email' });
+      expect(fireEvent.mouseDown(wrapperOf(input))).toBe(false);
+      expect(input).toHaveFocus();
+    });
+
+    it('focuses the input on a press on its icon', () => {
+      render(<Input aria-label="Email" icon={<span>@</span>} />);
+      expect(fireEvent.mouseDown(screen.getByText('@'))).toBe(false);
+      expect(screen.getByRole('textbox', { name: 'Email' })).toHaveFocus();
+    });
+
+    it('does nothing with another mouse button', () => {
+      render(<Input aria-label="Email" />);
+      const input = screen.getByRole('textbox', { name: 'Email' });
+      expect(fireEvent.mouseDown(wrapperOf(input), { button: 2 })).toBe(true);
+      expect(input).not.toHaveFocus();
+    });
+
+    it('leaves a press on the input itself to the browser', () => {
+      render(<Input aria-label="Email" />);
+      expect(fireEvent.mouseDown(screen.getByRole('textbox', { name: 'Email' }))).toBe(true);
+    });
+
+    it('leaves a press on a trailing button to the button', () => {
+      render(<Input aria-label="Email" trailing={<button type="button">Clear</button>} />);
+      expect(fireEvent.mouseDown(screen.getByRole('button', { name: 'Clear' }))).toBe(true);
+      expect(screen.getByRole('textbox', { name: 'Email' })).not.toHaveFocus();
+    });
+
+    it('does nothing when disabled', () => {
+      render(<Input aria-label="Email" disabled />);
+      const input = screen.getByRole('textbox', { name: 'Email' });
+      expect(fireEvent.mouseDown(wrapperOf(input))).toBe(true);
+      expect(input).not.toHaveFocus();
+    });
+
+    it('does nothing in a disabled fieldset', () => {
+      render(
+        <fieldset disabled>
+          <Input aria-label="Email" />
+        </fieldset>,
+      );
+      expect(fireEvent.mouseDown(wrapperOf(screen.getByRole('textbox', { name: 'Email' })))).toBe(
+        true,
+      );
+    });
+
+    it('stretches the input to the height of the box', () => {
+      render(<Input aria-label="Email" />);
+      expect(screen.getByRole('textbox', { name: 'Email' })).toHaveClass('self-stretch');
+    });
+
+    it('does not fire a clickable card around the field', async () => {
+      const user = userEvent.setup();
+      const onCardClick = vi.fn();
+      render(
+        <Card onClick={onCardClick}>
+          <Input aria-label="Email" />
+        </Card>,
+      );
+      const wrapper = wrapperOf(screen.getByRole('textbox', { name: 'Email' }));
+      expect(wrapper).toHaveAttribute('data-interactive');
+      await user.click(wrapper);
+      expect(onCardClick).not.toHaveBeenCalled();
+    });
   });
 
   describe('in a Field', () => {

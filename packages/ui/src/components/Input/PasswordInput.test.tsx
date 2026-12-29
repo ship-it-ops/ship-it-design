@@ -69,6 +69,17 @@ describe('PasswordInput', () => {
     expect(input).toHaveValue('hunter2');
   });
 
+  it('does not move focus to the input when the toggle is pressed with nothing focused', async () => {
+    const user = userEvent.setup();
+    render(<PasswordInput aria-label="Password" data-testid={INPUT} />);
+    const toggle = screen.getByRole('button', { name: 'Show password' });
+
+    await user.click(toggle);
+
+    expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByTestId(INPUT)).not.toHaveFocus();
+  });
+
   it('names the toggle with toggleLabel', () => {
     render(<PasswordInput aria-label="Passwort" toggleLabel="Passwort anzeigen" />);
     expect(screen.getByRole('button', { name: 'Passwort anzeigen' })).toBeInTheDocument();

@@ -5,6 +5,8 @@ import { forwardRef, type InputHTMLAttributes } from 'react';
 import { cn } from '../../utils/cn';
 import { useFieldControl } from '../Field';
 
+import { focusInputOnBoxPress } from './Input';
+
 export interface SearchInputProps extends InputHTMLAttributes<HTMLInputElement> {
   /** Optional keyboard shortcut hint (e.g., `⌘K`) shown on the right edge. */
   shortcut?: string;
@@ -64,6 +66,9 @@ export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(functi
   const resolvedWidth = width ?? (isTouch ? '100%' : 360);
   const resolvedShortcut = shortcut ?? (isTouch ? undefined : '⌘K');
   return (
+    // Keyboard and assistive-technology users reach the input itself; the box
+    // only passes a pointer press elsewhere in it to the input.
+    // eslint-disable-next-line jsx-a11y/no-static-element-interactions
     <div
       className={cn(
         'flex items-center gap-2 font-sans',
@@ -77,6 +82,8 @@ export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(functi
       )}
       style={{ width: resolvedWidth, ...style }}
       data-density={density}
+      data-interactive=""
+      onMouseDown={focusInputOnBoxPress}
     >
       <span className="text-text-dim text-[length:var(--search-glyph)] leading-none" aria-hidden>
         ⌕
@@ -87,7 +94,7 @@ export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(functi
         placeholder={placeholder}
         aria-label={defaultLabel}
         className={cn(
-          'text-text placeholder:text-text-dim min-w-0 flex-1 border-none bg-transparent outline-none forced-colors:!outline-none',
+          'text-text placeholder:text-text-dim min-w-0 flex-1 self-stretch border-none bg-transparent outline-none forced-colors:!outline-none',
           'text-[length:var(--search-text)]',
         )}
         {...props}
