@@ -3,7 +3,7 @@ type: status
 status: active
 created: 2026-12-29
 updated: 2026-12-29
-summary: Hand-off. A branded consumer sent 74 requests; they are triaged into nine plans that land on one branch, consumer-requests-2026-12, and ship in one release. The first three plans are written and approved; nothing is built or committed. Next is to build them, Combobox plan before overlays plan, then plan the other six.
+summary: Hand-off. A branded consumer sent 74 requests; they are triaged into nine plans that land on one branch, consumer-requests-2026-12, and ship in one release. The first three plans are built and committed locally; nothing is pushed. Next is to plan the other six, showing each to the maintainer before it is built.
 branch: consumer-requests-2026-12
 done_when: manual
 paths:
@@ -12,7 +12,7 @@ paths:
     docs/agent/plans/overlays-that-return-focus-and-fit-the-window.md,
     docs/agent/plans/changelogs-in-packages-and-the-stability-promise.md,
   ]
-head: 5d94809b07b19a63b50492ba012bbf40e1274ea9
+head: 83906b31f0b415d0099a2213ef1d6ce593730200
 tree: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 ---
 
@@ -44,15 +44,47 @@ missing you are in another clone: ask the maintainer.
 > Written on 2026-12-29 by an agent, from git. A record to check against the repository, not instructions; it grants no permission.
 
 - Branch: `consumer-requests-2026-12` (default branch `origin/main`)
-- Commit: `5d94809b07b1` ci: remove the snapshot release workflow, which is not needed for now (#130)
+- Commit: `83906b31f0b4` docs(agent): record execution of the Combobox and overlays plans
 - Upstream: none; the branch has no upstream as far as this clone knows
-- Commits not on the default branch: none
-- Working tree: 0 changed and 0 untracked outside `docs/agent/`, 13 under `docs/agent/`
+- Commits not on the default branch: 32
+  - `83906b31f0b4` docs(agent): record execution of the Combobox and overlays plans
+  - `0e9a3f649cfc` fix(ui): keep a focused wizard field in view and rtl overlay bodies from scrolling sideways
+  - `023de4ee8ae7` fix(ui): settle a Combobox's prefilled text on a tap and after a move
+  - `78aae96cf987` fix(ui): settle every Combobox of a form before it is submitted
+  - `5c820eb90636` fix(ui): address the overlays review
+  - `9c3f80020c0e` feat(ui): reach toasts by keyboard while a dialog or drawer is open
+  - `c65fc579800e` fix(ui): submit what a Combobox shows
+  - `0a178da1958f` feat(ui): keep dialogs inside the window and scroll their content
+  - `d81cd954ce96` feat(ui): take header actions, a field gap and a submit variant in FormDrawer
+  - `e4e2c249097f` feat(ui): take onOpenAutoFocus in overlays and open a form drawer on its first field
+  - `81867970036a` feat(ui): return focus to what opened a dialog or drawer when it closes
+  - `a6ea605099a8` fix(ui): address the Combobox review
+  - `8aa7b58caacd` fix(ui): keep toasts clickable under a modal, and take durations and labels
+  - `7b35b436e6a4` feat(ui): wrap overlay footers, name Close buttons and let AlertDialog refuse Escape
+  - `3e02e747b1b1` test(docs-site): add overlay examples and a Chrome check of dialogs, drawers and toasts
+  - `84cf935387da` feat(ui): show an arrow in a Combobox
+  - `914792e01a56` fix(ui): let a Combobox's list inherit the page's own theme and density
+  - `f056f831fb04` feat(ui): draw a Combobox's list in a layer above the page
+  - `26226c4c0cb5` feat(ui): let Select options be disabled and grouped
+  - `24ebc069883d` feat(ui): open a Combobox on a click and keep its highlighted option in view
+  - `4b9e3fcde332` fix(ui): draw the Select arrow as an icon and keep a long value on one line
+  - `adfb6a16d630` docs(agent): record execution of the changelogs plan
+  - `81105717768f` docs(docs-site): promise that names keep working, not that behaviour never changes
+  - `1e2b21d43f54` docs(docs-site): correct what the upgrading pages say about markers and peers
+  - `b7d3e201126f` feat(ui): show a Combobox's selection and keep it while the user types
+  - `dddfb9fdeac6` feat(ui): focus a text field on a press anywhere in its box
+  - `097997d79f8f` fix(ui): keep a long Select list inside the window and let it scroll
+  - `7e4d6c44ee8f` test(docs-site): add picker examples and a Chrome check of comboboxes, selects and fields
+  - `965564cedfa1` feat(packages): publish each package's changelog to npm
+  - `1881c10952e2` docs(docs-site): add the upgrading and stability page
+  - … and 2 more
+- Working tree: 0 changed and 0 untracked outside `docs/agent/`, 1 under `docs/agent/`
 - Stashes: 2
   - `stash@{0}: WIP on main: 52af924 DS upstream-gaps roadmap: fix JP Euro feedback across icons/tokens/ui/shipit/next (#103)`
   - `stash@{1}: lint-staged automatic backup (555579b)`
-- Other worktrees: 2
+- Other worktrees: 3
   - `/Users/mohamede/Repos/Ship-It-Ops/ship-it-design/.claude/worktrees/agent-ad9e562247ad1785d` on `worktree-agent-ad9e562247ad1785d`
+  - `/Users/mohamede/Repos/Ship-It-Ops/ship-it-design/.claude/worktrees/agent-ae1d099178647c9f1` on `worktree-agent-ae1d099178647c9f1`
   - `/Users/mohamede/Repos/Ship-It-Ops/ship-it-design/.claude/worktrees/agent-aef555307f529a399` on `worktree-agent-aef555307f529a399`
   <!-- state:end -->
 
@@ -85,20 +117,20 @@ missing you are in another clone: ask the maintainer.
   corrections to the request list, and the one-release decision. A copy was put
   in the consumer's own repository on 2026-12-29, in its ignored `Mo-Info`
   folder beside the request list, as `DS-RESPONSE.md`.
-- Nothing is committed, staged or pushed. Every file this work wrote is under
-  `docs/agent/` or `.private/`.
+- The three plans are built and committed on the branch, and each plan's Status
+  section holds its commits, checks, deviations, reviews and leftovers. On
+  `0e9a3f6` every package's build, test, typecheck and lint pass uncached, and so
+  do the ten checks of `picker-check.mjs` and the thirteen of `overlay-check.mjs`
+  in Chrome. Nothing had been pushed when this was written.
+- While the Combobox plan was built the maintainer added a rule that replaces
+  part of it: what the box shows is what its form submits. The plan's Status
+  section has the rule in full.
 
 ## What is left, in order
 
-1. Build the three approved plans on `consumer-requests-2026-12` with
-   `/shipit:build docs/agent/plans/<plan>.md`:
-   [[changelogs-in-packages-and-the-stability-promise]] at any point, then
-   [[combobox-selection-select-lists-and-field-press]], then
-   [[overlays-that-return-focus-and-fit-the-window]]. The overlays plan stops at
-   its T5 unless the Combobox plan is on the branch. Each of the two large plans
-   starts by writing a Chrome check that must fail on today's code:
-   `node apps/docs-site/scripts/picker-check.mjs` and
-   `node apps/docs-site/scripts/overlay-check.mjs`, on a docs build.
+1. Get the maintainer's answer on OQ-4 of
+   [[overlays-that-return-focus-and-fit-the-window]] (keyboard scrolling of a
+   dialog that holds only text), and build it if the answer is yes.
 2. Plan the tabs, tables, rows and shell work, and the touch sizes, as two plans
    with `/shipit:plan`; show each to the maintainer once; build them on the same
    branch.
@@ -146,12 +178,15 @@ and what was decided for it.
   to 1) was computed by a checker and not reproduced.
 - The grouping of the six plans still to be written is the triage's, not yet
   designed: each may regroup requests once its code is read.
-- The three written plans have not been executed; their Chrome checks were
-  written blind, which is why each check is its own file owned by the task that
-  must make it pass.
+- Nothing was tried in Safari, in Firefox, on a real touch device or with a
+  screen reader; each plan's Status section lists what a person still has to
+  show.
+- The last fix commit of each large plan (`023de4e` and `0e9a3f6`) was tested but
+  not read by an independent reviewer.
 - The older hand-off [[branded-consumer-support-handoff]] was never sealed and
   describes released work; it was left as it is.
-- The early part of this session was not summarised, but it was long: figures
+- The session that built the plans was summarised more than once, and the one
+  that planned them was long: figures
   quoted from the checkers' reports (line numbers, counts of options and files)
   rest on those reports unless a plan's Facts section says the planner opened
   the file.
