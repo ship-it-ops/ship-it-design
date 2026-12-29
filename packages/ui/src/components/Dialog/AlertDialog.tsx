@@ -5,6 +5,8 @@ import { forwardRef, type ReactNode } from 'react';
 
 import { cn } from '../../utils/cn';
 
+import { useOpenerFocus } from './useOpenerFocus';
+
 /**
  * Confirmation dialog. Stricter than Dialog: cannot be closed by clicking the
  * backdrop, requires an explicit cancel/confirm action.
@@ -28,12 +30,29 @@ export interface AlertDialogProps extends RadixAlert.AlertDialogProps {
    * runs. Defaults to `true`.
    */
   dismissible?: boolean;
+  /**
+   * Called when the overlay has closed and focus is about to move. By default
+   * focus returns to the element that had focus when it opened; for a menu
+   * item, to the menu's button. Call `event.preventDefault()` to send focus
+   * somewhere else yourself.
+   */
+  onCloseAutoFocus?: (event: Event) => void;
 }
 
 export const AlertDialog = forwardRef<HTMLDivElement, AlertDialogProps>(function AlertDialog(
-  { title, description, footer, width = 460, dismissible = true, children, ...rootProps },
+  {
+    title,
+    description,
+    footer,
+    width = 460,
+    dismissible = true,
+    onCloseAutoFocus,
+    children,
+    ...rootProps
+  },
   ref,
 ) {
+  const returnFocus = useOpenerFocus(rootProps.open);
   return (
     <AlertDialogRoot {...rootProps}>
       <RadixAlert.Portal>
@@ -46,6 +65,10 @@ export const AlertDialog = forwardRef<HTMLDivElement, AlertDialogProps>(function
         <RadixAlert.Content
           ref={ref}
           style={{ maxWidth: width }}
+          onCloseAutoFocus={(event) => {
+            onCloseAutoFocus?.(event);
+            returnFocus(event);
+          }}
           onEscapeKeyDown={(event) => {
             if (!dismissible) event.preventDefault();
           }}

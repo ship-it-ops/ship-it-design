@@ -1,10 +1,10 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 
-import { Drawer } from '../../components/Dialog';
+import { Dialog, Drawer } from '../../components/Dialog';
 import { Field } from '../../components/Field/Field';
 
 import { Combobox } from './Combobox';
@@ -1210,5 +1210,25 @@ describe('Combobox', () => {
     expect(screen.getByText('No matches')).toBeInTheDocument();
     await userEvent.keyboard('{Enter}');
     expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('keeps its list closed when a dialog it opened gives focus back', async () => {
+    function OpensDialog() {
+      const [open, setOpen] = useState(false);
+      return (
+        <>
+          <Combobox options={repos} aria-label="Repos" onValueChange={() => setOpen(true)} />
+          <Dialog open={open} onOpenChange={setOpen} title="Confirm" />
+        </>
+      );
+    }
+    render(<OpensDialog />);
+    const input = screen.getByRole('combobox', { name: 'Repos' });
+    await userEvent.type(input, 'graph{Enter}');
+    expect(screen.getByRole('dialog', { name: 'Confirm' })).toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(input).toHaveFocus());
+    expect(input).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
   });
 });

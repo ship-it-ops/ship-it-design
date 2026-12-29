@@ -53,10 +53,10 @@ export interface FormDrawerProps {
    */
   theme?: DrawerProps['theme'];
   /**
-   * Called when the drawer has closed and focus is about to move. The drawer
-   * renders no trigger of its own, so without this focus falls to the page
-   * body: call `event.preventDefault()` and focus the button that opened the
-   * drawer.
+   * Called when the overlay has closed and focus is about to move. By default
+   * focus returns to the element that had focus when it opened; for a menu
+   * item, to the menu's button. Call `event.preventDefault()` to send focus
+   * somewhere else yourself.
    */
   onCloseAutoFocus?: DrawerProps['onCloseAutoFocus'];
   /**

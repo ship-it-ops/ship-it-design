@@ -586,24 +586,24 @@ describe('Drawer', () => {
 
   describe('onCloseAutoFocus', () => {
     // The drawer is opened by a button of the caller's own, through state, so
-    // Radix has no trigger of its own to return focus to.
-    function OpenedByButton({ returnFocus }: { returnFocus: boolean }) {
+    // Radix has no trigger of its own to return focus to. The caller's handler
+    // sends focus to another button, so it cannot be mistaken for the default.
+    function OpenedByButton({ redirectFocus }: { redirectFocus: boolean }) {
       const [open, setOpen] = useState(false);
-      const buttonRef = useRef<HTMLButtonElement>(null);
+      const otherRef = useRef<HTMLButtonElement>(null);
       return (
         <>
-          <button ref={buttonRef} onClick={() => setOpen(true)}>
-            Open filters
-          </button>
+          <button onClick={() => setOpen(true)}>Open filters</button>
+          <button ref={otherRef}>Elsewhere</button>
           <Drawer
             open={open}
             onOpenChange={setOpen}
             title="Filters"
             onCloseAutoFocus={
-              returnFocus
+              redirectFocus
                 ? (event) => {
                     event.preventDefault();
-                    buttonRef.current?.focus();
+                    otherRef.current?.focus();
                   }
                 : undefined
             }
@@ -625,17 +625,16 @@ describe('Drawer', () => {
       return button;
     }
 
-    it('lets the caller return focus to the button that opened the drawer', async () => {
-      render(<OpenedByButton returnFocus />);
-      const button = await openAndEscape();
-      expect(button).toHaveFocus();
+    it('lets the caller send focus to another element', async () => {
+      render(<OpenedByButton redirectFocus />);
+      await openAndEscape();
+      expect(screen.getByRole('button', { name: 'Elsewhere' })).toHaveFocus();
     });
 
-    it('control: without it, focus falls to the body after Escape', async () => {
-      render(<OpenedByButton returnFocus={false} />);
+    it('control: without it, focus returns to the opener after Escape', async () => {
+      render(<OpenedByButton redirectFocus={false} />);
       const button = await openAndEscape();
-      expect(button).not.toHaveFocus();
-      expect(document.body).toHaveFocus();
+      expect(button).toHaveFocus();
     });
   });
 

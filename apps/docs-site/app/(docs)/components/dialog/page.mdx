@@ -22,6 +22,8 @@ This dialog holds forty paragraphs, more than most windows can show at once.
 
 A menu item can open a dialog: set the state that opens it in the item's `onSelect`, and render the `Dialog` beside the menu rather than inside it, because the menu's content is removed when the menu closes.
 
+When a `Dialog`, `AlertDialog`, `Drawer` or `FormDrawer` opened through `open` closes, focus returns to what opened it, and for a menu item to the menu's button. Pass `onCloseAutoFocus` only to send focus elsewhere: call `event.preventDefault()` in it and focus the element you choose. An overlay opened from a context menu has no button to return to.
+
 <LivePreview example="dialog/from-menu" />
 
 ## Drawer Story

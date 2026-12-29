@@ -7,6 +7,7 @@ import { forwardRef, useEffect, useRef, type FormHTMLAttributes, type ReactNode 
 import { cn } from '../../utils/cn';
 
 import { DialogOverlay, DialogPortal, DialogRoot } from './Dialog';
+import { useOpenerFocus } from './useOpenerFocus';
 
 export type DrawerSide = 'left' | 'right' | 'bottom';
 
@@ -89,10 +90,10 @@ export interface DrawerProps extends RadixDialog.DialogProps {
    */
   theme?: 'light' | 'dark';
   /**
-   * Called when the drawer has closed and focus is about to move. The drawer
-   * renders no trigger of its own, so without this focus falls to the page
-   * body: call `event.preventDefault()` and focus the button that opened the
-   * drawer.
+   * Called when the overlay has closed and focus is about to move. By default
+   * focus returns to the element that had focus when it opened; for a menu
+   * item, to the menu's button. Call `event.preventDefault()` to send focus
+   * somewhere else yourself.
    */
   onCloseAutoFocus?: (event: Event) => void;
   children?: ReactNode;
@@ -206,6 +207,7 @@ export const Drawer = forwardRef<HTMLDivElement, DrawerProps>(function Drawer(
   },
   ref,
 ) {
+  const returnFocus = useOpenerFocus(rootProps.open);
   const isBottom = side === 'bottom';
   const showHandle = isBottom && (handle ?? true);
   const dimensionStyle = isBottom ? { height } : { width: width ?? sizeWidths[size] };
@@ -245,7 +247,10 @@ export const Drawer = forwardRef<HTMLDivElement, DrawerProps>(function Drawer(
           // Radix's dev-mode a11y check sees the intentional omission.
           {...(description ? {} : { 'aria-describedby': undefined })}
           data-theme={theme}
-          onCloseAutoFocus={onCloseAutoFocus}
+          onCloseAutoFocus={(event) => {
+            onCloseAutoFocus?.(event);
+            returnFocus(event);
+          }}
           onEscapeKeyDown={dismissible ? undefined : preventDismiss}
           onPointerDownOutside={dismissible ? undefined : preventDismiss}
           onInteractOutside={dismissible ? undefined : preventDismiss}

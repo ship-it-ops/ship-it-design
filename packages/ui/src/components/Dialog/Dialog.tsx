@@ -6,6 +6,8 @@ import { forwardRef, type ReactNode } from 'react';
 
 import { cn } from '../../utils/cn';
 
+import { useOpenerFocus } from './useOpenerFocus';
+
 /**
  * Modal dialog. Built on Radix Dialog so focus trap, ESC, and ARIA come for free.
  *
@@ -142,6 +144,13 @@ export interface DialogProps extends RadixDialog.DialogProps {
   closeButton?: boolean;
   /** Accessible name of the close button. Default `'Close'`. */
   closeLabel?: string;
+  /**
+   * Called when the overlay has closed and focus is about to move. By default
+   * focus returns to the element that had focus when it opened; for a menu
+   * item, to the menu's button. Call `event.preventDefault()` to send focus
+   * somewhere else yourself.
+   */
+  onCloseAutoFocus?: (event: Event) => void;
   /** When set, content is wrapped in a content frame; omit for full custom layout. */
   children?: ReactNode;
 }
@@ -154,9 +163,11 @@ export function Dialog({
   dismissible = true,
   closeButton = false,
   closeLabel,
+  onCloseAutoFocus,
   children,
   ...rootProps
 }: DialogProps) {
+  const returnFocus = useOpenerFocus(rootProps.open);
   const showsCloseButton = closeButton && dismissible;
   // If consumer passed only children, render in convenience mode.
   return (
@@ -166,6 +177,10 @@ export function Dialog({
         dismissible={dismissible}
         closeButton={closeButton}
         closeLabel={closeLabel}
+        onCloseAutoFocus={(event) => {
+          onCloseAutoFocus?.(event);
+          returnFocus(event);
+        }}
         // When the caller omits `description`, pass `aria-describedby={undefined}`
         // explicitly so Radix's dev-mode a11y check sees the intentional opt-out.
         {...(description ? {} : { 'aria-describedby': undefined })}

@@ -24,6 +24,7 @@ import { useControllableState } from '../../hooks/useControllableState';
 import { isComposing, useEscapeWithin } from '../../hooks/useEscapeWithin';
 import { useKeyboardList } from '../../hooks/useKeyboardList';
 import { cn } from '../../utils/cn';
+import { isQuietFocus } from '../../utils/quiet-focus';
 import { scrollTopToReveal } from '../../utils/reveal-in-scroller';
 
 /**
@@ -461,7 +462,10 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
               // text while a form submits the selection.
               if (value && (text === '' || selectedText === undefined)) setValue('');
             }}
-            onFocus={() => openList()}
+            onFocus={(event) => {
+              // A closing overlay that gives focus back must not open the list.
+              if (!isQuietFocus(event.currentTarget)) openList();
+            }}
             onMouseUp={handleMouseUp}
             onClick={handleClick}
             onBlur={handleBlur}

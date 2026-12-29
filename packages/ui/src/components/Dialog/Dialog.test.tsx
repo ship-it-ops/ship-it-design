@@ -1,7 +1,7 @@
 import * as RadixDialog from '@radix-ui/react-dialog';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 
@@ -213,6 +213,34 @@ describe('Dialog', () => {
       );
       expect(screen.queryByRole('button', { name: 'Close' })).not.toBeInTheDocument();
     });
+  });
+
+  it('lets the caller send focus elsewhere with onCloseAutoFocus', async () => {
+    function SendsFocusElsewhere() {
+      const [open, setOpen] = useState(false);
+      const otherRef = useRef<HTMLButtonElement>(null);
+      return (
+        <>
+          <button onClick={() => setOpen(true)}>Open</button>
+          <button ref={otherRef}>Elsewhere</button>
+          <Dialog
+            open={open}
+            onOpenChange={setOpen}
+            title="Confirm"
+            onCloseAutoFocus={(event) => {
+              event.preventDefault();
+              otherRef.current?.focus();
+            }}
+          />
+        </>
+      );
+    }
+    render(<SendsFocusElsewhere />);
+    await userEvent.click(screen.getByRole('button', { name: 'Open' }));
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
+    // Radix moves focus in a timeout after the content unmounts.
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Elsewhere' })).toHaveFocus());
   });
 
   it('wraps its footer', () => {
