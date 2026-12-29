@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -9,8 +9,11 @@ import { Field } from '../Field/Field';
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
+  SelectLabel,
   SelectRoot,
+  SelectSeparator,
   SelectTrigger,
   SelectValue,
 } from './Select';
@@ -249,6 +252,171 @@ describe('Select', () => {
         await axe(document.body, { rules: { region: { enabled: false } } }),
       ).toHaveNoViolations();
     });
+  });
+
+  describe('disabled options', () => {
+    const plans = ['Free', { value: 'team', label: 'Team', disabled: true }];
+
+    it('marks the option disabled and leaves the others enabled', async () => {
+      render(<Select aria-label="Plan" options={plans} />);
+      await userEvent.click(screen.getByRole('combobox'));
+      const team = await screen.findByRole('option', { name: 'Team' });
+      expect(team).toHaveAttribute('aria-disabled', 'true');
+      expect(team).toHaveAttribute('data-disabled');
+      const free = screen.getByRole('option', { name: 'Free' });
+      expect(free).not.toHaveAttribute('aria-disabled', 'true');
+      expect(free).not.toHaveAttribute('data-disabled');
+    });
+
+    it('cannot be chosen', async () => {
+      const onValueChange = vi.fn();
+      render(
+        <Select
+          aria-label="Plan"
+          options={plans}
+          defaultValue="Free"
+          onValueChange={onValueChange}
+        />,
+      );
+      await choose('Team');
+      expect(onValueChange).not.toHaveBeenCalled();
+      expect(screen.getByRole('listbox')).toBeInTheDocument();
+    });
+  });
+
+  describe('groups', () => {
+    const regions = [
+      { value: 'any', label: 'Any region' },
+      {
+        label: 'Europe',
+        options: ['Dublin', { value: 'fra', label: 'Frankfurt', disabled: true }],
+      },
+      { label: 'Asia', options: [{ value: 'sin', label: 'Singapore' }] },
+    ];
+    const groupedStatuses = [
+      { label: 'Filter', options: [{ value: '', label: 'All' }, 'Active'] },
+      { label: 'Closed', options: ['Archived'] },
+    ];
+
+    it('renders each group named by its heading, holding only its own options', async () => {
+      render(<Select aria-label="Region" options={regions} />);
+      await userEvent.click(screen.getByRole('combobox'));
+
+      const europe = await screen.findByRole('group', { name: 'Europe' });
+      const names = (group: HTMLElement) =>
+        within(group)
+          .getAllByRole('option')
+          .map((option) => option.textContent);
+      expect(names(europe)).toEqual(['Dublin', 'Frankfurt']);
+      expect(names(screen.getByRole('group', { name: 'Asia' }))).toEqual(['Singapore']);
+      expect(screen.getAllByRole('option')).toHaveLength(4);
+      expect(within(europe).getByRole('option', { name: 'Frankfurt' })).toHaveAttribute(
+        'aria-disabled',
+        'true',
+      );
+    });
+
+    it('reports and shows an option chosen inside a group', async () => {
+      const onValueChange = vi.fn();
+      render(<Select aria-label="Region" options={regions} onValueChange={onValueChange} />);
+      await choose('Singapore');
+      expect(onValueChange.mock.calls).toEqual([['sin']]);
+      expect(screen.getByRole('combobox')).toHaveTextContent('Singapore');
+    });
+
+    it('shows the label of an empty-valued option inside a group when the value is ""', () => {
+      render(
+        <Select aria-label="Status" options={groupedStatuses} value="" placeholder="Choose" />,
+      );
+      expect(screen.getByRole('combobox')).toHaveTextContent('All');
+      expect(screen.getByRole('combobox')).not.toHaveTextContent('Choose');
+    });
+
+    it('reports and submits "" for an empty-valued option inside a group', async () => {
+      const onValueChange = vi.fn();
+      render(
+        <form data-testid="form">
+          <Select
+            aria-label="Status"
+            name="status"
+            options={groupedStatuses}
+            defaultValue="Archived"
+            onValueChange={onValueChange}
+          />
+        </form>,
+      );
+      expect([...new FormData(getForm()).entries()]).toEqual([['status', 'Archived']]);
+
+      await choose('All');
+      expect(onValueChange.mock.calls).toEqual([['']]);
+      expect([...new FormData(getForm()).entries()]).toEqual([['status', '']]);
+    });
+
+    it('renders the heading of a group with no options', async () => {
+      render(<Select aria-label="Region" options={['Any', { label: 'Europe', options: [] }]} />);
+      await userEvent.click(screen.getByRole('combobox'));
+      const europe = await screen.findByRole('group', { name: 'Europe' });
+      expect(within(europe).queryByRole('option')).not.toBeInTheDocument();
+    });
+
+    // React warns about two siblings with one key; the numeric value must not meet a group's index.
+    it('keeps an option whose value is a number apart from a group at that index', async () => {
+      const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+      render(<Select aria-label="Count" options={[{ label: 'Low', options: ['1'] }, '0']} />);
+      await userEvent.click(screen.getByRole('combobox'));
+      expect(await screen.findAllByRole('option')).toHaveLength(2);
+      expect(consoleError).not.toHaveBeenCalled();
+      consoleError.mockRestore();
+    });
+
+    it('has no a11y violations while open', async () => {
+      render(<Select aria-label="Region" options={regions} />);
+      await userEvent.click(screen.getByRole('combobox'));
+      expect(await screen.findByRole('listbox')).toBeInTheDocument();
+      // The page, not the component, puts its content in landmarks (`region`).
+      expect(
+        await axe(document.body, { rules: { region: { enabled: false } } }),
+      ).toHaveNoViolations();
+    });
+  });
+
+  it('renders plain strings and plain objects as ungrouped, enabled options', async () => {
+    render(<Select aria-label="Env" options={['A', { value: 'b', label: 'Bee' }]} />);
+    await userEvent.click(screen.getByRole('combobox'));
+    const options = await screen.findAllByRole('option');
+    expect(options.map((option) => option.textContent)).toEqual(['A', 'Bee']);
+    for (const option of options) expect(option).not.toHaveAttribute('data-disabled');
+    expect(screen.queryByRole('group')).not.toBeInTheDocument();
+  });
+
+  it('styles SelectLabel and SelectSeparator and merges their className', async () => {
+    render(
+      <SelectRoot>
+        <SelectTrigger aria-label="Env">
+          <SelectValue placeholder="Choose" />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectGroup>
+            <SelectLabel className="uppercase">Hosted</SelectLabel>
+            <SelectItem value="a">A</SelectItem>
+          </SelectGroup>
+          <SelectSeparator data-testid="separator" className="my-2" />
+          <SelectItem value="b">B</SelectItem>
+        </SelectContent>
+      </SelectRoot>,
+    );
+    await userEvent.click(screen.getByRole('combobox'));
+    expect(await screen.findByRole('group', { name: 'Hosted' })).toBeInTheDocument();
+    expect(screen.getByText('Hosted')).toHaveClass(
+      'text-text-dim',
+      'text-caption',
+      'px-2',
+      'py-[6px]',
+      'uppercase',
+    );
+    const separator = screen.getByTestId('separator');
+    expect(separator).toHaveClass('bg-border', '-mx-1', 'h-px', 'my-2');
+    expect(separator).not.toHaveClass('my-1');
   });
 
   describe('without an option whose value is the empty string', () => {

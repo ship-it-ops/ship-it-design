@@ -13,7 +13,6 @@ import { useFieldControl } from '../Field';
 export const SelectRoot = RadixSelect.Root;
 export const SelectValue = RadixSelect.Value;
 export const SelectGroup = RadixSelect.Group;
-export const SelectLabel = RadixSelect.Label;
 
 const triggerClasses = {
   sm: 'h-[var(--field-h-sm)] px-[var(--field-px-sm)] text-[length:var(--field-text-sm)]',
@@ -152,18 +151,65 @@ export const SelectItem = forwardRef<HTMLDivElement, RadixSelect.SelectItemProps
 
 SelectItem.displayName = 'SelectItem';
 
+/** The heading of a `SelectGroup`, which it names. Render it inside one. */
+export const SelectLabel = forwardRef<HTMLDivElement, RadixSelect.SelectLabelProps>(
+  function SelectLabel({ className, ...props }, ref) {
+    return (
+      <RadixSelect.Label
+        ref={ref}
+        className={cn('text-text-dim text-caption px-2 py-[6px]', className)}
+        {...props}
+      />
+    );
+  },
+);
+
+SelectLabel.displayName = 'SelectLabel';
+
+/** A line between items or groups in a `SelectContent`. */
+export const SelectSeparator = forwardRef<HTMLDivElement, RadixSelect.SelectSeparatorProps>(
+  function SelectSeparator({ className, ...props }, ref) {
+    return (
+      <RadixSelect.Separator
+        ref={ref}
+        className={cn('bg-border -mx-1 my-1 h-px', className)}
+        {...props}
+      />
+    );
+  },
+);
+
+SelectSeparator.displayName = 'SelectSeparator';
+
 /* ───── Convenience wrapper ───── */
 
-export type SelectOption = string | { value: string; label: ReactNode };
+export type SelectOption =
+  | string
+  | {
+      value: string;
+      label: ReactNode;
+      /** Shows the option dimmed; it cannot be chosen. */
+      disabled?: boolean;
+    };
+
+/** Options shown together under a heading. */
+export interface SelectOptionGroup {
+  /** The heading, which names the group. */
+  label: ReactNode;
+  /** The options under the heading. */
+  options: SelectOption[];
+}
 
 export interface SelectProps extends Omit<RadixSelect.SelectProps, 'children'> {
   /**
-   * Array of strings, or `{value, label}` objects. One option may have the
-   * value `''`, such as an "All" choice that clears a filter: it is a normal
-   * choice, shown in the trigger when the value is `''`, and reported to
-   * `onValueChange` and submitted with a form as `''`.
+   * The choices, in order. Each entry is an option, a string or a
+   * `{value, label, disabled?}` object, or a `{label, options}` group, which
+   * shows its options under a heading. One option, in a group or not, may have
+   * the value `''`, such as an "All" choice that clears a filter: it is a
+   * normal choice, shown in the trigger when the value is `''`, and reported
+   * to `onValueChange` and submitted with a form as `''`.
    */
-  options: SelectOption[];
+  options: Array<SelectOption | SelectOptionGroup>;
   /** Placeholder shown when nothing is selected. */
   placeholder?: string;
   /** Trigger size. */
@@ -202,9 +248,24 @@ function optionValue(opt: SelectOption): string {
   return typeof opt === 'string' ? opt : opt.value;
 }
 
+function isOptionGroup(entry: SelectOption | SelectOptionGroup): entry is SelectOptionGroup {
+  return typeof entry === 'object' && 'options' in entry;
+}
+
+function renderOption(opt: SelectOption) {
+  const value = optionValue(opt);
+  const { label, disabled } = typeof opt === 'string' ? { label: opt, disabled: undefined } : opt;
+  return (
+    <SelectItem key={value} value={value === '' ? EMPTY_OPTION_VALUE : value} disabled={disabled}>
+      {label}
+    </SelectItem>
+  );
+}
+
 /**
- * One-line Select. For composition (groups, separators), use the lower-level
- * `SelectRoot/Trigger/Content/Item` exports directly. Those pass values to
+ * One-line Select, with disabled options and groups through `options`. For
+ * other composition, such as separators, use the lower-level
+ * `SelectRoot/Trigger/Content/Item/Separator` exports directly. Those pass values to
  * Radix as they are, so choosing a `SelectItem` with `value=""` shows the
  * placeholder, not its label: use this component for a choice whose value is
  * `''`.
@@ -245,7 +306,9 @@ export function Select({
   // value, the Select may show a different choice after the switch, because
   // each way keeps its own: Radix's state without the option, this
   // component's with it.
-  const hasEmptyOption = options.some((opt) => optionValue(opt) === '');
+  const hasEmptyOption = options
+    .flatMap((entry) => (isOptionGroup(entry) ? entry.options : entry))
+    .some((opt) => optionValue(opt) === '');
 
   const radixValueProps: Pick<
     RadixSelect.SelectProps,
@@ -294,15 +357,17 @@ export function Select({
           </span>
         </SelectTrigger>
         <SelectContent>
-          {options.map((opt) => {
-            const itemValue = optionValue(opt);
-            const label = typeof opt === 'string' ? opt : opt.label;
-            return (
-              <SelectItem key={itemValue} value={itemValue === '' ? EMPTY_OPTION_VALUE : itemValue}>
-                {label}
-              </SelectItem>
-            );
-          })}
+          {options.map((entry, index) =>
+            isOptionGroup(entry) ? (
+              // The prefix keeps the index apart from an option whose value is a number.
+              <SelectGroup key={`group-${index}`}>
+                <SelectLabel>{entry.label}</SelectLabel>
+                {entry.options.map(renderOption)}
+              </SelectGroup>
+            ) : (
+              renderOption(entry)
+            ),
+          )}
         </SelectContent>
       </RadixSelect.Root>
       {hasEmptyOption && name !== undefined && (

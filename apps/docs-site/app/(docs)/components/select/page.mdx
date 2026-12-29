@@ -38,6 +38,17 @@ description and invalid state by itself, so the label names it and the hint or e
 
 <LivePreview example="select/in-field" />
 
+## Disabled options and groups
+
+Give an option `disabled: true` to show it dimmed, so it cannot be chosen. To group options under
+a heading, put a `{ label, options }` entry in `options`; the heading names the group for screen
+readers. Groups and single options can be mixed in one list.
+
+<LivePreview example="select/groups" />
+
+For a line between options, compose the list from `SelectRoot`, `SelectTrigger`, `SelectContent`
+and `SelectItem`, and put a `SelectSeparator` between the items.
+
 ## Props
 
 <PropsTable component="Select" />
