@@ -156,11 +156,13 @@ function focusFirstField(drawer: HTMLElement): boolean {
   if (!body) return false;
   for (const candidate of body.querySelectorAll<HTMLElement>(FIELD_SELECTOR)) {
     if (!canBeFocused(candidate)) continue;
-    const field = findCheckedRadio(candidate, body);
-    // Quietly, so a Combobox stays closed; without scrolling, because the
-    // drawer is still sliding in.
-    focusQuietly(field, { preventScroll: true });
-    if (field.contains(document.activeElement)) return true;
+    // The candidate itself too, for a checked radio that does not take focus.
+    for (const field of [findCheckedRadio(candidate, body), candidate]) {
+      // Quietly, so a Combobox stays closed; without scrolling, because the
+      // drawer is still sliding in.
+      focusQuietly(field, { preventScroll: true });
+      if (field.contains(document.activeElement)) return true;
+    }
   }
   return false;
 }

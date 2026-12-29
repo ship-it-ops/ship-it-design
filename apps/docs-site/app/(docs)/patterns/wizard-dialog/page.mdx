@@ -40,6 +40,20 @@ Each step opens at its top.
 
 <LivePreview example="wizard-dialog/tall" />
 
+## Where a step opens
+
+A step that focuses a field as it mounts, with `autoFocus` for example, opens
+with that field in view. A step that scrolls to something in a layout effect,
+such as an error, stays there.
+
+<LivePreview example="wizard-dialog/step-position" />
+
+## Form controls in a step
+
+A step can hold any form control, on its own row or in a `Field`.
+
+<LivePreview example="wizard-dialog/form-controls" />
+
 ## Step (`WizardStep`)
 
 - **`id: string`** (required) — stable id. Used as the React key and

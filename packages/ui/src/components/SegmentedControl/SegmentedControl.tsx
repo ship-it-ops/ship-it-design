@@ -81,6 +81,10 @@ export const SegmentedControl = forwardRef<HTMLDivElement, SegmentedControlProps
         orientation="horizontal"
         className={cn(
           'bg-panel-2 border-border inline-flex rounded-md border',
+          // Radix shifts the native input it renders in a form by its own width, to
+          // pull it back over the option before it. In this flex box the input starts at
+          // the start edge already, and the shift would put it outside the box.
+          '[&>input]:transform-none!',
           sizeClasses[size],
           fullWidth && 'w-full',
           className,

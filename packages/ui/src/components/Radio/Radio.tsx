@@ -74,6 +74,10 @@ export const Radio = forwardRef<HTMLButtonElement, RadioProps>(function Radio(
     <span
       className={cn(
         'inline-flex min-h-[var(--check-min-h)] items-center gap-[var(--check-gap)] select-none',
+        // Radix shifts the native input it renders in a form by its own width, to
+        // pull it back over the button before it. In this flex box the input starts at
+        // the start edge already, and the shift would put it outside the box.
+        '[&>input]:transform-none!',
         props.disabled && 'cursor-not-allowed opacity-40',
         className,
       )}

@@ -2,9 +2,11 @@
  * Overlay check: confirms, in Chrome, what jsdom cannot see of the Dialog, the AlertDialog, the
  * WizardDialog, the Drawer and the Toast: that a tall one fits the window and scrolls, that a
  * dialog that fits keeps its height, that a footer's buttons stay in view, that each step of a
- * wizard opens at its top, that focus on a hidden control scrolls to it, that focus starts on the
- * right control and goes back to the button that opened the overlay, and that a toast can be used
- * while a dialog is open. Each check is a module in `overlay-checks/`.
+ * wizard opens at its top unless it focuses or scrolls to something, that a margin in a step is
+ * kept, that focus on a hidden control scrolls to it, that form controls in a right-to-left page
+ * do not make an overlay scroll sideways, that focus starts on the right control and goes back to
+ * the button that opened the overlay, and that a toast can be used while a dialog is open. Each
+ * check is a module in `overlay-checks/`.
  *
  * It needs a docs build (`pnpm exec turbo run build --filter=docs-site`, which writes
  * `apps/docs-site/out`) and Google Chrome installed locally. It is run by hand, from the
@@ -37,7 +39,10 @@ import * as focusReturns from './overlay-checks/focus-returns.mjs';
 import * as formDrawerFirstField from './overlay-checks/form-drawer-first-field.mjs';
 import * as formDrawerRadioFirst from './overlay-checks/form-drawer-radio-first.mjs';
 import * as hiddenControlScrolls from './overlay-checks/hidden-control-scrolls.mjs';
+import * as rtlControlsFit from './overlay-checks/rtl-controls-fit.mjs';
 import * as toastUnderDialog from './overlay-checks/toast-under-dialog.mjs';
+import * as wizardStepMargin from './overlay-checks/wizard-step-margin.mjs';
+import * as wizardStepPosition from './overlay-checks/wizard-step-position.mjs';
 import * as wizardTall from './overlay-checks/wizard-tall.mjs';
 
 /** Every check, in the order its line is printed. */
@@ -46,7 +51,10 @@ const CHECKS = [
   dialogTall,
   alertLong,
   wizardTall,
+  wizardStepPosition,
+  wizardStepMargin,
   hiddenControlScrolls,
+  rtlControlsFit,
   drawerFooterWraps,
   focusReturns,
   formDrawerFirstField,

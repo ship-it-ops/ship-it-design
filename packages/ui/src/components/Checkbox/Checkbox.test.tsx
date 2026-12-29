@@ -30,6 +30,19 @@ describe('Checkbox', () => {
     expect(screen.getByText('−')).toBeInTheDocument();
   });
 
+  // Radix shifts the native input it renders in a form by its own width, which puts it
+  // outside the control. jsdom has no layout: the Chrome check `rtl-controls-fit` measures this.
+  it('does not shift the hidden input it renders in a form', () => {
+    const { container } = render(
+      <form>
+        <Checkbox label="Accept terms" />
+      </form>,
+    );
+    expect(container.querySelector('input')!.parentElement).toHaveClass(
+      '[&>input]:transform-none!',
+    );
+  });
+
   it('has no a11y violations', async () => {
     const { container } = render(<Checkbox label="Accept" />);
     expect(await axe(container)).toHaveNoViolations();

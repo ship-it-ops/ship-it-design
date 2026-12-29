@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 
@@ -91,6 +91,21 @@ describe('WizardDialog', () => {
     scroller('Review content').scrollTop = 300;
     await userEvent.click(screen.getByRole('button', { name: 'Back' }));
     expect(scroller('Plan content').scrollTop).toBe(0);
+  });
+
+  it('leaves a step that scrolls as it mounts where the step scrolled to', async () => {
+    function ScrollsToError() {
+      const ref = useRef<HTMLParagraphElement>(null);
+      useLayoutEffect(() => {
+        ref.current!.closest('.overflow-y-auto')!.scrollTop = 120;
+      }, []);
+      return <p ref={ref}>The error</p>;
+    }
+    const steps = [STEPS[0]!, { id: 'result', label: 'Result', content: <ScrollsToError /> }];
+    render(<WizardDialog open steps={steps} title="New flow" />);
+    scroller('Plan content').scrollTop = 300;
+    await userEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(scroller('The error').scrollTop).toBe(120);
   });
 
   it('keeps its scroll position when it renders again on the same step', () => {

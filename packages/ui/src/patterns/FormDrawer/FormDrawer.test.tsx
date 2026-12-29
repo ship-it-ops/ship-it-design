@@ -504,6 +504,10 @@ describe('FormDrawer', () => {
   describe('focus when it opens', () => {
     const name = () => screen.getByRole('textbox', { name: 'Name' });
     const owner = () => screen.getByRole('textbox', { name: 'Owner' });
+    // jsdom has no layout, so this stands in for a field that is not displayed.
+    const refuseFocus = (input: HTMLInputElement | null) => {
+      if (input) input.focus = () => {};
+    };
 
     it('goes to the first field', () => {
       render(
@@ -634,13 +638,26 @@ describe('FormDrawer', () => {
         );
         expect(screen.getByRole('radio', { name: radio })).toHaveFocus();
       });
+
+      it('goes to the first native radio when the checked one does not take focus', () => {
+        render(
+          <FormDrawer open title="Edit service">
+            <input type="radio" name="billing" aria-label="Monthly" />
+            <input
+              type="radio"
+              name="billing"
+              aria-label="Yearly"
+              defaultChecked
+              ref={refuseFocus}
+            />
+            <Input aria-label="Owner" />
+          </FormDrawer>,
+        );
+        expect(screen.getByRole('radio', { name: 'Monthly' })).toHaveFocus();
+      });
     });
 
     it('skips a field that does not take focus when it is given it', () => {
-      // jsdom has no layout, so this stands in for a field that is not displayed.
-      const refuseFocus = (input: HTMLInputElement | null) => {
-        if (input) input.focus = () => {};
-      };
       render(
         <FormDrawer open title="Edit service">
           <Input aria-label="Name" ref={refuseFocus} />

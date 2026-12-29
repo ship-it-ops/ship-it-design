@@ -1,7 +1,15 @@
 'use client';
 
 import * as RadixDialog from '@radix-ui/react-dialog';
-import { forwardRef, useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
+import {
+  forwardRef,
+  useCallback,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from 'react';
 
 import { Button } from '../../components/Button';
 import { DialogContent, DialogRoot } from '../../components/Dialog';
@@ -19,7 +27,8 @@ import { Stepper } from '../Stepper';
  * `onComplete()` and lets the consumer close the dialog from there.
  *
  * The dialog is never taller than the window: the description, the stepper and
- * the step scroll together, and each step opens at its top.
+ * the step scroll together, and each step opens at its top, unless it focuses a
+ * field or scrolls as it mounts.
  */
 
 export interface WizardContext {
@@ -105,12 +114,7 @@ export const WizardDialog = forwardRef<HTMLDivElement, WizardDialogProps>(functi
   const safeCurrent = Math.min(current, Math.max(0, total - 1));
   const step = steps[safeCurrent];
 
-  // The scroller stays from one step to the next, and with it its position.
   const scrollerRef = useRef<HTMLDivElement>(null);
-  const stepId = step?.id;
-  useIsomorphicLayoutEffect(() => {
-    if (scrollerRef.current) scrollerRef.current.scrollTop = 0;
-  }, [stepId]);
 
   const goTo = useCallback(
     (index: number) => {
@@ -173,6 +177,7 @@ export const WizardDialog = forwardRef<HTMLDivElement, WizardDialogProps>(functi
             ref={scrollerRef}
             className="relative -mx-6 -my-[3px] min-h-0 overflow-y-auto px-6 py-[3px]"
           >
+            <ResetScrollOnStep scrollerRef={scrollerRef} stepId={step.id} />
             {description && <WizardDescription>{description}</WizardDescription>}
             <div className="mb-5">
               <Stepper steps={stepperSteps} current={safeCurrent} />
@@ -198,6 +203,26 @@ export const WizardDialog = forwardRef<HTMLDivElement, WizardDialogProps>(functi
     </DialogRoot>
   );
 });
+
+/**
+ * Puts the scroller, which stays from one step to the next, back at its top
+ * when the step changes. Render it before the step: React runs the layout
+ * effects and `autoFocus` of siblings in order, so a step that focuses a field
+ * or scrolls as it mounts does so after the reset. An effect of `WizardDialog`
+ * itself would run last and undo that.
+ */
+function ResetScrollOnStep({
+  scrollerRef,
+  stepId,
+}: {
+  scrollerRef: RefObject<HTMLDivElement | null>;
+  stepId: string;
+}) {
+  useIsomorphicLayoutEffect(() => {
+    if (scrollerRef.current) scrollerRef.current.scrollTop = 0;
+  }, [scrollerRef, stepId]);
+  return null;
+}
 
 function WizardTitle({ children }: { children: ReactNode }) {
   return (

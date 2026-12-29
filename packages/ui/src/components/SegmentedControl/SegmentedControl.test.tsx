@@ -84,6 +84,19 @@ describe('SegmentedControl', () => {
     );
   });
 
+  // Radix shifts the native input it renders in a form by its own width, which puts it
+  // outside the control. jsdom has no layout: the Chrome check `rtl-controls-fit` measures this.
+  it('does not shift the hidden input it renders in a form', () => {
+    const { container } = render(
+      <form>
+        <SegmentedControl options={[...options]} aria-label="Rate period" />
+      </form>,
+    );
+    expect(container.querySelector('input')!.parentElement).toHaveClass(
+      '[&>input]:transform-none!',
+    );
+  });
+
   it('has no a11y violations', async () => {
     const { container } = render(
       <SegmentedControl options={[...options]} defaultValue="day" aria-label="Rate period" />,

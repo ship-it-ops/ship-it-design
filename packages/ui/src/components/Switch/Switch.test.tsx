@@ -27,6 +27,19 @@ describe('Switch', () => {
     expect(screen.getByRole('switch', { name: 'solo' })).toBeInTheDocument();
   });
 
+  // Radix shifts the native input it renders in a form by its own width, which puts it
+  // outside the control. jsdom has no layout: the Chrome check `rtl-controls-fit` measures this.
+  it('does not shift the hidden input it renders in a form', () => {
+    const { container } = render(
+      <form>
+        <Switch label="Auto-refresh" />
+      </form>,
+    );
+    expect(container.querySelector('input')!.parentElement).toHaveClass(
+      '[&>input]:transform-none!',
+    );
+  });
+
   it('has no a11y violations', async () => {
     const { container } = render(<Switch label="Auto-refresh" />);
     expect(await axe(container)).toHaveNoViolations();
