@@ -11,7 +11,7 @@ design tokens, Tailwind v4, and keyframe animations:
 import '@ship-it-ui/ui/styles/globals.css';
 ```
 
-That's it. Components are tree-shakeable; import what you need:
+That's it. Import what you need from the package root:
 
 ```tsx
 import { Button, Tabs, useToast } from '@ship-it-ui/ui';
@@ -98,6 +98,8 @@ Install the `@ship-it-ui/*` packages from the same release, and upgrade them
 together. They are released together, and each one names, as a peer, the exact
 version of `@ship-it-ui/ui` it was built with. Their version numbers are not all
 the same, so take the latest of each at the same time.
+[Upgrading and stability](/get-started/upgrading) says what can change between
+releases.
 
 ```css
 /* app/globals.css: the CSS file where your app sets Tailwind up */

@@ -1,0 +1,28 @@
+# Upgrading and stability
+
+## Versions
+
+Every `@ship-it-ui/*` package is at `0.0.x`, and every release before 1.0 is a
+patch. A version number therefore does not say whether behaviour changed.
+
+## What will not change before 1.0
+
+No public export, prop, prop value or callback is renamed or removed. When a
+better name is added, it is added beside the old one, and the old one keeps
+working. Code written against today's names keeps compiling.
+
+## What can change
+
+Behaviour can change in a patch release, when a fault is fixed or a default is
+improved. Each such change is written in the package's changelog, in a sentence
+that starts "Behaviour change:".
+
+## How to upgrade
+
+1. Upgrade every `@ship-it-ui/*` package you use at the same time. Each one
+   names, as a peer, the exact version of the others it was built with.
+2. Read `CHANGELOG.md` in each package (it is inside the npm package), and
+   search it for "Behaviour change:".
+3. Run your tests.
+
+<EditOnGithub source="apps/docs-site/app/(docs)/get-started/upgrading/page.mdx" />
