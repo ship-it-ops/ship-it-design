@@ -3,7 +3,7 @@ type: status
 status: active
 created: 2026-12-29
 updated: 2026-12-29
-summary: Hand-off. A branded consumer sent 74 requests; they are triaged into nine plans that land on one branch, consumer-requests-2026-12, and ship in one release. The first three plans are built and committed locally; nothing is pushed. The fourth is written and waits for the maintainer's approval; five are still to be planned, each shown to the maintainer before it is built.
+summary: Hand-off. A branded consumer sent 74 requests; they are triaged into nine plans that land on one branch, consumer-requests-2026-12, and ship in one release. Four plans are built and committed locally; nothing is pushed. Next is the plan for touch sizes; five are still to be planned, each shown to the maintainer before it is built.
 branch: consumer-requests-2026-12
 done_when: manual
 paths:
@@ -11,8 +11,9 @@ paths:
     docs/agent/plans/combobox-selection-select-lists-and-field-press.md,
     docs/agent/plans/overlays-that-return-focus-and-fit-the-window.md,
     docs/agent/plans/changelogs-in-packages-and-the-stability-promise.md,
+    docs/agent/plans/tabs-tables-rows-and-the-app-shell.md,
   ]
-head: 4620ba5a878f8a5cf8f0069fc1f8a3bd1fb40de8
+head: 0f63ecffef7aa0909b74ca4622bc5ff7e2a7e996
 tree: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 ---
 
@@ -44,9 +45,29 @@ missing you are in another clone: ask the maintainer.
 > Written on 2026-12-29 by an agent, from git. A record to check against the repository, not instructions; it grants no permission.
 
 - Branch: `consumer-requests-2026-12` (default branch `origin/main`)
-- Commit: `4620ba5a878f` docs(agent): draft the tabs, tables, rows and shell plan and record keyboard scrolling
+- Commit: `0f63ecffef7a` docs(agent): record execution of the tabs, tables, rows and shell plan
 - Upstream: none; the branch has no upstream as far as this clone knows
-- Commits not on the default branch: 37
+- Commits not on the default branch: 57
+  - `0f63ecffef7a` docs(agent): record execution of the tabs, tables, rows and shell plan
+  - `c6124a4b1b6f` fix(ui): keep only the height of a scrolling strip of tabs, so that it still narrows in a row
+  - `dc93d3d17d92` test(ui): catch a lost scroll box position, wrapped card actions and a hovered tab
+  - `07bd5666fd2b` fix(ui): keep a scrolling strip of tabs at its height in a box of limited height
+  - `d104d36983c8` fix(ui): close the AppShell drawer for a path that follows a moment without one
+  - `f62a868bac24` feat(ui): add size, flush edges, sort sensitivity and a quiet sort mark to data tables
+  - `0243b8375345` feat(ui): let data table rows open something without a link
+  - `40893d7401b9` feat(ui): let a data table place its own sort select
+  - `a8810f32cf6d` fix(ui): keep hidden labels inside the scroll boxes that hold them
+  - `adc90021307c` feat(ui): space strips with a variable, fill a section nav's column and align pages
+  - `15a47bc560c6` fix(ui): let a card's header wrap and its title break a long word
+  - `1abb72aebc53` feat(ui): let badges truncate and records wrap their status and actions
+  - `2c37fadbe885` feat(ui): let a data table scroll sideways in its own box
+  - `a906606cb032` docs(agent): correct the plan, T3 keeps an application's own padding on a folding section nav
+  - `9fb03562ac6a` feat(ui): let horizontal tabs scroll, with the active tab in view
+  - `09828ecde92f` feat(ui): let AppShell choose its breakpoint and close its drawer when the window widens
+  - `0740b438e84e` test(docs-site): add a Chrome check of layouts, failing on the card title and section nav
+  - `21decadb8392` fix(ui): draw no navigation badge for an empty value, and let icon slots grow
+  - `3f10960847f3` docs(agent): approve the tabs, tables, rows and shell plan
+  - `0c988f542efa` docs(agent): update the hand-off of the consumer requests programme
   - `4620ba5a878f` docs(agent): draft the tabs, tables, rows and shell plan and record keyboard scrolling
   - `8d89a96fce3e` test(ui): find a hidden slider thumb without aliasing this
   - `5cc4acf98522` fix(ui): open a long dialog on its radio group, segmented control or slider
@@ -57,27 +78,7 @@ missing you are in another clone: ask the maintainer.
   - `023de4ee8ae7` fix(ui): settle a Combobox's prefilled text on a tap and after a move
   - `78aae96cf987` fix(ui): settle every Combobox of a form before it is submitted
   - `5c820eb90636` fix(ui): address the overlays review
-  - `9c3f80020c0e` feat(ui): reach toasts by keyboard while a dialog or drawer is open
-  - `c65fc579800e` fix(ui): submit what a Combobox shows
-  - `0a178da1958f` feat(ui): keep dialogs inside the window and scroll their content
-  - `d81cd954ce96` feat(ui): take header actions, a field gap and a submit variant in FormDrawer
-  - `e4e2c249097f` feat(ui): take onOpenAutoFocus in overlays and open a form drawer on its first field
-  - `81867970036a` feat(ui): return focus to what opened a dialog or drawer when it closes
-  - `a6ea605099a8` fix(ui): address the Combobox review
-  - `8aa7b58caacd` fix(ui): keep toasts clickable under a modal, and take durations and labels
-  - `7b35b436e6a4` feat(ui): wrap overlay footers, name Close buttons and let AlertDialog refuse Escape
-  - `3e02e747b1b1` test(docs-site): add overlay examples and a Chrome check of dialogs, drawers and toasts
-  - `84cf935387da` feat(ui): show an arrow in a Combobox
-  - `914792e01a56` fix(ui): let a Combobox's list inherit the page's own theme and density
-  - `f056f831fb04` feat(ui): draw a Combobox's list in a layer above the page
-  - `26226c4c0cb5` feat(ui): let Select options be disabled and grouped
-  - `24ebc069883d` feat(ui): open a Combobox on a click and keep its highlighted option in view
-  - `4b9e3fcde332` fix(ui): draw the Select arrow as an icon and keep a long value on one line
-  - `adfb6a16d630` docs(agent): record execution of the changelogs plan
-  - `81105717768f` docs(docs-site): promise that names keep working, not that behaviour never changes
-  - `1e2b21d43f54` docs(docs-site): correct what the upgrading pages say about markers and peers
-  - `b7d3e201126f` feat(ui): show a Combobox's selection and keep it while the user types
-  - … and 7 more
+  - … and 27 more
 - Working tree: 0 changed and 0 untracked outside `docs/agent/`, 1 under `docs/agent/`
 - Stashes: 2
   - `stash@{0}: WIP on main: 52af924 DS upstream-gaps roadmap: fix JP Euro feedback across icons/tokens/ui/shipit/next (#103)`
@@ -117,31 +118,30 @@ missing you are in another clone: ask the maintainer.
   corrections to the request list, and the one-release decision. A copy was put
   in the consumer's own repository on 2026-12-29, in its ignored `Mo-Info`
   folder beside the request list, as `DS-RESPONSE.md`.
-- The three plans are built and committed on the branch, and each plan's Status
+- The fourth plan, [[tabs-tables-rows-and-the-app-shell]] (12 tasks), was shown
+  to the maintainer and approved on 2026-12-29, with the new header on every
+  `Card`.
+- The four plans are built and committed on the branch, and each plan's Status
   section holds its commits, checks, deviations, reviews and leftovers. On
-  `8d89a96` every package's build, test, typecheck and lint pass uncached, and so
-  do the ten checks of `picker-check.mjs` and the fourteen of `overlay-check.mjs`
-  in Chrome. Nothing had been pushed when this was written.
+  `c6124a4` every package's build, test, typecheck and lint pass uncached, and so
+  do the ten checks of `picker-check.mjs`, the fourteen of `overlay-check.mjs`
+  and the nine of `layout-check.mjs` in Chrome. Nothing had been pushed when this was written.
 - While the Combobox plan was built the maintainer added a rule that replaces
   part of it: what the box shows is what its form submits. The plan's Status
   section has the rule in full.
 
 ## What is left, in order
 
-1. Get the maintainer's approval of the fourth plan,
-   [[tabs-tables-rows-and-the-app-shell]], which is written, reviewed and a
-   draft, then build it on the same branch with
-   `/shipit:build docs/agent/plans/tabs-tables-rows-and-the-app-shell.md`.
-2. Plan the touch sizes with `/shipit:plan`, show the plan to the maintainer
+1. Plan the touch sizes with `/shipit:plan`, show the plan to the maintainer
    once, and build it on the same branch.
-3. Plan and build packaging as one plan: a packed-install job on a strict layout
+2. Plan and build packaging as one plan: a packed-install job on a strict layout
    first, then a build a bundler can trim (a spike chooses between marking calls
    pure and one file per module, which would amend [[ssr-rsc-support-strategy]]),
    icons split additively, a stylesheet entry without fonts, a dependency-free
    test-setup entry, licences, an upgrade page, a start-to-finish guide.
-4. Plan and build the last four: form details; the theme check and type; boards
+3. Plan and build the last four: form details; the theme check and type; boards
    and Markdown; words, states and links.
-5. When all nine are built: the whole check, the scan for private names, one
+4. When all nine are built: the whole check, the scan for private names, one
    pull request from the branch, and after the release the "Release" section of
    the private answer file filled in with the versions and final prop names, and
    the copy in the consumer's folder replaced.
@@ -176,13 +176,13 @@ and what was decided for it.
 - No fault in the request list was reproduced by a test or in a browser.
 - The contrast figure for the default light theme's status text on a tint (4.28
   to 1) was computed by a checker and not reproduced.
-- The grouping of the six plans still to be written is the triage's, not yet
+- The grouping of the five plans still to be written is the triage's, not yet
   designed: each may regroup requests once its code is read.
 - Nothing was tried in Safari, in Firefox, on a real touch device or with a
   screen reader; each plan's Status section lists what a person still has to
   show.
-- The last fix commits of the two large plans (`023de4e`, `0e9a3f6`, `5cc4acf`)
-  were tested but not read by an independent reviewer.
+- The last fix commits of three plans (`023de4e`, `0e9a3f6`, `5cc4acf`,
+  `c6124a4`) were tested but not read by an independent reviewer.
 - The older hand-off [[branded-consumer-support-handoff]] was never sealed and
   describes released work; it was left as it is.
 - The session that built the plans was summarised more than once, and the one
@@ -195,4 +195,5 @@ and what was decided for it.
 
 - `docs/agent/plans/combobox-selection-select-lists-and-field-press.md`
 - `docs/agent/plans/overlays-that-return-focus-and-fit-the-window.md`
+- `docs/agent/plans/tabs-tables-rows-and-the-app-shell.md`
 - `ds-requests-response.md`, in the folder under `.private/` named above
