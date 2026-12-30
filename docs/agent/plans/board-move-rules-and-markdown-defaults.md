@@ -1,6 +1,6 @@
 ---
 type: plan
-status: active
+status: completed
 approval: approved
 created: 2026-12-30
 updated: 2026-12-30
@@ -322,13 +322,35 @@ None open. The maintainer settled these on 2026-12-30:
 
 ## Audit
 
+**The code, 2026-12-30.** An independent reviewer read the eight tasks and tried them. One fault blocked: Mermaid and its parser are published with nine packages already merged into their own files (`js-yaml`, `fastdom`, `langium`, `chevrotain-allstar` and five of the `vscode-*` ones), so the list of T7, the audit and the notices missed them. `49d71409` reads them from the comments in Mermaid's files, keeps their licences in `scripts/inlined-licences/`, and fails the build for one that has none there. With them on the list the audit finds no advisory. The same commit lets every step of the weekly audit run when an earlier one fails, and says that a Gantt chart's labels are smaller than 10px under `fit`. `a21a6454` announces a move that `canMove` refuses only as it is made. These fixes went to the reviewer of the words plan.
+
+One smaller finding stays: on `ListingCard` and `ListingDetail`, `classNames.flag` with other corners does not reach the opaque layer under the flag, so the photo shows faintly through the corners outside that layer. The words of the flag stay on the opaque part. Every way tried of putting both layers on one element broke a flag given its own background.
+
+**The plan.**
+
 An independent reader read this on 2026-12-30 and built a small version of T2 and of `fit` in Chrome: A-1 holds, and a drawing without a `viewBox` was enlarged by the first rule, which T6 now avoids. The types that T1 and T4 needed from Interfaces are in the cards; the smaller points are in T1, T5 and T6. The linter's three warnings were read and do not apply. Not covered: the two hosting cases, dragging by touch or in Safari, the size of a label (A-2).
 
 ## Status
 
 Approved by the maintainer on 2026-12-30, together with the four other plans that were left, to be built on `consumer-requests-2026-12` and pushed there as each part passes. No pull request and no release. An independent reader checks the plan before its build starts.
 
-Unconfirmed: A-1 to A-3. The rules for `fit` and the two hosting faults were tried in Chrome by the planner on plain pages, not on the package.
+**Built on 2026-12-30**, all eight tasks.
+
+Still to be shown, by a person: the audit workflow on GitHub, whose schedule runs only once it is on `main`; dragging by touch and in Safari; a screen reader; the two hosting set-ups on a real host.
+
+| Task                                          | Commits                |
+| --------------------------------------------- | ---------------------- |
+| T1 The move rules, in the menu and the dialog | `cf93e61`, `bca1c1c`   |
+| T2 The move rules while dragging              | `60f3907`, `7d731d2`   |
+| T3 The sandbox's load limit                   | `903287c`, `91dd396`   |
+| T4 One place for Markdown defaults            | `2dfe24b`              |
+| T5 A larger size of Markdown                  | `6ac5ef3`              |
+| T6 Mermaid fences and diagrams that fit       | `59f6a0e`, `c854501`   |
+| T7 What the frame bundles, and its check      | `5a5d274`              |
+| T8 The weekly audit                           | `5eacbee`              |
+| Fixes after the review                        | `49d71409`, `a21a6454` |
+
+Checks at `a21a6454`: 323 tests of `boards`, build, types, lint and the docs build pass. At `9f9c2fd9`: `layout-check.mjs`, `overlay-check.mjs` and `mermaid-frame-check.mjs` pass, and `audit-frame.mjs` reports no advisory for the 68 packages it checks; a planted old `dompurify` made it fail. All 912 tests of `markdown` pass in one run; earlier that day two runs timed out, in different tests, while the computer was short of memory.
 
 ## Related
 
