@@ -144,8 +144,11 @@ export const Tree = forwardRef<HTMLUListElement, TreeProps>(function Tree(
   const focusItem = useCallback((id: string) => {
     const root = listRef.current;
     if (!root) return;
-    const el = root.querySelector<HTMLElement>(`[data-treeitem-id="${CSS.escape(id)}"]`);
-    el?.focus();
+    // Compared one by one: an id in a selector needs `CSS.escape`, which some test DOMs lack.
+    const rows = root.querySelectorAll<HTMLElement>('[data-treeitem-id]');
+    Array.from(rows)
+      .find((row) => row.dataset.treeitemId === id)
+      ?.focus();
   }, []);
 
   const moveActive = useCallback(
