@@ -9,9 +9,10 @@
  *   a stub that throws, so ELK's code is left out; the build fails if any of it is left.
  * - `frame.html`: the frame's document, whose policy lets scripts load only from the app's own
  *   site, which is how it loads `frame.js`, and which sends no referrer.
- * - `build.json`: the build id and the bundled Mermaid version. The id is the first 16 hex
- *   characters of the SHA-256 of `frame.js` as written with a fixed placeholder in its place; the
- *   id then replaces the placeholder. tsup compiles the same id into the page code.
+ * - `build.json`: the build id, the bundled Mermaid version, and every bundled package with its
+ *   versions, which `audit-frame.mjs` checks. The id is the first 16 hex characters of the SHA-256
+ *   of `frame.js` as written with a fixed placeholder in its place; the id then replaces the
+ *   placeholder. tsup compiles the same id into the page code.
  * - `THIRD-PARTY-NOTICES.txt`: the licence of every package the bundle took code from, read from
  *   esbuild's metafile, with the text of its licence and notice files.
  *
@@ -135,6 +136,17 @@ function bundledPackages(metafile, readPackageAt) {
   );
 }
 
+/** Each package's name with the list of its versions, both sorted; a version appears once. */
+function packageVersions(packages) {
+  const names = [...new Set(packages.map((pkg) => pkg.name))].sort();
+  return Object.fromEntries(
+    names.map((name) => {
+      const versions = packages.filter((pkg) => pkg.name === name).map((pkg) => pkg.version);
+      return [name, [...new Set(versions)].sort()];
+    }),
+  );
+}
+
 function noticesText(packages) {
   const rule = '='.repeat(80);
   const sections = packages.map((pkg) => {
@@ -208,7 +220,7 @@ export async function buildFrame(
   writeFileSync(path.join(outDir, 'frame.html'), frameHtml(build));
   writeFileSync(
     path.join(outDir, 'build.json'),
-    `${JSON.stringify({ build, mermaid: mermaid.version }, null, 2)}\n`,
+    `${JSON.stringify({ build, mermaid: mermaid.version, packages: packageVersions(packages) }, null, 2)}\n`,
   );
   writeFileSync(path.join(outDir, 'THIRD-PARTY-NOTICES.txt'), noticesText(packages));
   return {

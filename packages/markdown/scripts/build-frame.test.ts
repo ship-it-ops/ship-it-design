@@ -84,7 +84,11 @@ describe('the build id', () => {
     const record = JSON.parse(read(path.join(frameDir, 'build.json')));
     const script = read(path.join(frameDir, 'frame.js'));
 
-    expect(record).toEqual({ build, mermaid: expect.stringMatching(/^\d+\.\d+\.\d+/) });
+    expect(record).toEqual({
+      build,
+      mermaid: expect.stringMatching(/^\d+\.\d+\.\d+/),
+      packages: expect.objectContaining({ mermaid: [record.mermaid] }),
+    });
     expect(build).toMatch(/^[0-9a-f]{16}$/);
     expect(BUILD_PLACEHOLDER).toHaveLength(16);
     expect(script.split(build)).toHaveLength(2);
@@ -93,6 +97,56 @@ describe('the build id', () => {
       .digest('hex');
     expect(hash.slice(0, 16)).toBe(build);
   });
+});
+
+describe('the record of the bundled packages', () => {
+  const packages = (dir = frameDir): Record<string, string[]> =>
+    JSON.parse(read(path.join(dir, 'build.json'))).packages;
+  /** The record as `name@version` lines, in its own order. */
+  const recorded = () =>
+    Object.entries(packages()).flatMap(([name, versions]) =>
+      versions.map((version) => `${name}@${version}`),
+    );
+
+  it('lists the packages the notices have a section for, with their versions', () => {
+    const notices = read(path.join(frameDir, 'THIRD-PARTY-NOTICES.txt'));
+    const headings = [...notices.matchAll(/^={80}\n(\S+@\S+)\nLicense: /gm)].map(
+      ([, heading]) => heading,
+    );
+    expect(headings.length).toBeGreaterThan(0);
+    expect(recorded().sort()).toEqual([...new Set(headings)].sort());
+  });
+
+  // When this fails, the frame bundles other packages or versions than it did. Update the list with
+  //   pnpm --filter @ship-it-ui/markdown exec vitest run scripts/build-frame.test.ts -u
+  // and name the packages whose version changed in a changeset.
+  it('is the committed list, frame-packages.txt', async () => {
+    await expect(`${recorded().join('\n')}\n`).toMatchFileSnapshot('./frame-packages.txt');
+  });
+
+  it(
+    'sorts the names, and lists each version of a package once, sorted',
+    async () => {
+      const outDir = path.join(tmp, 'several-versions');
+      const versions: Record<string, string> = {
+        khroma: '2.0.0',
+        dompurify: '1.0.0',
+        stylis: '2.0.0',
+      };
+      const withFake = (dir: string) => {
+        const real = readPackage(dir);
+        const version = versions[path.basename(dir)];
+        return version
+          ? { ...real, manifest: { ...real.manifest, name: 'a-fake', version } }
+          : real;
+      };
+      await buildFrame(outDir, { readPackage: withFake });
+      const names = Object.keys(packages(outDir));
+      expect(names).toEqual([...names].sort());
+      expect(packages(outDir)['a-fake']).toEqual(['1.0.0', '2.0.0']);
+    },
+    BUILD_TIMEOUT,
+  );
 });
 
 describe('check-frame.mjs', () => {
