@@ -499,6 +499,15 @@ describe('AppShell', () => {
   });
 
   describe('drawer', () => {
+    it('gives focus back to the menu button without scrolling the page to its sticky bar', async () => {
+      renderShell();
+      const { button } = await openDrawer();
+      const focus = vi.spyOn(button, 'focus');
+      await userEvent.keyboard('{Escape}');
+      await waitFor(() => expect(button).toHaveFocus());
+      expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+    });
+
     it('opens from the menu button, with the navigation, the account slot and the rail theme', async () => {
       renderShell({ railTheme: 'dark' });
       const menu = screen.getByRole('button', { name: 'Open navigation' });

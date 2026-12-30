@@ -5,8 +5,8 @@ import { forwardRef, useId, useState, type AriaAttributes, type ReactNode } from
 
 import { useFieldControl } from '../../components/Field';
 import { useControllableState } from '../../hooks/useControllableState';
+import { useStickyTriggerFocus } from '../../hooks/useStickyTriggerFocus';
 import { cn } from '../../utils/cn';
-import { keepScrollIfStickyTakesFocus } from '../../utils/sticky-focus';
 
 import { Calendar } from './Calendar';
 
@@ -72,6 +72,7 @@ export const DatePicker = forwardRef<HTMLButtonElement, DatePickerProps>(functio
     defaultValue,
     onChange: onValueChange,
   });
+  const focusProps = useStickyTriggerFocus<HTMLDivElement>(null);
   const { controlProps, invalid, labelled } = useFieldControl(
     {
       id,
@@ -122,13 +123,13 @@ export const DatePicker = forwardRef<HTMLButtonElement, DatePickerProps>(functio
       </RadixPopover.Trigger>
       <RadixPopover.Portal>
         <RadixPopover.Content
+          {...focusProps}
           // Radix renders the popover as a dialog, which needs a name: the
           // field's label, or else the trigger's own name.
           aria-labelledby={fieldLabelId}
           aria-label={label}
           align="start"
           sideOffset={6}
-          onCloseAutoFocus={keepScrollIfStickyTakesFocus}
           className="z-popover outline-none data-[state=open]:animate-[ship-pop-in_140ms_var(--easing-out)]"
         >
           <Calendar

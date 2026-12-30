@@ -16,6 +16,7 @@ import {
   ContextMenuTrigger,
 } from '../ContextMenu';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuItem } from '../DropdownMenu';
+import { Popover, PopoverContent, PopoverTrigger } from '../Popover';
 
 import { AlertDialog, AlertDialogCancel } from './AlertDialog';
 import { Dialog, type DialogProps } from './Dialog';
@@ -252,6 +253,73 @@ describe('useOpenerFocus', () => {
     await userEvent.keyboard('{Escape}');
     await waitForClose();
     expect(opener).toHaveFocus();
+  });
+
+  it('returns focus to what opened the first of three overlays that gave way to each other', async () => {
+    function Chain() {
+      const [step, setStep] = useState(0);
+      const close = () => setStep(0);
+      return (
+        <>
+          <button onClick={() => setStep(1)}>Open</button>
+          <Drawer open={step === 1} onOpenChange={close} title="First">
+            <button onClick={() => setStep(2)}>To second</button>
+          </Drawer>
+          <Dialog open={step === 2} onOpenChange={close} title="Second">
+            <button onClick={() => setStep(3)}>To third</button>
+          </Dialog>
+          <Dialog open={step === 3} onOpenChange={close} title="Edit" />
+        </>
+      );
+    }
+    render(<Chain />);
+    const opener = screen.getByRole('button', { name: 'Open' });
+    await userEvent.click(opener);
+    await userEvent.click(screen.getByRole('button', { name: 'To second' }));
+    await waitForClose('dialog', 'First');
+    await userEvent.click(screen.getByRole('button', { name: 'To third' }));
+    await waitForClose('dialog', 'Second');
+    await userEvent.keyboard('{Escape}');
+    await waitForClose();
+    expect(opener).toHaveFocus();
+  });
+
+  it('does not send focus behind a drawer that is still open', async () => {
+    function PopoverInDrawer() {
+      const [drawer, setDrawer] = useState(false);
+      const [popover, setPopover] = useState(false);
+      const [dialog, setDialog] = useState(false);
+      return (
+        <>
+          <button onClick={() => setDrawer(true)}>Open</button>
+          <Drawer open={drawer} onOpenChange={setDrawer} title="First">
+            <Popover open={popover} onOpenChange={setPopover}>
+              <PopoverTrigger>More</PopoverTrigger>
+              <PopoverContent>
+                <button
+                  onClick={() => {
+                    setPopover(false);
+                    setDialog(true);
+                  }}
+                >
+                  Next
+                </button>
+              </PopoverContent>
+            </Popover>
+          </Drawer>
+          <Dialog open={dialog} onOpenChange={setDialog} title="Edit" />
+        </>
+      );
+    }
+    render(<PopoverInDrawer />);
+    const opener = screen.getByRole('button', { name: 'Open' });
+    await userEvent.click(opener);
+    await userEvent.click(screen.getByRole('button', { name: 'More' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Next' }));
+    await userEvent.keyboard('{Escape}');
+    await waitForClose();
+    expect(screen.getByRole('dialog', { name: 'First' })).toBeInTheDocument();
+    expect(opener).not.toHaveFocus();
   });
 
   it('keeps focus in an open drawer when the button in it that opened a dialog has gone', async () => {

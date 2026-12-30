@@ -10,9 +10,9 @@ import {
   type ReactNode,
 } from 'react';
 
+import { useStickyTriggerFocus } from '../../hooks/useStickyTriggerFocus';
 import { cn } from '../../utils/cn';
 import { labelText, MENU_ITEM_BASE } from '../../utils/menu-item';
-import { keepScrollIfStickyTakesFocus } from '../../utils/sticky-focus';
 import { Anchor } from '../LinkProvider';
 
 export const DropdownMenuRoot = RadixMenu.Root;
@@ -27,10 +27,11 @@ export const DropdownMenuContent = forwardRef<HTMLDivElement, RadixMenu.Dropdown
     { className, sideOffset = 6, align = 'start', onCloseAutoFocus, ...props },
     ref,
   ) {
+    const focusProps = useStickyTriggerFocus(ref, onCloseAutoFocus);
     return (
       <RadixMenu.Portal>
         <RadixMenu.Content
-          ref={ref}
+          {...focusProps}
           sideOffset={sideOffset}
           align={align}
           className={cn(
@@ -38,10 +39,6 @@ export const DropdownMenuContent = forwardRef<HTMLDivElement, RadixMenu.Dropdown
             'data-[state=open]:animate-[ship-pop-in_140ms_var(--easing-out)]',
             className,
           )}
-          onCloseAutoFocus={(event) => {
-            keepScrollIfStickyTakesFocus();
-            onCloseAutoFocus?.(event);
-          }}
           {...props}
         />
       </RadixMenu.Portal>

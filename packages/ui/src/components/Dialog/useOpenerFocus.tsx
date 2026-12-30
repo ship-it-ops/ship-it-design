@@ -8,8 +8,8 @@ interface Opener {
   element: HTMLElement;
   /** The dialog or drawer `element` is in, if any. */
   panel: Element | null;
-  /** What had focus when that panel opened: the next choice once the panel has gone. */
-  panelOpener: HTMLElement | null;
+  /** The opener of the overlay under this one: the next choice once the panel has gone. */
+  below: Opener | null;
 }
 
 /** The openers of the overlays that are open, the last opened at the end. */
@@ -45,14 +45,23 @@ function findOpener(): Opener | null {
   }
   if (!(element instanceof HTMLElement) || element === document.body) return null;
   const panel = element.closest('[role="dialog"], [role="alertdialog"]');
-  const panelOpener = panel ? (openOverlays.at(-1)?.element ?? null) : null;
-  return { element, panel, panelOpener };
+  return { element, panel, below: panel ? (openOverlays.at(-1) ?? null) : null };
 }
 
-/** Where focus goes back to: the opener or, once the panel it was in has gone, that panel's. */
-function findReturnTarget({ element, panel, panelOpener }: Opener): HTMLElement | null {
-  if (element.isConnected) return element;
-  return panel && !panel.isConnected && panelOpener?.isConnected ? panelOpener : null;
+/**
+ * Where focus goes back to: the opener or, once the panel it was in has gone too,
+ * the opener of the overlay under that. An element hidden by an overlay that is
+ * still open is never the answer.
+ */
+function findReturnTarget(opener: Opener): HTMLElement | null {
+  if (opener.element.isConnected) return opener.element;
+  let { panel, below } = opener;
+  while (below && panel && !panel.isConnected) {
+    const { element } = below;
+    if (element.isConnected) return element.closest('[aria-hidden="true"]') ? null : element;
+    ({ panel, below } = below);
+  }
+  return null;
 }
 
 /**
