@@ -22,9 +22,9 @@
  * `MERGED`, by hand. Their licences are kept in `inlined-licences/`. The build fails when one is
  * missing there, when a package in `MERGED` changes version, and when a package declares a
  * dependency that it never imports, or publishes a `src` folder that imports something its bundled
- * files do not, and nothing here explains it. Two things are not caught: a package outside `MERGED`
- * that publishes no `src` and merged a development dependency, and one that starts to merge what
- * `NOT_BUNDLED` says it does not.
+ * files do not, and nothing here explains it. Not caught: a package outside `MERGED` that publishes no
+ * `src` and merged a development dependency, or that Mermaid merged, of which only the name and
+ * version are known here; and one that starts to merge what `NOT_BUNDLED` says it does not.
  *
  * Exit status: 0 when the frame is written, 1 when a check fails.
  */
@@ -42,6 +42,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import * as esbuild from 'esbuild';
+import ts from 'typescript';
 
 const PACKAGE_DIR = fileURLToPath(new URL('..', import.meta.url));
 const ENTRY = fileURLToPath(new URL('./frame-entry.ts', import.meta.url));
@@ -135,7 +136,8 @@ export function readPackage(dir) {
 
 /**
  * The packages that the source a package publishes, the `src` folder in `dir`, imports. Its tests
- * and what it imports for types alone are left out.
+ * and what it imports for types alone are left out. A module of Node counts as a package: files for
+ * a browser that no longer import it may hold a stand-in for it.
  */
 export function sourceImports(dir) {
   const src = path.join(dir, 'src');
@@ -144,14 +146,14 @@ export function sourceImports(dir) {
     (file) =>
       /\.[cm]?[jt]sx?$/.test(file) && !/(^|[\\/.])(d|tests?|__tests__|spec)[\\/.]/.test(file),
   );
-  const imports = files.flatMap((file) =>
-    [
-      ...readFileSync(path.join(src, file), 'utf8').matchAll(
-        /^[ \t]*(?:import|export)\b(?!\s+type\b)(?:[^'"`;]*\bfrom)?\s*['"]((?:@[^/'"]+\/)?[a-z\d][^/'"]*)/gm,
-      ),
-    ].map(([, name]) => name),
-  );
-  return new Set(imports);
+  const specifiers = files.flatMap((file) => {
+    const loader = file.endsWith('.tsx') ? 'tsx' : /ts$/.test(file) ? 'ts' : 'jsx';
+    // esbuild removes the comments and the imports that are only types.
+    const { code } = esbuild.transformSync(readFileSync(path.join(src, file), 'utf8'), { loader });
+    return ts.preProcessFile(code, true, true).importedFiles.map(({ fileName }) => fileName);
+  });
+  const names = specifiers.map((name) => /^(?:@[^/]+\/)?[a-z\d][^/]*/i.exec(name)?.[0]);
+  return new Set(names.filter((name) => name !== undefined));
 }
 
 /** Replaces the ELK chunk and `elkjs` with a module whose `render` throws. */

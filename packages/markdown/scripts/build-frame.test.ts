@@ -190,20 +190,20 @@ describe('the record of the bundled packages', () => {
     try {
       expect([...sourceImports(dir)]).toEqual([]);
       mkdirSync(path.join(dir, 'src/deep'), { recursive: true });
-      const write = (file: string, text: string) =>
+      const sources = {
+        'index.ts': "import { a, // don't\n b } from '@scope/one/deep'; export * from 'two'; a(b);",
+        'deep/own.mjs': "import 'three';\n/*\nimport x from 'comment';\n*/ import '~/alias';",
+        'common.js':
+          "'use strict'; const four = require('four'); import('five'); require('./own');",
+        'types.ts': "import type { T } from 'types-only'; import { type U } from 'types-too';",
+        'index.test.ts': "import 'test-only';",
+        'index.d.ts': "import 'declared-only';",
+      };
+      for (const [file, text] of Object.entries(sources)) {
         writeFileSync(path.join(dir, 'src', file), text);
-      write(
-        'index.ts',
-        "import {\n  a,\n} from '@scope/one/deep';\nexport * from 'two';\nimport './own';",
-      );
-      write(
-        'deep/own.mjs',
-        "import 'three';\n// import x from 'comment';\nimport y from '~/alias';",
-      );
-      write('types.ts', "import type { T } from 'types-only';");
-      write('index.test.ts', "import t from 'test-only';");
-      write('index.d.ts', "import t from 'declared-only';");
-      expect([...sourceImports(dir)].sort()).toEqual(['@scope/one', 'three', 'two']);
+      }
+      const expected = ['@scope/one', 'five', 'four', 'three', 'two'];
+      expect([...sourceImports(dir)].sort()).toEqual(expected);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
