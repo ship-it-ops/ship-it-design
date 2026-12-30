@@ -83,15 +83,17 @@ export const verticalPanelClasses = 'tabs-vertical:min-w-0 tabs-vertical:flex-1'
  * overlap the list's border by a pixel and the focus ring is a shadow outside
  * the tab, and overflow on the list would clip both. The padding leaves room
  * for the ring on every side; the negative margin gives it back above and
- * below, so the strip never reaches past the Tabs' edges. Above the
- * breakpoint, `flex` stretches the list to the column's height. `relative`
+ * below, so the strip never reaches past the Tabs' edges. `shrink-0` keeps its
+ * height in a column of limited height, where an element that scrolls would
+ * otherwise shrink until its tabs are gone. Above the breakpoint, `flex`
+ * stretches the list to the column's height. `relative`
  * makes the wrapper the offsetParent `useRevealInStrip` measures from. A
  * horizontal `Tabs` with `overflow="scroll"` and a row of `SectionNav` are this
  * strip at every width.
  */
 export const foldableScrollerClasses = cn(
-  'relative -my-[3px] overflow-x-auto p-[3px]',
-  'tabs-vertical:my-0 tabs-vertical:flex tabs-vertical:overflow-visible tabs-vertical:p-0',
+  'relative -my-[3px] shrink-0 overflow-x-auto p-[3px]',
+  'tabs-vertical:my-0 tabs-vertical:flex tabs-vertical:shrink tabs-vertical:overflow-visible tabs-vertical:p-0',
 );
 
 // The underline list spans every tab so its baseline runs under all of them; the pill list is `inline-flex` already.

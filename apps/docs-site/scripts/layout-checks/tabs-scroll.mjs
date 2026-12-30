@@ -70,6 +70,21 @@ export async function run(page, { open, fail, settle }) {
   }
   await requireInView('on load', 'Audit log');
 
+  // In a Tabs shorter than its content, the panel overflows and the strip keeps its height.
+  const squashed = await locate(page).evaluate((list) => {
+    const strip = list.parentElement;
+    const root = strip.parentElement;
+    root.style.height = '40px';
+    const heights = { strip: strip.clientHeight, list: list.offsetHeight };
+    root.style.height = '';
+    return heights;
+  });
+  if (squashed.strip < squashed.list) {
+    problems.push(
+      `in a Tabs 40px high the strip is ${squashed.strip}px high around a list of ${squashed.list}px`,
+    );
+  }
+
   const tabs = locate(page).getByRole('tab');
   await tabs.filter({ hasText: 'Audit log' }).focus();
   await page.keyboard.press('End');
