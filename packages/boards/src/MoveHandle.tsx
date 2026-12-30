@@ -44,6 +44,11 @@ export interface MoveHandleProps {
   open: boolean;
   /** The moves that can apply to the item now. */
   enabled: Readonly<Record<MenuMove, boolean>>;
+  /**
+   * `false`: the item's column keeps its order, so the menu leaves the four moves out, unless it
+   * would then be empty: it shows them disabled. Default `true`.
+   */
+  reorder?: boolean;
   /** Opens this handle's menu. */
   onOpen: (id: string) => void;
   /** Closes the menu. */
@@ -52,7 +57,7 @@ export interface MoveHandleProps {
   onMove: (id: string, move: MenuMove) => void;
   /**
    * On a board: the other columns the item can move to the top of, in order. With at least one,
-   * the menu shows them after its four moves, as "Move to the top of" each column.
+   * the menu shows them after any of its four moves, as "Move to the top of" each column.
    */
   columnTargets?: readonly { id: string; title: string }[];
   /** On a board: moves the item to the top of the column with this id. */
@@ -81,6 +86,7 @@ export const MoveHandle = forwardRef<HTMLDivElement, MoveHandleProps>(function M
     labels,
     open,
     enabled,
+    reorder = true,
     onOpen,
     onClose,
     onMove,
@@ -143,6 +149,10 @@ export const MoveHandle = forwardRef<HTMLDivElement, MoveHandleProps>(function M
     { move: 'bottom', text: labels.moveToBottom },
   ];
 
+  const showColumns = columnTargets !== undefined && columnTargets.length > 0;
+  // A menu with nothing in it would look broken: then the four moves show, all disabled.
+  const showMoves = reorder || (!showColumns && !onMoveTo);
+
   return (
     <div ref={ref} className="relative inline-flex">
       <button
@@ -192,23 +202,24 @@ export const MoveHandle = forwardRef<HTMLDivElement, MoveHandleProps>(function M
             }}
             onFocus={onMenuFocus}
           >
-            {items.map(({ move, text }) => (
-              <MenuItem
-                key={move}
-                disabled={!enabled[move]}
-                onSelect={() => {
-                  // Close first: while the menu is open, Radix hides the rest of the page from
-                  // screen readers, and the move's announcement with it.
-                  onClose();
-                  onMove(id, move);
-                }}
-              >
-                {text}
-              </MenuItem>
-            ))}
-            {columnTargets && columnTargets.length > 0 && (
+            {showMoves &&
+              items.map(({ move, text }) => (
+                <MenuItem
+                  key={move}
+                  disabled={!enabled[move]}
+                  onSelect={() => {
+                    // Close first: while the menu is open, Radix hides the rest of the page from
+                    // screen readers, and the move's announcement with it.
+                    onClose();
+                    onMove(id, move);
+                  }}
+                >
+                  {text}
+                </MenuItem>
+              ))}
+            {showColumns && (
               <>
-                <MenuSeparator />
+                {showMoves && <MenuSeparator />}
                 <DropdownMenuGroup aria-labelledby={groupLabelId}>
                   <DropdownMenuLabel
                     id={groupLabelId}
@@ -237,7 +248,7 @@ export const MoveHandle = forwardRef<HTMLDivElement, MoveHandleProps>(function M
             )}
             {onMoveTo && (
               <>
-                <MenuSeparator />
+                {(showMoves || showColumns) && <MenuSeparator />}
                 <MenuItem
                   onSelect={() => {
                     // Close first, as every move does; the dialog then opens in the same render.

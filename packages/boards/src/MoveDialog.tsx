@@ -24,7 +24,10 @@ export interface MoveDialogProps {
   label: string;
   /** Where the item is now. */
   current: Place;
-  /** Board only: the columns the item may go to, its own first. A list passes none. */
+  /**
+   * Board only: the columns the item may go to, at least one, its own first when its place there
+   * can change. A list passes none.
+   */
   columns?: readonly { id: string; title: string }[];
   /** How many places the item can take in a column. */
   placesIn: (column: string) => number;
@@ -50,16 +53,21 @@ export const MoveDialog = forwardRef<HTMLDivElement, MoveDialogProps>(function M
   { label, current, columns, placesIn, theme, labels, onSubmit, onCancel, onCloseAutoFocus },
   ref,
 ) {
-  const [column, setColumn] = useState(current.column);
-  const [position, setPosition] = useState(current.index + 1);
+  const [chosen, setChosen] = useState({ column: current.column, position: current.index + 1 });
   const positionRef = useRef<HTMLInputElement>(null);
+  // The columns can change while the dialog is open: when they do not hold the one chosen, or the
+  // item's own at the start, the fields show the top of the first.
+  const first = columns?.[0];
+  const { column, position } =
+    first && !columns.some((c) => c.id === chosen.column)
+      ? { column: first.id, position: 1 }
+      : chosen;
   // The range follows the column chosen.
   const max = placesIn(column);
 
   function changeColumn(next: string) {
-    setColumn(next);
     // Back to where the item is in its own column; the top of any other.
-    setPosition(next === current.column ? current.index + 1 : 1);
+    setChosen({ column: next, position: next === current.column ? current.index + 1 : 1 });
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -116,7 +124,7 @@ export const MoveDialog = forwardRef<HTMLDivElement, MoveDialogProps>(function M
               min={1}
               max={max}
               value={position}
-              onValueChange={setPosition}
+              onValueChange={(next) => setChosen({ column, position: next })}
             />
           </Field>
           <div className="mt-1 flex justify-end gap-2">

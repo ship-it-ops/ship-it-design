@@ -2,11 +2,14 @@
 // list and the board. Pure functions: no React, no DOM. A list is a board of one column.
 import type { BoardMove, SortableMove } from './types';
 
-/** The ids of one column, in order, and whether it takes cards from other columns. */
+/** The ids of one column, in order, and which moves it allows. */
 export interface ColumnIds {
   id: string;
   ids: readonly string[];
+  /** Whether it takes cards from other columns. */
   acceptsDrop: boolean;
+  /** `false`: its own cards cannot change their order in it. Left out, they can. */
+  reorderable?: boolean;
 }
 
 /** An index in a column. */
@@ -57,10 +60,31 @@ export function placeOf(columns: readonly ColumnIds[], id: string): Place | null
 }
 
 /**
+ * The columns as they are for the card `id`, where `allows` says whether that card may move to a
+ * column or, for its own column, change its place there. A refusal closes another column, and
+ * keeps the order of the card's own. `allows` can only refuse: it opens no closed column.
+ */
+export function columnsFor(
+  columns: readonly ColumnIds[],
+  id: string,
+  allows?: (column: string) => boolean,
+): readonly ColumnIds[] {
+  if (!allows) return columns;
+  const own = placeOf(columns, id)?.column;
+  return columns.map((column) => {
+    if (allows(column.id)) return column;
+    return column.id === own
+      ? { ...column, reorderable: false }
+      : { ...column, acceptsDrop: false };
+  });
+}
+
+/**
  * The columns after moving the card `id` to `to`, and the move. `to.index` is the card's index
  * in `to.column` once it is there, counted without the card in its own column. `null` when the
- * card or the column is unknown, when the index is out of range, when nothing would change, or
- * when `to.column` is another column that does not accept drops.
+ * card or the column is unknown, when the index is out of range, when nothing would change, when
+ * `to.column` is another column that does not accept drops, or when it is the card's own and
+ * cannot be reordered.
  */
 export function moveCard(
   columns: readonly ColumnIds[],
@@ -71,7 +95,7 @@ export function moveCard(
   const target = columns.find((column) => column.id === to.column);
   if (!from || !target) return null;
   const own = target.id === from.column;
-  if (!own && !target.acceptsDrop) return null;
+  if (own ? target.reorderable === false : !target.acceptsDrop) return null;
   if (!inRange(to.index, own ? target.ids.length - 1 : target.ids.length)) return null;
   if (own && to.index === from.index) return null;
 
@@ -110,21 +134,33 @@ export function placesIn(columns: readonly ColumnIds[], id: string, column: stri
 /**
  * The moves a menu can offer for the item: up and to the top unless it is first in its column,
  * down and to the bottom unless it is last, and the other columns that accept drops, in order.
+ * `reorder` is whether the item's column can be reordered at all: without it, none of the four.
  */
 export function menuMoves(
   columns: readonly ColumnIds[],
   id: string,
-): { up: boolean; down: boolean; top: boolean; bottom: boolean; columns: string[] } {
+): {
+  up: boolean;
+  down: boolean;
+  top: boolean;
+  bottom: boolean;
+  reorder: boolean;
+  columns: string[];
+} {
   const place = placeOf(columns, id);
   const own = place && columns.find((column) => column.id === place.column);
-  if (!place || !own) return { up: false, down: false, top: false, bottom: false, columns: [] };
-  const notFirst = place.index > 0;
-  const notLast = place.index < own.ids.length - 1;
+  if (!place || !own) {
+    return { up: false, down: false, top: false, bottom: false, reorder: false, columns: [] };
+  }
+  const canReorder = own.reorderable !== false;
+  const notFirst = canReorder && place.index > 0;
+  const notLast = canReorder && place.index < own.ids.length - 1;
   return {
     up: notFirst,
     down: notLast,
     top: notFirst,
     bottom: notLast,
+    reorder: canReorder,
     columns: columns.filter((c) => c.id !== own.id && c.acceptsDrop).map((c) => c.id),
   };
 }

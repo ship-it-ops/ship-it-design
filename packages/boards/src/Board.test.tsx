@@ -658,6 +658,183 @@ describe('Board: "Move to…" and its dialog', () => {
   });
 });
 
+/** The text of each item of the open menu, in order. */
+function menuTexts(): (string | null)[] {
+  return within(screen.getByRole('menu'))
+    .getAllByRole('menuitem')
+    .map((item) => item.textContent);
+}
+
+/** The columns, with the order of the cards in To do kept. */
+function fixedTodo(): Columns {
+  return makeColumns().map((column) =>
+    column.id === 'todo' ? { ...column, reorderable: false } : column,
+  );
+}
+
+const FOUR_MOVES = ['Move up', 'Move down', 'Move to top', 'Move to bottom'];
+
+describe('Board: canMove and reorderable', () => {
+  it('names a column canMove refuses in neither the menu nor the dialog of that card, and offers it to others', async () => {
+    const user = userEvent.setup();
+    const canMove = (card: Card, column: string) => !(card.id === 'T2' && column === 'done');
+    render(<Parent canMove={canMove} />);
+    await user.click(handle('Write docs'));
+    expect(menuTexts()).toEqual([...FOUR_MOVES, 'Doing', 'Move to…']);
+    await user.click(menuItem('Move to…'));
+    await user.click(columnField());
+    expect(columnOptions()).toEqual(['To do', 'Doing']);
+    await user.keyboard('{Escape}');
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+
+    await user.click(handle('Rotate the keys'));
+    expect(menuTexts()).toEqual([...FOUR_MOVES, 'Doing', 'Done', 'Move to…']);
+    await user.click(menuItem('Move to…'));
+    await user.click(columnField());
+    expect(columnOptions()).toEqual(['To do', 'Doing', 'Done']);
+  });
+
+  it.each<[string, () => TestProps & { initial?: Columns }]>([
+    ['a column with reorderable: false', () => ({ initial: fixedTodo() })],
+    ["a canMove that refuses the card's own column", () => ({ canMove: (_, to) => to !== 'todo' })],
+  ])(
+    'with %s, leaves out the four moves, and starts the dialog on the first other column',
+    async (_name, props) => {
+      const user = userEvent.setup();
+      const onMove = vi.fn();
+      render(<Parent {...props()} onMove={onMove} />);
+      await user.click(handle('Write docs'));
+      expect(menuTexts()).toEqual(['Doing', 'Done', 'Move to…']);
+      // One separator, above "Move to…": none above the group, which now comes first.
+      const separators = within(screen.getByRole('menu')).getAllByRole('separator');
+      expect(separators).toHaveLength(1);
+      expect(separators[0]?.nextElementSibling).toBe(menuItem('Move to…'));
+
+      await user.click(menuItem('Move to…'));
+      expect(columnField()).toHaveTextContent('Doing');
+      expect(positionField()).toHaveValue(1);
+      expect(positionField()).toHaveAttribute('aria-valuemax', '3');
+      await user.click(columnField());
+      expect(columnOptions()).toEqual(['Doing', 'Done']);
+      await user.keyboard('{Escape}');
+      await user.click(screen.getByRole('button', { name: 'Move' }));
+      expect(onMove).toHaveBeenCalledTimes(1);
+      expect(onMove).toHaveBeenCalledWith({
+        id: 'T2',
+        fromColumn: 'todo',
+        toColumn: 'doing',
+        index: 0,
+        afterId: null,
+        beforeId: 'D1',
+      });
+    },
+  );
+
+  it('shows a card that may go nowhere the four moves, disabled, and nothing else', async () => {
+    const user = userEvent.setup();
+    render(<Parent canMove={() => false} />);
+    await user.click(handle('Write docs'));
+    expect(menuTexts()).toEqual(FOUR_MOVES);
+    for (const name of FOUR_MOVES) expect(menuItem(name)).toHaveAttribute('aria-disabled', 'true');
+    expect(within(screen.getByRole('menu')).queryByRole('separator')).toBeNull();
+    expect(within(screen.getByRole('menu')).queryByRole('group')).toBeNull();
+  });
+
+  it('keeps a closed column closed, and a fixed order fixed, when canMove says yes', async () => {
+    const user = userEvent.setup();
+    const blocked = makeColumns({ blocked: true })[3] as BoardColumn<Card>;
+    render(<Parent initial={[...fixedTodo(), blocked]} canMove={() => true} />);
+    await user.click(handle('Write docs'));
+    expect(menuTexts()).toEqual(['Doing', 'Done', 'Move to…']);
+  });
+
+  it.each(['Move to the top of Doing', 'Move up'])(
+    'makes no move when canMove refuses "%s" between the menu opening and the click',
+    async (name) => {
+      const user = userEvent.setup();
+      const onMove = vi.fn();
+      let allowed = true;
+      render(<Parent canMove={() => allowed} onMove={onMove} />);
+      await user.click(handle('Write docs'));
+      const item = menuItem(name);
+      allowed = false;
+      await user.click(item);
+      expect(onMove).not.toHaveBeenCalled();
+      expect(cardsIn('To do')).toEqual(['T1', 'T2', 'T3']);
+    },
+  );
+
+  it('asks canMove nothing while no menu or dialog is open, then only about the card whose menu is', async () => {
+    const user = userEvent.setup();
+    const canMove = vi.fn((_card: Card, _column: string) => true);
+    const { rerender } = render(<Parent canMove={canMove} />);
+    rerender(<Parent canMove={canMove} className="again" />);
+    expect(canMove).not.toHaveBeenCalled();
+    await user.click(handle('Write docs'));
+    expect(new Set(canMove.mock.calls.map(([card]) => card.id))).toEqual(new Set(['T2']));
+    expect(new Set(canMove.mock.calls.map(([, column]) => column))).toEqual(
+      new Set(['todo', 'doing', 'done']),
+    );
+  });
+
+  it('puts the open dialog on its first column at position 1 when the column chosen is refused', async () => {
+    const user = userEvent.setup();
+    const onMove = vi.fn();
+    const { rerender } = render(<Parent initial={fixedTodo()} onMove={onMove} />);
+    await openMoveDialog(user, 'Write docs');
+    await user.click(screen.getByRole('button', { name: 'Increment' }));
+    expect(positionField()).toHaveValue(2);
+
+    rerender(<Parent onMove={onMove} canMove={(_, column) => column !== 'doing'} />);
+    expect(columnField()).toHaveTextContent('Done');
+    expect(positionField()).toHaveValue(1);
+    expect(positionField()).toHaveAttribute('aria-valuemax', '1');
+    await user.click(screen.getByRole('button', { name: 'Move' }));
+    expect(onMove).toHaveBeenCalledTimes(1);
+    expect(onMove.mock.calls[0]?.[0]).toMatchObject({ id: 'T2', toColumn: 'done', index: 0 });
+  });
+
+  it('closes the open dialog for good when no column is left, and focuses the handle', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<Parent />);
+    await openMoveDialog(user, 'Write docs');
+    rerender(<Parent canMove={() => false} />);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    await waitFor(() => expect(handle('Write docs')).toHaveFocus());
+    rerender(<Parent />);
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('calls nothing for a drop in a column canMove refuses, and shows the card back', () => {
+    stubRects(boardRect);
+    const onMove = vi.fn();
+    render(<Parent canMove={(_, column) => column !== 'doing'} onMove={onMove} />);
+    dragTo(handle('Rotate the keys'), boardPoint(0, 0), boardPoint(1, 1));
+    expect(onMove).not.toHaveBeenCalled();
+    expect(cardsIn('To do')).toEqual(['T1', 'T2', 'T3']);
+    expect(cardsIn('Doing')).toEqual(['D1', 'D2']);
+  });
+
+  it('calls nothing for a drag within a column with reorderable: false', () => {
+    stubRects(boardRect);
+    const onMove = vi.fn();
+    render(<Parent initial={fixedTodo()} onMove={onMove} />);
+    dragTo(handle('Rotate the keys'), boardPoint(0, 0), boardPoint(0, 2));
+    expect(onMove).not.toHaveBeenCalled();
+    expect(cardsIn('To do')).toEqual(['T1', 'T2', 'T3']);
+  });
+
+  it('takes a card from another column where it is dropped in a column with reorderable: false', () => {
+    stubRects(boardRect);
+    const onMove = vi.fn();
+    const initial = makeColumns().map((column) => ({ ...column, reorderable: false }));
+    render(<Parent initial={initial} onMove={onMove} />);
+    dragTo(handle('Rotate the keys'), boardPoint(0, 0), boardPoint(1, 1));
+    expect(onMove).toHaveBeenCalledTimes(1);
+    expect(onMove).toHaveBeenCalledWith(T1_INTO_DOING);
+  });
+});
+
 describe('Board: the map of handles focus follows', () => {
   it("keeps a card's new handle when the old one goes after it registered, and forgets a handle that has left the page", async () => {
     const { result } = renderHook(() => useHandleMap());
