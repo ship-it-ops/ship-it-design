@@ -21,8 +21,10 @@
  * Mermaid's files name most of theirs in comments, which are read; the others are recorded in
  * `MERGED`, by hand. Their licences are kept in `inlined-licences/`. The build fails when one is
  * missing there, when a package in `MERGED` changes version, and when a package declares a
- * dependency that it never imports and nothing here explains. One thing is not caught: a package
- * new to the frame that merged something it declares only as a development dependency.
+ * dependency that it never imports, or publishes a `src` folder that imports something its bundled
+ * files do not, and nothing here explains it. Two things are not caught: a package outside `MERGED`
+ * that publishes no `src` and merged a development dependency, and one that starts to merge what
+ * `NOT_BUNDLED` says it does not.
  *
  * Exit status: 0 when the frame is written, 1 when a check fails.
  */
@@ -66,7 +68,7 @@ const ELK_TEXT = /elkjs|org\.eclipse\.elk/i;
  */
 const MERGED = {
   '@upsetjs/venn.js@2.0.0': ['fmin@0.0.4'],
-  'cytoscape@3.35.1': ['heap@0.2.7', 'lodash@4.18.1'],
+  'cytoscape@3.35.1': ['gl-matrix@3.4.3', 'heap@0.2.7', 'lodash@4.18.1'],
   // The one d3-sankey uses, which imports internmap.
   'd3-array@2.12.1': [],
   'd3-array@3.2.5': ['internmap@2.0.3'],
@@ -83,8 +85,8 @@ const MERGED = {
 };
 
 /**
- * Dependencies that a bundled package declares and the frame does not carry: for a command line,
- * for types alone, or for a part of the package that is not bundled.
+ * What a bundled package declares or its source imports and the frame does not carry: for a command
+ * line, for types alone, or for a part of the package that is not bundled.
  */
 const NOT_BUNDLED = {
   '@chevrotain/cst-dts-gen': ['@chevrotain/types'],
@@ -131,6 +133,27 @@ export function readPackage(dir) {
   return { manifest, files };
 }
 
+/**
+ * The packages that the source a package publishes, the `src` folder in `dir`, imports. Its tests
+ * and what it imports for types alone are left out.
+ */
+export function sourceImports(dir) {
+  const src = path.join(dir, 'src');
+  if (!existsSync(src)) return new Set();
+  const files = readdirSync(src, { recursive: true }).filter(
+    (file) =>
+      /\.[cm]?[jt]sx?$/.test(file) && !/(^|[\\/.])(d|tests?|__tests__|spec)[\\/.]/.test(file),
+  );
+  const imports = files.flatMap((file) =>
+    [
+      ...readFileSync(path.join(src, file), 'utf8').matchAll(
+        /^[ \t]*(?:import|export)\b(?!\s+type\b)(?:[^'"`;]*\bfrom)?\s*['"]((?:@[^/'"]+\/)?[a-z\d][^/'"]*)/gm,
+      ),
+    ].map(([, name]) => name),
+  );
+  return new Set(imports);
+}
+
 /** Replaces the ELK chunk and `elkjs` with a module whose `render` throws. */
 const stubElk = {
   name: 'stub-elk',
@@ -171,13 +194,14 @@ function splitId(id) {
 }
 
 /**
- * The packages that `MERGED` records for the bundled `hosts`, each with its `manifest` and the
- * names it `imported`. Throws for a host it records at another version, and for a dependency
- * that a host declares and never imports and that neither table explains.
+ * The packages that `MERGED` records for the bundled `hosts`, each with its `manifest`, the names
+ * its bundled files `imported` and those its `source` does. Throws for a host it records at another
+ * version, and for a package that a host declares, or its source imports, and its bundled files do
+ * not import and neither table explains.
  */
 export function mergedPackages(hosts) {
   const recorded = new Set(Object.keys(MERGED).map((id) => splitId(id).name));
-  return hosts.flatMap(({ manifest, imported }) => {
+  return hosts.flatMap(({ manifest, imported, source = [] }) => {
     const host = `${manifest.name}@${manifest.version}`;
     const merged = (MERGED[host] ?? []).map(splitId);
     if (!MERGED[host] && recorded.has(manifest.name)) {
@@ -186,16 +210,16 @@ export function mergedPackages(hosts) {
       );
     }
     const explained = new Set([
+      manifest.name,
       ...imported,
       ...merged.map(({ name }) => name),
       ...(NOT_BUNDLED[manifest.name] ?? []),
     ]);
-    const hidden = Object.keys(manifest.dependencies ?? {}).filter(
-      (name) => !explained.has(name) && !name.startsWith('@types/'),
-    );
+    const used = new Set([...Object.keys(manifest.dependencies ?? {}), ...source]);
+    const hidden = [...used].filter((name) => !explained.has(name) && !name.startsWith('@types/'));
     if (hidden.length > 0) {
       throw new Error(
-        `build-frame: ${host} declares ${hidden.join(', ')} and never imports it. If its code was merged into the files of ${manifest.name}, add it to MERGED in scripts/build-frame.mjs, else to NOT_BUNDLED.`,
+        `build-frame: ${host} declares ${hidden.join(', ')}, or its source imports it, and its bundled files do not. If its code was merged into the files of ${manifest.name}, add it to MERGED in scripts/build-frame.mjs, else to NOT_BUNDLED.`,
       );
     }
     return merged;
@@ -266,6 +290,7 @@ function bundledPackages(metafile, readPackageAt) {
   const installed = [...packageDirs(metafile)].map(([dir, imported]) => ({
     ...readPackageAt(dir),
     imported,
+    source: sourceImports(dir),
   }));
   const merged = mergedInBundle(metafile, installed, readPackageAt);
   const packages = [...installed, ...merged].map(({ manifest, files }) => {
@@ -313,7 +338,8 @@ function noticesText(packages) {
     '',
     'This file lists the packages bundled into frame.js, the script of the frame that',
     '@ship-it-ui/markdown draws Mermaid diagrams in, with the licence each declares and the text of',
-    'its licence and notice files.',
+    'its licence and notice files. Some of these packages copied shorter pieces of code from other',
+    'projects: the notices of those are in the comment at the end of frame.js.',
     '',
     'The ELK layout engine is not included: frame.js carries a stub in its place.',
   ].join('\n');

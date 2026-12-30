@@ -23,6 +23,7 @@ import {
   inlinedPackages,
   mergedPackages,
   readPackage,
+  sourceImports,
 } from './build-frame.mjs';
 
 const SCRIPTS = path.dirname(fileURLToPath(import.meta.url));
@@ -149,6 +150,7 @@ describe('the record of the bundled packages', () => {
       delaunator: 'ISC',
       fmin: 'BSD-3-Clause',
       'hachure-fill': 'MIT',
+      'gl-matrix': 'MIT',
       heap: 'MIT',
       internmap: 'ISC',
       lodash: 'MIT',
@@ -177,6 +179,34 @@ describe('the record of the bundled packages', () => {
     expect(() => mergedPackages([host('a', '1.0.0', { hidden: '1' })])).toThrow(
       /a@1\.0\.0.*hidden/,
     );
+    // So was one that only its source imports, which it may declare for development alone.
+    const withSource = (...source: string[]) => ({ ...host('a', '1.0.0'), source });
+    expect(mergedPackages([withSource('a', 'used')])).toEqual([]);
+    expect(() => mergedPackages([withSource('used', 'dev-only')])).toThrow(/a@1\.0\.0.*dev-only/);
+  });
+
+  it('reads what the published source of a package imports', () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'source-imports-'));
+    try {
+      expect([...sourceImports(dir)]).toEqual([]);
+      mkdirSync(path.join(dir, 'src/deep'), { recursive: true });
+      const write = (file: string, text: string) =>
+        writeFileSync(path.join(dir, 'src', file), text);
+      write(
+        'index.ts',
+        "import {\n  a,\n} from '@scope/one/deep';\nexport * from 'two';\nimport './own';",
+      );
+      write(
+        'deep/own.mjs',
+        "import 'three';\n// import x from 'comment';\nimport y from '~/alias';",
+      );
+      write('types.ts', "import type { T } from 'types-only';");
+      write('index.test.ts', "import t from 'test-only';");
+      write('index.d.ts', "import t from 'declared-only';");
+      expect([...sourceImports(dir)].sort()).toEqual(['@scope/one', 'three', 'two']);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   it('reads the name and version of a merged package from the comment before it', () => {
