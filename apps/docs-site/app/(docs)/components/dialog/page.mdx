@@ -24,7 +24,7 @@ A [`FormDrawer`](/patterns/form-drawer) opens with focus on the first field of i
 
 A `Dialog` or `AlertDialog` is never taller than the window: its description and content scroll, while the title and footer stay in view. A [`WizardDialog`](/patterns/wizard-dialog) does the same. Something in the content that overhangs it, such as a badge on a corner, is cut off at the edge of the scrolling area. `DialogContent` used directly leaves the layout to you, including what happens when its content is taller than the window.
 
-When the scrolling part of a `Dialog`, `AlertDialog`, `Drawer`, `FormDrawer` or `WizardDialog` is taller than its space and holds nothing that takes focus, Tab stops on it, so the arrow keys, Page Down, Space and End can scroll it. It is announced as a group with the title's name. Focus starts on it when it comes before every button, as it does in a `Dialog`; an `AlertDialog` still opens on its `AlertDialogCancel`. When the text fits, or holds a link, a button or a field that takes focus, the scrolling part is not a Tab stop.
+When the scrolling part of a `Dialog`, `AlertDialog`, `Drawer`, `FormDrawer` or `WizardDialog` overflows, down or sideways, and holds nothing that takes focus, Tab stops on it, so the arrow keys, Page Down, Space and End can scroll it. It is announced as a group with the title's name. Focus starts on it when it comes before every button, as it does in a `Dialog`; an `AlertDialog` still opens on its `AlertDialogCancel`. When the text fits, or holds a link, a button or a field that takes focus, the scrolling part is not a Tab stop.
 
 This dialog holds forty paragraphs, more than most windows can show at once.
 

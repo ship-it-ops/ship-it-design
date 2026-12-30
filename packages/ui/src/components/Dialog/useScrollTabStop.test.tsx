@@ -5,6 +5,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 
 import { WizardDialog } from '../../patterns/WizardDialog';
+import { Radio, RadioGroup } from '../Radio';
+import { SegmentedControl } from '../SegmentedControl';
+import { Slider } from '../Slider';
 
 import { AlertDialog, AlertDialogCancel } from './AlertDialog';
 import { Dialog } from './Dialog';
@@ -164,6 +167,63 @@ describe.each(overlays)('the scrolling part of a $name', ({ opensOnText, button,
     expect(queryText()).toBeNull();
   });
 });
+
+// Radix makes these controls reachable just after it has mounted them: until then an item of a group
+// has `tabindex="-1"` and a slider's thumb is not displayed.
+describe.each(overlays.filter(({ opensOnText }) => opensOnText))(
+  'a $name that holds long text and a Radix control',
+  ({ Overlay }) => {
+    beforeEach(() => {
+      // jsdom has no `checkVisibility`.
+      Object.defineProperty(HTMLElement.prototype, 'checkVisibility', {
+        configurable: true,
+        value(this: HTMLElement) {
+          for (let element: HTMLElement | null = this; element; element = element.parentElement) {
+            if (getComputedStyle(element).display === 'none') return false;
+          }
+          return true;
+        },
+      });
+    });
+    afterEach(() => {
+      Reflect.deleteProperty(HTMLElement.prototype, 'checkVisibility');
+    });
+
+    it.each([
+      [
+        'radio',
+        'Two',
+        <RadioGroup key="a" aria-label="Plan" defaultValue="2">
+          <Radio value="1" label="One" />
+          <Radio value="2" label="Two" />
+        </RadioGroup>,
+      ],
+      [
+        'radio',
+        'Week',
+        <SegmentedControl
+          key="a"
+          aria-label="Range"
+          defaultValue="week"
+          options={[
+            { value: 'day', label: 'Day' },
+            { value: 'week', label: 'Week' },
+          ]}
+        />,
+      ],
+      ['slider', 'Volume', <Slider key="a" aria-label="Volume" defaultValue={5} />],
+    ])('opens on the %s "%s", and the text is no Tab stop', async (role, name, control) => {
+      render(
+        <Overlay>
+          {control}
+          <p>Long text</p>
+        </Overlay>,
+      );
+      await waitFor(() => expect(screen.getByRole(role, { name })).toHaveFocus());
+      expect(queryText()).toBeNull();
+    });
+  },
+);
 
 describe('useScrollTabStop', () => {
   const LongDialog = ({ children }: { children?: ReactNode }) => (
