@@ -303,6 +303,12 @@ Text written by others belongs in the sandbox. If you draw it in the page all th
 
 Drawing in the page sets Mermaid's global settings. Mermaid keeps one set of settings for the page, and the entry calls `mermaid.initialize` with its own before every diagram it draws there. Other code in the same app that uses Mermaid finds those settings changed, and a diagram may take wrong colours if that code changes them in between. The second cleaning still cleans the copy put in the page whatever the settings are, but it cannot stop a request Mermaid makes while it draws: if your app draws diagrams written by others in the page, do not call `mermaid.initialize`, `mermaid.run` or `mermaid.render` anywhere else. The sandbox's frame has its own copy of Mermaid, which no code in your page reaches.
 
+## Security updates of the bundled packages
+
+The sandbox's `frame.js` carries its own copies of Mermaid, DOMPurify and the packages they use. Updating `mermaid` or `dompurify` in your app does not change them: they change with a new release of this package, once you copy its frame. `mermaid-frame/build.json` in the installed package lists each one with its version, under `packages`, so you can check them with a tool of your own.
+
+A weekly check in this repository compares that list with npm's security advisories. When an advisory has a fix, the next release of this package bundles it, and its changelog names the versions. Diagrams drawn in the page use your app's own `mermaid`, which you update yourself.
+
 ## Upgrading Mermaid
 
 For the maintainers of this repository. A Mermaid bump arrives in a Dependabot pull request of its own (`.github/dependabot.yml` gives `mermaid` its own group). The frame bundles the version of `mermaid` in this package's `devDependencies`, so a bump rebuilds `frame.js`, gives it a new build id, and rebuilds `THIRD-PARTY-NOTICES.txt` from the packages the new bundle takes code from; the build fails if any of ELK's code is left in `frame.js`, or a bundled package declares no licence. Diagrams drawn in the page use the app's own `mermaid`, within the peer range. Before merging one:
@@ -314,7 +320,8 @@ For the maintainers of this repository. A Mermaid bump arrives in a Dependabot p
 5. Open `http://127.0.0.1:4173/patterns/mermaid-diagram/` with the browser's network tab open.
 6. At the example "Text you do not trust", check that no request goes to any host other than the page's own, then press "Check the probe" and see that the probe is not set.
 7. Read `packages/markdown/mermaid-frame/THIRD-PARTY-NOTICES.txt` for a package or a licence that is new.
-8. Update the version in the comment beside `SECURE_KEYS` in `packages/markdown/src/mermaid/config.ts`, which holds the settings both ways of drawing use.
+8. Update the list of bundled packages with `pnpm --filter @ship-it-ui/markdown exec vitest run scripts/build-frame.test.ts -u`, and read what changed in `packages/markdown/scripts/frame-packages.txt`. Run `node packages/markdown/scripts/audit-frame.mjs`, and add a changeset that names the versions of `mermaid` and of any package updated for an advisory.
+9. Update the version in the comment beside `SECURE_KEYS` in `packages/markdown/src/mermaid/config.ts`, which holds the settings both ways of drawing use.
 
 A regression found this way is answered by a patch release that narrows the `mermaid` peer range to the versions that pass, before the fix itself.
 
