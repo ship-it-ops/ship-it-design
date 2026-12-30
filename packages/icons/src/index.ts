@@ -7,6 +7,10 @@
  * names and falls back to rendering the literal string when no icon is
  * registered.
  *
+ * `<Glyph icon={…} />` draws an icon that the app imports by itself. To ship
+ * only that icon, import `Glyph` from the `./glyph` subpath and the icon from
+ * `./glyphs` or `./logos`: a bundler may keep every icon for an import from here.
+ *
  * For non-React rendering surfaces (cytoscape `background-image`, canvas,
  * Mermaid), call `iconToSvgDataUrl(name, options)` to get a ready
  * `data:image/svg+xml;…` URL.
@@ -15,6 +19,7 @@
  * `src/svg/` and it becomes a React component on the next build.
  */
 
+export { Glyph, type GlyphProps } from './glyph';
 export {
   IconGlyph,
   DynamicIconGlyph,

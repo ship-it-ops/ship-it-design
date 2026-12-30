@@ -2,7 +2,8 @@
 
 Iconography for the design system. Icons are curated from [Iconify](https://iconify.design/)
 sets via a typed manifest, with an SVGR escape hatch for bespoke SVGs. The
-primary consumer surface is `<IconGlyph name="…" />`.
+primary consumer surface is `<IconGlyph name="…" />`; `<Glyph icon={…} />` draws
+an icon that you import by itself.
 
 ## How this fits in
 
@@ -13,11 +14,14 @@ architecture overview for how `@ship-it-ui/tokens`, `@ship-it-ui/icons`,
 ## How it works (Iconify manifest — canonical path)
 
 ```
-src/icon-manifest.ts        scripts/build-icon-data.ts        src/icon-data.ts
-────────────────────        ──────────────────────────        ─────────────────────
-instagram: ['simple-icons', ──► pull body/viewBox from   ──►  "logo:instagram": { body, … }
-  'instagram']                  @iconify-json/<set>            (committed, drift-tested)
-github: ['lucide', 'github'] ─►                           ──►  "github": { body, … }
+src/icon-manifest.ts        scripts/build-icon-data.ts        committed, drift-tested
+────────────────────        ──────────────────────────        ─────────────────────────────────────
+github: ['lucide',          ──► pull body/viewBox from   ──►  src/glyphs.ts  export const github
+  'github']                     @iconify-json/<set>
+instagram: ['simple-icons', ──►                          ──►  src/logos.ts   export const instagram
+  'instagram']
+                                                              src/icon-data.ts  iconData: both sets by
+                                                                name, logos as "logo:instagram"
 ```
 
 `src/icon-manifest.ts` is the source of truth. It maps semantic names to Iconify
@@ -39,18 +43,42 @@ entry expands the typed `name` prop automatically.
 > / `kind="logo"`.
 
 `scripts/build-icon-data.ts` reads the manifest, pulls each referenced icon from
-the corresponding `@iconify-json/*` devDep, and writes the **committed**
-`src/icon-data.ts` (`Record<string, { body; viewBox; width; height }>`). A
-`vitest` drift test (`scripts/build-icon-data.test.ts`) regenerates the same
-content in-memory and byte-diffs it against the committed copy, so the manifest
-can never silently desync from the data.
+the corresponding `@iconify-json/*` devDep, and writes three **committed** files:
+`src/glyphs.ts` and `src/logos.ts`, with one `{ body; viewBox; width; height }`
+export per icon, and `src/icon-data.ts`, whose `iconData` holds the same objects
+by name. A `vitest` drift test (`scripts/build-icon-data.test.ts`) regenerates
+the same content in-memory and byte-diffs it against the committed copies, so the
+manifest can never silently desync from the data.
 
-```ts
+## Using an icon
+
+Use `IconGlyph` when the name comes from data:
+
+```tsx
 import { IconGlyph } from '@ship-it-ui/icons';
 
-<IconGlyph name="rocket" className="text-accent size-4" />
-<IconGlyph kind="logo" name="instagram" className="size-5" />
+<IconGlyph name={item.icon} className="text-accent size-4" />
+<IconGlyph kind="logo" name={source.logo} className="size-5" />
 ```
+
+It can be asked for any name, so a single `IconGlyph` ships all the icons, about
+180 kB gzipped. When you know the icon, import it and draw it with `Glyph`, which
+ships only that icon:
+
+```tsx
+import { Glyph } from '@ship-it-ui/icons/glyph';
+import { caretDown } from '@ship-it-ui/icons/glyphs';
+import { instagram } from '@ship-it-ui/icons/logos';
+
+<Glyph icon={caretDown} className="text-accent size-4" />
+<Glyph icon={instagram} label="Instagram" className="size-5" />
+```
+
+Import `Glyph` from `/glyph` as above: an import from the root of the package can
+bring all the icons with it. Both components draw the same SVG and take the same `size`, `label` and `<svg>` attributes.
+The exports have the names of the manifest. `package` is a reserved word in
+JavaScript, so give it another name as you import it:
+`import { package as packageIcon } from '@ship-it-ui/icons/glyphs'`.
 
 For non-React surfaces (cytoscape `background-image`, canvas, Mermaid), call
 `iconToSvgDataUrl(name, options)` to get a ready `data:image/svg+xml;…` URL.
@@ -63,9 +91,10 @@ For non-React surfaces (cytoscape `background-image`, canvas, Mermaid), call
    (brand logo) in `src/icon-manifest.ts`, e.g. `instagram: ['simple-icons', 'instagram']`.
 3. Regenerate the committed data: `pnpm --filter @ship-it-ui/icons icons:sync`
    (or the full `build`). The codegen throws if a slug doesn't exist in its
-   collection.
-4. Commit `src/icon-manifest.ts` **and** the regenerated `src/icon-data.ts`. CI's
-   drift test fails if you forget the regenerate.
+   collection, or if the name is not a JavaScript identifier.
+4. Commit `src/icon-manifest.ts` **and** the regenerated `src/glyphs.ts` or
+   `src/logos.ts`, and `src/icon-data.ts`. CI's drift test fails if you forget the
+   regenerate.
 
 Need a collection that isn't installed yet? Add the `@iconify-json/<set>` devDep
 first, then reference it from the manifest.

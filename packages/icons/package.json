@@ -34,6 +34,36 @@
         "types": "./dist/index.d.cts",
         "default": "./dist/index.cjs"
       }
+    },
+    "./glyph": {
+      "import": {
+        "types": "./dist/glyph.d.ts",
+        "default": "./dist/glyph.js"
+      },
+      "require": {
+        "types": "./dist/glyph.d.cts",
+        "default": "./dist/glyph.cjs"
+      }
+    },
+    "./glyphs": {
+      "import": {
+        "types": "./dist/glyphs.d.ts",
+        "default": "./dist/glyphs.js"
+      },
+      "require": {
+        "types": "./dist/glyphs.d.cts",
+        "default": "./dist/glyphs.cjs"
+      }
+    },
+    "./logos": {
+      "import": {
+        "types": "./dist/logos.d.ts",
+        "default": "./dist/logos.js"
+      },
+      "require": {
+        "types": "./dist/logos.d.cts",
+        "default": "./dist/logos.cjs"
+      }
     }
   },
   "files": [

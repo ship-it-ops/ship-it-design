@@ -10,7 +10,7 @@ monochromatic, in `currentColor`, always centered in a generous square.
 
 The names live in `packages/icons/src/icon-manifest.ts`; swap a single tuple
 there to change the icon everywhere it's used. Generated SVG bodies are
-materialised into `src/icon-data.ts` at build time so the runtime has zero
+materialised into `src/glyphs.ts` and `src/logos.ts` at build time so the runtime has zero
 network dependency. **This page is derived from the live manifest** — adding
 a new glyph in `icon-manifest.ts` makes it appear here on the next build.
 
@@ -177,8 +177,27 @@ import { IconGlyph } from '@ship-it-ui/icons';
 <IconGlyph kind="logo" name="github" size={20} />
 ```
 
-`<IconGlyph>` is the canonical surface — it handles sizing, ARIA, and
-`currentColor` propagation. For runtime-computed names use
+`<IconGlyph>` handles sizing, ARIA, and `currentColor` propagation. Use it when
+the name comes from data. It can be asked for any name, so a single
+`<IconGlyph>` ships all the icons, about 180 kB gzipped.
+
+When you know the icon, import it and draw it with `<Glyph>`, which ships only
+that icon. It draws the same SVG and takes the same `size` and `label`:
+
+```tsx
+import { Glyph } from '@ship-it-ui/icons/glyph';
+import { caretDown } from '@ship-it-ui/icons/glyphs';
+import { github } from '@ship-it-ui/icons/logos';
+
+<Glyph icon={caretDown} size={14} />
+<Glyph icon={github} size={20} label="GitHub" />
+```
+
+The exports have the names shown above. `package` is a reserved word in
+JavaScript, so give it another name as you import it:
+`import { package as packageIcon } from '@ship-it-ui/icons/glyphs'`.
+
+For runtime-computed names use
 `<DynamicIconGlyph>`, which accepts any string and falls back to centered
 SVG text when no icon is registered.
 
