@@ -178,10 +178,7 @@ describe.each(overlays.filter(({ opensOnText }) => opensOnText))(
       Object.defineProperty(HTMLElement.prototype, 'checkVisibility', {
         configurable: true,
         value(this: HTMLElement) {
-          for (let element: HTMLElement | null = this; element; element = element.parentElement) {
-            if (getComputedStyle(element).display === 'none') return false;
-          }
-          return true;
+          return this.closest('[style*="display: none"]') === null;
         },
       });
     });
