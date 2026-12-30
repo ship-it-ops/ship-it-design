@@ -19,8 +19,9 @@ src/
 │       ├── Button.test.tsx      Vitest + Testing Library + vitest-axe
 │       └── index.ts             Re-exports the component + types
 ├── patterns/            Composites of components (Tabs, Combobox, DataTable, …)
-├── hooks/               useEscape, useOutsideClick, useTheme, useThemeMode,
-│                          useDisclosure, useControllableState, useKeyboardList
+├── hooks/               useEscape, useEscapeWithin, useOutsideClick, useTheme,
+│                          useThemeMode, useDisclosure, useControllableState,
+│                          useKeyboardList
 ├── theme/               React-free theme controller and pre-paint script
 │                          (the `@ship-it-ui/ui/theme` entry)
 ├── utils/

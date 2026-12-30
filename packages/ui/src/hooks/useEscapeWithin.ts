@@ -22,6 +22,24 @@ export const isComposing = (event: KeyboardEvent) => event.isComposing || event.
  *
  * The handler is stored in a ref, as in `useEscape`, so an inline function
  * does not detach and reattach the listener on every render.
+ *
+ * The element is looked up when `enabled` turns true, not on every render. So
+ * pass whether the thing Escape dismisses is shown, not a constant `true`: an
+ * element that mounts later would not be found.
+ *
+ * @example
+ * const ref = useRef<HTMLDivElement>(null);
+ * const [open, setOpen] = useState(false);
+ * useEscapeWithin(ref, () => setOpen(false), open);
+ *
+ * return (
+ *   <div ref={ref}>
+ *     <button type="button" aria-expanded={open} onClick={() => setOpen(true)}>
+ *       Pick a fruit
+ *     </button>
+ *     {open && <FruitList />}
+ *   </div>
+ * );
  */
 export function useEscapeWithin<T extends HTMLElement>(
   ref: RefObject<T | null>,
