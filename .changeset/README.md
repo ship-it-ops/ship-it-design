@@ -13,10 +13,12 @@ pnpm changeset
 The interactive CLI walks you through:
 
 1. Which packages your change touches.
-2. The bump level for each — `patch` / `minor` / `major` per
-   [semver](https://semver.org/).
+2. The bump level for each — always `patch` while the packages are at
+   `0.0.x`, also for a new feature or a breaking change.
 3. A short summary that becomes the changelog entry on npm and in the
-   per-package `CHANGELOG.md`.
+   per-package `CHANGELOG.md`. Name a change that existing apps will notice
+   in a sentence starting "Behaviour change:", since the version number does
+   not show it.
 
 Commit the generated `.changeset/*.md` alongside your code change. The
 `changeset-check` workflow fails any PR that touches `packages/*` source

@@ -123,10 +123,11 @@ pnpm changeset status --since=origin/main   # mirrors the changeset gate
 pnpm changeset
 ```
 
-Pick the affected packages, the bump (`patch` / `minor` / `major`), and a
-short summary. The generated file lands in `.changeset/`; commit it with
-your PR. The `changeset-check` job blocks merges that touch `packages/*`
-without one.
+Pick the affected packages, the bump (always `patch` while the packages are at
+`0.0.x`), and a short summary, which names a change that existing apps will
+notice in a sentence starting "Behaviour change:". The generated file lands in
+`.changeset/`; commit it with your PR. The `changeset-check` job blocks merges
+that touch `packages/*` without one.
 
 **Skipping the gate.** Apply the `no-changeset` label on PRs that don't ship
 (refactors confined to internal tooling, CI changes, doc-only edits). The
