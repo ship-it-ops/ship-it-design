@@ -1,6 +1,6 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { forwardRef } from 'react';
+import { forwardRef, type ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 
@@ -170,6 +170,21 @@ describe('NavBar', () => {
       expect(group).toHaveClass('focus-visible:-outline-offset-2');
     });
 
+    it('positions the sidebar list, so that a hidden label in it cannot widen the page', () => {
+      render(<NavBar orientation="vertical" items={items} />);
+      expect(screen.getByRole('navigation', { name: 'Sidebar navigation' })).toHaveClass(
+        'relative',
+      );
+    });
+
+    it("lets a group button's icon slot grow with its icon and not shrink", () => {
+      const group = { id: 'a', label: 'Group', icon: '◆', children: [{ id: 'b', label: 'Item' }] };
+      render(<NavBar orientation="vertical" items={[group]} />);
+      const slot = screen.getByText('◆');
+      expect(slot).toHaveClass('min-w-[14px]', 'shrink-0');
+      expect(slot).not.toHaveClass('w-[14px]');
+    });
+
     it('has no a11y violations', async () => {
       const { container } = render(
         <NavBar
@@ -203,6 +218,61 @@ describe('NavBar', () => {
     const profile = await screen.findByRole('link', { name: 'Profile' });
     expect(profile).toHaveAttribute('href', '#profile');
     expect(profile).toHaveAttribute('aria-current', 'page');
+  });
+});
+
+describe('NavBar badges', () => {
+  // One item for each place a badge is drawn. Each finds the element that
+  // holds the badge.
+  const places: [string, (badge: ReactNode) => Promise<HTMLElement>][] = [
+    [
+      'a horizontal item',
+      async (badge) => {
+        render(<NavBar items={[{ id: 'inbox', label: 'Inbox', badge }]} responsive={false} />);
+        return screen.getByRole('button', { name: /Inbox/ });
+      },
+    ],
+    [
+      'a dropdown item',
+      async (badge) => {
+        const children = [{ id: 'inbox', label: 'Inbox', badge }];
+        render(<NavBar items={[{ id: 'mail', label: 'Mail', children }]} responsive={false} />);
+        await userEvent.click(screen.getByRole('button', { name: /Mail/ }));
+        return screen.findByRole('button', { name: /Inbox/ });
+      },
+    ],
+    [
+      'a vertical item',
+      async (badge) => {
+        const items = [{ id: 'inbox', label: 'Inbox', badge }];
+        render(<NavBar orientation="vertical" items={items} responsive={false} />);
+        return screen.getByRole('button', { name: /Inbox/ });
+      },
+    ],
+    [
+      'a vertical group',
+      async (badge) => {
+        const children = [{ id: 'unread', label: 'Unread' }];
+        const items = [{ id: 'inbox', label: 'Inbox', badge, children }];
+        render(<NavBar orientation="vertical" items={items} responsive={false} />);
+        return screen.getByRole('button', { name: /Inbox/ });
+      },
+    ],
+  ];
+
+  describe.each(places)('on %s', (_place, renderItem) => {
+    it.each([
+      ['false', false],
+      ['an empty string', ''],
+    ])('draws no pill for %s', async (_name, badge) => {
+      const item = await renderItem(badge);
+      expect(item.querySelector('.font-mono')).toBeNull();
+    });
+
+    it('draws 0', async () => {
+      const item = await renderItem(0);
+      expect(within(item).getByText('0')).toHaveClass('font-mono');
+    });
   });
 });
 

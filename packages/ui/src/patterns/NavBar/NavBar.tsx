@@ -35,11 +35,17 @@ export interface NavBarItem {
   /** Stable identifier — what `value` / `onValueChange` reference. */
   id: string;
   label: ReactNode;
-  /** Optional left-of-label icon node. */
+  /**
+   * Optional left-of-label icon node. Use one icon size in a vertical list, so
+   * that the labels line up.
+   */
   icon?: ReactNode;
   /** When set, item renders as an `<a>`; otherwise as a `<button>`. */
   href?: string;
-  /** Trailing badge text. */
+  /**
+   * Trailing badge text. `false` and `''` are no badge, and `0` shows "0":
+   * write `badge: count > 0 && count` to show no badge for a count of zero.
+   */
   badge?: ReactNode;
   disabled?: boolean;
   /** Nested items — dropdowns on horizontal, expand-groups on vertical. */
@@ -244,10 +250,12 @@ export const NavBar = forwardRef<HTMLElement, NavBarProps>(function NavBar(
         {brand && <div className="text-body px-2 py-1 font-medium">{brand}</div>}
         {/* The list scrolls, so it clips whatever overhangs it: the padding
             holds the items' 3px focus rings, and the negative margin gives
-            the room back so the items stay where they were. */}
+            the room back so the items stay where they were. It is positioned
+            so that a visually hidden label inside it, which is absolute,
+            scrolls with the list and cannot widen the page. */}
         <nav
           aria-label="Sidebar navigation"
-          className="-m-[3px] flex flex-1 flex-col gap-1 overflow-y-auto p-[3px]"
+          className="relative -m-[3px] flex flex-1 flex-col gap-1 overflow-y-auto p-[3px]"
         >
           {items.map((item) => (
             <VerticalItem
@@ -310,7 +318,7 @@ function HorizontalLink({ item, active, onActivate }: HorizontalLinkProps) {
         </span>
       )}
       <span>{item.label}</span>
-      {item.badge != null && <ItemBadge active={active}>{item.badge}</ItemBadge>}
+      <ItemBadge active={active}>{item.badge}</ItemBadge>
     </>
   );
 
@@ -416,7 +424,7 @@ function DropdownLink({ item, active, onActivate }: HorizontalLinkProps) {
         </span>
       )}
       <span className="flex-1">{item.label}</span>
-      {item.badge != null && <ItemBadge active={active}>{item.badge}</ItemBadge>}
+      <ItemBadge active={active}>{item.badge}</ItemBadge>
     </>
   );
   if (item.href) {
@@ -516,12 +524,12 @@ function VerticalItem({ item, activeId, onActivate }: VerticalItemProps) {
         )}
       >
         {item.icon != null && (
-          <span aria-hidden className="w-[14px] text-center opacity-80">
+          <span aria-hidden className="min-w-[14px] shrink-0 text-center opacity-80">
             {item.icon}
           </span>
         )}
         <span className="flex-1 truncate">{item.label}</span>
-        {item.badge != null && <ItemBadge active={treeActive}>{item.badge}</ItemBadge>}
+        <ItemBadge active={treeActive}>{item.badge}</ItemBadge>
         <span aria-hidden className="text-[10px] opacity-60">
           {open ? '▾' : '▸'}
         </span>
@@ -537,7 +545,9 @@ function VerticalItem({ item, activeId, onActivate }: VerticalItemProps) {
   );
 }
 
+/** The badge pill, or nothing for an empty badge: the same rule as `NavItem`'s. */
 function ItemBadge({ active, children }: { active: boolean; children: ReactNode }) {
+  if (children == null || children === false || children === '') return null;
   return (
     <span
       className={cn(

@@ -464,6 +464,33 @@ describe('NavItem badgeLabel', () => {
   });
 });
 
+describe('NavItem with an empty badge', () => {
+  it.each([
+    ['false', false],
+    ['an empty string', ''],
+  ])('draws no pill and says no badgeLabel words for %s', (_name, badge) => {
+    render(<NavItem label="Inbox" badge={badge} badgeLabel="0 unread" />);
+    const item = screen.getByRole('button');
+    expect(item).toHaveAccessibleName('Inbox');
+    expect(item.querySelector('.font-mono')).toBeNull();
+  });
+
+  it('draws 0 and says its badgeLabel words', () => {
+    render(<NavItem label="Inbox" badge={0} badgeLabel="0 unread" />);
+    expect(screen.getByText('0')).toHaveClass('font-mono');
+    expect(screen.getByRole('button')).toHaveAccessibleName('Inbox, 0 unread');
+  });
+});
+
+describe('NavItem icon slot', () => {
+  it('grows with its icon and does not shrink', () => {
+    render(<NavItem icon="⌂" label="Home" />);
+    const slot = screen.getByText('⌂');
+    expect(slot).toHaveClass('min-w-[14px]', 'shrink-0');
+    expect(slot).not.toHaveClass('w-[14px]');
+  });
+});
+
 describe('NavItem in a collapsed rail', () => {
   beforeEach(() => navigate.mockReset());
   afterEach(() => vi.restoreAllMocks());

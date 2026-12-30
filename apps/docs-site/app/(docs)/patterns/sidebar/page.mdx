@@ -52,6 +52,19 @@ the label, so the item is named "Inbox, 3 unread".
 <NavItem icon={<IconGlyph name="inbox" />} label="Inbox" badge={3} badgeLabel="3 unread" />
 ```
 
+A `badge` of `false` or `''` is no badge: no pill, and no `badgeLabel` words. A
+badge of `0` shows "0". To show no badge for a count of zero, pass `false`:
+
+```tsx
+<NavItem label="Inbox" badge={count > 0 && count} badgeLabel={`${count} unread`} />
+```
+
+## Icons
+
+An item's icon slot is at least 14px wide and grows with a larger icon, so the
+icon does not run into the label. Use one icon size in a list so that the labels
+line up.
+
 ## In a collapsed rail
 
 Inside `AppShell`, the navigation sits in a rail that can collapse to icons.
