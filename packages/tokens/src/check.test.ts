@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { checkConfig, type PairResult } from './check';
+import { checkConfig, checkTints, type PairResult } from './check';
 import { colorSemanticLight } from './color';
+import type { ShipItConfig } from './config';
 
 const failing = (results: PairResult[]) => results.filter((result) => result.status === 'fail');
 const unverified = (results: PairResult[]) =>
@@ -142,5 +143,72 @@ describe('checkConfig', () => {
     expect(pair.ratio).toBeGreaterThan(3);
     expect(pair.ratio).toBeLessThan(4.5);
     expect(pair).toMatchObject({ status: 'pass', kind: 'non-text', min: 3 });
+  });
+});
+
+describe('checkTints', () => {
+  // Written out, so that these results do not depend on the default text colours.
+  const statusText: ShipItConfig = {
+    color: {
+      light: {
+        okText: 'oklch(0.5 0.17 150)',
+        warnText: 'oklch(0.5 0.17 75)',
+        errText: 'oklch(0.5 0.19 25)',
+      },
+    },
+  };
+
+  it('measures 11 tints over 3 surfaces in each theme', () => {
+    const results = checkTints(statusText);
+    expect(results).toHaveLength(66);
+    expect(results.filter((result) => result.theme === 'dark')).toHaveLength(33);
+    expect(new Set(results.map(({ theme, pair }) => `${theme} ${pair}`)).size).toBe(66);
+    expect(results.every((result) => result.kind === 'text' && result.min === 4.5)).toBe(true);
+    const pairs = results.map((result) => result.pair);
+    expect(pairs).toContain('accentText on 18% accent over panel-2');
+    expect(pairs).toContain('warnText on 25% warn over panel');
+    expect(pairs).not.toContain('errText on 25% err over bg');
+  });
+
+  it('fails 14 pairs for light status text at 0.5 lightness', () => {
+    const results = failing(checkTints(statusText));
+    expect(results).toHaveLength(14);
+    expect(results.every((result) => result.theme === 'light')).toBe(true);
+    const pair = results.find((result) => result.pair === 'okText on 15% ok over bg');
+    expect(pair!.ratio!.toFixed(2)).toBe('4.28');
+  });
+
+  it('leaves the pairs of checkConfig as they are', () => {
+    const results = checkConfig(statusText);
+    expect(results).toHaveLength(108);
+    expect(results.every((result) => result.status === 'pass')).toBe(true);
+    expect(results.some((result) => result.pair.includes('%'))).toBe(false);
+  });
+
+  it('multiplies the percentage by the alpha of the fill', () => {
+    const ratio = (ok: string, name: string) =>
+      checkTints({
+        color: { light: { bg: '#ffffff', okText: '#000000', ok } },
+      }).find((result) => result.theme === 'light' && result.pair === name)!.ratio!;
+    // 25% of a fill at 60% alpha is 15% of the opaque fill.
+    expect(ratio('rgb(0 128 0 / 0.6)', 'okText on 25% ok over bg')).toBeCloseTo(
+      ratio('rgb(0 128 0)', 'okText on 15% ok over bg'),
+      5,
+    );
+  });
+
+  it('marks tints of an unreadable fill as unverified', () => {
+    const results = unverified(checkTints({ color: { light: { ok: 'lab(50% 0 0)' } } }));
+    // 15%, 18% and 25%, each over three surfaces.
+    expect(results).toHaveLength(9);
+    for (const result of results) {
+      expect(result).toMatchObject({ theme: 'light', ratio: null, value: 'lab(50% 0 0)' });
+      expect(result.pair).toMatch(/^okText on \d+% ok over /);
+    }
+  });
+
+  it('measures at the hue it is given, else at the hue of the config', () => {
+    expect(checkTints({ accentH: 40 })).toEqual(checkTints({}, { hue: 40 }));
+    expect(checkTints({}, { hue: 40 })).not.toEqual(checkTints({}, { hue: 180 }));
   });
 });
