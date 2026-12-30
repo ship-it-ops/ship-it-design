@@ -2,7 +2,7 @@
 
 import * as RadixRadio from '@radix-ui/react-radio-group';
 import { DynamicIconGlyph } from '@ship-it-ui/icons';
-import { forwardRef, type ReactNode } from 'react';
+import { forwardRef, type ReactElement, type ReactNode } from 'react';
 
 import { cn } from '../../utils/cn';
 import { useFieldControl } from '../Field';
@@ -19,8 +19,12 @@ export interface SegmentedControlOption {
   value: string;
   /** Visible label. */
   label: ReactNode;
-  /** Optional leading icon name (from `@ship-it-ui/icons`). */
-  icon?: string;
+  /**
+   * Optional leading icon: a name from `@ship-it-ui/icons`, or an element of your own.
+   * An element keeps its own size and is hidden from screen readers. Names are drawn at
+   * 12px in the `sm` control and 14px in `md`, so give an element the same.
+   */
+  icon?: string | ReactElement;
   /** When true, this option is disabled. */
   disabled?: boolean;
 }
@@ -118,7 +122,13 @@ export const SegmentedControl = forwardRef<HTMLDivElement, SegmentedControlProps
               itemSizeClasses[size],
             )}
           >
-            {opt.icon && <DynamicIconGlyph name={opt.icon} size={size === 'sm' ? 12 : 14} />}
+            {typeof opt.icon === 'string'
+              ? opt.icon && <DynamicIconGlyph name={opt.icon} size={size === 'sm' ? 12 : 14} />
+              : opt.icon && (
+                  <span aria-hidden className="inline-flex shrink-0">
+                    {opt.icon}
+                  </span>
+                )}
             <span>{opt.label}</span>
           </RadixRadio.Item>
         ))}

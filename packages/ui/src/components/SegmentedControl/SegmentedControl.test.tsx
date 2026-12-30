@@ -105,6 +105,47 @@ describe('SegmentedControl', () => {
   });
 });
 
+describe('SegmentedControl option icons', () => {
+  it('looks a string up as an icon name', () => {
+    render(
+      <SegmentedControl
+        options={[{ value: 'list', label: 'List', icon: 'list' }]}
+        aria-label="View"
+      />,
+    );
+    const option = screen.getByRole('radio', { name: 'List' });
+    // The glyph is a direct child of the option, with no wrapper around it.
+    const glyph = option.querySelector(':scope > svg');
+    expect(glyph).toHaveAttribute('aria-hidden', 'true');
+    expect(glyph).toHaveAttribute('width', '14px');
+  });
+
+  it('draws an element, hidden from screen readers and out of the name', async () => {
+    const { container } = render(
+      <SegmentedControl
+        options={[
+          {
+            value: 'map',
+            label: 'Map',
+            icon: (
+              <svg data-testid="own-icon" role="img" width={14} height={14}>
+                <title>Folded paper</title>
+              </svg>
+            ),
+          },
+        ]}
+        aria-label="View"
+      />,
+    );
+    expect(screen.getByRole('radio')).toHaveAccessibleName('Map');
+    const wrapper = screen.getByTestId('own-icon').parentElement;
+    expect(wrapper).toHaveAttribute('aria-hidden', 'true');
+    expect(wrapper).toHaveClass('inline-flex', 'shrink-0');
+    expect(screen.queryByRole('img')).not.toBeInTheDocument();
+    expect(await axe(container)).toHaveNoViolations();
+  });
+});
+
 describe('SegmentedControl in a Field', () => {
   // One of these renders logs a development warning on purpose; the spy that
   // counts it is restored here, not after the assertions.
