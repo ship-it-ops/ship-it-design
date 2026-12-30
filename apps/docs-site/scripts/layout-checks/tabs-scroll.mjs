@@ -79,6 +79,18 @@ export async function run(page, { open, fail, settle }) {
     root.style.height = '';
     return heights;
   });
+  // Beside something else in a row, the strip still gives way and scrolls.
+  const inRow = await locate(page).evaluate((list) => {
+    const strip = list.parentElement;
+    const root = strip.parentElement;
+    root.style.flexDirection = 'row';
+    const widths = { scroll: strip.scrollWidth, client: strip.clientWidth };
+    root.style.flexDirection = '';
+    return widths;
+  });
+  if (inRow.scroll <= inRow.client) {
+    problems.push(`in a row the strip is as wide as all its tabs, ${inRow.client}px`);
+  }
   if (squashed.strip < squashed.list) {
     problems.push(
       `in a Tabs 40px high the strip is ${squashed.strip}px high around a list of ${squashed.list}px`,

@@ -609,7 +609,10 @@ describe('Tabs overflow="scroll"', () => {
 
   it('does not let a Tabs of limited height squash the scroller', () => {
     const { container } = render(<LayoutSample overflow="scroll" />);
-    expect(parts(container).list.parentElement).toHaveClass('shrink-0');
+    const scroller = parts(container).list.parentElement;
+    expect(scroller).toHaveClass('min-h-fit');
+    // It would keep the width too, in a row the application puts the list in.
+    expect(scroller).not.toHaveClass('shrink-0');
   });
 
   it('runs the underline under every tab', () => {
@@ -623,7 +626,6 @@ describe('Tabs overflow="scroll"', () => {
     const { actions, row } = actionParts(container);
     const scroller = list.parentElement as HTMLElement;
     expect(scroller).toHaveClass('overflow-x-auto', 'min-w-0', 'flex-1');
-    expect(scroller).not.toHaveClass('shrink-0');
     expect(scroller).not.toContainElement(actions);
     expect(scroller.parentElement).toBe(row);
   });
