@@ -13,6 +13,7 @@ import {
 
 import { useScrollTabStop } from '../../hooks/useScrollTabStop';
 import { cn } from '../../utils/cn';
+import { TAP_AREA } from '../../utils/tap-area';
 import { ToastFocusBranch } from '../Toast/ToastFocusBranch';
 
 import { DialogOverlay, DialogPortal, DialogRoot } from './Dialog';
@@ -174,7 +175,7 @@ const DrawerHeader = ({
       <RadixDialog.Close
         onClick={onClose}
         aria-label={closeLabel}
-        className="text-text-dim hover:text-text inline-flex p-1"
+        className={cn('text-text-dim hover:text-text relative inline-flex p-1', TAP_AREA)}
       >
         <IconGlyph name="close" size={18} />
       </RadixDialog.Close>

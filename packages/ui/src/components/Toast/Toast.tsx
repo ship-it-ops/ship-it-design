@@ -15,6 +15,7 @@ import {
 
 import { useIsomorphicLayoutEffect } from '../../hooks/useIsomorphicLayoutEffect';
 import { cn } from '../../utils/cn';
+import { TAP_AREA } from '../../utils/tap-area';
 
 import { toastStore, type ToastEntry } from './toast-store';
 import { ToastFocusBranchContext, useToastFocusBranches } from './ToastFocusBranch';
@@ -271,7 +272,7 @@ export const ToastCard = forwardRef<HTMLLIElement, ToastCardProps>(function Toas
       </div>
       <RadixToast.Close
         aria-label={dismissLabel}
-        className="text-text-dim hover:text-text -mt-px inline-flex"
+        className={cn('text-text-dim hover:text-text relative -mt-px inline-flex', TAP_AREA)}
       >
         <IconGlyph name="close" size={14} />
       </RadixToast.Close>

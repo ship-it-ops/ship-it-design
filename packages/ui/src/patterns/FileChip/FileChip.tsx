@@ -4,6 +4,7 @@ import { forwardRef, type HTMLAttributes, type ReactNode } from 'react';
 
 import { InlineEdit } from '../../components/InlineEdit';
 import { cn } from '../../utils/cn';
+import { TAP_AREA } from '../../utils/tap-area';
 
 /**
  * FileChip — file attachment chip with thumb, name, size, optional progress
@@ -120,8 +121,9 @@ export const FileChip = forwardRef<HTMLDivElement, FileChipProps>(function FileC
           aria-label={`Remove ${name}`}
           onClick={onRemove}
           className={cn(
-            'text-text-dim cursor-pointer border-0 bg-transparent p-0 text-[14px] leading-none',
+            'text-text-dim relative cursor-pointer border-0 bg-transparent p-0 text-[14px] leading-none',
             'hover:text-text focus-visible:ring-focus-ring rounded-xs outline-none focus-visible:ring-[3px]',
+            TAP_AREA,
           )}
         >
           ×

@@ -5,6 +5,7 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import { forwardRef, type HTMLAttributes, type ReactNode } from 'react';
 
 import { cn } from '../../utils/cn';
+import { TAP_AREA } from '../../utils/tap-area';
 
 /**
  * Alert — inline messaging block. Five tones (accent / info / ok / warn / err) with a
@@ -124,7 +125,10 @@ export const Alert = forwardRef<HTMLDivElement, AlertProps>(function Alert(
           type="button"
           aria-label={dismissLabel}
           onClick={() => onDismiss()}
-          className="text-text-dim hover:text-text focus-visible:ring-focus-ring grid h-[24px] w-[24px] shrink-0 place-items-center rounded-sm outline-none focus-visible:ring-[3px]"
+          className={cn(
+            'text-text-dim hover:text-text focus-visible:ring-focus-ring relative grid h-[24px] w-[24px] shrink-0 place-items-center rounded-sm outline-none focus-visible:ring-[3px]',
+            TAP_AREA,
+          )}
         >
           <IconGlyph name="close" size={14} />
         </button>

@@ -14,6 +14,7 @@ import { Drawer } from '../../components/Dialog/Drawer';
 import { TooltipProvider } from '../../components/Tooltip';
 import { useControllableState } from '../../hooks/useControllableState';
 import { cn } from '../../utils/cn';
+import { TAP_AREA } from '../../utils/tap-area';
 import { NavRailProvider } from '../Sidebar/rail-context';
 import { SkipLink } from '../SkipLink';
 
@@ -138,7 +139,7 @@ export interface AppShellProps extends Omit<HTMLAttributes<HTMLDivElement>, 'chi
 }
 
 const ICON_BUTTON_CLASS =
-  'text-text-muted hover:text-text inline-grid place-items-center rounded-md outline-none focus-visible:ring-[3px] focus-visible:ring-focus-ring focus-visible:outline-hidden';
+  'text-text-muted hover:text-text relative inline-grid place-items-center rounded-md outline-none focus-visible:ring-[3px] focus-visible:ring-focus-ring focus-visible:outline-hidden';
 
 /**
  * AppShell — an application's frame: a skip link, a navigation rail that can
@@ -306,7 +307,7 @@ export const AppShell = forwardRef<HTMLDivElement, AppShellProps>(function AppSh
             aria-expanded={navOpen}
             aria-haspopup="dialog"
             onClick={() => setNavOpen(true)}
-            className={cn(ICON_BUTTON_CLASS, 'h-[36px] w-[36px]')}
+            className={cn(ICON_BUTTON_CLASS, TAP_AREA, 'h-[36px] w-[36px]')}
           >
             <IconGlyph name="menu" size={20} />
           </button>
@@ -348,7 +349,7 @@ export const AppShell = forwardRef<HTMLDivElement, AppShellProps>(function AppSh
                   type="button"
                   aria-label={collapsed ? labels.expand : labels.collapse}
                   onClick={() => setCollapsed(!collapsed)}
-                  className={cn(ICON_BUTTON_CLASS, 'h-[32px] w-[32px]')}
+                  className={cn(ICON_BUTTON_CLASS, TAP_AREA, 'h-[32px] w-[32px]')}
                 >
                   <IconGlyph name="panelLeft" size={16} />
                 </button>

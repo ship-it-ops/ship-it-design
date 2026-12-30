@@ -1,11 +1,22 @@
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 
 import { Button } from '../components/Button/Button';
 import { IconButton } from '../components/Button/IconButton';
+import { Dialog } from '../components/Dialog/Dialog';
+import { Drawer } from '../components/Dialog/Drawer';
+import { PasswordInput } from '../components/Input/PasswordInput';
+import { ToastCard, ToastProvider } from '../components/Toast/Toast';
+import { Alert } from '../patterns/Alert/Alert';
+import { AppShell } from '../patterns/AppShell/AppShell';
+import { Banner } from '../patterns/Banner/Banner';
+import { FileChip } from '../patterns/FileChip/FileChip';
+import { ListingDetail } from '../patterns/ListingDetail/ListingDetail';
+import { NavBar } from '../patterns/NavBar/NavBar';
 import { Pagination } from '../patterns/Pagination/Pagination';
+import { TAP_AREA } from '../utils/tap-area';
 
-import { resolvedSizes } from './resolve-styles';
+import { resolvedSizes, resolvedVariant } from './resolve-styles';
 
 /**
  * The sizes buttons render today, in pixels, per size and density. A change
@@ -241,4 +252,84 @@ describe('Pagination', () => {
     const pageButton = screen.getByRole('button', { name: 'Go to page 2' });
     expect(await resolvedSizes(pageButton)).toMatchObject({ height: '36px', 'min-width': '36px' });
   });
+});
+
+describe('the area around a small button', () => {
+  // On the document, because dialogs and drawers are portalled to its body.
+  afterEach(() => {
+    delete document.documentElement.dataset.density;
+  });
+
+  const shell = (
+    <AppShell nav={<a href="/home">Home</a>} collapsible>
+      Page
+    </AppShell>
+  );
+  const buttons = [
+    ['Dialog', 'Close', 'absolute', <Dialog key="dialog" open title="Rename" closeButton />],
+    ['Drawer', 'Close', 'relative', <Drawer key="drawer" open title="Filters" />],
+    [
+      'ListingDetail',
+      'Close listing details',
+      'absolute',
+      <ListingDetail key="listing" open photos={['a.jpg']} title="Cabin" price="$189" />,
+    ],
+    ['Alert', 'Dismiss', 'relative', <Alert key="alert" title="Saved" onDismiss={() => {}} />],
+    [
+      'Banner',
+      'Dismiss',
+      'relative',
+      <Banner key="banner" onDismiss={() => {}}>
+        Maintenance at noon
+      </Banner>,
+    ],
+    [
+      'a toast',
+      'Dismiss',
+      'relative',
+      <ToastProvider key="toast">
+        <ToastCard toast={{ id: 't1', title: 'Saved', duration: 0 }} onDismiss={() => {}} />
+      </ToastProvider>,
+    ],
+    [
+      'PasswordInput',
+      'Show password',
+      'relative',
+      <PasswordInput key="password" aria-label="Password" />,
+    ],
+    [
+      'FileChip',
+      'Remove runbook.pdf',
+      'relative',
+      <FileChip key="chip" name="runbook.pdf" size="2.4 MB" onRemove={() => {}} />,
+    ],
+    ['the menu of AppShell', 'Open navigation', 'relative', shell],
+    ['the collapse of AppShell', 'Collapse sidebar', 'relative', shell],
+    [
+      'the menu of NavBar',
+      'Open navigation',
+      'relative',
+      <NavBar key="nav-bar" items={[{ id: 'home', label: 'Home', href: '/home' }]} />,
+    ],
+  ] as const;
+
+  it.each(buttons)('%s: "%s" is centred on the button', (_what, name, position, ui) => {
+    render(ui);
+    expect(screen.getByRole('button', { name })).toHaveClass(position, ...TAP_AREA.split(' '));
+  });
+
+  it.each(buttons)(
+    '%s: "%s" adds nothing at comfortable density and is 44px at touch density',
+    async (_what, name, _position, ui) => {
+      render(ui);
+      const button = screen.getByRole('button', { name });
+      const area = async () => ({
+        height: await resolvedVariant(button, 'after:h-', 'height'),
+        width: await resolvedVariant(button, 'after:w-', 'width'),
+      });
+      expect(await area()).toEqual({ height: 'max(100%, 0px)', width: 'max(100%, 0px)' });
+      document.documentElement.dataset.density = 'touch';
+      expect(await area()).toEqual({ height: 'max(100%, 44px)', width: 'max(100%, 44px)' });
+    },
+  );
 });

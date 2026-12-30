@@ -7,6 +7,7 @@ import { Children, forwardRef, useId, type ReactNode } from 'react';
 import { useScrollTabStop } from '../../hooks/useScrollTabStop';
 import { cn } from '../../utils/cn';
 import { withStickyTriggerFocus } from '../../utils/sticky-focus';
+import { TAP_AREA } from '../../utils/tap-area';
 import { ToastFocusBranch } from '../Toast/ToastFocusBranch';
 
 import { useOpenerFocus } from './useOpenerFocus';
@@ -116,6 +117,7 @@ export const DialogContent = forwardRef<HTMLDivElement, DialogContentProps>(func
               'absolute top-4 right-4 grid h-[28px] w-[28px] place-items-center rounded-sm',
               'text-text-dim hover:text-text',
               'focus-visible:ring-focus-ring outline-none focus-visible:ring-[3px]',
+              TAP_AREA,
             )}
           >
             <IconGlyph name="close" size={16} />

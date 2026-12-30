@@ -12,6 +12,7 @@ import { Anchor } from '../../components/LinkProvider';
 import { Rating } from '../../components/Rating';
 import { cn } from '../../utils/cn';
 import { JsonLd } from '../../utils/JsonLd';
+import { TAP_AREA } from '../../utils/tap-area';
 import { Carousel } from '../Carousel';
 import { Lightbox } from '../Lightbox';
 import type { ListingCardCta, ListingCardFlag, ListingCardSpec } from '../ListingCard';
@@ -601,6 +602,7 @@ export const ListingDetail = forwardRef<HTMLDivElement, ListingDetailProps>(func
               aria-label="Close listing details"
               className={cn(
                 'bg-panel-2 hover:bg-panel-2/80 text-text-muted hover:text-text border-border focus-visible:ring-focus-ring absolute top-3 right-3 inline-grid h-9 w-9 cursor-pointer place-items-center rounded-full border outline-none focus-visible:ring-[3px]',
+                TAP_AREA,
                 cls.close,
               )}
             >

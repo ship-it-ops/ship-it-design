@@ -15,6 +15,7 @@ import {
 import { Drawer } from '../../components/Dialog/Drawer';
 import { Anchor } from '../../components/LinkProvider';
 import { cn } from '../../utils/cn';
+import { TAP_AREA } from '../../utils/tap-area';
 import { NavItem } from '../Sidebar';
 
 /**
@@ -155,7 +156,10 @@ export const NavBar = forwardRef<HTMLElement, NavBarProps>(function NavBar(
         type="button"
         onClick={() => setDrawerOpen(true)}
         aria-label="Open navigation"
-        className="text-text-muted hover:text-text focus-visible:ring-focus-ring rounded-xs px-2 py-1 text-[18px] outline-none focus-visible:ring-[3px]"
+        className={cn(
+          'text-text-muted hover:text-text focus-visible:ring-focus-ring relative rounded-xs px-2 py-1 text-[18px] outline-none focus-visible:ring-[3px]',
+          TAP_AREA,
+        )}
       >
         ☰
       </button>
