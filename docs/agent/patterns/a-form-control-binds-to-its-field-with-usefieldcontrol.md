@@ -2,7 +2,7 @@
 type: pattern
 status: active
 created: 2026-12-12
-updated: 2026-12-12
+updated: 2026-12-30
 summary: A new form control takes its label, hint, error and required state from the Field around it by calling useFieldControl(props, kind) and spreading controlProps last; pick the kind by how the element is named, and wrap an…
 paths: [packages/ui/src/components/Field/*]
 ---
@@ -72,9 +72,13 @@ review (plan [[field-binding-and-form-drawer]], 2026-12-12):
 
 ## When it does not fit
 
-Checkbox, Switch, a single Radio, Slider, Rating, OTP and Dropzone do not bind:
-they carry their own label or are not single labelled controls. The plan lists
-them under Non-goals.
+A single Radio, Slider, Rating and OTP do not bind: they carry their own label or
+are not single labelled controls. The plan lists them under Non-goals.
+
+Checkbox, Switch and Dropzone bind since [[form-controls-in-a-field-and-calendar-dates]]
+(2026-12-30), although they have words of their own: their name joins the field's
+label with those words, so read how they do it before binding another control of
+that kind.
 
 ## Related
 

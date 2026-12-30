@@ -1,6 +1,6 @@
 ---
 type: plan
-status: active
+status: completed
 approval: approved
 created: 2026-12-30
 updated: 2026-12-30
@@ -279,11 +279,31 @@ None open. The maintainer settled these on 2026-12-30:
 
 ## Audit
 
+**The code, 2026-12-30.** An independent reviewer read all four commits. The listing flag over a photo was the main finding (`okText` at 1.3 to 4.9:1, depending on the photo), fixed in `136d9f1`. The guard that should keep the measured tints and the drawn ones the same compared the components with its own copy only; `626c549` pins the measured list too, and the tints of the entity badges in `shipit`. The purple and pink flags still use their base colours, as the maintainer decided for now.
+
+**The plan.**
+
 The planner prototyped T1 and T2 (F-4, F-10), without the command-line flag and its report lines. An independent reader found, on 2026-12-30, that the first design of T3 (a `revert-layer` fallback in the stylesheet) changed `text-sm md:text-body` and five similar mixes in applications that set nothing: 18.57px became 26px. The coordinator replaced it with the design now under Approach and compiled it (F-6). The reader's four smaller points are in T2 and T4.
 
 ## Status
 
-Approved by the maintainer on 2026-12-30, together with the four other plans that were left, to be built on `consumer-requests-2026-12` and pushed there as each part passes. No pull request and no release. An independent reader checks the plan before its build starts.
+Approved by the maintainer on 2026-12-30, together with the four other plans that were left, to be built on `consumer-requests-2026-12` and pushed there as each part passes. No pull request and no release.
+
+**Built on 2026-12-30**, all four tasks, pushed to the branch.
+
+Still to be shown: an application that imports the generated override file through its own bundler. Only the file itself was compiled, with Tailwind.
+
+| Task                        | Commit               |
+| --------------------------- | -------------------- |
+| T1 text on tints            | `b06e14a`            |
+| T2 darker light status text | `53d1890`            |
+| T3 line heights             | `562ae47`            |
+| T4 documentation            | `22b7444`            |
+| Fixes after the review      | `626c549`, `136d9f1` |
+
+Checks: build, tests, types and lint of `tokens` (341 tests), `ui`, `shipit` and the branded fixture, and the docs build pass; `--strict-tints` reports 66 pairs, none below 4.5:1; the contrast check 108 pairs, none failing; `globals.base.css` is unchanged.
+
+Beyond the cards: the flag of a listing, and its "Verified host" badge, now lie on an opaque `bg-panel`. The check measures a tint over a surface, but these lay over the photo, where no text colour can be promised a contrast.
 
 ## Related
 

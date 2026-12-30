@@ -1,6 +1,6 @@
 ---
 type: plan
-status: active
+status: completed
 approval: approved
 created: 2026-12-30
 updated: 2026-12-30
@@ -290,11 +290,30 @@ None open. The maintainer settled these on 2026-12-30:
 
 ## Audit
 
+**The code, 2026-12-30.** An independent reviewer read all five commits and tried them in Chrome. Nothing blocked. Two faults are fixed in `0ee8e5e`: one Escape closed both of two nested things that use `useEscapeWithin`, and now closes only the innermost; a `Dropzone` with the `id` of its `Field`'s `controlId` put that id on two elements, which left the field's label dead. No one has reviewed the fixes yet; the reviewer of the boards plan was asked to.
+
+**The plan.**
+
 The planner prototyped T1 to T5 (F-9), without `onReject` and the disabled `DatePicker`. An independent reader ran that prototype with both added on 2026-12-30: 365 tests of the components concerned pass. Its one serious finding, that `accept="*/*"` refused every file, and its smaller ones are in the cards.
 
 ## Status
 
-Approved by the maintainer on 2026-12-30, together with the four other plans that were left, to be built on `consumer-requests-2026-12` and pushed there as each part passes. No pull request and no release. An independent reader checks the plan before its build starts.
+Approved by the maintainer on 2026-12-30, together with the four other plans that were left, to be built on `consumer-requests-2026-12` and pushed there as each part passes. No pull request and no release.
+
+**Built on 2026-12-30**, all five tasks, pushed to the branch.
+
+Still to be shown, by a person: Safari and Firefox (the types a browser reports for dropped files), a touch device and a screen reader.
+
+| Task                              | Commit    |
+| --------------------------------- | --------- |
+| T1 Checkbox and Switch in a Field | `2f63ddb` |
+| T2 Dropzone                       | `62a2a9a` |
+| T3 DatePicker                     | `53dc2f7` |
+| T4 `inputClassName`               | `75a5e6d` |
+| T5 `useEscapeWithin`              | `53a2e31` |
+| Fixes after the review            | `0ee8e5e` |
+
+Checks: build, tests, types and lint of `ui` (3,585 tests at `0ee8e5e`) and the docs build pass; the date tests pass in UTC, Asia/Dubai and America/Los_Angeles; `picker-check.mjs`, `overlay-check.mjs`, `layout-check.mjs` and `tap-check.mjs` passed at `53a2e31`, the overlay and layout ones again with the fixes.
 
 ## Related
 
