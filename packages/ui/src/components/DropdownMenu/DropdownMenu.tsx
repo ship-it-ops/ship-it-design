@@ -12,6 +12,7 @@ import {
 
 import { cn } from '../../utils/cn';
 import { labelText, MENU_ITEM_BASE } from '../../utils/menu-item';
+import { keepScrollIfStickyTakesFocus } from '../../utils/sticky-focus';
 import { Anchor } from '../LinkProvider';
 
 export const DropdownMenuRoot = RadixMenu.Root;
@@ -22,7 +23,10 @@ export const DropdownMenuLabel = RadixMenu.Label;
 export const DropdownMenuRadioGroup = RadixMenu.RadioGroup;
 
 export const DropdownMenuContent = forwardRef<HTMLDivElement, RadixMenu.DropdownMenuContentProps>(
-  function DropdownMenuContent({ className, sideOffset = 6, align = 'start', ...props }, ref) {
+  function DropdownMenuContent(
+    { className, sideOffset = 6, align = 'start', onCloseAutoFocus, ...props },
+    ref,
+  ) {
     return (
       <RadixMenu.Portal>
         <RadixMenu.Content
@@ -34,6 +38,10 @@ export const DropdownMenuContent = forwardRef<HTMLDivElement, RadixMenu.Dropdown
             'data-[state=open]:animate-[ship-pop-in_140ms_var(--easing-out)]',
             className,
           )}
+          onCloseAutoFocus={(event) => {
+            keepScrollIfStickyTakesFocus();
+            onCloseAutoFocus?.(event);
+          }}
           {...props}
         />
       </RadixMenu.Portal>

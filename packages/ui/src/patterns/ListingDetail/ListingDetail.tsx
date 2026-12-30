@@ -7,6 +7,7 @@ import { forwardRef, useState, type ReactNode } from 'react';
 import { Avatar } from '../../components/Avatar';
 import { Badge } from '../../components/Badge';
 import { Button } from '../../components/Button';
+import { useOpenerFocus } from '../../components/Dialog/useOpenerFocus';
 import { Anchor } from '../../components/LinkProvider';
 import { Rating } from '../../components/Rating';
 import { cn } from '../../utils/cn';
@@ -276,6 +277,7 @@ export const ListingDetail = forwardRef<HTMLDivElement, ListingDetailProps>(func
   },
   ref,
 ) {
+  const { returnFocus } = useOpenerFocus(open);
   const [galleryIndex, setGalleryIndex] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const isSpec = variant === 'spec';
@@ -314,6 +316,7 @@ export const ListingDetail = forwardRef<HTMLDivElement, ListingDetailProps>(func
         />
         <RadixDialog.Content
           ref={ref}
+          onCloseAutoFocus={returnFocus}
           // Match `Dialog.tsx` precedent: only opt out of the
           // aria-describedby link when no description is provided, so the
           // dialog gets a real accessible description when one exists.

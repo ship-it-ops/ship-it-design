@@ -4,6 +4,7 @@ import * as RadixPopover from '@radix-ui/react-popover';
 import { forwardRef } from 'react';
 
 import { cn } from '../../utils/cn';
+import { keepScrollIfStickyTakesFocus } from '../../utils/sticky-focus';
 
 export const PopoverRoot = RadixPopover.Root;
 export const PopoverTrigger = RadixPopover.Trigger;
@@ -13,7 +14,10 @@ export const PopoverClose = RadixPopover.Close;
 export const PopoverArrow = RadixPopover.Arrow;
 
 export const PopoverContent = forwardRef<HTMLDivElement, RadixPopover.PopoverContentProps>(
-  function PopoverContent({ className, align = 'start', sideOffset = 6, ...props }, ref) {
+  function PopoverContent(
+    { className, align = 'start', sideOffset = 6, onCloseAutoFocus, ...props },
+    ref,
+  ) {
     return (
       <RadixPopover.Portal>
         <RadixPopover.Content
@@ -25,6 +29,10 @@ export const PopoverContent = forwardRef<HTMLDivElement, RadixPopover.PopoverCon
             'data-[state=open]:animate-[ship-pop-in_140ms_var(--easing-out)]',
             className,
           )}
+          onCloseAutoFocus={(event) => {
+            keepScrollIfStickyTakesFocus();
+            onCloseAutoFocus?.(event);
+          }}
           {...props}
         />
       </RadixPopover.Portal>

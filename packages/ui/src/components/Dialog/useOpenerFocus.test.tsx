@@ -2,9 +2,13 @@ import * as RadixMenu from '@radix-ui/react-dropdown-menu';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
+import { CommandPalette } from '../../patterns/CommandPalette';
 import { FormDrawer } from '../../patterns/FormDrawer';
+import { Lightbox } from '../../patterns/Lightbox';
+import { ListingDetail } from '../../patterns/ListingDetail';
+import { WizardDialog } from '../../patterns/WizardDialog';
 import {
   ContextMenu,
   ContextMenuContent,
@@ -16,6 +20,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MenuItem } from
 import { AlertDialog, AlertDialogCancel } from './AlertDialog';
 import { Dialog, type DialogProps } from './Dialog';
 import { Drawer } from './Drawer';
+import { Sheet } from './Sheet';
 
 interface OverlayProps {
   open: boolean;
@@ -50,6 +55,31 @@ const overlays = [
     role: 'dialog',
     closeName: 'Cancel',
     Overlay: (props: OverlayProps) => <FormDrawer title="Edit" {...props} />,
+  },
+  {
+    name: 'WizardDialog',
+    role: 'dialog',
+    closeName: 'Cancel',
+    Overlay: ({ children, ...props }: OverlayProps) => (
+      <WizardDialog
+        title="Edit"
+        steps={[{ id: 'only', label: 'Only', content: children }]}
+        cancelLabel="Cancel"
+        onCancel={() => props.onOpenChange(false)}
+        {...props}
+      />
+    ),
+  },
+  {
+    name: 'Sheet',
+    role: 'dialog',
+    closeName: 'Close',
+    Overlay: ({ children, ...props }: OverlayProps) => (
+      <Sheet title="Edit" {...props}>
+        {children}
+        <button onClick={() => props.onOpenChange(false)}>Close</button>
+      </Sheet>
+    ),
   },
 ];
 
@@ -111,7 +141,152 @@ describe.each(overlays)('$name opened through `open`', ({ role, closeName, Overl
   });
 });
 
+describe.each([
+  {
+    name: 'CommandPalette',
+    Overlay: (props: OverlayProps) => (
+      <CommandPalette
+        query=""
+        onQueryChange={() => {}}
+        groups={[]}
+        onSelect={() => {}}
+        {...props}
+      />
+    ),
+  },
+  {
+    name: 'Lightbox',
+    Overlay: (props: OverlayProps) => (
+      <Lightbox items={['one']} renderItem={() => 'Photo'} {...props} />
+    ),
+  },
+  {
+    name: 'ListingDetail',
+    Overlay: (props: OverlayProps) => (
+      <ListingDetail
+        photos={['one']}
+        renderPhoto={() => 'Photo'}
+        title="Listing"
+        price="$1"
+        noStructuredData
+        {...props}
+      />
+    ),
+  },
+])('$name opened through `open`', ({ Overlay }) => {
+  it('returns focus to the opener after Escape', async () => {
+    function OpenedByButton() {
+      const [open, setOpen] = useState(false);
+      return (
+        <>
+          <button onClick={() => setOpen(true)}>Open</button>
+          <Overlay open={open} onOpenChange={setOpen} />
+        </>
+      );
+    }
+    render(<OpenedByButton />);
+    const opener = screen.getByRole('button', { name: 'Open' });
+    await userEvent.click(opener);
+    expect(screen.getByRole('dialog')).toContainElement(document.activeElement as HTMLElement);
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(opener).toHaveFocus());
+  });
+});
+
 describe('useOpenerFocus', () => {
+  it.each([
+    ['sticky', true],
+    ['static', undefined],
+  ])('asks for no scrolling only for an opener in a sticky box: %s', async (position, expected) => {
+    function InHeader() {
+      const [open, setOpen] = useState(false);
+      return (
+        <>
+          <header style={{ position: position as 'sticky' | 'static' }}>
+            <button onClick={() => setOpen(true)}>Open</button>
+          </header>
+          <Dialog open={open} onOpenChange={setOpen} title="Edit" />
+        </>
+      );
+    }
+    render(<InHeader />);
+    const opener = screen.getByRole('button', { name: 'Open' });
+    await userEvent.click(opener);
+    const focus = vi.spyOn(opener, 'focus');
+    await userEvent.keyboard('{Escape}');
+    await waitForClose();
+    expect(opener).toHaveFocus();
+    expect(focus).toHaveBeenCalledTimes(1);
+    expect(focus.mock.calls[0]?.[0]?.preventScroll || undefined).toBe(expected);
+  });
+
+  it('returns focus to what opened a drawer whose button closed it and opened a dialog', async () => {
+    function DrawerThenDialog() {
+      const [drawer, setDrawer] = useState(false);
+      const [dialog, setDialog] = useState(false);
+      return (
+        <>
+          <button onClick={() => setDrawer(true)}>Open</button>
+          <Drawer open={drawer} onOpenChange={setDrawer} title="First">
+            <button
+              onClick={() => {
+                setDrawer(false);
+                setDialog(true);
+              }}
+            >
+              Next
+            </button>
+          </Drawer>
+          <Dialog open={dialog} onOpenChange={setDialog} title="Edit" />
+        </>
+      );
+    }
+    render(<DrawerThenDialog />);
+    const opener = screen.getByRole('button', { name: 'Open' });
+    await userEvent.click(opener);
+    await userEvent.click(screen.getByRole('button', { name: 'Next' }));
+    await waitForClose('dialog', 'First');
+    expect(screen.getByRole('dialog', { name: 'Edit' })).toContainElement(
+      document.activeElement as HTMLElement,
+    );
+    await userEvent.keyboard('{Escape}');
+    await waitForClose();
+    expect(opener).toHaveFocus();
+  });
+
+  it('keeps focus in an open drawer when the button in it that opened a dialog has gone', async () => {
+    function DeleteInDrawer() {
+      const [drawer, setDrawer] = useState(false);
+      const [dialog, setDialog] = useState(false);
+      const [row, setRow] = useState(true);
+      return (
+        <>
+          <button onClick={() => setDrawer(true)}>Open</button>
+          <Drawer open={drawer} onOpenChange={setDrawer} title="First">
+            {row && <button onClick={() => setDialog(true)}>Delete</button>}
+          </Drawer>
+          <Dialog open={dialog} onOpenChange={setDialog} title="Edit">
+            <button
+              onClick={() => {
+                setRow(false);
+                setDialog(false);
+              }}
+            >
+              Confirm
+            </button>
+          </Dialog>
+        </>
+      );
+    }
+    render(<DeleteInDrawer />);
+    const opener = screen.getByRole('button', { name: 'Open' });
+    await userEvent.click(opener);
+    await userEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+    await waitForClose();
+    expect(opener).not.toHaveFocus();
+  });
+
   it('returns focus to what opened an overlay that is mounted already open', async () => {
     function MountedOpen() {
       const [open, setOpen] = useState(false);

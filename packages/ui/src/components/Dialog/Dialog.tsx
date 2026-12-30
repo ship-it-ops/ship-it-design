@@ -6,6 +6,7 @@ import { Children, forwardRef, useId, type ReactNode } from 'react';
 
 import { useScrollTabStop } from '../../hooks/useScrollTabStop';
 import { cn } from '../../utils/cn';
+import { keepScrollIfStickyTakesFocus } from '../../utils/sticky-focus';
 import { ToastFocusBranch } from '../Toast/ToastFocusBranch';
 
 import { useOpenerFocus } from './useOpenerFocus';
@@ -72,6 +73,7 @@ export const DialogContent = forwardRef<HTMLDivElement, DialogContentProps>(func
     onEscapeKeyDown,
     onPointerDownOutside,
     onInteractOutside,
+    onCloseAutoFocus,
     children,
     ...props
   },
@@ -101,6 +103,10 @@ export const DialogContent = forwardRef<HTMLDivElement, DialogContentProps>(func
         onInteractOutside={(event) => {
           onInteractOutside?.(event);
           if (!dismissible) event.preventDefault();
+        }}
+        onCloseAutoFocus={(event) => {
+          keepScrollIfStickyTakesFocus();
+          onCloseAutoFocus?.(event);
         }}
         {...props}
       >

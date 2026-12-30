@@ -7,6 +7,7 @@ import { forwardRef, useId, useState, type AriaAttributes, type ReactNode } from
 import { useFieldControl } from '../../components/Field';
 import { useControllableState } from '../../hooks/useControllableState';
 import { cn } from '../../utils/cn';
+import { keepScrollIfStickyTakesFocus } from '../../utils/sticky-focus';
 import { Calendar, type DateRange } from '../DatePicker/Calendar';
 
 /**
@@ -146,6 +147,7 @@ export const DateRangePicker = forwardRef<HTMLButtonElement, DateRangePickerProp
             aria-labelledby={fieldLabelId}
             aria-label={label}
             sideOffset={6}
+            onCloseAutoFocus={keepScrollIfStickyTakesFocus}
             align="start"
             className="bg-panel border-border rounded-md border p-0 shadow-lg outline-none"
           >

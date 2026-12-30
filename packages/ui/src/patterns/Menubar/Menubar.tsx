@@ -5,6 +5,7 @@ import { forwardRef, useId, type FC, type ReactNode } from 'react';
 
 import { cn } from '../../utils/cn';
 import { labelText, MENU_ITEM_STATES } from '../../utils/menu-item';
+import { keepScrollIfStickyTakesFocus } from '../../utils/sticky-focus';
 
 /**
  * Menubar — desktop-style horizontal menu strip (File, Edit, View, …) built on
@@ -56,7 +57,10 @@ export const MenubarTrigger = forwardRef<HTMLButtonElement, RadixMenubar.Menubar
 MenubarTrigger.displayName = 'MenubarTrigger';
 
 export const MenubarContent = forwardRef<HTMLDivElement, RadixMenubar.MenubarContentProps>(
-  function MenubarContent({ className, sideOffset = 6, align = 'start', ...props }, ref) {
+  function MenubarContent(
+    { className, sideOffset = 6, align = 'start', onCloseAutoFocus, ...props },
+    ref,
+  ) {
     return (
       <RadixMenubar.Portal>
         <RadixMenubar.Content
@@ -68,6 +72,10 @@ export const MenubarContent = forwardRef<HTMLDivElement, RadixMenubar.MenubarCon
             'data-[state=open]:animate-[ship-pop-in_140ms_var(--easing-out)]',
             className,
           )}
+          onCloseAutoFocus={(event) => {
+            keepScrollIfStickyTakesFocus();
+            onCloseAutoFocus?.(event);
+          }}
           {...props}
         />
       </RadixMenubar.Portal>

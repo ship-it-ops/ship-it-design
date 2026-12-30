@@ -2,7 +2,18 @@
 
 import { useEffect, useRef, useState } from 'react';
 
-import { focusQuietly } from '../../utils/quiet-focus';
+import { returnFocusTo } from '../../utils/sticky-focus';
+
+interface Opener {
+  element: HTMLElement;
+  /** The dialog or drawer `element` is in, if any. */
+  panel: Element | null;
+  /** What had focus when that panel opened: the next choice once the panel has gone. */
+  panelOpener: HTMLElement | null;
+}
+
+/** The openers of the overlays that are open, the last opened at the end. */
+const openOverlays: Opener[] = [];
 
 /** Submenus nest: how many menus to climb before giving up on finding a button. */
 const MAX_MENU_DEPTH = 10;
@@ -24,7 +35,7 @@ function findMenuButton(menu: Element): Element | null {
  * of a menu, which goes when the menu closes, the menu's button. `null` when
  * nothing has focus or the menu has no button, as a context menu has none.
  */
-function findOpener(): HTMLElement | null {
+function findOpener(): Opener | null {
   if (typeof document === 'undefined') return null;
   let element: Element | null = document.activeElement;
   for (let depth = 0; depth < MAX_MENU_DEPTH; depth += 1) {
@@ -33,7 +44,15 @@ function findOpener(): HTMLElement | null {
     element = findMenuButton(menu);
   }
   if (!(element instanceof HTMLElement) || element === document.body) return null;
-  return element;
+  const panel = element.closest('[role="dialog"], [role="alertdialog"]');
+  const panelOpener = panel ? (openOverlays.at(-1)?.element ?? null) : null;
+  return { element, panel, panelOpener };
+}
+
+/** Where focus goes back to: the opener or, once the panel it was in has gone, that panel's. */
+function findReturnTarget({ element, panel, panelOpener }: Opener): HTMLElement | null {
+  if (element.isConnected) return element;
+  return panel && !panel.isConnected && panelOpener?.isConnected ? panelOpener : null;
 }
 
 /**
@@ -43,7 +62,8 @@ function findOpener(): HTMLElement | null {
  * - Call `returnFocus` at the end of the content's `onCloseAutoFocus`, after
  *   the caller's own handler. It focuses the opener, unless the default was
  *   prevented, the opener has left the document or something else already has
- *   focus.
+ *   focus. An opener that was in a dialog or drawer that has gone too gives way
+ *   to what opened that one.
  * - Pass `noteInteractOutside` as the content's `onInteractOutside` when such an
  *   interaction closes the overlay. One that is not `modal` then leaves focus
  *   alone, as Radix does: the user is busy elsewhere on the page, and returning
@@ -52,7 +72,7 @@ function findOpener(): HTMLElement | null {
 export function useOpenerFocus(open: boolean | undefined, modal = true) {
   const isOpen = open === true;
   const [wasOpen, setWasOpen] = useState(false);
-  const [opener, setOpener] = useState<HTMLElement | null>(null);
+  const [opener, setOpener] = useState<Opener | null>(null);
   if (isOpen !== wasOpen) {
     setWasOpen(isOpen);
     // Read during render on purpose: by the time a layout effect or
@@ -60,6 +80,14 @@ export function useOpenerFocus(open: boolean | undefined, modal = true) {
     // inside the overlay. The opener is kept on close, when it is needed.
     if (isOpen) setOpener(findOpener());
   }
+
+  useEffect(() => {
+    if (!isOpen || !opener) return;
+    openOverlays.push(opener);
+    return () => {
+      openOverlays.splice(openOverlays.indexOf(opener), 1);
+    };
+  }, [isOpen, opener]);
 
   const interactedOutsideRef = useRef(false);
   useEffect(() => {
@@ -80,12 +108,13 @@ export function useOpenerFocus(open: boolean | undefined, modal = true) {
 
   return {
     returnFocus: (event: Event) => {
-      if (event.defaultPrevented || !opener?.isConnected) return;
+      const target = opener && findReturnTarget(opener);
+      if (event.defaultPrevented || !target) return;
       if (!modal && interactedOutsideRef.current) return;
       const focused = document.activeElement;
       if (focused && focused !== document.body) return;
       event.preventDefault();
-      focusQuietly(opener);
+      returnFocusTo(target);
     },
     noteInteractOutside: () => {
       interactedOutsideRef.current = true;

@@ -4,8 +4,10 @@ import * as RadixDialog from '@radix-ui/react-dialog';
 import { forwardRef, type ReactNode } from 'react';
 
 import { cn } from '../../utils/cn';
+import { ToastFocusBranch } from '../Toast/ToastFocusBranch';
 
 import { DialogOverlay, DialogPortal, DialogRoot } from './Dialog';
+import { useOpenerFocus } from './useOpenerFocus';
 
 export interface SheetProps extends RadixDialog.DialogProps {
   /** Optional title rendered above the body. */
@@ -23,6 +25,7 @@ export const Sheet = forwardRef<HTMLDivElement, SheetProps>(function Sheet(
   { title, width = 'min(640px, 90vw)', children, ...rootProps },
   ref,
 ) {
+  const { returnFocus, noteInteractOutside } = useOpenerFocus(rootProps.open, rootProps.modal);
   return (
     <DialogRoot {...rootProps}>
       <DialogPortal>
@@ -36,6 +39,8 @@ export const Sheet = forwardRef<HTMLDivElement, SheetProps>(function Sheet(
             'data-[state=open]:animate-[ship-slide-in-bottom_220ms_var(--easing-out)]',
           )}
           style={{ width }}
+          onCloseAutoFocus={returnFocus}
+          onInteractOutside={noteInteractOutside}
         >
           {title ? (
             <RadixDialog.Title className="font-heading text-body-lg mb-1 font-medium">
@@ -45,6 +50,7 @@ export const Sheet = forwardRef<HTMLDivElement, SheetProps>(function Sheet(
             <RadixDialog.Title className="sr-only">Sheet</RadixDialog.Title>
           )}
           {children}
+          <ToastFocusBranch />
         </RadixDialog.Content>
       </DialogPortal>
     </DialogRoot>

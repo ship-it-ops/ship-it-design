@@ -255,8 +255,9 @@ export const AppShell = forwardRef<HTMLDivElement, AppShellProps>(function AppSh
   const returnFocusToPage = (event: Event) => {
     event.preventDefault();
     const menuButton = menuButtonRef.current;
-    menuButton?.focus();
-    if (document.activeElement !== menuButton) railRef.current?.focus();
+    // Both are in sticky boxes, always in view: focus must not scroll the page to them.
+    menuButton?.focus({ preventScroll: true });
+    if (document.activeElement !== menuButton) railRef.current?.focus({ preventScroll: true });
   };
 
   const closeOnNavigation = (event: ReactMouseEvent<HTMLDivElement>) => {

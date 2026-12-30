@@ -6,6 +6,7 @@ import { forwardRef, useId, useState, type AriaAttributes, type ReactNode } from
 import { useFieldControl } from '../../components/Field';
 import { useControllableState } from '../../hooks/useControllableState';
 import { cn } from '../../utils/cn';
+import { keepScrollIfStickyTakesFocus } from '../../utils/sticky-focus';
 
 import { Calendar } from './Calendar';
 
@@ -127,6 +128,7 @@ export const DatePicker = forwardRef<HTMLButtonElement, DatePickerProps>(functio
           aria-label={label}
           align="start"
           sideOffset={6}
+          onCloseAutoFocus={keepScrollIfStickyTakesFocus}
           className="z-popover outline-none data-[state=open]:animate-[ship-pop-in_140ms_var(--easing-out)]"
         >
           <Calendar

@@ -14,6 +14,7 @@ import {
 
 import { Button } from '../../components/Button';
 import { DialogContent, DialogRoot } from '../../components/Dialog';
+import { useOpenerFocus } from '../../components/Dialog/useOpenerFocus';
 import { useIsomorphicLayoutEffect } from '../../hooks/useIsomorphicLayoutEffect';
 import { useScrollTabStop } from '../../hooks/useScrollTabStop';
 import { cn } from '../../utils/cn';
@@ -111,6 +112,7 @@ export const WizardDialog = forwardRef<HTMLDivElement, WizardDialogProps>(functi
   },
   ref,
 ) {
+  const { returnFocus } = useOpenerFocus(open);
   const [current, setCurrent] = useState(initialStep);
 
   const total = steps.length;
@@ -175,6 +177,7 @@ export const WizardDialog = forwardRef<HTMLDivElement, WizardDialogProps>(functi
         ref={ref}
         className="flex max-h-[calc(100dvh-40px)] flex-col"
         width={width}
+        onCloseAutoFocus={returnFocus}
         // Opt out of Radix's a11y description warning when the caller omits a
         // visible description (see comment in `Dialog.tsx`).
         {...(description ? {} : { 'aria-describedby': undefined })}

@@ -4,6 +4,7 @@ import * as RadixDialog from '@radix-ui/react-dialog';
 import { IconGlyph } from '@ship-it-ui/icons';
 import { forwardRef, useCallback, useEffect, type KeyboardEvent, type ReactNode } from 'react';
 
+import { useOpenerFocus } from '../../components/Dialog/useOpenerFocus';
 import { useControllableState } from '../../hooks/useControllableState';
 import { cn } from '../../utils/cn';
 
@@ -54,6 +55,7 @@ export const Lightbox = forwardRef<HTMLDivElement, LightboxProps>(function Light
   },
   ref,
 ) {
+  const { returnFocus } = useOpenerFocus(open);
   const N = items.length;
   const isLooping = loop && N > 1;
   const [active, setActive] = useControllableState<number>({
@@ -102,6 +104,7 @@ export const Lightbox = forwardRef<HTMLDivElement, LightboxProps>(function Light
         <RadixDialog.Content
           ref={ref}
           onKeyDown={onKey}
+          onCloseAutoFocus={returnFocus}
           aria-describedby={undefined}
           className={cn(
             'z-modal fixed inset-0 flex items-center justify-center outline-none',
