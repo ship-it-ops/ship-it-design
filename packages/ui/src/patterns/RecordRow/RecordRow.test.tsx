@@ -262,6 +262,13 @@ describe('RecordRow', () => {
       expect(navigate.mock.calls).toEqual([['/s/1']]);
     });
 
+    it('focuses the link when the subtitle is clicked', async () => {
+      const user = userEvent.setup();
+      renderLinked();
+      await user.click(screen.getByText('Payments team'));
+      expect(screen.getByRole('link', { name: 'payment-webhook-v2' })).toHaveFocus();
+    });
+
     it("follows the link once when the row's own padding is clicked", async () => {
       const user = userEvent.setup();
       const { container } = render(
@@ -324,12 +331,24 @@ describe('RecordRow', () => {
       expect(onOpen).toHaveBeenCalledTimes(1);
     });
 
+    it('has focus on its button when onClick runs, for a click on the subtitle', async () => {
+      const user = userEvent.setup();
+      const { onOpen } = renderClickable();
+      const button = screen.getByRole('button', { name: 'payment-webhook-v2' });
+      const focusedOnClick: Array<Element | null> = [];
+      onOpen.mockImplementation(() => focusedOnClick.push(document.activeElement));
+      await user.click(screen.getByText('Payments team'));
+      expect(focusedOnClick).toEqual([button]);
+      expect(button).toHaveFocus();
+    });
+
     it('does not call onClick when an action is clicked', async () => {
       const user = userEvent.setup();
       const { onOpen, onRestart } = renderClickable();
       await user.click(screen.getByRole('button', { name: 'Restart' }));
       expect(onRestart).toHaveBeenCalledTimes(1);
       expect(onOpen).not.toHaveBeenCalled();
+      expect(screen.getByRole('button', { name: 'Restart' })).toHaveFocus();
     });
   });
 

@@ -1,11 +1,13 @@
 import type { MouseEvent } from 'react';
 
 import { clickStartedOnInteractive } from './interactive-target';
+import { focusQuietly } from './quiet-focus';
 
 /**
  * Passes a plain primary click on a container to the control inside it, such
  * as the link of a table row or of a record card, through the control's own
  * `click()`, so an app's router handles it exactly as a click on the control.
+ * The control has focus by then, without a ring, as after a click on it.
  * Call it from the container's `onClick`; the container is
  * `event.currentTarget`.
  *
@@ -41,5 +43,8 @@ export function forwardClickToControl(
   }
   // The click ended a text selection.
   if (window.getSelection()?.toString()) return;
+  // `click()` moves no focus, and an overlay the control opens returns focus to
+  // what had it. No scrolling: the control can be out of sight of the click.
+  focusQuietly(control, { preventScroll: true, focusVisible: false });
   control.click();
 }

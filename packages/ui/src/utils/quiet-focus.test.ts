@@ -47,4 +47,11 @@ describe('focusQuietly', () => {
     focusQuietly(input, { preventScroll: true });
     expect(focus).toHaveBeenCalledWith({ preventScroll: true });
   });
+
+  it('passes focusVisible to focus()', () => {
+    const input = addInput();
+    const focus = vi.spyOn(input, 'focus');
+    focusQuietly(input, { preventScroll: true, focusVisible: false });
+    expect(focus).toHaveBeenCalledWith({ preventScroll: true, focusVisible: false });
+  });
 });

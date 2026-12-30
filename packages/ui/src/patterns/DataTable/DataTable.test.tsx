@@ -1,5 +1,5 @@
 import { IconGlyph } from '@ship-it-ui/icons';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createRef, forwardRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
@@ -768,6 +768,13 @@ describe('DataTable', () => {
       for (const row of screen.getAllByRole('row')) expect(row).not.toHaveClass('cursor-pointer');
     });
 
+    it("focuses the row's link when another cell is clicked", async () => {
+      const user = userEvent.setup();
+      renderLinked();
+      await user.click(within(bodyRow(0)).getByText('Payments'));
+      expect(within(bodyRow(0)).getByRole('link')).toHaveFocus();
+    });
+
     describe('does not follow the link', () => {
       /** Renders a selectable linked table; returns its selection spy. */
       function renderSelectable(props: Partial<DataTableProps<Row>> = {}) {
@@ -852,6 +859,7 @@ describe('DataTable', () => {
           await user.click(within(bodyRow(0)).getByText('Payments'));
           await user.keyboard(`{/${key}}`);
           expect(navigate).not.toHaveBeenCalled();
+          expect(within(bodyRow(0)).getByRole('link')).not.toHaveFocus();
           expect(onSelectionChange).not.toHaveBeenCalled();
         },
       );
@@ -864,6 +872,7 @@ describe('DataTable', () => {
         } as Selection);
         await user.click(within(bodyRow(0)).getByText('Payments'));
         expect(navigate).not.toHaveBeenCalled();
+        expect(within(bodyRow(0)).getByRole('link')).not.toHaveFocus();
         expect(onSelectionChange).not.toHaveBeenCalled();
       });
     });
@@ -1072,7 +1081,38 @@ describe('DataTable', () => {
       await user.click(within(bodyRow(1)).getByText('Payments'));
       expect(seen).toEqual([button]);
       expect(quiet).toEqual([true]);
-      expect(focus).toHaveBeenLastCalledWith({ preventScroll: true });
+      expect(focus).toHaveBeenLastCalledWith({ preventScroll: true, focusVisible: false });
+    });
+
+    it('focuses the button without a ring for a click on it that did not focus it', () => {
+      const seen: Array<Element | null> = [];
+      renderOpenable({ onRowOpen: () => seen.push(document.activeElement) });
+      const button = screen.getByRole('button', { name: 'ledger-core' });
+      const focus = vi.spyOn(button, 'focus');
+      // Safari does not focus a button on a mouse click; `userEvent` does, so
+      // the click is dispatched by hand.
+      fireEvent.click(button, { detail: 1 });
+      expect(seen).toEqual([button]);
+      expect(focus.mock.calls).toEqual([[{ preventScroll: true, focusVisible: false }]]);
+    });
+
+    it('leaves the ring to the browser for a programmatic click on the button', () => {
+      renderOpenable();
+      const button = screen.getByRole('button', { name: 'ledger-core' });
+      const focus = vi.spyOn(button, 'focus');
+      button.click();
+      expect(focus.mock.calls).toEqual([[{ preventScroll: true }]]);
+    });
+
+    it('does not focus the button again when it has focus already', async () => {
+      const user = userEvent.setup();
+      const { onRowOpen } = renderOpenable();
+      const button = screen.getByRole('button', { name: 'ledger-core' });
+      button.focus();
+      const focus = vi.spyOn(button, 'focus');
+      await user.keyboard('{Enter}');
+      expect(onRowOpen).toHaveBeenCalledTimes(1);
+      expect(focus).not.toHaveBeenCalled();
     });
 
     it.each<[string, () => HTMLElement]>([

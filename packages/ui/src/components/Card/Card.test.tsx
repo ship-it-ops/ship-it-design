@@ -199,6 +199,63 @@ describe('Card', () => {
       expect(onActivate).not.toHaveBeenCalled();
     });
 
+    it('focuses its button without a ring or a scroll before onClick runs, for a mouse click on its text', async () => {
+      const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+      const focusedOnClick: Array<Element | null> = [];
+      render(
+        <Card title="Deploys" onClick={() => focusedOnClick.push(document.activeElement)}>
+          body
+        </Card>,
+      );
+      const button = screen.getByRole('button', { name: 'Deploys' });
+      await userEvent.click(screen.getByText('body'));
+      expect(focusedOnClick).toEqual([button]);
+      expect(button).toHaveFocus();
+      expect(focus.mock.calls).toEqual([[{ preventScroll: true, focusVisible: false }]]);
+    });
+
+    it('leaves focus where onClick moves it', async () => {
+      render(
+        <>
+          <Card title="Deploys" onClick={() => screen.getByRole('textbox').focus()}>
+            body
+          </Card>
+          <input aria-label="Filter" />
+        </>,
+      );
+      await userEvent.click(screen.getByText('body'));
+      expect(screen.getByRole('textbox', { name: 'Filter' })).toHaveFocus();
+    });
+
+    it('moves no focus for a click on another control inside it', async () => {
+      render(
+        <Card title="Deploys" actions={<button>Edit</button>} onClick={() => {}}>
+          body
+        </Card>,
+      );
+      await userEvent.click(screen.getByRole('button', { name: 'Edit' }));
+      expect(screen.getByRole('button', { name: 'Edit' })).toHaveFocus();
+    });
+
+    it('moves no focus for a programmatic click() on its button or its root', () => {
+      const onClick = vi.fn();
+      render(<Card data-testid="card" title="Deploys" onClick={onClick} />);
+      const button = screen.getByRole('button', { name: 'Deploys' });
+      button.click();
+      screen.getByTestId('card').click();
+      expect(onClick).toHaveBeenCalledTimes(2);
+      expect(button).not.toHaveFocus();
+    });
+
+    it('does not focus its button again for the keyboard', async () => {
+      render(<Card title="Deploys" onClick={() => {}} />);
+      await userEvent.tab();
+      const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+      await userEvent.keyboard('{Enter}');
+      expect(screen.getByRole('button', { name: 'Deploys' })).toHaveFocus();
+      expect(focus).not.toHaveBeenCalled();
+    });
+
     it('does not call onClick for a click on a link in its body', async () => {
       const onClick = vi.fn();
       render(

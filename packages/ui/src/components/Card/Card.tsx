@@ -15,6 +15,7 @@ import {
 import { cn } from '../../utils/cn';
 import { Heading, type HeadingLevel } from '../../utils/Heading';
 import { clickStartedOnInteractive } from '../../utils/interactive-target';
+import { focusQuietly } from '../../utils/quiet-focus';
 import { Anchor } from '../LinkProvider';
 
 const cardStyles = cva(
@@ -151,7 +152,8 @@ function splitAriaProps(props: HTMLAttributes<HTMLDivElement>): {
  * the root, so an `overflow-hidden` card does not clip it.
  *
  * The button ignores the pointer, so a mouse click lands on what the user
- * sees and reaches the root's `onClick` as it bubbles. Controls in `actions`
+ * sees and reaches the root's `onClick` as it bubbles. Such a click focuses
+ * the button first, without drawing the ring. Controls in `actions`
  * are siblings of that button, not inside it, so they stay separately
  * operable; a click on one, or on a link, form control or ARIA widget in the
  * body, does not also fire `onClick`. A custom control that is none of those
@@ -236,6 +238,11 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
           if (event.detail === 0 && onActivate) {
             onActivate();
             return;
+          }
+          // The button ignores the pointer, so the click has not focused it, and
+          // an overlay `onClick` opens returns focus to what had it.
+          if (event.detail > 0 && button) {
+            focusQuietly(button, { preventScroll: true, focusVisible: false });
           }
           onClick?.(event);
         }

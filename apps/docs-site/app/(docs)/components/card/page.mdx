@@ -14,7 +14,8 @@ A clickable card is one button for the keyboard and for screen readers, named by
 described by its description. Put secondary controls in `actions`: they stay separately operable,
 and a click on one does not also fire the card's `onClick`. A custom control inside a clickable
 card that is not a native control or a standard ARIA widget should carry `data-interactive`, so
-clicks on it do not activate the card. Keyboard focus lands on that inner
+clicks on it do not activate the card. A mouse click or a tap on the card focuses its button without
+drawing a ring, so a dialog opened from `onClick` returns focus there. Keyboard focus lands on that inner
 button and not on the card's root, so a focus style of your own belongs in `has-[:focus-visible]:`
 or `focus-within:` classes, and code that focuses the card should focus its button. A `<label>`
 that wraps a clickable card and another control should name that control with `htmlFor`, since

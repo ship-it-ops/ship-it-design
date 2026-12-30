@@ -547,10 +547,17 @@ function RowButton({ onOpen, children }: { onOpen: () => void; children: ReactNo
         // React also sends here a click on something the cell portals out,
         // such as a tooltip.
         if (!event.currentTarget.contains(event.target as Node)) return;
-        // A click passed on from the row has not focused the button, and an
-        // overlay returns focus to what has it on opening. No scrolling: in a
-        // wide table the button can be out of sight of the cell clicked.
-        focusQuietly(event.currentTarget, { preventScroll: true });
+        // Safari does not focus a button on a click, and an overlay returns
+        // focus to what has it on opening. A button that has focus already, from
+        // the keyboard or a click passed on from the row, keeps its ring or its
+        // lack of one.
+        if (event.currentTarget !== document.activeElement) {
+          focusQuietly(event.currentTarget, {
+            preventScroll: true,
+            // A pointer click has a `detail` of 1 or more, and draws no ring.
+            ...(event.detail > 0 && { focusVisible: false }),
+          });
+        }
         onOpen();
       }}
     >

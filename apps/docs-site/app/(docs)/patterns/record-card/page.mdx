@@ -36,7 +36,8 @@ The card itself has no role and no tab stop.
 
 A card with a link or a button shows a pointer cursor and lifts on hover. A mouse click anywhere on
 it is passed to the title, through the title's own click, so an app's router handles it exactly as
-it handles a click on the title. These clicks are not passed on:
+it handles a click on the title. The click also focuses the title's link or button, without drawing
+a ring, so a dialog it opens returns focus there. These clicks are not passed on:
 
 - A click on another control: a button or a menu in `actions`, a link, a button or an input in the
   body, or something a control renders in a portal, such as a menu's items. Each stays a separate
