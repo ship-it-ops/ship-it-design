@@ -64,7 +64,9 @@ dist
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <title>Packed app</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>My app</title>
+    <link rel="icon" href="data:," />
   </head>
   <body>
     <div id="root"></div>
@@ -73,15 +75,8 @@ dist
 </html>
 ```
 
-Change the title to your app's, and add these two lines under the `charset` one:
-
-```html
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<link rel="icon" href="data:," />
-```
-
-The first fits the page to a phone's screen. The second says that the app has no icon yet, so that
-the browser does not report a missing one. Point it at your icon when you have one.
+The icon line says that the app has no icon yet, so that the browser does not report a missing one.
+Point it at your icon when you have one.
 
 ## Install
 
