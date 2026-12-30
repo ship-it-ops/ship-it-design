@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { Checkbox } from '../components/Checkbox/Checkbox';
 import { Radio, RadioGroup } from '../components/Radio/Radio';
 import { Switch } from '../components/Switch/Switch';
+import { TOGGLE_TAP_AREA } from '../utils/tap-area';
 
 import { resolvedSizes, resolvedVariant } from './resolve-styles';
 
@@ -266,6 +267,56 @@ describe('Radio', () => {
     });
     expect(await resolvedSizes(screen.getByText('Everyone on team'))).toMatchObject({
       'font-size': '15px',
+    });
+  });
+});
+
+describe('the area that takes a press', () => {
+  const toggles = [
+    ['switch', <Switch key="switch" label="Wi-Fi" />],
+    ['switch', <Switch key="switch-sm" size="sm" label="Wi-Fi" />],
+    ['checkbox', <Checkbox key="checkbox" label="Remember me" />],
+    [
+      'radio',
+      <RadioGroup key="radio" aria-label="Visibility">
+        <Radio value="team" label="Everyone on team" />
+      </RadioGroup>,
+    ],
+  ] as const;
+
+  async function areaOf(control: HTMLElement) {
+    return {
+      height: await resolvedVariant(control, 'after:h-', 'height'),
+      width: await resolvedVariant(control, 'after:w-', 'width'),
+    };
+  }
+
+  it.each(toggles)('%s: is centred on the control', (role, ui) => {
+    render(ui);
+    expect(screen.getByRole(role)).toHaveClass('relative', ...TOGGLE_TAP_AREA.split(' '));
+  });
+
+  it.each(toggles)('%s: is at least 24px, and 44px inside a touch scope', async (role, ui) => {
+    const { unmount } = render(ui);
+    expect(await areaOf(screen.getByRole(role))).toEqual({
+      height: 'max(100%, 24px)',
+      width: 'max(100%, 24px)',
+    });
+    unmount();
+    renderInTouchScope(ui);
+    expect(await areaOf(screen.getByRole(role))).toEqual({
+      height: 'max(100%, 44px)',
+      width: 'max(100%, 44px)',
+    });
+  });
+
+  it.each([
+    ['comfortable', 'auto'],
+    ['touch', '44px'],
+  ] as const)('a switch has the minimum row height, %s', async (density, minHeight) => {
+    render(<Switch density={density} label="Wi-Fi" />);
+    expect(await resolvedSizes(parentOf(screen.getByRole('switch')))).toMatchObject({
+      'min-height': minHeight,
     });
   });
 });

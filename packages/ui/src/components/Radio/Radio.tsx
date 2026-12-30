@@ -4,6 +4,7 @@ import * as RadixRadio from '@radix-ui/react-radio-group';
 import { forwardRef, useId, type ReactNode } from 'react';
 
 import { cn } from '../../utils/cn';
+import { TOGGLE_TAP_AREA } from '../../utils/tap-area';
 import { useFieldControl } from '../Field';
 
 /* ───── RadioGroup ───── */
@@ -86,7 +87,8 @@ export const Radio = forwardRef<HTMLButtonElement, RadioProps>(function Radio(
         ref={ref}
         id={id}
         className={cn(
-          'grid h-[var(--check-size)] w-[var(--check-size)] place-items-center rounded-full',
+          'relative grid h-[var(--check-size)] w-[var(--check-size)] place-items-center rounded-full',
+          TOGGLE_TAP_AREA,
           'bg-panel border-border-strong border-[length:var(--check-border)]',
           'data-[state=checked]:border-primary',
           'transition-[border-color] duration-(--duration-micro)',

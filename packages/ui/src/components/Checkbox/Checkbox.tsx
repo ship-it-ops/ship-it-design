@@ -4,6 +4,7 @@ import * as RadixCheckbox from '@radix-ui/react-checkbox';
 import { forwardRef, useId, type ReactNode } from 'react';
 
 import { cn } from '../../utils/cn';
+import { TOGGLE_TAP_AREA } from '../../utils/tap-area';
 
 export interface CheckboxProps extends Omit<RadixCheckbox.CheckboxProps, 'asChild' | 'children'> {
   /** Optional inline label rendered to the right of the box. */
@@ -46,7 +47,8 @@ export const Checkbox = forwardRef<HTMLButtonElement, CheckboxProps>(function Ch
         ref={ref}
         id={id}
         className={cn(
-          'grid place-items-center',
+          'relative grid place-items-center',
+          TOGGLE_TAP_AREA,
           'h-[var(--check-size)] w-[var(--check-size)] rounded-[var(--check-radius)] border-[length:var(--check-border)]',
           'bg-panel border-border-strong',
           'data-[state=checked]:bg-primary data-[state=checked]:border-primary',

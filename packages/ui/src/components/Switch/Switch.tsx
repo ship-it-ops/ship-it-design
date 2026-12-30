@@ -4,6 +4,7 @@ import * as RadixSwitch from '@radix-ui/react-switch';
 import { forwardRef, useId, type ReactNode } from 'react';
 
 import { cn } from '../../utils/cn';
+import { TOGGLE_TAP_AREA } from '../../utils/tap-area';
 
 export interface SwitchProps extends Omit<RadixSwitch.SwitchProps, 'asChild' | 'children'> {
   /** Optional inline label rendered to the right of the switch. */
@@ -40,7 +41,7 @@ export const Switch = forwardRef<HTMLButtonElement, SwitchProps>(function Switch
     <span
       data-density={density}
       className={cn(
-        'inline-flex items-center gap-2 select-none',
+        'inline-flex min-h-[var(--check-min-h)] items-center gap-2 select-none',
         // Radix shifts the native input it renders in a form by its own width, to
         // pull it back over the button before it. In this flex box the input starts at
         // the start edge already, and the shift would put it outside the box.
@@ -57,6 +58,7 @@ export const Switch = forwardRef<HTMLButtonElement, SwitchProps>(function Switch
           'bg-panel-2 border-border data-[state=checked]:bg-primary data-[state=checked]:border-primary',
           'focus-visible:ring-focus-ring outline-none focus-visible:ring-[3px]',
           'disabled:cursor-not-allowed',
+          TOGGLE_TAP_AREA,
           trackClasses[size],
         )}
         {...props}
