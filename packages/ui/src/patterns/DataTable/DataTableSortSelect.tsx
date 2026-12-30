@@ -11,9 +11,11 @@ import type { DataTableColumn, DataTableSort } from './DataTable';
 /**
  * DataTableSortSelect — sorts a `DataTable` from outside the table: a select
  * of its sortable columns and a button that flips the direction. A column with
- * `hideBelow` loses its clickable header on small screens; place this control
- * beside the table, show it only there (typically with `className="md:hidden"`)
- * and drive the table with the same controlled `sort` and `onSortChange`.
+ * `hideBelow` loses its clickable header on small screens, and the table's
+ * `sortSelect` shows this control above the table there. Use it yourself to
+ * put it elsewhere, such as in a toolbar: show it only on small screens
+ * (typically with `className="md:hidden"`) and drive the table with the same
+ * controlled `sort` and `onSortChange`.
  *
  * Like `DataTable`, this is a generic component, and the `forwardRef` helper
  * loses the generic type, so it is a plain function: it takes no ref and
@@ -24,15 +26,16 @@ import type { DataTableColumn, DataTableSort } from './DataTable';
 export interface DataTableSortSelectProps<T> {
   /**
    * The table's columns. Each column with an `accessor` becomes an option,
-   * labelled by its `header`, or by its `key` when the header is not a string.
+   * named by its `label`, by its `header` when that is a string, or by its
+   * `key`. A column with `sortLabels` becomes two, one per direction.
    */
   columns: ReadonlyArray<DataTableColumn<T>>;
   /** The table's sort state; `null` when nothing is sorted. */
   sort: DataTableSort | null;
   /**
    * Called with the next sort state. A chosen column keeps the current
-   * direction, or sorts `asc` when nothing was sorted; the default order
-   * gives `null`.
+   * direction, or sorts `asc` when nothing was sorted; an option from
+   * `sortLabels` sets its own direction; the default order gives `null`.
    */
   onSortChange: (sort: DataTableSort | null) => void;
   /** Accessible name of the select. */
@@ -41,6 +44,26 @@ export interface DataTableSortSelectProps<T> {
   unsortedLabel?: string;
   /** Class for the row that holds the select and the direction button. */
   className?: string;
+}
+
+/** One option of the select. */
+interface SortChoice {
+  label: string;
+  /** The column it sorts by; `null` clears the sort. */
+  key: string | null;
+  /** The direction it sets. Without one, the current direction stays. */
+  direction?: DataTableSort['direction'];
+}
+
+/** The options of a sortable column: one per direction with `sortLabels`, otherwise one. */
+function columnChoices<T>({ key, header, label, sortLabels }: DataTableColumn<T>): SortChoice[] {
+  if (sortLabels) {
+    return [
+      { label: sortLabels.asc, key, direction: 'asc' },
+      { label: sortLabels.desc, key, direction: 'desc' },
+    ];
+  }
+  return [{ label: label ?? (typeof header === 'string' ? header : key), key }];
 }
 
 export function DataTableSortSelect<T>({
@@ -54,13 +77,22 @@ export function DataTableSortSelect<T>({
   const sortable = columns.filter((col) => col.accessor);
   // The table ignores a sort on a column that cannot sort, so this shows it as unsorted too.
   const activeSort = sort && sortable.some((col) => col.key === sort.key) ? sort : null;
-  const options: SelectOption[] = [
-    { value: '', label: unsortedLabel },
-    ...sortable.map((col) => ({
-      value: col.key,
-      label: typeof col.header === 'string' ? col.header : col.key,
-    })),
+  const choices: SortChoice[] = [
+    { label: unsortedLabel, key: null },
+    ...sortable.flatMap(columnChoices),
   ];
+  // An option's value is its index in `choices`: a column's key may hold any
+  // character, so a key and a direction joined in one value could be misread.
+  const options: SelectOption[] = choices.map((choice, index) => ({
+    value: String(index),
+    label: choice.label,
+  }));
+  const activeIndex = activeSort
+    ? choices.findIndex(
+        ({ key, direction }) =>
+          key === activeSort.key && (!direction || direction === activeSort.direction),
+      )
+    : 0;
   const nextDirection = activeSort?.direction === 'desc' ? 'asc' : 'desc';
 
   return (
@@ -68,10 +100,13 @@ export function DataTableSortSelect<T>({
       <Select
         aria-label={label}
         options={options}
-        value={activeSort?.key ?? ''}
-        onValueChange={(key) =>
-          onSortChange(key === '' ? null : { key, direction: activeSort?.direction ?? 'asc' })
-        }
+        value={String(activeIndex)}
+        onValueChange={(value) => {
+          const choice = choices[Number(value)];
+          if (!choice) return;
+          const { key, direction = activeSort?.direction ?? 'asc' } = choice;
+          onSortChange(key === null ? null : { key, direction });
+        }}
       />
       <IconButton
         // The glyph shows the current direction, as the sorted header's arrow does.

@@ -80,14 +80,34 @@ every body cell are hidden below that breakpoint. It is CSS only:
 nothing reads the viewport in JavaScript.
 
 A hidden header cannot be clicked, so its column can no longer be
-sorted from the table. `DataTableSortSelect` gives that back from
-outside the table: a select of the sortable columns, with a "Default
-order" choice that clears the sort, and a button that flips the
-direction (disabled while nothing is sorted). Place it beside the
-table, show it only where the headers are hidden, typically with
+sorted from the table. Pass `sortSelect` to give that back: above the
+table, a select of the sortable columns, with a "Default order" choice
+that clears the sort, and a button that flips the direction (disabled
+while nothing is sorted). It uses the table's own sort state, so there
+is nothing to wire up, and it shows only while a sortable column is
+hidden: below the widest `hideBelow` among the sortable columns. A table
+with no such column does not render it.
+
+Two column fields set what the select says:
+
+- **`label`** names a column whose `header` is not a string. Without it,
+  such a column is listed by its `key`.
+- **`sortLabels`**, such as
+  `{ asc: 'Oldest first', desc: 'Newest first' }`, lists the column as
+  two options, one per direction, in place of one with its name. The
+  options stand alone in the list, so write labels that make sense
+  without the column's name.
+
+Narrow the browser window below the `md` breakpoint to see the select in
+the preview.
+
+<LivePreview example="data-table/sort-select" />
+
+To put the control somewhere else, such as in a toolbar, leave
+`sortSelect` off and render a `DataTableSortSelect` yourself. Show it
+only where the headers are hidden, typically with
 `className="md:hidden"`, and drive the table with the same controlled
-`sort` and `onSortChange`. Narrow the browser window below the `md`
-breakpoint to see it in the preview.
+`sort` and `onSortChange`.
 
 <LivePreview example="data-table/responsive" />
 
@@ -95,13 +115,13 @@ breakpoint to see it in the preview.
 
 - **`columns: ReadonlyArray<DataTableColumn<T>>`** (required) — the
   table's columns. Each column with an `accessor` becomes an option,
-  labelled by its `header`, or by its `key` when the header is not a
-  string.
+  named by its `label`, by its `header` when that is a string, or by its
+  `key`. A column with `sortLabels` becomes two, one per direction.
 - **`sort: DataTableSort | null`** (required) — the table's sort state.
 - **`onSortChange: (sort: DataTableSort | null) => void`** (required) —
   called with the next sort. A chosen column keeps the current
-  direction, or sorts `asc` when nothing was sorted; the default order
-  gives `null`.
+  direction, or sorts `asc` when nothing was sorted; an option from
+  `sortLabels` sets its own direction; the default order gives `null`.
 - **`label?: string`** — accessible name of the select. Default
   `'Sort by'`.
 - **`unsortedLabel?: string`** — label of the option that clears the
@@ -243,6 +263,10 @@ Each column is an object describing one column of the table.
 - **`key: string`** (required) — stable id for the column. Used as
   the React key and as the value matched against `sort.key`.
 - **`header: ReactNode`** (required) — header cell content.
+- **`label?: string`** — the column's name as text, used by the sort
+  select for a `header` that is not a string.
+- **`sortLabels?: { asc: string; desc: string }`** — what each direction
+  is called in the sort select. See [Small screens](#small-screens).
 - **`cell?: (row: T) => ReactNode`** — custom cell renderer. Defaults
   to the accessor's stringified return value, or nothing for a blank.
 - **`accessor?: (row: T) => string | number | null | undefined`** —

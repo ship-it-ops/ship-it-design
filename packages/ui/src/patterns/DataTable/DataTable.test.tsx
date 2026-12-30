@@ -494,6 +494,127 @@ describe('DataTable', () => {
     });
   });
 
+  describe('sortSelect', () => {
+    const responsiveColumns: DataTableColumn<Row>[] = [
+      { key: 'name', header: 'Name', accessor: (r) => r.name },
+      { key: 'owner', header: 'Owner', accessor: (r) => r.owner, hideBelow: 'sm' },
+      {
+        key: 'deploys',
+        header: 'Deploys/d',
+        accessor: (r) => r.deploys,
+        hideBelow: 'md',
+        sortLabels: { asc: 'Fewest deploys', desc: 'Most deploys' },
+      },
+    ];
+
+    function renderWithSelect(props: Partial<DataTableProps<Row>> = {}) {
+      return render(
+        <DataTable
+          data={rows}
+          columns={responsiveColumns}
+          rowKey={(r) => r.id}
+          caption="Services"
+          sortSelect
+          {...props}
+        />,
+      );
+    }
+
+    /** The row that holds the select and the direction button. */
+    const selectRow = () => screen.getByRole('combobox', { name: 'Sort by' }).parentElement!;
+
+    async function choose(label: string) {
+      await userEvent.click(screen.getByRole('combobox', { name: 'Sort by' }));
+      await userEvent.click(await screen.findByRole('option', { name: label }));
+    }
+
+    it('sorts the rows by a hidden column, with no sort state from the caller', async () => {
+      const onSortChange = vi.fn();
+      renderWithSelect({ onSortChange });
+      await choose('Most deploys');
+      expect(getRowOrder()).toEqual(['notify-dispatch', 'payment-webhook-v2', 'ledger-core']);
+      expect(onSortChange.mock.calls).toEqual([[{ key: 'deploys', direction: 'desc' }]]);
+      expect(screen.getByRole('combobox', { name: 'Sort by' })).toHaveTextContent('Most deploys');
+    });
+
+    it('follows a sort made from a header', async () => {
+      renderWithSelect();
+      await userEvent.click(screen.getByRole('button', { name: 'Name' }));
+      expect(screen.getByRole('combobox', { name: 'Sort by' })).toHaveTextContent('Name');
+    });
+
+    it('shows a controlled sort and leaves changing it to the caller', async () => {
+      const onSortChange = vi.fn();
+      renderWithSelect({ sort: { key: 'deploys', direction: 'asc' }, onSortChange });
+      expect(screen.getByRole('combobox', { name: 'Sort by' })).toHaveTextContent('Fewest deploys');
+      await choose('Most deploys');
+      expect(onSortChange.mock.calls).toEqual([[{ key: 'deploys', direction: 'desc' }]]);
+      expect(getRowOrder()).toEqual(['ledger-core', 'payment-webhook-v2', 'notify-dispatch']);
+    });
+
+    it.each(['sm', 'md', 'lg', 'xl'] as const)(
+      'is hidden from %s up when that is the widest hideBelow of a sortable column',
+      (hideBelow) => {
+        renderWithSelect({
+          columns: [
+            { key: 'name', header: 'Name', accessor: (r) => r.name, hideBelow },
+            { key: 'owner', header: 'Owner', accessor: (r) => r.owner, hideBelow: 'sm' },
+          ],
+        });
+        expect(selectRow()).toHaveClass(`${hideBelow}:hidden`, 'mb-[12px]');
+        expect(selectRow().className.match(/\S*hidden/g)).toEqual([`${hideBelow}:hidden`]);
+      },
+    );
+
+    it('does not count the hideBelow of a column that cannot sort', () => {
+      renderWithSelect({
+        columns: [
+          ...responsiveColumns,
+          { key: 'status', header: 'Status', cell: () => 'ok', hideBelow: 'xl' },
+        ],
+      });
+      expect(selectRow()).toHaveClass('md:hidden');
+      expect(selectRow()).not.toHaveClass('xl:hidden');
+    });
+
+    it('is not rendered when no sortable column has hideBelow', () => {
+      renderWithSelect({
+        columns: [
+          { key: 'name', header: 'Name', accessor: (r) => r.name },
+          { key: 'owner', header: 'Owner', cell: (r) => r.owner, hideBelow: 'md' },
+        ],
+      });
+      expect(screen.getByRole('table', { name: 'Services' })).toBeInTheDocument();
+      expect(screen.queryByRole('combobox')).toBeNull();
+    });
+
+    it('is not rendered, and nothing wraps the table, without the prop', () => {
+      const { container } = renderWithSelect({ sortSelect: undefined });
+      expect(screen.queryByRole('combobox')).toBeNull();
+      expect(container.firstElementChild).toBe(screen.getByRole('table'));
+    });
+
+    it('sits above the table, outside the box that scrolls', () => {
+      const { container } = renderWithSelect({ overflow: 'scroll' });
+      const scroller = screen.getByRole('table').parentElement!;
+      expect(scroller).toHaveClass('overflow-x-auto');
+      expect(selectRow().nextElementSibling).toBe(scroller);
+      expect(selectRow().parentElement).toBe(container.firstElementChild);
+    });
+
+    it('sits above the table in an element of its own without overflow="scroll"', () => {
+      const { container } = renderWithSelect();
+      expect(container.firstElementChild).toHaveClass('w-full', 'min-w-0');
+      expect(selectRow().nextElementSibling).toBe(screen.getByRole('table'));
+    });
+
+    it('has no a11y violations', async () => {
+      const { container } = renderWithSelect();
+      expect(screen.getByRole('combobox', { name: 'Sort by' })).toBeInTheDocument();
+      expect(await axe(container)).toHaveNoViolations();
+    });
+  });
+
   describe('row links', () => {
     afterEach(() => {
       navigate.mockClear();
@@ -1100,6 +1221,77 @@ describe('DataTableSortSelect', () => {
       'Default order',
       'name',
     ]);
+  });
+
+  it('labels a column by its label before its header and its key', async () => {
+    const labelled: DataTableColumn<Row>[] = [
+      { key: 'name', header: <strong>Name</strong>, label: 'Service', accessor: (r) => r.name },
+      { key: 'owner', header: 'Owner', label: 'Owning team', accessor: (r) => r.owner },
+    ];
+    render(<DataTableSortSelect columns={labelled} sort={null} onSortChange={vi.fn()} />);
+    await openSortSelect();
+    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([
+      'Default order',
+      'Service',
+      'Owning team',
+    ]);
+  });
+
+  describe('sortLabels', () => {
+    // A key may hold any character, so nothing may be read back out of it.
+    const labelledColumns: DataTableColumn<Row>[] = [
+      { key: 'name', header: 'Name', accessor: (r) => r.name },
+      {
+        key: 'deploys:desc',
+        header: 'Deploys/d',
+        accessor: (r) => r.deploys,
+        sortLabels: { asc: 'Fewest first', desc: 'Most first' },
+      },
+    ];
+
+    it('gives the column two options, one per direction, and other columns one', async () => {
+      render(<DataTableSortSelect columns={labelledColumns} sort={null} onSortChange={vi.fn()} />);
+      await openSortSelect();
+      expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([
+        'Default order',
+        'Name',
+        'Fewest first',
+        'Most first',
+      ]);
+    });
+
+    it.each([
+      ['Fewest first', 'asc', 'desc'],
+      ['Most first', 'desc', 'asc'],
+    ] as const)(
+      '"%s" sets the column and %s, whatever the direction was',
+      async (option, direction, before) => {
+        const onSortChange = vi.fn();
+        render(
+          <DataTableSortSelect
+            columns={labelledColumns}
+            sort={{ key: 'name', direction: before }}
+            onSortChange={onSortChange}
+          />,
+        );
+        await chooseSort(option);
+        expect(onSortChange.mock.calls).toEqual([[{ key: 'deploys:desc', direction }]]);
+      },
+    );
+
+    it('shows the option of the current direction, and keeps the direction button', async () => {
+      const onSortChange = vi.fn();
+      render(
+        <DataTableSortSelect
+          columns={labelledColumns}
+          sort={{ key: 'deploys:desc', direction: 'desc' }}
+          onSortChange={onSortChange}
+        />,
+      );
+      expect(screen.getByRole('combobox', { name: 'Sort by' })).toHaveTextContent('Most first');
+      await userEvent.click(screen.getByRole('button', { name: 'Sort ascending' }));
+      expect(onSortChange.mock.calls).toEqual([[{ key: 'deploys:desc', direction: 'asc' }]]);
+    });
   });
 
   it('shows the sorted column, and the default order when nothing is sorted', () => {

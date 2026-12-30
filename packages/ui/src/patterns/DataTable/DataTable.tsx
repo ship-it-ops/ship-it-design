@@ -18,6 +18,8 @@ import { useScrollTabStop } from '../../hooks/useScrollTabStop';
 import { cn } from '../../utils/cn';
 import { forwardClickToControl } from '../../utils/forward-click';
 
+import { DataTableSortSelect } from './DataTableSortSelect';
+
 /**
  * DataTable — generic, sortable, selectable table. The component is a
  * "headless-with-defaults": you bring your data and column definitions, the
@@ -37,6 +39,17 @@ export interface DataTableColumn<T> {
   /** Header content. */
   header: ReactNode;
   /**
+   * The column's name as text, for a `header` that is not a string. A sort
+   * select lists the column by it; the header itself is unchanged.
+   */
+  label?: string;
+  /**
+   * What each direction of a sort on this column is called, such as "Oldest
+   * first" and "Newest first". A sort select then lists the column as these
+   * two options, one per direction, in place of one option with its name.
+   */
+  sortLabels?: { asc: string; desc: string };
+  /**
    * Custom cell renderer. Defaults to the accessor's stringified value, or an
    * empty cell when that value is blank.
    */
@@ -52,8 +65,9 @@ export interface DataTableColumn<T> {
   width?: number | string;
   /**
    * Hides the column's header cell and every body cell below this breakpoint,
-   * with CSS only. A hidden header cannot be clicked to sort, so give a
-   * sortable column a `DataTableSortSelect` beside the table on small screens.
+   * with CSS only. A hidden header cannot be clicked to sort, so give a table
+   * with a sortable column like this `sortSelect`, which shows a sort control
+   * above the table on small screens.
    */
   hideBelow?: 'sm' | 'md' | 'lg' | 'xl';
 }
@@ -72,6 +86,13 @@ export interface DataTableProps<T> {
   sort?: DataTableSort | null;
   defaultSort?: DataTableSort | null;
   onSortChange?: (sort: DataTableSort | null) => void;
+  /**
+   * Shows a `DataTableSortSelect` above the table while a sortable column is
+   * hidden by its `hideBelow`, so that the table can still be sorted by it. It
+   * uses the table's own sort state, controlled or not. Nothing shows when no
+   * sortable column has `hideBelow`. Default `false`.
+   */
+  sortSelect?: boolean;
   /** Show the leading checkbox column. */
   selectable?: boolean;
   /** Controlled selection. */
@@ -163,6 +184,27 @@ const hideBelowClass = {
   lg: 'hidden lg:table-cell',
   xl: 'hidden xl:table-cell',
 } as const;
+
+/** The breakpoints of `hideBelow`, from the widest to the narrowest. */
+const BREAKPOINTS = ['xl', 'lg', 'md', 'sm'] as const;
+
+/** Hides the sort select from a breakpoint up, written out in full so Tailwind generates them. */
+const hideFromClass = {
+  sm: 'sm:hidden',
+  md: 'md:hidden',
+  lg: 'lg:hidden',
+  xl: 'xl:hidden',
+} as const;
+
+/**
+ * The breakpoint from which every sortable column shows: the widest
+ * `hideBelow` among them, or `undefined` when none has one.
+ */
+function sortableShownFrom<T>(columns: ReadonlyArray<DataTableColumn<T>>) {
+  return BREAKPOINTS.find((breakpoint) =>
+    columns.some((col) => col.accessor && col.hideBelow === breakpoint),
+  );
+}
 
 /** The classes of a body cell of `col`, shared by its data cells and its placeholder cells. */
 function bodyCellClass<T>(col: DataTableColumn<T>): string {
@@ -358,6 +400,7 @@ export function DataTable<T>(props: DataTableProps<T> & { ref?: Ref<HTMLTableEle
     sort: sortProp,
     defaultSort,
     onSortChange,
+    sortSelect = false,
     selectable,
     selected: selectedProp,
     defaultSelected,
@@ -659,23 +702,36 @@ export function DataTable<T>(props: DataTableProps<T> & { ref?: Ref<HTMLTableEle
     </table>
   );
 
-  if (!scrolls) return table;
+  if (!scrolls && !sortSelect) return table;
+  const selectHiddenFrom = sortSelect ? sortableShownFrom(columns) : undefined;
   return (
     <div className="w-full min-w-0">
-      <div
-        {...tabStop}
-        className={cn(
-          // The start, top and bottom hold the 3px focus ring of a row link, which
-          // the box would cut off. Not the end: a negative margin there widens the
-          // page when the table reaches the window's edge.
-          'relative -my-[3px] -ms-[3px] overflow-x-auto py-[3px] ps-[3px]',
-          stickyHeader && 'scroll-pt-[40px]',
-          tabStop.className,
-          scrollerClassName,
-        )}
-      >
-        {table}
-      </div>
+      {selectHiddenFrom && (
+        <DataTableSortSelect
+          columns={columns}
+          sort={sort}
+          onSortChange={setSort}
+          className={cn('mb-[12px]', hideFromClass[selectHiddenFrom])}
+        />
+      )}
+      {scrolls ? (
+        <div
+          {...tabStop}
+          className={cn(
+            // The start, top and bottom hold the 3px focus ring of a row link, which
+            // the box would cut off. Not the end: a negative margin there widens the
+            // page when the table reaches the window's edge.
+            'relative -my-[3px] -ms-[3px] overflow-x-auto py-[3px] ps-[3px]',
+            stickyHeader && 'scroll-pt-[40px]',
+            tabStop.className,
+            scrollerClassName,
+          )}
+        >
+          {table}
+        </div>
+      ) : (
+        table
+      )}
     </div>
   );
 }
