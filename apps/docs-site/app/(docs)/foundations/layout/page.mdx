@@ -73,14 +73,14 @@ is a token in `@ship-it-ui/tokens` and a utility class of the same name. Use a
 layer class, never a number: an arbitrary `z-[…]` value falls outside the
 ladder and loses to, or covers, the wrong layer.
 
-| Class        | Value | Used by                                                                                                              |
-| ------------ | ----- | -------------------------------------------------------------------------------------------------------------------- |
-| `z-base`     | 0     | Nothing in the library; the page's own stacking level                                                                |
-| `z-raised`   | 10    | The sticky header of `DataTable` and `ComparisonTable`                                                               |
-| `z-dropdown` | 1000  | The `Combobox` list                                                                                                  |
-| `z-sticky`   | 1100  | A sticky `Banner`, the `AppShell` bar on small screens                                                               |
-| `z-overlay`  | 1200  | The `NavBar` bar on small screens                                                                                    |
-| `z-modal`    | 1300  | `Dialog`, `AlertDialog`, `Sheet`, `Drawer`, `CommandPalette`, `Lightbox`, `ListingDetail` (overlay and content)      |
-| `z-popover`  | 1400  | `Popover`, `HoverCard`, `DropdownMenu`, `ContextMenu`, `Select`, `Menubar`, `DatePicker`, the `NavBar` submenu panel |
-| `z-toast`    | 1500  | The `Toast` viewport                                                                                                 |
-| `z-tooltip`  | 1600  | `Tooltip`, `SkipLink`                                                                                                |
+| Class        | Value | Used by                                                                                                                                   |
+| ------------ | ----- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `z-base`     | 0     | Nothing in the library; the page's own stacking level                                                                                     |
+| `z-raised`   | 10    | The sticky header of `DataTable` and `ComparisonTable`                                                                                    |
+| `z-dropdown` | 1000  | Nothing in the library                                                                                                                    |
+| `z-sticky`   | 1100  | A sticky `Banner`, the `AppShell` bar on small screens                                                                                    |
+| `z-overlay`  | 1200  | The `NavBar` bar on small screens                                                                                                         |
+| `z-modal`    | 1300  | `Dialog`, `AlertDialog`, `Sheet`, `Drawer`, `CommandPalette`, `Lightbox`, `ListingDetail` (overlay and content)                           |
+| `z-popover`  | 1400  | `Popover`, `HoverCard`, `DropdownMenu`, `ContextMenu`, `Select`, the `Combobox` list, `Menubar`, `DatePicker`, the `NavBar` submenu panel |
+| `z-toast`    | 1500  | The `Toast` viewport                                                                                                                      |
+| `z-tooltip`  | 1600  | `Tooltip`, `SkipLink`                                                                                                                     |

@@ -75,8 +75,9 @@ Passed to render-function `content` and `canAdvance` callbacks.
 
 - **`current: number`** — current step index (0-based).
 - **`total: number`** — total step count.
-- **`goNext: () => void`** — advance to the next step. Calling on the
-  last step fires `onComplete` instead.
+- **`goNext: () => void`** — advance to the next step. No-op on the
+  last step: only a click on the footer's Done button fires
+  `onComplete`.
 - **`goBack: () => void`** — return to the previous step. No-op on
   the first step.
 - **`goTo: (index: number) => void`** — jump to an arbitrary step
