@@ -6,7 +6,7 @@
 ## Unfinished work
 
 - [branded-consumer-support-handoff](status/branded-consumer-support-handoff.md) — Hand-off, read its Start here first. The twelve plans were released on 2026-12-23 (#123) and all eleven packages are on npm; `next-release` is gone, work starts from `main`. Left are checks only a person can do (Firefox…
-- [consumer-requests-december-2026-programme](status/consumer-requests-december-2026-programme.md) — Hand-off. A branded consumer sent 74 requests; they are triaged into nine plans that land on one branch, consumer-requests-2026-12, and ship in one release. The first three plans are built and committed locally; nothing…
+- [consumer-requests-december-2026-programme](status/consumer-requests-december-2026-programme.md) — Hand-off. A branded consumer sent 74 requests; they are triaged into nine plans that land on one branch, consumer-requests-2026-12, and ship in one release. Four plans are built and committed locally; nothing is pushed.…
 
 ## Instructions
 
@@ -30,7 +30,7 @@
 - [page-states-links-and-page-header](plans/page-states-links-and-page-header.md) — The pieces a data page is built from. A loading state, an error state with retry, and one switch that shows loading, error, empty or content and tells a screen reader which; text and back links; a description list whose… *(approved, completed)*
 - [sandboxed-mermaid-renderer](plans/sandboxed-mermaid-renderer.md) — Draw Mermaid diagrams in a hidden sandboxed frame by default, so the browser blocks every request diagram text makes while it is drawn; the frame is two static files the package builds with Mermaid bundled from its modu… *(approved, completed)*
 - [size-tokens-and-density-scope](plans/size-tokens-and-density-scope.md) — Make sizes reachable from config and density a setting: four new type-scale steps and every component text size on the scale, control sizes as tokens with a comfortable and a touch value switched by `data-density` on an… *(approved, completed)*
-- [tabs-tables-rows-and-the-app-shell](plans/tabs-tables-rows-and-the-app-shell.md) — Tabs and tables that scroll in their own box and stay reachable by keyboard; a sort select the table places itself; rows that open something without a link; table size, flush edges and quiet sort marks; Badge truncate;… *(draft)*
+- [tabs-tables-rows-and-the-app-shell](plans/tabs-tables-rows-and-the-app-shell.md) — Tabs and tables that scroll in their own box and stay reachable by keyboard; a sort select the table places itself; rows that open something without a link; table size, flush edges and quiet sort marks; Badge truncate;… *(approved, completed)*
 
 ## Decisions
 

@@ -1,6 +1,6 @@
 ---
 type: plan
-status: active
+status: completed
 approval: approved
 created: 2026-12-29
 updated: 2026-12-29
@@ -424,6 +424,15 @@ A design challenge, then one cold read, as for the two large plans before it. Th
 Approved by the maintainer on 2026-12-29, to be built now, with the new header on every `Card` (V-2) and not as an option.
 
 - 2026-12-29, plan correction, decided by the maintainer: in T3 the column of a folding `SectionNav` drops the strip space by setting `--strip-space` to 0 there. The class the card named, `tabs-vertical:pb-0`, took away an application's own bottom padding on a wide window (16px before, 0 after, measured in Chrome).
+
+- 2026-12-29, built on `consumer-requests-2026-12`, `21decad` to `c6124a4`. Nothing is pushed.
+  - **Still to be shown, by a person:** Safari, Firefox, a real phone, a screen reader and right-to-left pages, for everything here.
+  - **Tasks:** T1 `0740b43`, T2 `9fb0356`, T3 `adc9002`, T4 `2c37fad`, T5 `40893d7`, T6 `0243b83`, T7 `f62a868`, T8 `1abb72a`, T9 `15a47bc`, T10 `09828ec`, T11 `21decad`, T12 `a8810f3`. Each card's checks were run again, uncached, on the branch.
+  - **Checks on `c6124a4`, uncached:** 53 of 53 tasks (build, test, typecheck, lint; ui 3,340 tests); `picker-check.mjs` 10, `overlay-check.mjs` 14 and `layout-check.mjs` 9 lines, all `ok`; `changeset status` exit 0, nothing above `patch`. `format:check` names only the maintainer's untracked private file. By these, SC-1 to SC-10 are met in Chrome and jsdom.
+  - **Deviations:** with `overflow="scroll"` a sticky header sits at -3px, because it sticks inside the box's 3px padding (T4). As an item of a flex row a vertical `SectionNav` stays as wide as its longest link; the page and the changeset say so (T3). `onRowOpen` focuses the row's button in the button's own click handler (T6).
+  - **An eighth visible change**, in T12's changeset and told to the maintainer after the approval: an application's own absolutely positioned element inside a `Carousel` strip, `CodeBlock`, `MoreFilters`, a Markdown table or a `Board` is now placed from that box.
+  - **Reviews of the whole change,** by two independent agents. One tried it in Chrome and found that a strip of tabs in a `Tabs` of limited height was squashed until its tabs were gone, and that `currentPath` missed a path that follows `undefined`. The other broke the code on purpose and found four gaps in the tests and docs. All fixed: `d104d36`, `07bd566`, `dc93d3d`. A third agent read the fixes and found that `shrink-0`, used in `07bd566`, also kept the strip from narrowing in a row, which widened the page. `c6124a4` protects only the height, with the classes that agent had tested; its 828 Chrome cases then showed no page wider than before the fixes. No one has read `c6124a4` independently.
+  - **Left alone:** closing the phone drawer can scroll a page that was scrolled down (1500px to 1090px; the code before this plan does the same). The built-in sort select always says "Sort by" and "Default order". A `meta` text wider than a whole wrapping `RecordRow` still overflows. A flush table keeps its header background, so its text touches the edge of the band. Opening a table row has no Chrome check; it was tried by hand with a click, Enter and Space.
 
 ## Related
 
