@@ -1,6 +1,7 @@
 'use client';
 
-import { IconGlyph } from '@ship-it-ui/icons';
+import { Glyph } from '@ship-it-ui/icons/glyph';
+import { menu as menuGlyph, panelLeft as panelLeftGlyph } from '@ship-it-ui/icons/glyphs';
 import {
   forwardRef,
   useEffect,
@@ -309,7 +310,7 @@ export const AppShell = forwardRef<HTMLDivElement, AppShellProps>(function AppSh
             onClick={() => setNavOpen(true)}
             className={cn(ICON_BUTTON_CLASS, TAP_AREA, 'h-[36px] w-[36px]')}
           >
-            <IconGlyph name="menu" size={20} />
+            <Glyph icon={menuGlyph} size={20} />
           </button>
           {hasBrand && <div className="min-w-0 flex-1">{brand}</div>}
         </header>
@@ -351,7 +352,7 @@ export const AppShell = forwardRef<HTMLDivElement, AppShellProps>(function AppSh
                   onClick={() => setCollapsed(!collapsed)}
                   className={cn(ICON_BUTTON_CLASS, TAP_AREA, 'h-[32px] w-[32px]')}
                 >
-                  <IconGlyph name="panelLeft" size={16} />
+                  <Glyph icon={panelLeftGlyph} size={16} />
                 </button>
               </div>
             )}

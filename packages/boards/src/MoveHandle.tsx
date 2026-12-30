@@ -6,7 +6,8 @@
 // for a keyboard, a screen reader, and anyone who cannot drag. No menu exists until one is open:
 // one per row would cost time on every keystroke on a page with a long list.
 import type { DraggableSyntheticListeners } from '@dnd-kit/core';
-import { IconGlyph } from '@ship-it-ui/icons';
+import { Glyph } from '@ship-it-ui/icons/glyph';
+import { grip as gripGlyph } from '@ship-it-ui/icons/glyphs';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -171,7 +172,7 @@ export const MoveHandle = forwardRef<HTMLDivElement, MoveHandleProps>(function M
         onClick={(event) => openMenu(event.currentTarget)}
         onKeyDown={onKeyDown}
       >
-        <IconGlyph name="grip" size={14} />
+        <Glyph icon={gripGlyph} size={14} />
       </button>
       {open && (
         <DropdownMenu

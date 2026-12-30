@@ -1,6 +1,7 @@
 'use client';
 
-import { IconGlyph } from '@ship-it-ui/icons';
+import { Glyph } from '@ship-it-ui/icons/glyph';
+import { check as checkGlyph, copy as copyGlyph } from '@ship-it-ui/icons/glyphs';
 import {
   forwardRef,
   useEffect,
@@ -146,7 +147,7 @@ export const CopyButton = forwardRef<HTMLButtonElement, CopyButtonProps>(functio
     void copy(text);
   };
 
-  const glyph = <IconGlyph name={copied ? 'check' : 'copy'} size={GLYPH_SIZE[size]} />;
+  const glyph = <Glyph icon={copied ? checkGlyph : copyGlyph} size={GLYPH_SIZE[size]} />;
   // `Button` and `IconButton` show focus with a shadow ring only, which forced
   // colours remove; the outline is what stays.
   const composedClassName = cn('focus-visible:outline-hidden', className);

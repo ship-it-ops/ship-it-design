@@ -1,6 +1,7 @@
 'use client';
 
-import { IconGlyph } from '@ship-it-ui/icons';
+import { Glyph } from '@ship-it-ui/icons/glyph';
+import { external as externalGlyph } from '@ship-it-ui/icons/glyphs';
 import { cva } from 'class-variance-authority';
 import { forwardRef, type AnchorHTMLAttributes } from 'react';
 
@@ -83,7 +84,7 @@ export const TextLink = forwardRef<HTMLAnchorElement, TextLinkProps>(function Te
       {...props}
     >
       {children}
-      {external && <IconGlyph name="external" className="ms-[2px]" />}
+      {external && <Glyph icon={externalGlyph} className="ms-[2px]" />}
       {external && linkTarget === '_blank' && <VisuallyHidden>{` (${label})`}</VisuallyHidden>}
     </Anchor>
   );

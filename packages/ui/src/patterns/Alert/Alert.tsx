@@ -1,6 +1,14 @@
 'use client';
 
-import { IconGlyph, type GlyphName } from '@ship-it-ui/icons';
+import type { IconData } from '@ship-it-ui/icons';
+import { Glyph } from '@ship-it-ui/icons/glyph';
+import {
+  circleCheck as circleCheckGlyph,
+  circleX as circleXGlyph,
+  close as closeGlyph,
+  info as infoGlyph,
+  warn as warnGlyph,
+} from '@ship-it-ui/icons/glyphs';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { forwardRef, type HTMLAttributes, type ReactNode } from 'react';
 
@@ -43,12 +51,12 @@ const iconColorClass: Record<AlertTone, string> = {
   err: 'text-err',
 };
 
-const defaultGlyph: Record<AlertTone, GlyphName> = {
-  accent: 'info',
-  info: 'info',
-  ok: 'circleCheck',
-  warn: 'warn',
-  err: 'circleX',
+const defaultGlyph: Record<AlertTone, IconData> = {
+  accent: infoGlyph,
+  info: infoGlyph,
+  ok: circleCheckGlyph,
+  warn: warnGlyph,
+  err: circleXGlyph,
 };
 
 export interface AlertProps
@@ -118,7 +126,7 @@ export const Alert = forwardRef<HTMLDivElement, AlertProps>(function Alert(
       {...props}
     >
       <span aria-hidden className={cn('mt-[1px] text-[14px] leading-none', iconColorClass[t])}>
-        {icon ?? <IconGlyph name={defaultGlyph[t]} size={14} />}
+        {icon ?? <Glyph icon={defaultGlyph[t]} size={14} />}
       </span>
       <div className="min-w-0 flex-1">
         {title && <div className="font-medium">{title}</div>}
@@ -136,7 +144,7 @@ export const Alert = forwardRef<HTMLDivElement, AlertProps>(function Alert(
             TAP_AREA,
           )}
         >
-          <IconGlyph name="close" size={14} />
+          <Glyph icon={closeGlyph} size={14} />
         </button>
       )}
     </div>

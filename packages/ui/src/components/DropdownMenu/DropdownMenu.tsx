@@ -1,7 +1,8 @@
 'use client';
 
 import * as RadixMenu from '@radix-ui/react-dropdown-menu';
-import { IconGlyph } from '@ship-it-ui/icons';
+import { Glyph } from '@ship-it-ui/icons/glyph';
+import { check as checkGlyph } from '@ship-it-ui/icons/glyphs';
 import {
   forwardRef,
   useId,
@@ -220,7 +221,7 @@ export const MenuCheckboxItem = forwardRef<HTMLDivElement, RadixMenu.DropdownMen
         {...props}
       >
         <RadixMenu.ItemIndicator className="text-accent-text absolute top-1/2 left-2 flex -translate-y-1/2">
-          <IconGlyph name="check" size={12} />
+          <Glyph icon={checkGlyph} size={12} />
         </RadixMenu.ItemIndicator>
         {children}
       </RadixMenu.CheckboxItem>
@@ -248,7 +249,7 @@ export const MenuRadioItem = forwardRef<HTMLDivElement, MenuRadioItemProps>(func
       {...props}
     >
       <RadixMenu.ItemIndicator className="text-accent-text absolute start-2 top-1/2 flex -translate-y-1/2">
-        <IconGlyph name="check" size={12} />
+        <Glyph icon={checkGlyph} size={12} />
       </RadixMenu.ItemIndicator>
       {children}
     </RadixMenu.RadioItem>

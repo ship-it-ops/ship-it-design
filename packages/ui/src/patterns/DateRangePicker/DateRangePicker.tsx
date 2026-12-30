@@ -1,7 +1,8 @@
 'use client';
 
 import * as RadixPopover from '@radix-ui/react-popover';
-import { IconGlyph } from '@ship-it-ui/icons';
+import { Glyph } from '@ship-it-ui/icons/glyph';
+import { calendar as calendarGlyph } from '@ship-it-ui/icons/glyphs';
 import { forwardRef, useId, useState, type AriaAttributes, type ReactNode } from 'react';
 
 import { useFieldControl } from '../../components/Field';
@@ -141,8 +142,8 @@ export const DateRangePicker = forwardRef<HTMLButtonElement, DateRangePickerProp
             )}
             style={{ width }}
           >
-            <IconGlyph
-              name="calendar"
+            <Glyph
+              icon={calendarGlyph}
               size={14}
               className={cn(value?.from ? 'text-accent-text' : 'text-text-dim', 'shrink-0')}
             />

@@ -1,6 +1,7 @@
 'use client';
 
-import { IconGlyph } from '@ship-it-ui/icons';
+import { Glyph } from '@ship-it-ui/icons/glyph';
+import { prev as prevGlyph } from '@ship-it-ui/icons/glyphs';
 import { forwardRef, type ReactNode } from 'react';
 
 import { cn } from '../../utils/cn';
@@ -23,7 +24,7 @@ export interface BackLinkProps extends Omit<
  * link is named by them alone.
  */
 export const BackLink = forwardRef<HTMLAnchorElement, BackLinkProps>(function BackLink(
-  { icon = <IconGlyph name="prev" />, className, children, ...props },
+  { icon = <Glyph icon={prevGlyph} />, className, children, ...props },
   ref,
 ) {
   return (

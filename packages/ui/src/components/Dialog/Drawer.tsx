@@ -1,7 +1,8 @@
 'use client';
 
 import * as RadixDialog from '@radix-ui/react-dialog';
-import { IconGlyph } from '@ship-it-ui/icons';
+import { Glyph } from '@ship-it-ui/icons/glyph';
+import { close as closeGlyph } from '@ship-it-ui/icons/glyphs';
 import {
   forwardRef,
   useEffect,
@@ -181,7 +182,7 @@ const DrawerHeader = ({
         aria-label={closeLabel}
         className={cn('text-text-dim hover:text-text relative inline-flex p-1', TAP_AREA)}
       >
-        <IconGlyph name="close" size={18} />
+        <Glyph icon={closeGlyph} size={18} />
       </RadixDialog.Close>
     )}
   </div>

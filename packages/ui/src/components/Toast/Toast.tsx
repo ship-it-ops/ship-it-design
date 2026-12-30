@@ -1,7 +1,16 @@
 'use client';
 
 import * as RadixToast from '@radix-ui/react-toast';
-import { IconGlyph, type GlyphName } from '@ship-it-ui/icons';
+import type { IconData } from '@ship-it-ui/icons';
+import { Glyph } from '@ship-it-ui/icons/glyph';
+import {
+  bell as bellGlyph,
+  circleCheck as circleCheckGlyph,
+  circleX as circleXGlyph,
+  close as closeGlyph,
+  info as infoGlyph,
+  warn as warnGlyph,
+} from '@ship-it-ui/icons/glyphs';
 import {
   createContext,
   forwardRef,
@@ -50,12 +59,12 @@ const DEFAULT_DURATION = 4000;
 
 const ToastContext = createContext<ToastContextValue | null>(null);
 
-const variantIcon: Record<ToastVariant, GlyphName> = {
-  default: 'bell',
-  info: 'info',
-  ok: 'circleCheck',
-  warn: 'warn',
-  err: 'circleX',
+const variantIcon: Record<ToastVariant, IconData> = {
+  default: bellGlyph,
+  info: infoGlyph,
+  ok: circleCheckGlyph,
+  warn: warnGlyph,
+  err: circleXGlyph,
 };
 
 /**
@@ -267,7 +276,7 @@ export const ToastCard = forwardRef<HTMLLIElement, ToastCardProps>(function Toas
       )}
     >
       <span aria-hidden className={cn('mt-px inline-flex shrink-0', variantTextColor[variant])}>
-        <IconGlyph name={variantIcon[variant]} size={14} />
+        <Glyph icon={variantIcon[variant]} size={14} />
       </span>
       <div className="min-w-0 flex-1">
         <RadixToast.Title className="text-text text-body font-medium">
@@ -284,7 +293,7 @@ export const ToastCard = forwardRef<HTMLLIElement, ToastCardProps>(function Toas
         aria-label={label}
         className={cn('text-text-dim hover:text-text relative -mt-px inline-flex', TAP_AREA)}
       >
-        <IconGlyph name="close" size={14} />
+        <Glyph icon={closeGlyph} size={14} />
       </RadixToast.Close>
     </RadixToast.Root>
   );

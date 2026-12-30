@@ -1,6 +1,7 @@
 'use client';
 
-import { IconGlyph } from '@ship-it-ui/icons';
+import { Glyph } from '@ship-it-ui/icons/glyph';
+import { eye as eyeGlyph, eyeOff as eyeOffGlyph } from '@ship-it-ui/icons/glyphs';
 import { forwardRef, useState } from 'react';
 
 import { cn } from '../../utils/cn';
@@ -49,7 +50,7 @@ export const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(
               TAP_AREA,
             )}
           >
-            <IconGlyph name={visible ? 'eyeOff' : 'eye'} size={14} />
+            <Glyph icon={visible ? eyeOffGlyph : eyeGlyph} size={14} />
           </button>
         }
       />

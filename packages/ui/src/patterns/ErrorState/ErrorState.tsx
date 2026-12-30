@@ -1,6 +1,7 @@
 'use client';
 
-import { IconGlyph } from '@ship-it-ui/icons';
+import { Glyph } from '@ship-it-ui/icons/glyph';
+import { refresh as refreshGlyph, warn as warnGlyph } from '@ship-it-ui/icons/glyphs';
 import { forwardRef, type HTMLAttributes, type Key, type ReactNode, type Ref } from 'react';
 
 import { type ButtonProps } from '../../components/Button';
@@ -111,7 +112,7 @@ export const ErrorState = forwardRef<HTMLDivElement, ErrorStateProps>(function E
     description,
     reference,
     referenceLabel,
-    icon = <IconGlyph name="warn" />,
+    icon = <Glyph icon={warnGlyph} />,
     onRetry,
     retryLabel,
     retryVariant = 'secondary',
@@ -146,7 +147,7 @@ export const ErrorState = forwardRef<HTMLDivElement, ErrorStateProps>(function E
           <FocusKeepingButton
             variant={retryVariant}
             size={retrySize}
-            icon={<IconGlyph name="refresh" />}
+            icon={<Glyph icon={refreshGlyph} />}
             busy={retrying}
             onClick={() => onRetry()}
           >

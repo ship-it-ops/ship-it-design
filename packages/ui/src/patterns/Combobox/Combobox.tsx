@@ -2,7 +2,8 @@
 
 import { useFocusScopeBranch } from '@radix-ui/react-focus-scope';
 import * as Popper from '@radix-ui/react-popper';
-import { IconGlyph } from '@ship-it-ui/icons';
+import { Glyph } from '@ship-it-ui/icons/glyph';
+import { caretDown as caretDownGlyph } from '@ship-it-ui/icons/glyphs';
 import {
   forwardRef,
   useCallback,
@@ -682,7 +683,7 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
             aria-hidden
             className="text-text-dim pointer-events-none absolute end-3 top-1/2 inline-flex -translate-y-1/2 peer-disabled:opacity-40"
           >
-            <IconGlyph name="caretDown" size={12} />
+            <Glyph icon={caretDownGlyph} size={12} />
           </span>
           {/* Mounted for the Combobox's lifetime so the loading text is announced
               when it arrives; the row in the list is presentational and not

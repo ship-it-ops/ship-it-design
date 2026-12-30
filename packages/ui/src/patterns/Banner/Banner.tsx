@@ -1,6 +1,14 @@
 'use client';
 
-import { IconGlyph, type GlyphName } from '@ship-it-ui/icons';
+import type { IconData } from '@ship-it-ui/icons';
+import { Glyph } from '@ship-it-ui/icons/glyph';
+import {
+  circleCheck as circleCheckGlyph,
+  circleX as circleXGlyph,
+  close as closeGlyph,
+  info as infoGlyph,
+  warn as warnGlyph,
+} from '@ship-it-ui/icons/glyphs';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { forwardRef, type HTMLAttributes, type ReactNode } from 'react';
 
@@ -37,11 +45,11 @@ const bannerStyles = cva(
 );
 
 /** The status tones' glyphs; `accent` shows the `✦` brand mark instead. */
-const defaultGlyph: Record<Exclude<BannerTone, 'accent'>, GlyphName> = {
-  info: 'info',
-  ok: 'circleCheck',
-  warn: 'warn',
-  err: 'circleX',
+const defaultGlyph: Record<Exclude<BannerTone, 'accent'>, IconData> = {
+  info: infoGlyph,
+  ok: circleCheckGlyph,
+  warn: warnGlyph,
+  err: circleXGlyph,
 };
 
 export interface BannerProps
@@ -106,7 +114,7 @@ export const Banner = forwardRef<HTMLDivElement, BannerProps>(function Banner(
       {...props}
     >
       <span aria-hidden className="leading-none">
-        {icon ?? (t === 'accent' ? '✦' : <IconGlyph name={defaultGlyph[t]} size={14} />)}
+        {icon ?? (t === 'accent' ? '✦' : <Glyph icon={defaultGlyph[t]} size={14} />)}
       </span>
       <div className="min-w-0 flex-1">{children}</div>
       {action && <div className="ml-auto">{action}</div>}
@@ -120,7 +128,7 @@ export const Banner = forwardRef<HTMLDivElement, BannerProps>(function Banner(
             TAP_AREA,
           )}
         >
-          <IconGlyph name="close" size={14} />
+          <Glyph icon={closeGlyph} size={14} />
         </button>
       )}
     </div>

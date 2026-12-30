@@ -1,6 +1,7 @@
 'use client';
 
-import { IconGlyph } from '@ship-it-ui/icons';
+import { Glyph } from '@ship-it-ui/icons/glyph';
+import { circleCheck as circleCheckGlyph } from '@ship-it-ui/icons/glyphs';
 import { cn, CodeBlock, Heading, TextLink } from '@ship-it-ui/ui';
 import {
   Children,
@@ -331,7 +332,7 @@ function TaskMark({ type, checked }: ElementProps<'input'>) {
       className="inline-flex h-[1.6em] shrink-0 items-center align-top"
     >
       {checked ? (
-        <IconGlyph name="circleCheck" className="text-accent-text" />
+        <Glyph icon={circleCheckGlyph} className="text-accent-text" />
       ) : (
         <span className="border-border-strong block size-[1em] rounded-full border" />
       )}

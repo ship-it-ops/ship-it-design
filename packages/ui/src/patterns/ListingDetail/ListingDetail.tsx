@@ -2,6 +2,13 @@
 
 import * as RadixDialog from '@radix-ui/react-dialog';
 import { IconGlyph, type GlyphName } from '@ship-it-ui/icons';
+import { Glyph } from '@ship-it-ui/icons/glyph';
+import {
+  close as closeGlyph,
+  maximize as maximizeGlyph,
+  star as starGlyph,
+  verified as verifiedGlyph,
+} from '@ship-it-ui/icons/glyphs';
 import { forwardRef, useState, type ReactNode } from 'react';
 
 import { Avatar } from '../../components/Avatar';
@@ -387,7 +394,7 @@ export const ListingDetail = forwardRef<HTMLDivElement, ListingDetailProps>(func
                     isSpec ? 'right-3 bottom-3' : 'top-3 left-3',
                   )}
                 >
-                  <IconGlyph name="maximize" size={14} />
+                  <Glyph icon={maximizeGlyph} size={14} />
                 </button>
 
                 {isSpec && !hidePhotoCounter && photos.length > 1 && (
@@ -456,7 +463,7 @@ export const ListingDetail = forwardRef<HTMLDivElement, ListingDetailProps>(func
                 )}
                 {rating !== undefined && (
                   <div className="text-text-muted text-body mt-1 flex items-center gap-2">
-                    <IconGlyph name="star" size={13} className="text-rating" />
+                    <Glyph icon={starGlyph} size={13} className="text-rating" />
                     <span className="text-text font-medium">{rating.toFixed(2)}</span>
                     {reviewCount !== undefined && <span>({reviewCount} reviews)</span>}
                     <Rating
@@ -510,7 +517,7 @@ export const ListingDetail = forwardRef<HTMLDivElement, ListingDetailProps>(func
                       <span>Hosted by {host.name}</span>
                       {host.verified && (
                         <Badge variant="ok" size="sm">
-                          <IconGlyph name="verified" size={11} /> Verified
+                          <Glyph icon={verifiedGlyph} size={11} /> Verified
                         </Badge>
                       )}
                     </div>
@@ -607,7 +614,7 @@ export const ListingDetail = forwardRef<HTMLDivElement, ListingDetailProps>(func
                 cls.close,
               )}
             >
-              <IconGlyph name="close" size={16} />
+              <Glyph icon={closeGlyph} size={16} />
             </button>
           </RadixDialog.Close>
         </RadixDialog.Content>

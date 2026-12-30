@@ -1,7 +1,8 @@
 'use client';
 
 import * as RadixSelect from '@radix-ui/react-select';
-import { IconGlyph } from '@ship-it-ui/icons';
+import { Glyph } from '@ship-it-ui/icons/glyph';
+import { caretDown as caretDownGlyph, caretUp as caretUpGlyph } from '@ship-it-ui/icons/glyphs';
 import { forwardRef, type AriaAttributes, type ReactNode } from 'react';
 
 import { useControllableState } from '../../hooks/useControllableState';
@@ -70,7 +71,7 @@ export const SelectTrigger = forwardRef<
     >
       {children}
       <RadixSelect.Icon className="text-text-dim inline-flex shrink-0">
-        <IconGlyph name="caretDown" size={12} />
+        <Glyph icon={caretDownGlyph} size={12} />
       </RadixSelect.Icon>
     </RadixSelect.Trigger>
   );
@@ -103,11 +104,11 @@ export const SelectContent = forwardRef<HTMLDivElement, RadixSelect.SelectConten
           {...props}
         >
           <RadixSelect.ScrollUpButton className={scrollButtonClasses}>
-            <IconGlyph name="caretUp" size={12} />
+            <Glyph icon={caretUpGlyph} size={12} />
           </RadixSelect.ScrollUpButton>
           <RadixSelect.Viewport>{children}</RadixSelect.Viewport>
           <RadixSelect.ScrollDownButton className={scrollButtonClasses}>
-            <IconGlyph name="caretDown" size={12} />
+            <Glyph icon={caretDownGlyph} size={12} />
           </RadixSelect.ScrollDownButton>
         </RadixSelect.Content>
       </RadixSelect.Portal>

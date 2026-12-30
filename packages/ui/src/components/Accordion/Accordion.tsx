@@ -1,7 +1,9 @@
 'use client';
 
 import * as RadixAccordion from '@radix-ui/react-accordion';
-import { DynamicIconGlyph, IconGlyph } from '@ship-it-ui/icons';
+import { DynamicIconGlyph } from '@ship-it-ui/icons';
+import { Glyph } from '@ship-it-ui/icons/glyph';
+import { caretDown as caretDownGlyph } from '@ship-it-ui/icons/glyphs';
 import { forwardRef, type ReactElement, type ReactNode } from 'react';
 
 import { cn } from '../../utils/cn';
@@ -78,8 +80,8 @@ export const AccordionTrigger = forwardRef<HTMLButtonElement, AccordionTriggerPr
                 </span>
               )}
           <span className="flex-1">{children}</span>
-          <IconGlyph
-            name="caretDown"
+          <Glyph
+            icon={caretDownGlyph}
             size={16}
             className="text-text-dim shrink-0 transition-transform duration-(--duration-micro) group-data-[state=open]:rotate-180"
           />

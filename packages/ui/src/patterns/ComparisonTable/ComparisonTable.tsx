@@ -1,6 +1,8 @@
 'use client';
 
 import { IconGlyph, type GlyphName } from '@ship-it-ui/icons';
+import { Glyph } from '@ship-it-ui/icons/glyph';
+import { check as checkGlyph, close as closeGlyph } from '@ship-it-ui/icons/glyphs';
 import { Fragment, isValidElement, type ReactNode, type Ref } from 'react';
 
 import { cn } from '../../utils/cn';
@@ -258,12 +260,12 @@ function renderCell(cell: ComparisonCellValue | undefined): ReactNode {
     // the base status roles stay (allow-listed in `styles/status-text.test.ts`).
     return cell ? (
       <span className="text-ok inline-flex items-center">
-        <IconGlyph name="check" size={16} />
+        <Glyph icon={checkGlyph} size={16} />
         <span className="sr-only">Yes</span>
       </span>
     ) : (
       <span className="text-err inline-flex items-center">
-        <IconGlyph name="close" size={16} />
+        <Glyph icon={closeGlyph} size={16} />
         <span className="sr-only">No</span>
       </span>
     );

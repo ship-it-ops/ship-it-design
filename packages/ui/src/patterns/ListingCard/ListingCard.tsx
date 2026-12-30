@@ -1,6 +1,12 @@
 'use client';
 
 import { IconGlyph, type GlyphName } from '@ship-it-ui/icons';
+import { Glyph } from '@ship-it-ui/icons/glyph';
+import {
+  heart as heartGlyph,
+  star as starGlyph,
+  verified as verifiedGlyph,
+} from '@ship-it-ui/icons/glyphs';
 import { cva } from 'class-variance-authority';
 import { forwardRef, useState, type HTMLAttributes, type MouseEvent, type ReactNode } from 'react';
 
@@ -357,7 +363,7 @@ export const ListingCard = forwardRef<HTMLDivElement, ListingCardProps>(function
         {!isSpec && verified && (
           <div className="bg-panel pointer-events-none absolute top-3 left-3 z-10 flex rounded-full">
             <Badge variant="ok" size="sm">
-              <IconGlyph name="verified" size={11} /> Verified host
+              <Glyph icon={verifiedGlyph} size={11} /> Verified host
             </Badge>
           </div>
         )}
@@ -507,7 +513,7 @@ export const ListingCard = forwardRef<HTMLDivElement, ListingCardProps>(function
             </span>
             {rating !== undefined && (
               <span className="text-body-sm inline-flex shrink-0 items-center gap-1">
-                <IconGlyph name="star" size={12} className="text-rating" />
+                <Glyph icon={starGlyph} size={12} className="text-rating" />
                 <span className="text-text font-medium">{rating.toFixed(1)}</span>
                 {reviewCount !== undefined && (
                   <span className="text-text-dim">({reviewCount})</span>
@@ -587,7 +593,7 @@ export const ListingCard = forwardRef<HTMLDivElement, ListingCardProps>(function
             cls.favorite,
           )}
         >
-          <IconGlyph name="heart" size={16} />
+          <Glyph icon={heartGlyph} size={16} />
         </button>
       )}
     </Card>

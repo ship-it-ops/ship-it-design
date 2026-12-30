@@ -1,6 +1,7 @@
 'use client';
 
-import { IconGlyph } from '@ship-it-ui/icons';
+import { Glyph } from '@ship-it-ui/icons/glyph';
+import { sort as sortGlyph } from '@ship-it-ui/icons/glyphs';
 import {
   type MouseEvent,
   type Ref,
@@ -581,7 +582,7 @@ function SortMark({ direction }: { direction: DataTableSort['direction'] | undef
       className="inline-flex w-[12px] shrink-0 items-center justify-center before:content-['\200B']"
     >
       {direction === undefined ? (
-        <IconGlyph name="sort" size={11} className="text-text-dim" />
+        <Glyph icon={sortGlyph} size={11} className="text-text-dim" />
       ) : direction === 'asc' ? (
         '↑'
       ) : (

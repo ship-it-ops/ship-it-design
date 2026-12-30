@@ -1,6 +1,7 @@
 'use client';
 
-import { IconGlyph } from '@ship-it-ui/icons';
+import { Glyph } from '@ship-it-ui/icons/glyph';
+import { down as downGlyph, sort as sortGlyph, up as upGlyph } from '@ship-it-ui/icons/glyphs';
 
 import { IconButton } from '../../components/Button/IconButton';
 import { useDefaultLabels } from '../../components/LabelsProvider/LabelsProvider';
@@ -123,7 +124,9 @@ export function DataTableSortSelect<T>({
       <IconButton
         // The glyph shows the current direction, as the sorted header's arrow does.
         icon={
-          <IconGlyph name={!activeSort ? 'sort' : activeSort.direction === 'asc' ? 'up' : 'down'} />
+          <Glyph
+            icon={!activeSort ? sortGlyph : activeSort.direction === 'asc' ? upGlyph : downGlyph}
+          />
         }
         aria-label={nextDirection === 'asc' ? labels.sortAscending : labels.sortDescending}
         disabled={!activeSort}

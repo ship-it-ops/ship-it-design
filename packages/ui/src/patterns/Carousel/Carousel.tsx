@@ -1,6 +1,10 @@
 'use client';
 
-import { IconGlyph } from '@ship-it-ui/icons';
+import { Glyph } from '@ship-it-ui/icons/glyph';
+import {
+  caretLeft as caretLeftGlyph,
+  caretRight as caretRightGlyph,
+} from '@ship-it-ui/icons/glyphs';
 import {
   forwardRef,
   useCallback,
@@ -435,7 +439,7 @@ export const Carousel = forwardRef<HTMLDivElement, CarouselProps<unknown>>(funct
               disabled={!isLooping && activeIdx === 0}
               className="bg-panel/85 border-border text-text hover:bg-panel absolute top-1/2 left-2 inline-grid h-9 w-9 -translate-y-1/2 cursor-pointer place-items-center rounded-full border shadow-md backdrop-blur disabled:cursor-not-allowed disabled:opacity-40"
             >
-              <IconGlyph name="caretLeft" size={16} />
+              <Glyph icon={caretLeftGlyph} size={16} />
             </button>
             <button
               type="button"
@@ -444,7 +448,7 @@ export const Carousel = forwardRef<HTMLDivElement, CarouselProps<unknown>>(funct
               disabled={!isLooping && activeIdx === N - 1}
               className="bg-panel/85 border-border text-text hover:bg-panel absolute top-1/2 right-2 inline-grid h-9 w-9 -translate-y-1/2 cursor-pointer place-items-center rounded-full border shadow-md backdrop-blur disabled:cursor-not-allowed disabled:opacity-40"
             >
-              <IconGlyph name="caretRight" size={16} />
+              <Glyph icon={caretRightGlyph} size={16} />
             </button>
           </>
         )}

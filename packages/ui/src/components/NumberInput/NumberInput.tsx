@@ -1,6 +1,7 @@
 'use client';
 
-import { IconGlyph } from '@ship-it-ui/icons';
+import { Glyph } from '@ship-it-ui/icons/glyph';
+import { add as addGlyph, remove as removeGlyph } from '@ship-it-ui/icons/glyphs';
 import {
   forwardRef,
   useCallback,
@@ -177,7 +178,7 @@ export const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(functi
           buttonSizes[size],
         )}
       >
-        <IconGlyph name="remove" size={size === 'sm' ? 12 : 14} />
+        <Glyph icon={removeGlyph} size={size === 'sm' ? 12 : 14} />
       </button>
       <input
         ref={ref}
@@ -211,7 +212,7 @@ export const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(functi
           buttonSizes[size],
         )}
       >
-        <IconGlyph name="add" size={size === 'sm' ? 12 : 14} />
+        <Glyph icon={addGlyph} size={size === 'sm' ? 12 : 14} />
       </button>
     </div>
   );

@@ -1,7 +1,8 @@
 'use client';
 
 import * as RadixDialog from '@radix-ui/react-dialog';
-import { IconGlyph } from '@ship-it-ui/icons';
+import { Glyph } from '@ship-it-ui/icons/glyph';
+import { close as closeGlyph } from '@ship-it-ui/icons/glyphs';
 import { Children, forwardRef, useId, type ReactNode } from 'react';
 
 import { useScrollTabStop } from '../../hooks/useScrollTabStop';
@@ -126,7 +127,7 @@ export const DialogContent = forwardRef<HTMLDivElement, DialogContentProps>(func
               TAP_AREA,
             )}
           >
-            <IconGlyph name="close" size={16} />
+            <Glyph icon={closeGlyph} size={16} />
           </RadixDialog.Close>
         )}
       </RadixDialog.Content>
