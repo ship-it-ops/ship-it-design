@@ -763,6 +763,14 @@ describe('AppShell', () => {
       expect(drawerIsOpen()).toBe(true);
     });
 
+    it('closes the drawer for a new path that comes after a moment without one', async () => {
+      const { rerender } = renderShell({ defaultNavOpen: true, currentPath: '/home' });
+      rerender(shell({ defaultNavOpen: true }));
+      expect(drawerIsOpen()).toBe(true);
+      rerender(shell({ defaultNavOpen: true, currentPath: '/billing' }));
+      await waitFor(() => expect(drawerIsOpen()).toBe(false));
+    });
+
     it('reports nothing when it changes while the drawer is closed', () => {
       const onNavOpenChange = vi.fn();
       const { rerender } = renderShell({ currentPath: '/home', onNavOpenChange });

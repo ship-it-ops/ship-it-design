@@ -238,10 +238,11 @@ export const AppShell = forwardRef<HTMLDivElement, AppShellProps>(function AppSh
   // `onNavOpenChange`, and React warns when that sets state during a render.
   const previousPathRef = useRef(currentPath);
   useEffect(() => {
+    // A router may give no path during a navigation: compare with the last one it gave.
+    if (currentPath === undefined) return;
     const previousPath = previousPathRef.current;
     previousPathRef.current = currentPath;
-    if (previousPath === undefined || currentPath === undefined) return;
-    if (currentPath !== previousPath) setNavOpen(false);
+    if (previousPath !== undefined && currentPath !== previousPath) setNavOpen(false);
   }, [currentPath, setNavOpen]);
 
   // Radix would return focus to a trigger of its own; the drawer has none, so
