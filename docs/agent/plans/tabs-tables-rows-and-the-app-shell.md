@@ -242,7 +242,7 @@ N/A — no performance, capacity or availability target applies.
 - **Covers:** FR-11, FR-13, AC-11
 - **Files:** `packages/ui/src/patterns/Tabs/Tabs.tsx` (modify), `packages/ui/src/patterns/Tabs/Tabs.test.tsx` (modify), `packages/ui/src/patterns/SectionNav/SectionNav.tsx` (modify), `packages/ui/src/patterns/SectionNav/SectionNav.test.tsx` (modify), `packages/ui/src/patterns/PageContainer/PageContainer.tsx` (modify), `packages/ui/src/patterns/PageContainer/PageContainer.test.tsx` (modify), `apps/docs-site/app/(docs)/patterns/tabs/page.mdx` (modify), `apps/docs-site/app/(docs)/patterns/section-nav/page.mdx` (modify), `apps/docs-site/app/(docs)/patterns/page-container/page.mdx` (modify), `.changeset/strip-space-section-nav-width-and-page-align.md` (new)
 - **Do:** Three small layout changes.
-  - `--strip-space`: in `Tabs`, `gap-3` of the underline variant becomes `gap-[var(--strip-space,12px)]`, and the pill variant gets `gap-[var(--strip-space,0px)]`. A `SectionNav` drawn as a row gets `pb-[var(--strip-space,0px)]`, with `tabs-vertical:pb-0` when it can be a column. The vertical layout of `Tabs` keeps its `tabs-vertical:gap-6`. A caller's `gap-*` or `pb-*` class still wins: test it through `className`. Docs, on both pages: set it once on `:root`, or on a wrapper, to space every strip alike; it is inherited, so a value set on one `Tabs` reaches tabs inside its panels.
+  - `--strip-space`: in `Tabs`, `gap-3` of the underline variant becomes `gap-[var(--strip-space,12px)]`, and the pill variant gets `gap-[var(--strip-space,0px)]`. A `SectionNav` drawn as a row gets `pb-[var(--strip-space,0px)]`, with `tabs-vertical:[--strip-space:0px]` when it can be a column: not `tabs-vertical:pb-0`, which would beat a caller's own `pb-*` or `p-*` there. A nav that is always a column gets neither class. The vertical layout of `Tabs` keeps its `tabs-vertical:gap-6`. A caller's `gap-*` or `pb-*` class still wins: test it through `className`. Docs, on both pages: set it once on `:root`, or on a wrapper, to space every strip alike; it is inherited, so a value set on one `Tabs` reaches tabs inside its panels.
   - A vertical `SectionNav` is as wide as its longest link, so in a wider column its line stands in the middle. Make the list grow to the width of the nav (`tabs-vertical:flex-1`), and the scroller around it too when `collapseBelow` is given. Put these classes in `SectionNav.tsx`: `verticalListClasses` and `foldableListClasses` are shared with `Tabs`, which must not change.
   - `PageContainer` takes `align?: 'center' | 'start'`, default `'center'`. `'start'` replaces `mx-auto` with `me-auto`, so a capped page lines up with a full-width one.
   - Changeset: the variable and `align`; "Behaviour change:" a vertical `SectionNav` fills the width of its parent, so give the parent a width if the line should stay beside the links.
@@ -422,6 +422,8 @@ A design challenge, then one cold read, as for the two large plans before it. Th
 ## Status
 
 Approved by the maintainer on 2026-12-29, to be built now, with the new header on every `Card` (V-2) and not as an option.
+
+- 2026-12-29, plan correction, decided by the maintainer: in T3 the column of a folding `SectionNav` drops the strip space by setting `--strip-space` to 0 there. The class the card named, `tabs-vertical:pb-0`, took away an application's own bottom padding on a wide window (16px before, 0 after, measured in Chrome).
 
 ## Related
 
