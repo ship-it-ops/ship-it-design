@@ -56,18 +56,16 @@ export const MoveDialog = forwardRef<HTMLDivElement, MoveDialogProps>(function M
   const [chosen, setChosen] = useState({ column: current.column, position: current.index + 1 });
   const positionRef = useRef<HTMLInputElement>(null);
   // The columns can change while the dialog is open: when they do not hold the one chosen, or the
-  // item's own at the start, the fields show the top of the first.
+  // item's own at the start, the fields show the first.
   const first = columns?.[0];
   const { column, position } =
-    first && !columns.some((c) => c.id === chosen.column)
-      ? { column: first.id, position: 1 }
-      : chosen;
+    first && !columns.some((c) => c.id === chosen.column) ? startIn(first.id) : chosen;
   // The range follows the column chosen.
   const max = placesIn(column);
 
-  function changeColumn(next: string) {
-    // Back to where the item is in its own column; the top of any other.
-    setChosen({ column: next, position: next === current.column ? current.index + 1 : 1 });
+  /** Where the item is in its own column; the top of any other. */
+  function startIn(next: string) {
+    return { column: next, position: next === current.column ? current.index + 1 : 1 };
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -114,7 +112,7 @@ export const MoveDialog = forwardRef<HTMLDivElement, MoveDialogProps>(function M
                 className={FOCUS_OUTLINE}
                 options={columns.map((c) => ({ value: c.id, label: c.title }))}
                 value={column}
-                onValueChange={changeColumn}
+                onValueChange={(next) => setChosen(startIn(next))}
               />
             </Field>
           )}

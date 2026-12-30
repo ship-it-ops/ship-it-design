@@ -794,6 +794,21 @@ describe('Board: canMove and reorderable', () => {
     expect(onMove.mock.calls[0]?.[0]).toMatchObject({ id: 'T2', toColumn: 'done', index: 0 });
   });
 
+  it("puts the open dialog back on the card's own place when the column chosen is refused", async () => {
+    const user = userEvent.setup();
+    const onMove = vi.fn();
+    const { rerender } = render(<Parent onMove={onMove} />);
+    await openMoveDialog(user, 'Write docs');
+    await chooseColumn(user, 'Doing');
+    expect(positionField()).toHaveValue(1);
+
+    rerender(<Parent onMove={onMove} canMove={(_, column) => column !== 'doing'} />);
+    expect(columnField()).toHaveTextContent('To do');
+    expect(positionField()).toHaveValue(2);
+    await user.click(screen.getByRole('button', { name: 'Move' }));
+    expect(onMove).not.toHaveBeenCalled();
+  });
+
   it('closes the open dialog for good when no column is left, and focuses the handle', async () => {
     const user = userEvent.setup();
     const { rerender } = render(<Parent />);
