@@ -1,0 +1,75 @@
+{
+  "version": "16.42.0",
+  "licences": {
+    "alfaromeo": null,
+    "amazon": null,
+    "amazons3": null,
+    "amazonwebservices": null,
+    "android": {
+      "type": "CC-BY-3.0"
+    },
+    "angular": {
+      "type": "CC-BY-4.0"
+    },
+    "apachekafka": {
+      "type": "Apache-2.0"
+    },
+    "csharp": null,
+    "deno": {
+      "type": "MIT"
+    },
+    "dotnet": {
+      "type": "CC0-1.0"
+    },
+    "git": {
+      "type": "CC-BY-3.0"
+    },
+    "heroku": null,
+    "jaguar": null,
+    "javascript": {
+      "type": "MIT"
+    },
+    "jenkins": {
+      "type": "CC-BY-SA-3.0"
+    },
+    "landrover": null,
+    "linkedin": null,
+    "mercedes": null,
+    "microsoft": null,
+    "microsoftazure": null,
+    "microsoftonedrive": null,
+    "microsoftteams": null,
+    "nuxtdotjs": null,
+    "openai": null,
+    "opentelemetry": {
+      "type": "CC-BY-4.0"
+    },
+    "php": {
+      "type": "CC-BY-SA-4.0"
+    },
+    "playwright": null,
+    "ruby": {
+      "type": "CC-BY-SA-2.5"
+    },
+    "rust": {
+      "type": "CC-BY-SA-4.0"
+    },
+    "salesforce": null,
+    "sendgrid": null,
+    "slack": null,
+    "storybook": {
+      "type": "MIT"
+    },
+    "twitter": null,
+    "vuedotjs": {
+      "type": "CC-BY-NC-SA-4.0"
+    },
+    "webpack": {
+      "type": "custom",
+      "url": "https://js.foundation/about/governance/trademark-policy"
+    },
+    "yarn": {
+      "type": "CC-BY-4.0"
+    }
+  }
+}

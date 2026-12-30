@@ -12,12 +12,17 @@ const WITHOUT_README = [
   '@ship-it-ui/next',
 ];
 
+/** Files that one package has to hold besides the ones that all of them do. */
+const ALSO_REQUIRED = {
+  '@ship-it-ui/icons': ['THIRD-PARTY-NOTICES.md'],
+};
+
 export async function run({ packages }) {
   const problems = [];
   for (const { name: packageName, manifest, dir } of packages) {
     const has = (file) => existsSync(path.join(dir, file));
 
-    for (const file of ['LICENSE', 'CHANGELOG.md']) {
+    for (const file of ['LICENSE', 'CHANGELOG.md', ...(ALSO_REQUIRED[packageName] ?? [])]) {
       if (!has(file)) problems.push(`${packageName} has no ${file}`);
     }
     if (WITHOUT_README.includes(packageName)) {

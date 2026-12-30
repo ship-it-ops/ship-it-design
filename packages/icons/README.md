@@ -25,11 +25,12 @@ instagram: ['simple-icons', ──►                          ──►  src/lo
 ```
 
 `src/icon-manifest.ts` is the source of truth. It maps semantic names to Iconify
-`[collection, icon]` tuples across three sets:
+`[collection, icon]` tuples across four sets:
 
 - **`lucide`** — stroke-based UI primitives (the default)
 - **`ph`** ([Phosphor](https://phosphoricons.com/)) — softer variants when Lucide's hairlines feel wrong
 - **`simple-icons`** — brand logos (GitHub, Slack, Instagram, …)
+- **`solar`** (Solar, by 480 Design) — rocket variants and the car suspension
 
 It exposes two maps: `glyphManifest` (semantic UI icons → `<IconGlyph name="…" />`)
 and `logoManifest` (brand logos → `<IconGlyph kind="logo" name="…" />`).
@@ -83,21 +84,33 @@ JavaScript, so give it another name as you import it:
 For non-React surfaces (cytoscape `background-image`, canvas, Mermaid), call
 `iconToSvgDataUrl(name, options)` to get a ready `data:image/svg+xml;…` URL.
 
+## Licences
+
+The code of this package is MIT. The icons keep the licences of their sets, which
+[`THIRD-PARTY-NOTICES.md`](./THIRD-PARTY-NOTICES.md) in the package lists with
+their authors. An app that ships the icons passes these notices on, for example on
+a page of credits. The logos are trademarks of their owners, and some have a licence
+of their own: check the notices and the owner's brand rules before you use one.
+
 ## Adding an icon
 
 1. Find the icon on [icon-sets.iconify.design](https://icon-sets.iconify.design/)
-   in one of the in-use collections (`lucide`, `ph`, `simple-icons`).
+   in one of the in-use collections (`lucide`, `ph`, `simple-icons`, `solar`).
 2. Add an entry to `glyphManifest` (semantic UI icon) or `logoManifest`
    (brand logo) in `src/icon-manifest.ts`, e.g. `instagram: ['simple-icons', 'instagram']`.
 3. Regenerate the committed data: `pnpm --filter @ship-it-ui/icons icons:sync`
    (or the full `build`). The codegen throws if a slug doesn't exist in its
-   collection, or if the name is not a JavaScript identifier.
+   collection, or if the name is not a JavaScript identifier. For an icon from
+   `simple-icons`, first look it up in `data/simple-icons.json` of the npm package
+   `simple-icons`, in the version that `licences/simple-icons.json` names. Record its
+   `license` there if it has one, or `null` if that version does not have the icon.
 4. Commit `src/icon-manifest.ts` **and** the regenerated `src/glyphs.ts` or
-   `src/logos.ts`, and `src/icon-data.ts`. CI's drift test fails if you forget the
-   regenerate.
+   `src/logos.ts`, `src/icon-data.ts` and `THIRD-PARTY-NOTICES.md`. CI's drift tests
+   fail if you forget the regenerate.
 
 Need a collection that isn't installed yet? Add the `@iconify-json/<set>` devDep
-first, then reference it from the manifest.
+first, then reference it from the manifest, and add the notice its licence asks for
+to `scripts/build-notices.ts`, which throws for a set without one.
 
 ## SVGR escape hatch (bespoke SVGs)
 
