@@ -6,6 +6,7 @@ import { forwardRef, type AriaAttributes, type ReactNode } from 'react';
 
 import { useControllableState } from '../../hooks/useControllableState';
 import { cn } from '../../utils/cn';
+import { FIELD_SIZE_CLASSES, type FieldSize } from '../../utils/field-size';
 import { useFieldControl } from '../Field';
 
 /* ───── Atomic Radix wrappers (advanced API) ───── */
@@ -13,12 +14,6 @@ import { useFieldControl } from '../Field';
 export const SelectRoot = RadixSelect.Root;
 export const SelectValue = RadixSelect.Value;
 export const SelectGroup = RadixSelect.Group;
-
-const triggerClasses = {
-  sm: 'h-[var(--field-h-sm)] px-[var(--field-px-sm)] text-[length:var(--field-text-sm)]',
-  md: 'h-[var(--field-h-md)] px-[var(--field-px-md)] text-[length:var(--field-text-md)]',
-  lg: 'h-[var(--field-h-lg)] px-[var(--field-px-lg)] text-[length:var(--field-text-lg)]',
-} as const;
 
 /**
  * The select's focusable element. As a plain child of a `Field`, directly or
@@ -29,7 +24,7 @@ const triggerClasses = {
  */
 export const SelectTrigger = forwardRef<
   HTMLButtonElement,
-  RadixSelect.SelectTriggerProps & { size?: keyof typeof triggerClasses }
+  RadixSelect.SelectTriggerProps & { size?: FieldSize }
 >(function SelectTrigger(
   {
     size = 'md',
@@ -67,7 +62,7 @@ export const SelectTrigger = forwardRef<
         'outline-none focus-visible:ring-[3px]',
         'data-[disabled]:bg-panel-2 data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50',
         'transition-[border-color,box-shadow] duration-(--duration-micro)',
-        triggerClasses[size],
+        FIELD_SIZE_CLASSES[size],
         className,
       )}
       {...props}
@@ -213,7 +208,7 @@ export interface SelectProps extends Omit<RadixSelect.SelectProps, 'children'> {
   /** Placeholder shown when nothing is selected. */
   placeholder?: string;
   /** Trigger size. */
-  size?: keyof typeof triggerClasses;
+  size?: FieldSize;
   /** Optional className for the trigger. */
   className?: string;
   /** ID for the trigger button, so a `<label htmlFor>` (such as `Field`'s) names it. */

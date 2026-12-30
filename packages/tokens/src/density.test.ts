@@ -29,7 +29,7 @@ const declarationsOf = (opening: string): string[] => {
 
 describe('density tokens', () => {
   it('gives every token a comfortable and a touch value', () => {
-    expect(tokens).toHaveLength(62);
+    expect(tokens).toHaveLength(67);
     for (const [name, values] of tokens) {
       for (const value of [values.comfortable, values.touch]) {
         expect(value, name).not.toBe('');
@@ -43,6 +43,14 @@ describe('density tokens', () => {
     expect(density.chipH.touch).toBe('32px');
     expect(density.switchTrackHMd.comfortable).toBe('20px');
     expect(density.switchTravelMd.touch).toBe('20px');
+  });
+
+  it('holds the minimum sizes and tap areas', () => {
+    expect(density.tapMin).toEqual({ comfortable: 'auto', touch: 'var(--touch-min)' });
+    expect(density.tapArea).toEqual({ comfortable: '0px', touch: 'var(--touch-min)' });
+    expect(density.toggleTapArea).toEqual({ comfortable: '24px', touch: 'var(--touch-min)' });
+    expect(density.pickerMinH).toEqual({ comfortable: 'auto', touch: '52px' });
+    expect(density.tableCheckSize).toEqual({ comfortable: 'auto', touch: '22px' });
   });
 });
 

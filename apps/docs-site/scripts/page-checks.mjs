@@ -1,7 +1,7 @@
 /**
  * What a script that checks docs pages in Chrome shares with the others: the server for the docs
  * export, the browser set-up, the helpers a check module can use, the command line and the report.
- * `overlay-check.mjs` and `layout-check.mjs` call `runPageChecks` with their checks.
+ * The scripts beside this one that check pages, such as `layout-check.mjs`, call `runPageChecks`.
  */
 /* global document, innerWidth, innerHeight -- used by the functions that run in the page */
 import { readFile, realpath, stat } from 'node:fs/promises';
@@ -239,8 +239,9 @@ async function runCheck(check, browser, base) {
       outsideWindow,
       settle,
     };
-    await check.run(page, helpers);
-    return { ok: true, line: `ok ${check.name}` };
+    const result = await check.run(page, helpers);
+    const detail = typeof result === 'string' ? ` ${result}` : '';
+    return { ok: true, line: `ok ${check.name}${detail}` };
   } catch (error) {
     const message = String(error?.message ?? error);
     const why =
@@ -254,8 +255,8 @@ async function runCheck(check, browser, base) {
   }
 }
 
-async function main(scriptName, allChecks) {
-  const checks = parseArgs(process.argv.slice(2), scriptName, allChecks);
+async function main(scriptName, allChecks, argv) {
+  const checks = parseArgs(argv, scriptName, allChecks);
   try {
     if (!(await stat(path.join(OUT, 'index.html'))).isFile()) throw new Error();
   } catch {
@@ -288,13 +289,15 @@ async function main(scriptName, allChecks) {
 
 /**
  * Runs `checks`, or those the command line names, and prints one line for each in the order given.
+ * A check whose `run` returns a string has it printed after `ok <name>`.
  * `scriptName` is the calling script's file name without `.mjs`, for the usage and error messages.
+ * `argv` is the command line to parse, for a script that takes options of its own out of it first.
  * Sets the exit status: 0 when every check passes, 1 when one fails or the docs are not built, 2 on
  * a usage error.
  */
-export async function runPageChecks(scriptName, checks) {
+export async function runPageChecks(scriptName, checks, argv = process.argv.slice(2)) {
   try {
-    process.exitCode = await main(scriptName, checks);
+    process.exitCode = await main(scriptName, checks, argv);
   } catch (error) {
     const usage = error instanceof UsageError;
     console.error(`${scriptName}: ${usage ? error.message : (error?.stack ?? error)}`);

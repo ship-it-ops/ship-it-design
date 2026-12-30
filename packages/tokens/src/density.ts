@@ -95,6 +95,12 @@ export const density = {
   radioDot: { comfortable: '7px', touch: '10px' },
 
   controlLabelText: { comfortable: 'var(--font-size-body)', touch: 'var(--font-size-m-body)' },
+
+  tapMin: { comfortable: 'auto', touch: 'var(--touch-min)' },
+  tapArea: { comfortable: '0px', touch: 'var(--touch-min)' },
+  toggleTapArea: { comfortable: '24px', touch: 'var(--touch-min)' },
+  pickerMinH: { comfortable: 'auto', touch: '52px' },
+  tableCheckSize: { comfortable: 'auto', touch: '22px' },
 } as const;
 
 export type DensityToken = keyof typeof density;
