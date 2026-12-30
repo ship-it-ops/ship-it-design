@@ -5,6 +5,7 @@ import { cva } from 'class-variance-authority';
 import { forwardRef, type AnchorHTMLAttributes } from 'react';
 
 import { cn } from '../../utils/cn';
+import { useDefaultLabels } from '../LabelsProvider/LabelsProvider';
 import { Anchor } from '../LinkProvider';
 import { VisuallyHidden } from '../VisuallyHidden';
 
@@ -48,7 +49,8 @@ export interface TextLinkProps extends AnchorHTMLAttributes<HTMLAnchorElement> {
   external?: boolean;
   /**
    * Words added, in brackets and visually hidden, to the name of an `external`
-   * link that opens in a new tab. Defaults to `'opens in a new tab'`.
+   * link that opens in a new tab. Defaults to the `externalLink` word of the
+   * nearest `LabelsProvider`, else `'opens in a new tab'`.
    */
   externalLabel?: string;
 }
@@ -60,18 +62,11 @@ export interface TextLinkProps extends AnchorHTMLAttributes<HTMLAnchorElement> {
  * navigates use `Button asChild`.
  */
 export const TextLink = forwardRef<HTMLAnchorElement, TextLinkProps>(function TextLink(
-  {
-    variant,
-    external,
-    externalLabel = 'opens in a new tab',
-    target,
-    rel,
-    className,
-    children,
-    ...props
-  },
+  { variant, external, externalLabel, target, rel, className, children, ...props },
   ref,
 ) {
+  const labels = useDefaultLabels();
+  const label = externalLabel === undefined ? labels.externalLink : externalLabel;
   const linkTarget = target ?? (external ? '_blank' : undefined);
   const linkRel = rel ?? (external ? 'noopener noreferrer' : undefined);
   return (
@@ -86,9 +81,7 @@ export const TextLink = forwardRef<HTMLAnchorElement, TextLinkProps>(function Te
     >
       {children}
       {external && <IconGlyph name="external" className="ms-[2px]" />}
-      {external && linkTarget === '_blank' && (
-        <VisuallyHidden>{` (${externalLabel})`}</VisuallyHidden>
-      )}
+      {external && linkTarget === '_blank' && <VisuallyHidden>{` (${label})`}</VisuallyHidden>}
     </Anchor>
   );
 });

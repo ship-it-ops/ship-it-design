@@ -26,6 +26,9 @@ export type {
 } from './theme';
 export * from './components/ThemeScript';
 
+// Default words
+export * from './components/LabelsProvider';
+
 // Components — inputs
 export * from './components/Button';
 export * from './components/Checkbox';

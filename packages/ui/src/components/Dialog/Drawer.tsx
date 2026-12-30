@@ -14,6 +14,7 @@ import {
 import { useScrollTabStop } from '../../hooks/useScrollTabStop';
 import { cn } from '../../utils/cn';
 import { TAP_AREA } from '../../utils/tap-area';
+import { useDefaultLabels } from '../LabelsProvider/LabelsProvider';
 import { ToastFocusBranch } from '../Toast/ToastFocusBranch';
 
 import { DialogOverlay, DialogPortal, DialogRoot } from './Dialog';
@@ -91,7 +92,10 @@ export interface DrawerProps extends RadixDialog.DialogProps {
    * `onOpenChange`, usually from a button in the `footer`. Defaults to `true`.
    */
   dismissible?: boolean;
-  /** Accessible name of the close button. Default `'Close'`. */
+  /**
+   * Accessible name of the close button. Defaults to the `close` word of
+   * the nearest `LabelsProvider`, else `'Close'`.
+   */
   closeLabel?: string;
   /**
    * Sets the theme of the drawer's content, for a drawer opened from a region
@@ -230,7 +234,7 @@ export const Drawer = forwardRef<HTMLDivElement, DrawerProps>(function Drawer(
     height = '85vh',
     handle,
     dismissible = true,
-    closeLabel = 'Close',
+    closeLabel,
     theme,
     onOpenAutoFocus,
     onCloseAutoFocus,
@@ -239,6 +243,8 @@ export const Drawer = forwardRef<HTMLDivElement, DrawerProps>(function Drawer(
   },
   ref,
 ) {
+  const labels = useDefaultLabels();
+  const label = closeLabel === undefined ? labels.close : closeLabel;
   const { returnFocus, noteInteractOutside } = useOpenerFocus(rootProps.open, rootProps.modal);
   const titleId = useId();
   const tabStop = useScrollTabStop(titleId);
@@ -316,7 +322,7 @@ export const Drawer = forwardRef<HTMLDivElement, DrawerProps>(function Drawer(
                 description={description}
                 actions={actions}
                 dismissible={dismissible}
-                closeLabel={closeLabel}
+                closeLabel={label}
               />
             )
           ) : (

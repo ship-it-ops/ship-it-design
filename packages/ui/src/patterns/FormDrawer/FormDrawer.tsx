@@ -90,7 +90,10 @@ export interface FormDrawerProps {
   submitVariant?: ButtonProps['variant'];
   /** Label of the Cancel button. Defaults to `'Cancel'`. */
   cancelLabel?: ReactNode;
-  /** Accessible name of the close button. Default `'Close'`. */
+  /**
+   * Accessible name of the close button. Defaults to the `close` word of
+   * the nearest `LabelsProvider`, else `'Close'`.
+   */
   closeLabel?: string;
   /**
    * The form is being submitted. The submit button shows a spinner, is

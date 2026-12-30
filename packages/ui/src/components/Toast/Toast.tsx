@@ -16,6 +16,7 @@ import {
 import { useIsomorphicLayoutEffect } from '../../hooks/useIsomorphicLayoutEffect';
 import { cn } from '../../utils/cn';
 import { TAP_AREA } from '../../utils/tap-area';
+import { useDefaultLabels } from '../LabelsProvider/LabelsProvider';
 
 import { toastStore, type ToastEntry } from './toast-store';
 import { ToastFocusBranchContext, useToastFocusBranches } from './ToastFocusBranch';
@@ -115,7 +116,11 @@ export interface ToastProviderProps {
    * "Notifications ({hotkey})".
    */
   viewportLabel?: string;
-  /** The accessible name of each toast's dismiss button. Defaults to "Dismiss". */
+  /**
+   * The accessible name of each toast's dismiss button. Defaults to the
+   * `dismiss` word of the nearest `LabelsProvider` outside this provider, else
+   * "Dismiss".
+   */
   dismissLabel?: string;
 }
 
@@ -224,14 +229,19 @@ export function useToast(): ToastContextValue {
 interface ToastCardProps {
   toast: ToastEntry;
   onDismiss: () => void;
-  /** The accessible name of the dismiss button. Defaults to "Dismiss". */
+  /**
+   * The accessible name of the dismiss button. Defaults to the `dismiss` word
+   * of the nearest `LabelsProvider`, else "Dismiss".
+   */
   dismissLabel?: string;
 }
 
 export const ToastCard = forwardRef<HTMLLIElement, ToastCardProps>(function ToastCard(
-  { toast, onDismiss, dismissLabel = 'Dismiss' },
+  { toast, onDismiss, dismissLabel },
   ref,
 ) {
+  const labels = useDefaultLabels();
+  const label = dismissLabel === undefined ? labels.dismiss : dismissLabel;
   const variant = toast.variant ?? 'default';
   const duration = toast.duration ?? DEFAULT_DURATION;
   return (
@@ -271,7 +281,7 @@ export const ToastCard = forwardRef<HTMLLIElement, ToastCardProps>(function Toas
         {toast.action && <div className="mt-2">{toast.action}</div>}
       </div>
       <RadixToast.Close
-        aria-label={dismissLabel}
+        aria-label={label}
         className={cn('text-text-dim hover:text-text relative -mt-px inline-flex', TAP_AREA)}
       >
         <IconGlyph name="close" size={14} />

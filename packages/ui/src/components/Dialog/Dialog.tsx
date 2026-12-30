@@ -8,6 +8,7 @@ import { useScrollTabStop } from '../../hooks/useScrollTabStop';
 import { cn } from '../../utils/cn';
 import { withStickyTriggerFocus } from '../../utils/sticky-focus';
 import { TAP_AREA } from '../../utils/tap-area';
+import { useDefaultLabels } from '../LabelsProvider/LabelsProvider';
 import { ToastFocusBranch } from '../Toast/ToastFocusBranch';
 
 import { useOpenerFocus } from './useOpenerFocus';
@@ -59,7 +60,10 @@ export interface DialogContentProps extends RadixDialog.DialogContentProps {
    * `dismissible` is `false`. Defaults to `false`.
    */
   closeButton?: boolean;
-  /** Accessible name of the close button. Default `'Close'`. */
+  /**
+   * Accessible name of the close button. Defaults to the `close` word of
+   * the nearest `LabelsProvider`, else `'Close'`.
+   */
   closeLabel?: string;
 }
 
@@ -70,7 +74,7 @@ export const DialogContent = forwardRef<HTMLDivElement, DialogContentProps>(func
     style,
     dismissible = true,
     closeButton = false,
-    closeLabel = 'Close',
+    closeLabel,
     onEscapeKeyDown,
     onPointerDownOutside,
     onInteractOutside,
@@ -80,6 +84,8 @@ export const DialogContent = forwardRef<HTMLDivElement, DialogContentProps>(func
   },
   ref,
 ) {
+  const labels = useDefaultLabels();
+  const label = closeLabel === undefined ? labels.close : closeLabel;
   return (
     <DialogPortal>
       <DialogOverlay />
@@ -112,7 +118,7 @@ export const DialogContent = forwardRef<HTMLDivElement, DialogContentProps>(func
         <ToastFocusBranch />
         {closeButton && dismissible && (
           <RadixDialog.Close
-            aria-label={closeLabel}
+            aria-label={label}
             className={cn(
               'absolute top-4 right-4 grid h-[28px] w-[28px] place-items-center rounded-sm',
               'text-text-dim hover:text-text',
@@ -150,7 +156,10 @@ export interface DialogProps extends RadixDialog.DialogProps {
    * `dismissible` is `false`. Defaults to `false`.
    */
   closeButton?: boolean;
-  /** Accessible name of the close button. Default `'Close'`. */
+  /**
+   * Accessible name of the close button. Defaults to the `close` word of
+   * the nearest `LabelsProvider`, else `'Close'`.
+   */
   closeLabel?: string;
   /**
    * Called when the overlay has opened and focus is about to move into it.
