@@ -99,7 +99,7 @@ describe('status-coloured text', () => {
     const found = Object.values(readSources(srcDir, kinds)).flatMap(tintsWithText);
     expect(
       [...new Set(found)].sort(),
-      'The tints under status text changed: change `TEXT_ON_TINT` in `packages/tokens/src/check.ts` as well as this list.',
+      'The tints under status text changed: change `TEXT_ON_TINT` in `packages/tokens/src/check.ts` and the list in its test as well as this list.',
     ).toEqual(textTints);
   });
 

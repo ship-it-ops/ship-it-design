@@ -62,9 +62,9 @@ const TEXT_ON_FILL = [
 ] as const;
 /**
  * Text on a tint: a fill at this percentage of its own alpha, laid over a
- * surface, as in `bg-ok/15`. A test in
- * `packages/ui/src/styles/status-text.test.ts` compares this list with the
- * tints that the components draw.
+ * surface, as in `bg-ok/15`. `check.test.ts` holds a copy of this list, and
+ * `packages/ui/src/styles/status-text.test.ts` a copy that it compares with the
+ * tints that the components draw: change all three together.
  */
 export const TEXT_ON_TINT = [
   ['okText', 'ok', 15],

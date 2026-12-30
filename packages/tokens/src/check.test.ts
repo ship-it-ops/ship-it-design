@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { checkConfig, checkTints, type PairResult } from './check';
+import { TEXT_ON_TINT, checkConfig, checkTints, type PairResult } from './check';
 import { colorSemanticLight } from './color';
 import type { ShipItConfig } from './config';
 
@@ -157,6 +157,29 @@ describe('checkTints', () => {
       },
     },
   };
+
+  it('measures the tints that the components draw', () => {
+    const tints = TEXT_ON_TINT.map(([text, fill, percent]) => {
+      expect(text).toBe(`${fill}Text`);
+      return `${fill} ${percent}`;
+    });
+    expect(
+      tints.sort(),
+      'Change `textTints` in `packages/ui/src/styles/status-text.test.ts` as well as this list.',
+    ).toEqual([
+      'accent 18',
+      'err 15',
+      'err 18',
+      'info 15',
+      'info 18',
+      'ok 15',
+      'ok 18',
+      'ok 25',
+      'warn 15',
+      'warn 18',
+      'warn 25',
+    ]);
+  });
 
   it('measures 11 tints over 3 surfaces in each theme', () => {
     const results = checkTints(statusText);
