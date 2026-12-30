@@ -267,6 +267,13 @@ const TAP_HEIGHT = 'h-[var(--tap-min)]';
  */
 const checkLabelClass = cn('relative inline-flex cursor-pointer items-center', TAP_AREA);
 
+/**
+ * Moves the tap area of a short sort button from its middle to its right edge,
+ * for a button at the end of a flush table: a centred area would reach past the
+ * table, and make its box scroll.
+ */
+const TAP_AREA_TO_THE_LEFT = 'after:right-0 after:left-auto after:translate-x-0';
+
 /** The classes of both kinds of selection checkbox. */
 const checkboxClass = 'size-[var(--table-check-size)] cursor-pointer accent-[var(--color-primary)]';
 
@@ -701,6 +708,11 @@ export function DataTable<T>(props: DataTableProps<T> & { ref?: Ref<HTMLTableEle
     ? cn(noPadding.start, flushClass('end', size, columns))
     : undefined;
 
+  // Whether a column can be the last one that shows, with no padding after it.
+  const endsFlush = columns.map(
+    (_, index) => flush && flushClass('end', size, columns.slice(index + 1)) !== undefined,
+  );
+
   const tapHeight = selectable && TAP_HEIGHT;
 
   const scrolls = overflow === 'scroll';
@@ -820,6 +832,7 @@ export function DataTable<T>(props: DataTableProps<T> & { ref?: Ref<HTMLTableEle
                     className={cn(
                       'focus-visible:ring-focus-ring text-eyebrow relative inline-flex cursor-pointer items-center gap-1 font-mono font-medium tracking-[1.4px] uppercase outline-none focus-visible:ring-[3px]',
                       TAP_AREA,
+                      align === 'right' && endsFlush[index] && TAP_AREA_TO_THE_LEFT,
                     )}
                   >
                     {/* Before right-aligned text, so the header ends where its numbers end. */}

@@ -1613,6 +1613,22 @@ describe('DataTable', () => {
       }
     });
 
+    it('keeps the tap area of a right-aligned last sort button inside a flush table', () => {
+      const numbers: DataTableColumn<Row>[] = [
+        { key: 'name', header: 'Name', accessor: (r) => r.name, align: 'right' },
+        { key: 'id', header: '#', accessor: (r) => r.id, align: 'right' },
+      ];
+      const inside = ['after:right-0', 'after:left-auto', 'after:translate-x-0'];
+      const { rerender } = render(<DataTable {...props} columns={numbers} flush />);
+      const [first, last] = screen.getAllByRole('button');
+      expect(last).toHaveClass(...inside);
+      expect(last).not.toHaveClass('after:left-1/2');
+      expect(first).toHaveClass('after:left-1/2');
+
+      rerender(<DataTable {...props} columns={numbers} />);
+      expect(last).toHaveClass('after:left-1/2');
+    });
+
     it('puts a tap area around each checkbox, which keeps its name', async () => {
       const { container } = render(<DataTable {...props} selectable />);
       const names = ['Select all rows', 'Select row 1', 'Select row 2', 'Select row 3'];
