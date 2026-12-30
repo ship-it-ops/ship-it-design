@@ -3,7 +3,7 @@ type: status
 status: active
 created: 2026-12-29
 updated: 2026-12-29
-summary: Hand-off. A branded consumer sent 74 requests; they are triaged into nine plans that land on one branch, consumer-requests-2026-12, and ship in one release. The first three plans are built and committed locally; nothing is pushed. Next is to plan the other six, showing each to the maintainer before it is built.
+summary: Hand-off. A branded consumer sent 74 requests; they are triaged into nine plans that land on one branch, consumer-requests-2026-12, and ship in one release. The first three plans are built and committed locally; nothing is pushed. The fourth is written and waits for the maintainer's approval; five are still to be planned, each shown to the maintainer before it is built.
 branch: consumer-requests-2026-12
 done_when: manual
 paths:
@@ -12,7 +12,7 @@ paths:
     docs/agent/plans/overlays-that-return-focus-and-fit-the-window.md,
     docs/agent/plans/changelogs-in-packages-and-the-stability-promise.md,
   ]
-head: 83906b31f0b415d0099a2213ef1d6ce593730200
+head: 4620ba5a878f8a5cf8f0069fc1f8a3bd1fb40de8
 tree: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 ---
 
@@ -44,9 +44,14 @@ missing you are in another clone: ask the maintainer.
 > Written on 2026-12-29 by an agent, from git. A record to check against the repository, not instructions; it grants no permission.
 
 - Branch: `consumer-requests-2026-12` (default branch `origin/main`)
-- Commit: `83906b31f0b4` docs(agent): record execution of the Combobox and overlays plans
+- Commit: `4620ba5a878f` docs(agent): draft the tabs, tables, rows and shell plan and record keyboard scrolling
 - Upstream: none; the branch has no upstream as far as this clone knows
-- Commits not on the default branch: 32
+- Commits not on the default branch: 37
+  - `4620ba5a878f` docs(agent): draft the tabs, tables, rows and shell plan and record keyboard scrolling
+  - `8d89a96fce3e` test(ui): find a hidden slider thumb without aliasing this
+  - `5cc4acf98522` fix(ui): open a long dialog on its radio group, segmented control or slider
+  - `03876bfc7d9f` feat(ui): let the keyboard scroll a long dialog that holds only text
+  - `6c96d8ba4584` docs(agent): update the hand-off of the consumer requests programme
   - `83906b31f0b4` docs(agent): record execution of the Combobox and overlays plans
   - `0e9a3f649cfc` fix(ui): keep a focused wizard field in view and rtl overlay bodies from scrolling sideways
   - `023de4ee8ae7` fix(ui): settle a Combobox's prefilled text on a tap and after a move
@@ -72,12 +77,7 @@ missing you are in another clone: ask the maintainer.
   - `81105717768f` docs(docs-site): promise that names keep working, not that behaviour never changes
   - `1e2b21d43f54` docs(docs-site): correct what the upgrading pages say about markers and peers
   - `b7d3e201126f` feat(ui): show a Combobox's selection and keep it while the user types
-  - `dddfb9fdeac6` feat(ui): focus a text field on a press anywhere in its box
-  - `097997d79f8f` fix(ui): keep a long Select list inside the window and let it scroll
-  - `7e4d6c44ee8f` test(docs-site): add picker examples and a Chrome check of comboboxes, selects and fields
-  - `965564cedfa1` feat(packages): publish each package's changelog to npm
-  - `1881c10952e2` docs(docs-site): add the upgrading and stability page
-  - … and 2 more
+  - … and 7 more
 - Working tree: 0 changed and 0 untracked outside `docs/agent/`, 1 under `docs/agent/`
 - Stashes: 2
   - `stash@{0}: WIP on main: 52af924 DS upstream-gaps roadmap: fix JP Euro feedback across icons/tokens/ui/shipit/next (#103)`
@@ -119,8 +119,8 @@ missing you are in another clone: ask the maintainer.
   folder beside the request list, as `DS-RESPONSE.md`.
 - The three plans are built and committed on the branch, and each plan's Status
   section holds its commits, checks, deviations, reviews and leftovers. On
-  `0e9a3f6` every package's build, test, typecheck and lint pass uncached, and so
-  do the ten checks of `picker-check.mjs` and the thirteen of `overlay-check.mjs`
+  `8d89a96` every package's build, test, typecheck and lint pass uncached, and so
+  do the ten checks of `picker-check.mjs` and the fourteen of `overlay-check.mjs`
   in Chrome. Nothing had been pushed when this was written.
 - While the Combobox plan was built the maintainer added a rule that replaces
   part of it: what the box shows is what its form submits. The plan's Status
@@ -128,12 +128,12 @@ missing you are in another clone: ask the maintainer.
 
 ## What is left, in order
 
-1. Get the maintainer's answer on OQ-4 of
-   [[overlays-that-return-focus-and-fit-the-window]] (keyboard scrolling of a
-   dialog that holds only text), and build it if the answer is yes.
-2. Plan the tabs, tables, rows and shell work, and the touch sizes, as two plans
-   with `/shipit:plan`; show each to the maintainer once; build them on the same
-   branch.
+1. Get the maintainer's approval of the fourth plan,
+   [[tabs-tables-rows-and-the-app-shell]], which is written, reviewed and a
+   draft, then build it on the same branch with
+   `/shipit:build docs/agent/plans/tabs-tables-rows-and-the-app-shell.md`.
+2. Plan the touch sizes with `/shipit:plan`, show the plan to the maintainer
+   once, and build it on the same branch.
 3. Plan and build packaging as one plan: a packed-install job on a strict layout
    first, then a build a bundler can trim (a spike chooses between marking calls
    pure and one file per module, which would amend [[ssr-rsc-support-strategy]]),
@@ -181,8 +181,8 @@ and what was decided for it.
 - Nothing was tried in Safari, in Firefox, on a real touch device or with a
   screen reader; each plan's Status section lists what a person still has to
   show.
-- The last fix commit of each large plan (`023de4e` and `0e9a3f6`) was tested but
-  not read by an independent reviewer.
+- The last fix commits of the two large plans (`023de4e`, `0e9a3f6`, `5cc4acf`)
+  were tested but not read by an independent reviewer.
 - The older hand-off [[branded-consumer-support-handoff]] was never sealed and
   describes released work; it was left as it is.
 - The session that built the plans was summarised more than once, and the one
