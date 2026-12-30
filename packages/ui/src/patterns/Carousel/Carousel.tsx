@@ -491,7 +491,7 @@ export const Carousel = forwardRef<HTMLDivElement, CarouselProps<unknown>>(funct
         visible gap to the viewport stays at 8px.
       */}
       {renderThumbnail && (
-        <div className="-mx-0.5 mt-1.5 flex [scrollbar-width:none] gap-2 overflow-x-auto p-0.5 [&::-webkit-scrollbar]:hidden">
+        <div className="relative -mx-0.5 mt-1.5 flex [scrollbar-width:none] gap-2 overflow-x-auto p-0.5 [&::-webkit-scrollbar]:hidden">
           {items.map((item, i) => (
             // The active ring is applied to the rendered thumbnail (the
             // button's first child) rather than the button itself, so it

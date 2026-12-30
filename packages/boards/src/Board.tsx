@@ -726,7 +726,7 @@ export function Board<T>(props: BoardProps<T> & { ref?: Ref<HTMLElement> }) {
         // `overflow-y-hidden` keeps a person from scrolling it that way. It does not stop a
         // script, such as dnd-kit's auto-scroll during a drag; the scroll limit does
         // (`useScrollLimit`).
-        'flex snap-x snap-mandatory gap-4 overflow-x-auto overflow-y-hidden pb-2 data-[dragging=true]:snap-none md:snap-none',
+        'relative flex snap-x snap-mandatory gap-4 overflow-x-auto overflow-y-hidden pb-2 data-[dragging=true]:snap-none md:snap-none',
         className,
       )}
     >

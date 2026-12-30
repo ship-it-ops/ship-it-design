@@ -395,7 +395,7 @@ function Table({ children }: ElementProps<'table'>) {
       // two tables would be two landmarks with the same name.
       // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
       tabIndex={0}
-      className="focus-visible:ring-focus-ring overflow-x-auto rounded-xs outline-none focus-visible:ring-[3px] focus-visible:outline-hidden"
+      className="focus-visible:ring-focus-ring relative overflow-x-auto rounded-xs outline-none focus-visible:ring-[3px] focus-visible:outline-hidden"
     >
       <table className="w-full border-collapse">{children}</table>
     </div>
