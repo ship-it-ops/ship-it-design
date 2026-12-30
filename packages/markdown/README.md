@@ -180,6 +180,11 @@ When your site sends a Content-Security-Policy:
 
 - **Recommended:** `frame-src 'self'` on your pages, so a frame in them can load only your own site, and `frame-ancestors 'self'` on the frame's folder, so no other site can frame your copy of it.
 
+Whatever policy your pages have:
+
+- **A site that forbids framing**, by sending `frame-ancestors 'none'` or `X-Frame-Options: DENY` with every file, must send `frame-ancestors 'self'` or `X-Frame-Options: SAMEORIGIN` with the frame's folder instead. Otherwise the browser refuses to show the frame in your own pages, and every diagram fails with `'load'`.
+- **A site whose static files need a session** must leave the frame's folder out of that check. The sandboxed frame has no origin of its own, so its request for `frame.js` carries no `SameSite` cookie, and a check for one refuses it: every diagram fails with `'load'`, for signed-in readers too. The folder's files are the same for everyone and hold nothing private. The answer is never to add `allow-same-origin` to the frame: that would give the frame your site's origin, and with it your page, its cookies and its storage.
+
 ### What changes in the sandbox
 
 - **Size.** `frame.js` is about 1.1 MB gzipped: all of Mermaid and the packages it uses, ELK left out. It is loaded once, with the first diagram a page draws, and then from the browser's cache: each build of the frame has its own addresses (`frame.html?v=<build id>`, `frame.js?v=<build id>`), so they can be cached for a long time, and a cached copy of another build is never asked for.
@@ -206,7 +211,7 @@ export function Doc({ text }: { text: string }) {
 
 Or render `<MermaidDiagram chart={source} />` directly. Either draws in the sandbox of the nearest `MermaidSandbox`.
 
-The drawing is inert, so nothing in it takes focus and its text cannot be selected or copied: "Show source", under each diagram, holds the text. A diagram that is not drawn shows its source and the reason instead. A new frame has 60 seconds to say it is ready, one limit shared by every diagram waiting for it, and each draw then has 20 seconds of its own. A frame that does not answer a draw in time is removed and the next draw makes a new one, so a draw that never ends holds up the diagrams after it for no more than those 20 seconds.
+The drawing is inert, so nothing in it takes focus and its text cannot be selected or copied: "Show source", under each diagram, holds the text. A diagram that is not drawn shows its source and the reason instead. A new frame has 60 seconds to say it is ready, or the `loadTimeoutMs` given to `MermaidSandbox`, in milliseconds; changing it makes a new frame. It is one limit shared by every diagram waiting for it, and each draw then has 20 seconds of its own. A frame that does not answer a draw in time is removed and the next draw makes a new one, so a draw that never ends holds up the diagrams after it for no more than those 20 seconds.
 
 ### When a diagram is not drawn
 
@@ -216,7 +221,7 @@ The drawing is inert, so nothing in it takes focus and its text cannot be select
   - `'no-provider'`: no `MermaidSandbox` is above the diagram. Wrap the part of the app that shows diagrams, a `Markdown` with `mermaidFence` included, in one.
   - `'build-mismatch'`: the frame at `src` is from another build of the package than the page's code. Copy it again with `ship-it-mermaid-frame` from the installed package (the `predev` and `prebuild` scripts above do it on every run), and check that `src` points at that copy. The console names both builds, and no diagram under that `MermaidSandbox` is drawn until the page is loaded with the right copy.
   - No detail: the frame could not be made at all, such as for a `src` that is not a URL. The console names `src` and the error, once.
-- `'load'`: the frame did not say it was ready within 60 seconds. Every diagram waiting fails at the same moment, and each draws again if the frame says it is ready later. Check, in the browser's network tab and console: that `src` serves `frame.html`, not a 404 page or your app's own page; that `frame.js?v=…` beside it loads; that your page's policy lets it frame your own site (`frame-src 'self'`); and that a policy sent with the frame's folder allows `script-src 'self'` and has no nonce or `'strict-dynamic'`.
+- `'load'`: the frame did not say it was ready within 60 seconds, or the `loadTimeoutMs` given to `MermaidSandbox`. Every diagram waiting fails at the same moment, and each draws again if the frame says it is ready later. Check, in the browser's network tab and console: that `src` serves `frame.html`, not a 404 page or your app's own page; that `frame.js?v=…` beside it loads; that your page's policy lets it frame your own site (`frame-src 'self'`); that a policy sent with the frame's folder allows `script-src 'self'` and has no nonce or `'strict-dynamic'`; that the folder is not sent with `frame-ancestors 'none'` or `X-Frame-Options: DENY`; and that no session check refuses `frame.js`, which is asked for without your site's `SameSite` cookies (see [What the host page must allow](#what-the-host-page-must-allow)).
 - `'parse'`: the text did not parse; `detail` is the first line of the parser's message.
 - `'draw'`: the text could not be drawn, or took more than 20 seconds; `detail` is `'elk-unavailable'` for `layout="elk"` in the sandbox.
 - `'blocked'`: the text is over 50,000 characters, or, in the page only, the check before drawing refused it.
