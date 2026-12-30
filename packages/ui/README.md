@@ -35,14 +35,15 @@ src/
 │   ├── globals.workspace.css In-repo entry — base + @source at workspace src
 │   └── animations.css        Keyframes (spin, pulse, indeterminate, dialogIn, …)
 ├── test/
-│   └── setup.ts         Vitest global setup (jsdom polyfills + vitest-axe)
+│   └── setup.ts         Vitest global setup (test-setup + vitest-axe + cleanup)
+├── test-setup.ts        The stubs jsdom needs (the `@ship-it-ui/ui/test-setup` entry)
 └── index.ts             Public API barrel — only re-exports
 ```
 
 `dist` has the same shape: one ES module per source file, with its `'use client'` where the
 source has one, behind a generated `index.js` that names every export and the file it comes from.
 A bundler can then leave out the components an app does not import. The CommonJS build is one file
-per entry. Import from `@ship-it-ui/ui` (or `@ship-it-ui/ui/theme`) only: the files inside `dist`
+per entry. Import from `@ship-it-ui/ui` (or `@ship-it-ui/ui/theme`, `@ship-it-ui/ui/test-setup`) only: the files inside `dist`
 are not part of the API and can move in any release.
 
 `Accordion`, `SegmentedControl`, `ListingCard`, `ListingDetail`, `ComparisonTable` and `IconGlyph`
@@ -137,6 +138,47 @@ its stack unless your app loads one.
 - **Routing**: wrap the app in `LinkProvider` with your router's link so the
   links components render navigate without a page reload. See
   [Routing](https://ship-it-ops.github.io/ship-it-design/get-started/routing/).
+
+## Testing an app that uses these components
+
+jsdom leaves out browser features that these components call, so a test that opens a `Select`, for
+example, throws. Load the stubs before your tests, with vitest:
+
+```ts
+// vitest.config.ts
+import { defineConfig } from 'vitest/config';
+
+export default defineConfig({
+  test: {
+    environment: 'jsdom',
+    setupFiles: ['@ship-it-ui/ui/test-setup'],
+  },
+});
+```
+
+or with jest:
+
+```js
+// jest.config.js
+module.exports = {
+  testEnvironment: 'jsdom',
+  setupFiles: ['@ship-it-ui/ui/test-setup'],
+};
+```
+
+It has no dependencies, and adds each of these only where it is missing:
+
+- `ResizeObserver` and `IntersectionObserver`, which never report anything.
+- `window.matchMedia`, which matches no query.
+- `scrollIntoView`, `scrollTo`, `setPointerCapture` and `releasePointerCapture` on elements, which
+  do nothing, and `hasPointerCapture`, which returns `false`.
+
+It also stops a false `blur` of the window. jsdom 30.1.0 sends one when focus moves after a focused
+element was removed, and menus and lists close on it. jsdom 29.1.1, 30.0.1 and 30.1.1 do not have
+the fault. A `blur` that your test sends to `window` without a `relatedTarget` still arrives.
+
+It does not clean up after a test or add matchers. Keep the setup you have for those, such as
+`@testing-library/jest-dom`.
 
 ## Component anatomy
 

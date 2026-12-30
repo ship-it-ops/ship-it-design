@@ -80,3 +80,27 @@ describe('the built ES files', () => {
     expect(relative.filter((specifier) => !specifier.endsWith('.js'))).toEqual([]);
   });
 });
+
+describe('the built test setup', () => {
+  it.each(['test-setup.js', 'test-setup.cjs'])(
+    '%s imports nothing and has no directive',
+    (name) => {
+      const file = join(distDir, name);
+      const { importedFiles } = ts.preProcessFile(readFileSync(file, 'utf8'), true, true);
+      expect(importedFiles.map(({ fileName }) => fileName)).toEqual([]);
+
+      const directives = parse(file)
+        .statements.filter(ts.isExpressionStatement)
+        .map(({ expression }) => expression)
+        .filter(ts.isStringLiteral)
+        .map(({ text }) => text);
+      // esbuild starts every CommonJS file with this one, which says nothing about client or server.
+      expect(directives.filter((text) => text !== 'use strict')).toEqual([]);
+    },
+  );
+
+  it('is a subpath for `import` and for `require`', async () => {
+    await expect(import('@ship-it-ui/ui/test-setup')).resolves.toBeDefined();
+    expect(require.resolve('@ship-it-ui/ui/test-setup')).toMatch(/[\\/]dist[\\/]test-setup\.cjs$/);
+  });
+});

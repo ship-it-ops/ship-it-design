@@ -16,7 +16,7 @@ import { buildRoot } from './scripts/build-root.mjs';
  * call and every property write that it cannot prove harmless: a `forwardRef()`, a `cva()`, a
  * `Button.displayName = …`. In one large file those hold on to every component and all that the
  * components import. `sideEffects` in `package.json` is what allows a bundler to drop a file, so
- * no source file may do something just by being imported.
+ * no source file may do something just by being imported. `test-setup.ts` does, and is listed there.
  */
 
 const packageDir = fileURLToPath(new URL('.', import.meta.url));
@@ -40,7 +40,7 @@ const shared: Options = {
   ],
 };
 
-const publicEntries = ['src/index.ts', 'src/theme.ts'];
+const publicEntries = ['src/index.ts', 'src/theme.ts', 'src/test-setup.ts'];
 
 /** Every published source file, relative to the package. */
 function sourceFiles(): string[] {

@@ -46,6 +46,16 @@
         "default": "./dist/theme.cjs"
       }
     },
+    "./test-setup": {
+      "import": {
+        "types": "./dist/test-setup.d.ts",
+        "default": "./dist/test-setup.js"
+      },
+      "require": {
+        "types": "./dist/test-setup.d.cts",
+        "default": "./dist/test-setup.cjs"
+      }
+    },
     "./styles/globals.css": "./src/styles/globals.css",
     "./package.json": "./package.json",
     "./styles/globals.base.css": "./src/styles/globals.base.css",
@@ -63,7 +73,8 @@
     "provenance": true
   },
   "sideEffects": [
-    "**/*.css"
+    "**/*.css",
+    "./dist/test-setup.*"
   ],
   "scripts": {
     "build": "rm -rf dist && tsup",
