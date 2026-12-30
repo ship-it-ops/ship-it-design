@@ -570,7 +570,9 @@ export function Board<T>(props: BoardProps<T> & { ref?: Ref<HTMLElement> }) {
   /**
    * Every completed move, from a drag or the menu, goes through here: `offered` are the columns
    * the user chose the place in. `canMove` is asked again, as its answer may have changed since:
-   * a move it refuses only now is not reported, and is announced as one `onMove` refused.
+   * a move it refuses only now is not reported, and is announced as one `onMove` refused. While
+   * an earlier move of the card waits for the caller, nothing is said of it: the answer to that
+   * one is announced, and the card stays where it was dropped.
    */
   function commit(
     id: string,
@@ -579,7 +581,8 @@ export function Board<T>(props: BoardProps<T> & { ref?: Ref<HTMLElement> }) {
     offered: readonly ColumnIds[],
   ) {
     const allowed = moveCard(screenColumnsFor(id), id, to);
-    const made = allowed ?? moveCard(offered, id, to);
+    const refusedNow = !allowed && moveCard(offered, id, to) !== null && !drops.isPending(id);
+    const made = allowed ?? (refusedNow ? moveCard(screenColumns, id, to) : null);
     if (!made) return;
     const { move, columns: result } = made;
     const from = placeOf(screenColumns, move.id);

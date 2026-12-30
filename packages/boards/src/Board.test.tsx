@@ -1778,6 +1778,46 @@ describe('Board: what is announced, and the layout after a drop', () => {
     expect(handle('Write docs')).toHaveFocus();
   });
 
+  it('keeps a drop that is being saved, and says nothing, when canMove refuses the next move of that card as it is made', async () => {
+    stubRects(boardRect);
+    const user = setupUser();
+    let allowed = true;
+    render(<Parent canMove={() => allowed} answer={applyAfter800} />);
+    advance(100);
+    dragTo(handle('Rotate the keys'), boardPoint(0, 0), boardPoint(1, 1));
+    expect(cardsIn('Doing')).toEqual(['D1', 'T1', 'D2']);
+    await settleDrag();
+    await user.click(handle('Rotate the keys'));
+    const item = menuItem('Move up');
+    allowed = false;
+    await user.click(item);
+    advance(1);
+    expect(cardsIn('Doing')).toEqual(['D1', 'T1', 'D2']);
+    expect(region().textContent).toBe('');
+    advance(800);
+    expect(region()).toHaveTextContent('Moved Rotate the keys to Doing, position 2 of 3.');
+  });
+
+  it('says nothing for a card dropped at the place the data gave it during the drag', () => {
+    stubRects(boardRect);
+    const control = createRef<Control>();
+    render(<Parent control={control} />);
+    advance(100);
+    startDrag(handle('Write docs'), boardPoint(0, 1));
+    moveTo(boardPoint(0, 0));
+    act(() =>
+      control.current?.set((columns) =>
+        columns.map((column) => ({
+          ...column,
+          items: column.items.filter((item) => item.id !== 'T1'),
+        })),
+      ),
+    );
+    drop(boardPoint(0, 0));
+    advance(1);
+    expect(region().textContent).toBe('');
+  });
+
   it('says nothing when a card canMove keeps at its place comes back to its column in the same drag', () => {
     stubRects(boardRect);
     render(<Parent canMove={(_, column) => column !== 'todo'} />);

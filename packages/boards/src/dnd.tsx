@@ -353,6 +353,8 @@ export interface DroppedLayout<Layout> {
    * from a drag, the menu or a dialog, goes through here.
    */
   settle: (move: PendingMove, answer: void | false, against: Layout, result: Layout) => void;
+  /** Whether a move of the item with this id waits for the caller. */
+  isPending: (id: string) => boolean;
 }
 
 /**
@@ -410,5 +412,6 @@ export function useDroppedLayout<Layout>(
     message: feedback.message,
     dropped: dropped !== null && dragPendingBesides(null) ? dropped : null,
     settle,
+    isPending: (id) => feedback.pending.has(id),
   };
 }
