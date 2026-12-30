@@ -39,7 +39,6 @@
     "microsoftazure": null,
     "microsoftonedrive": null,
     "microsoftteams": null,
-    "nuxtdotjs": null,
     "openai": null,
     "opentelemetry": {
       "type": "CC-BY-4.0"

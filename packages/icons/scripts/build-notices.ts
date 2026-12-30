@@ -12,7 +12,8 @@
  *   - `simple-icons.json` — from `data/simple-icons.json` of the `simple-icons`
  *     version it names: the licence of each icon in the manifest that has one of
  *     its own, and `null` for each icon that version does not have. An icon that
- *     is there without a licence is left out.
+ *     is there without a licence is left out. Look an icon up by its title too:
+ *     Iconify keeps old names, such as `nuxtdotjs` for `nuxt`.
  *
  * The output is committed, and `scripts/build-notices.test.ts` compares it with a
  * fresh one. Run via `pnpm --filter @ship-it-ui/icons icons:sync`, or `build`.

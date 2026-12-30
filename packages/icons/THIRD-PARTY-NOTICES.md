@@ -122,7 +122,7 @@ The licence above is that of the collection. Simple Icons 16.42.0 records anothe
 | `webpack`       | [custom](https://js.foundation/about/governance/trademark-policy) |
 | `yarn`          | CC-BY-4.0                                                         |
 
-These logos are not in Simple Icons 16.42.0, so their licence is not recorded: `alfaromeo`, `amazon`, `amazons3`, `amazonwebservices`, `csharp`, `heroku`, `jaguar`, `landrover`, `linkedin`, `mercedes`, `microsoft`, `microsoftazure`, `microsoftonedrive`, `microsoftteams`, `nuxtdotjs`, `openai`, `playwright`, `salesforce`, `sendgrid`, `slack`, `twitter`.
+These logos are not in Simple Icons 16.42.0, so their licence is not recorded: `alfaromeo`, `amazon`, `amazons3`, `amazonwebservices`, `csharp`, `heroku`, `jaguar`, `landrover`, `linkedin`, `mercedes`, `microsoft`, `microsoftazure`, `microsoftonedrive`, `microsoftteams`, `openai`, `playwright`, `salesforce`, `sendgrid`, `slack`, `twitter`.
 
 For the other logos, Simple Icons 16.42.0 records no licence of their own. It says that this does not mean there is none.
 
