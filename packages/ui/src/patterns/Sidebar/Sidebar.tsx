@@ -183,7 +183,7 @@ export const NavItem = forwardRef<HTMLAnchorElement | HTMLButtonElement, NavItem
       );
     }
     const baseClass = cn(
-      'flex cursor-pointer items-center gap-[10px] rounded-xs px-2 py-[6px] text-body outline-none',
+      'flex min-h-[var(--tap-min)] cursor-pointer items-center gap-[10px] rounded-xs px-2 py-[6px] text-body outline-none',
       'transition-colors duration-(--duration-micro)',
       'focus-visible:ring-[3px] focus-visible:ring-focus-ring focus-visible:outline-hidden focus-visible:-outline-offset-2',
       active ? 'bg-accent-dim text-accent-text' : 'text-text hover:bg-panel-2',
@@ -362,7 +362,7 @@ export const NavSection = forwardRef<HTMLDivElement, NavSectionProps>(function N
             aria-expanded={isOpen}
             onClick={toggle}
             className={cn(
-              'flex min-w-0 flex-1 cursor-pointer items-center gap-[6px] rounded-xs text-left outline-none',
+              'flex min-h-[var(--tap-min)] min-w-0 flex-1 cursor-pointer items-center gap-[6px] rounded-xs text-left outline-none',
               // The toggle reaches into the row's start and top padding, so its
               // click area and its focus ring are as large as when the toggle
               // was the row itself; the text does not move.

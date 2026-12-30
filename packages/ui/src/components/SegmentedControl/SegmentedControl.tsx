@@ -80,7 +80,7 @@ export const SegmentedControl = forwardRef<HTMLDivElement, SegmentedControlProps
         ref={ref}
         orientation="horizontal"
         className={cn(
-          'bg-panel-2 border-border inline-flex rounded-md border',
+          'bg-panel-2 border-border inline-flex min-h-fit rounded-md border',
           // Radix shifts the native input it renders in a form by its own width, to
           // pull it back over the option before it. In this flex box the input starts at
           // the start edge already, and the shift would put it outside the box.
@@ -98,7 +98,7 @@ export const SegmentedControl = forwardRef<HTMLDivElement, SegmentedControlProps
             value={opt.value}
             disabled={opt.disabled}
             className={cn(
-              'relative inline-flex flex-1 cursor-pointer items-center justify-center rounded-sm font-medium whitespace-nowrap',
+              'relative inline-flex min-h-[var(--tap-min)] min-w-[var(--tap-min)] flex-1 cursor-pointer items-center justify-center rounded-sm font-medium whitespace-nowrap',
               'text-text-dim data-[state=checked]:text-text',
               'data-[state=checked]:bg-panel data-[state=checked]:shadow-sm',
               // Forced colours drop the background and the shadow above, so the

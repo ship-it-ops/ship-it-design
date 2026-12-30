@@ -30,7 +30,10 @@ export const BackLink = forwardRef<HTMLAnchorElement, BackLinkProps>(function Ba
     <TextLink
       ref={ref}
       variant="muted"
-      className={cn('text-body-sm inline-flex items-center gap-1', className)}
+      className={cn(
+        'text-body-sm inline-flex min-h-[var(--tap-min)] min-w-[var(--tap-min)] items-center gap-1',
+        className,
+      )}
       {...props}
     >
       <span aria-hidden="true" className="inline-flex shrink-0">

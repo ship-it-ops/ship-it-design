@@ -358,3 +358,23 @@ describe('NavBar under a LinkProvider', () => {
     expect(onValueChange).not.toHaveBeenCalled();
   });
 });
+
+describe('NavBar at touch density', () => {
+  it('gives the horizontal links, buttons and dropdown items the minimum height', async () => {
+    render(<NavBar items={items} responsive={false} />);
+    const dropdown = screen.getByRole('button', { name: 'Settings' });
+    expect(screen.getByRole('link', { name: 'Home' })).toHaveClass('min-h-[var(--tap-min)]');
+    expect(screen.getByRole('button', { name: /Graph/ })).toHaveClass('min-h-[var(--tap-min)]');
+    expect(dropdown).toHaveClass('min-h-[var(--tap-min)]');
+    await userEvent.click(dropdown);
+    expect(await screen.findByRole('link', { name: 'Profile' })).toHaveClass(
+      'min-h-[var(--tap-min)]',
+    );
+    expect(screen.getByRole('button', { name: 'Team' })).toHaveClass('min-h-[var(--tap-min)]');
+  });
+
+  it('gives the group buttons of the vertical layout the minimum height', () => {
+    render(<NavBar items={items} orientation="vertical" responsive={false} />);
+    expect(screen.getByRole('button', { name: 'Settings' })).toHaveClass('min-h-[var(--tap-min)]');
+  });
+});

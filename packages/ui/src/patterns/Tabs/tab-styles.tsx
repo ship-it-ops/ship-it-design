@@ -32,7 +32,10 @@ export const tabsListStyles = cva('', {
 });
 
 export const tabsTriggerStyles = cva(
-  'cursor-pointer outline-none transition-colors duration-(--duration-micro) focus-visible:ring-[3px] focus-visible:ring-focus-ring',
+  cn(
+    'min-h-[var(--tap-min)] min-w-[var(--tap-min)] justify-center',
+    'cursor-pointer outline-none transition-colors duration-(--duration-micro) focus-visible:ring-[3px] focus-visible:ring-focus-ring',
+  ),
   {
     variants: {
       variant: {

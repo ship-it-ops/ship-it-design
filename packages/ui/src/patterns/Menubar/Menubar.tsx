@@ -24,7 +24,7 @@ export const Menubar = forwardRef<HTMLDivElement, RadixMenubar.MenubarProps>(fun
     <RadixMenubar.Root
       ref={ref}
       className={cn(
-        'border-border bg-panel flex h-[30px] items-center gap-[2px] border-b px-3',
+        'border-border bg-panel flex h-[30px] min-h-fit items-center gap-[2px] border-b px-3',
         className,
       )}
       {...props}
@@ -42,7 +42,7 @@ export const MenubarTrigger = forwardRef<HTMLButtonElement, RadixMenubar.Menubar
       <RadixMenubar.Trigger
         ref={ref}
         className={cn(
-          'text-text text-body-sm cursor-pointer rounded-xs border-0 bg-transparent px-[10px] py-1 outline-none',
+          'text-text text-body-sm min-h-[var(--tap-min)] cursor-pointer rounded-xs border-0 bg-transparent px-[10px] py-1 outline-none',
           'transition-colors duration-(--duration-micro)',
           'data-[state=open]:bg-panel-2 hover:bg-panel-2',
           'focus-visible:ring-focus-ring focus-visible:ring-[3px]',
@@ -86,7 +86,7 @@ MenubarContent.displayName = 'MenubarContent';
 // rendered `rounded-sm` before the padding: the shared list would reorder its
 // class attribute.
 const itemBase = cn(
-  'flex items-center gap-2 rounded-sm px-[10px] py-[6px] text-body-sm cursor-pointer outline-none',
+  'flex min-h-[var(--tap-min)] items-center gap-2 rounded-sm px-[10px] py-[6px] text-body-sm cursor-pointer outline-none',
   MENU_ITEM_STATES,
 );
 

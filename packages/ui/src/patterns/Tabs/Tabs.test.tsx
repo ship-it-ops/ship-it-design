@@ -842,3 +842,20 @@ describe('Tabs bringing the active tab into view', () => {
     expect(resizeCallbacks.size).toBe(0);
   });
 });
+
+describe('Tabs at touch density', () => {
+  it.each(['underline', 'pill'] as const)(
+    'gives every %s tab the minimum size, with its label in the middle',
+    (variant) => {
+      render(<Sample variant={variant} />);
+      for (const tab of screen.getAllByRole('tab')) {
+        expect(tab).toHaveClass(
+          'min-h-[var(--tap-min)]',
+          'min-w-[var(--tap-min)]',
+          'items-center',
+          'justify-center',
+        );
+      }
+    },
+  );
+});

@@ -123,7 +123,7 @@ export const SelectItem = forwardRef<HTMLDivElement, RadixSelect.SelectItemProps
       <RadixSelect.Item
         ref={ref}
         className={cn(
-          'text-body relative flex cursor-pointer items-center rounded-sm px-2 py-[6px] outline-none',
+          'text-body relative flex min-h-[var(--tap-min)] cursor-pointer items-center rounded-sm px-2 py-[6px] outline-none',
           // The background alone is too faint to see, so a ring in the focus
           // colour, drawn inside the item, marks the highlighted item too.
           'data-[highlighted]:bg-accent-dim data-[highlighted]:text-accent-text',

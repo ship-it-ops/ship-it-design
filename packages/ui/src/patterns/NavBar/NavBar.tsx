@@ -297,7 +297,7 @@ interface HorizontalLinkProps {
 
 function HorizontalLink({ item, active, onActivate }: HorizontalLinkProps) {
   const baseClass = cn(
-    'flex items-center gap-[6px] rounded-xs px-3 py-[6px] text-body outline-none',
+    'flex min-h-[var(--tap-min)] items-center gap-[6px] rounded-xs px-3 py-[6px] text-body outline-none',
     'transition-colors duration-(--duration-micro)',
     'focus-visible:ring-focus-ring focus-visible:ring-[3px]',
     active ? 'bg-accent-dim text-accent-text' : 'text-text hover:bg-panel-2',
@@ -368,7 +368,7 @@ function HorizontalDropdown({ item, active, activeId, onActivate }: HorizontalDr
         // Without `group`, child variants like `data-[state=open]:rotate-180`
         // on the chevron span would target the span's own (absent) data-state.
         className={cn(
-          'group text-body flex items-center gap-1 rounded-xs px-3 py-[6px] outline-none',
+          'group text-body flex min-h-[var(--tap-min)] items-center gap-1 rounded-xs px-3 py-[6px] outline-none',
           'transition-colors duration-(--duration-micro)',
           'focus-visible:ring-focus-ring focus-visible:ring-[3px]',
           active ? 'bg-accent-dim text-accent-text' : 'text-text hover:bg-panel-2',
@@ -405,7 +405,7 @@ function HorizontalDropdown({ item, active, activeId, onActivate }: HorizontalDr
 
 function DropdownLink({ item, active, onActivate }: HorizontalLinkProps) {
   const baseClass = cn(
-    'flex w-full items-center gap-2 rounded-xs px-2 py-[6px] text-left text-body outline-none',
+    'flex min-h-[var(--tap-min)] w-full items-center gap-2 rounded-xs px-2 py-[6px] text-left text-body outline-none',
     'focus-visible:ring-focus-ring focus-visible:ring-[3px]',
     active ? 'bg-accent-dim text-accent-text' : 'text-text hover:bg-panel-2',
     item.disabled && 'pointer-events-none opacity-50',
@@ -513,7 +513,7 @@ function VerticalItem({ item, activeId, onActivate }: VerticalItemProps) {
         onClick={() => setOpen((o) => !o)}
         disabled={item.disabled}
         className={cn(
-          'text-body flex w-full items-center gap-[10px] rounded-xs px-2 py-[6px] text-left outline-none',
+          'text-body flex min-h-[var(--tap-min)] w-full items-center gap-[10px] rounded-xs px-2 py-[6px] text-left outline-none',
           'transition-colors duration-(--duration-micro)',
           'focus-visible:ring-focus-ring focus-visible:ring-[3px]',
           // The list's 3px of room does not hold the forced-colours outline

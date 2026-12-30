@@ -905,3 +905,25 @@ describe('a collapsed rail', () => {
     ).toHaveNoViolations();
   });
 });
+
+describe('the sidebar at touch density', () => {
+  it('gives a NavItem the minimum height, as a link and as a button', () => {
+    render(
+      <>
+        <NavItem label="Home" href="/home" />
+        <NavItem label="Search" />
+      </>,
+    );
+    expect(screen.getByRole('link', { name: 'Home' })).toHaveClass('min-h-[var(--tap-min)]');
+    expect(screen.getByRole('button', { name: 'Search' })).toHaveClass('min-h-[var(--tap-min)]');
+  });
+
+  it('gives the toggle of a collapsible NavSection the minimum height', () => {
+    render(
+      <NavSection label="Workspace" collapsible>
+        <NavItem label="Home" href="/home" />
+      </NavSection>,
+    );
+    expect(screen.getByRole('button', { name: 'Workspace' })).toHaveClass('min-h-[var(--tap-min)]');
+  });
+});

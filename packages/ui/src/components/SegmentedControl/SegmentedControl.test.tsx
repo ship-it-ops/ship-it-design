@@ -223,3 +223,27 @@ describe('SegmentedControl in a Field', () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 });
+
+describe('SegmentedControl at touch density', () => {
+  it.each([
+    ['sm', 'h-7'],
+    ['md', 'h-9'],
+  ] as const)('gives the segments the minimum size and lets the %s box grow', (size, height) => {
+    render(<SegmentedControl options={[...options]} size={size} aria-label="Rate period" />);
+    // The height stays a height, so a taller neighbour in a row does not stretch the box.
+    expect(screen.getByRole('radiogroup')).toHaveClass(height, 'min-h-fit');
+    for (const segment of screen.getAllByRole('radio')) {
+      expect(segment).toHaveClass(
+        'min-h-[var(--tap-min)]',
+        'min-w-[var(--tap-min)]',
+        'justify-center',
+      );
+    }
+  });
+
+  it('keeps a height the caller gives', () => {
+    render(<SegmentedControl options={[...options]} className="h-12" aria-label="Rate period" />);
+    expect(screen.getByRole('radiogroup')).toHaveClass('h-12', 'min-h-fit');
+    expect(screen.getByRole('radiogroup')).not.toHaveClass('h-9');
+  });
+});

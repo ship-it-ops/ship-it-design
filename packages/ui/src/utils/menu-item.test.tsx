@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { labelText } from './menu-item';
+import { labelText, MENU_ITEM_BASE } from './menu-item';
 
 describe('labelText', () => {
   it('gives a label that is one string as it is', () => {
@@ -37,5 +37,13 @@ describe('labelText', () => {
     expect(labelText(null)).toBeUndefined();
     expect(labelText(false)).toBeUndefined();
     expect(labelText([])).toBeUndefined();
+  });
+});
+
+describe('MENU_ITEM_BASE', () => {
+  it('gives an item the minimum height of a tap target, with its text in the middle', () => {
+    const classes = MENU_ITEM_BASE.split(' ');
+    expect(classes).toContain('min-h-[var(--tap-min)]');
+    expect(classes).toContain('items-center');
   });
 });
