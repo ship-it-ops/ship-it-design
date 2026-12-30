@@ -78,7 +78,8 @@
     "@ship-it-ui/icons": "workspace:*",
     "@ship-it-ui/tokens": "workspace:*",
     "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "react-dom": "^19.0.0",
+    "tailwindcss": "^4.1.0"
   },
   "dependencies": {
     "@fontsource-variable/archivo": "^5.2.8",

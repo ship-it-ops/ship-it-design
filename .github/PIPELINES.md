@@ -4,12 +4,13 @@ How `@ship-it-ui/*` is verified and shipped.
 
 ## Topology
 
-| Workflow              | Trigger                                                                         | What it does                                                                                                                                                                                      |
-| --------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ci.yml`              | every PR + push to `main`                                                       | Format, lint, typecheck, test, build on Node `[22, 24]`; uploads coverage, the built docs site and the package `dist` folders; then runs the Claude review on the PR.                             |
-| `changeset-check.yml` | PRs (label-aware)                                                               | Fails the PR if `packages/*` changed without an accompanying `.changeset/*.md`.                                                                                                                   |
-| `release.yml`         | push to `main`                                                                  | Opens / updates the "Version Packages" PR. When that PR merges, publishes every bumped package to npm through trusted publishing (with provenance), pushes git tags, and creates GitHub releases. |
-| `pages.yml`           | push to `main`, PRs touching `apps/docs-site` or the packages it uses, dispatch | Builds the static docs site (with the repo-name subpath base) and deploys it to GitHub Pages. PR runs build-only.                                                                                 |
+| Workflow              | Trigger                                                                                | What it does                                                                                                                                                                                      |
+| --------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ci.yml`              | every PR + push to `main`                                                              | Format, lint, typecheck, test, build on Node `[22, 24]`; uploads coverage, the built docs site and the package `dist` folders; then runs the Claude review on the PR.                             |
+| `changeset-check.yml` | PRs (label-aware)                                                                      | Fails the PR if `packages/*` changed without an accompanying `.changeset/*.md`.                                                                                                                   |
+| `release.yml`         | push to `main`                                                                         | Opens / updates the "Version Packages" PR. When that PR merges, publishes every bumped package to npm through trusted publishing (with provenance), pushes git tags, and creates GitHub releases. |
+| `pages.yml`           | push to `main`, PRs touching `apps/docs-site` or the packages it uses, dispatch        | Builds the static docs site (with the repo-name subpath base) and deploys it to GitHub Pages. PR runs build-only.                                                                                 |
+| `packed-install.yml`  | PRs touching the packages, the packed app, the lock file or the setup action, dispatch | Packs every published package, installs the tarballs in a small app outside the repository and runs the checks in `fixtures/packed-app/checks`. Publishes nothing.                                |
 
 These workflows share `.github/actions/setup/action.yml` for pnpm + Node +
 install, so the pnpm version, Node version, and registry-auth wiring live in
@@ -115,7 +116,12 @@ pnpm typecheck
 pnpm test
 pnpm build
 pnpm changeset status --since=origin/main   # mirrors the changeset gate
+node fixtures/packed-app/run.mjs            # mirrors the packed install
 ```
+
+The packed app's lock file is committed: after changing a version in
+`fixtures/packed-app/app/package.json`, run the script with `--keep` and copy
+`app/pnpm-lock.yaml` back from the folder it prints.
 
 ## Adding a changeset
 

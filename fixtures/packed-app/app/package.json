@@ -1,0 +1,22 @@
+{
+  "name": "packed-app",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@9.12.0",
+  "dependencies": {
+    "@ship-it-ui/icons": "file:tarballs/icons.tgz",
+    "@ship-it-ui/tokens": "file:tarballs/tokens.tgz",
+    "@ship-it-ui/ui": "file:tarballs/ui.tgz",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "4.3.5",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.4.0",
+    "tailwindcss": "4.3.5",
+    "typescript": "5.9.3",
+    "vite": "8.4.6"
+  }
+}
