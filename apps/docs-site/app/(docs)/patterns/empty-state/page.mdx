@@ -36,6 +36,10 @@ Two cautions:
   every screen reader. If a component must announce an empty result reliably,
   keep its own status region mounted and change the text inside it instead.
 
+For a state that takes up a whole page, `plain` leaves out the box around it and
+`titleRef` lets you move focus to its heading, as on the
+[error state's page](/patterns/error-state#moving-focus-to-the-heading).
+
 ## Props
 
 <PropsTable component="EmptyState" />

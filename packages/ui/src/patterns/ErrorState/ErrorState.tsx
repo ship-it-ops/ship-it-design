@@ -1,8 +1,9 @@
 'use client';
 
 import { IconGlyph } from '@ship-it-ui/icons';
-import { forwardRef, type HTMLAttributes, type Key, type ReactNode } from 'react';
+import { forwardRef, type HTMLAttributes, type Key, type ReactNode, type Ref } from 'react';
 
+import { type ButtonProps } from '../../components/Button';
 import { useDefaultLabels } from '../../components/LabelsProvider/LabelsProvider';
 import { type HeadingLevel } from '../../utils/Heading';
 import { EmptyState } from '../EmptyState';
@@ -15,7 +16,7 @@ import { FocusKeepingButton } from '../FocusKeepingButton';
  *
  * It announces itself: by default the title, the description and the reference
  * are a `role="alert"` region, read as soon as the state appears. It does not
- * move focus. The retry button sits outside the region, so its change while
+ * move focus; a page that does, through `titleRef`, passes `live="off"`. The retry button sits outside the region, so its change while
  * `retrying` does not announce the error a second time. A retry that fails again
  * changes no text, so it is not announced again on its own: change
  * `announceKey` to announce it. Only the alert region mounts anew, so the retry
@@ -34,6 +35,14 @@ export interface ErrorStateProps extends Omit<HTMLAttributes<HTMLDivElement>, 't
   title?: ReactNode;
   /** Heading level for the title. Default `'h3'`, as `EmptyState`. */
   titleAs?: HeadingLevel;
+  /**
+   * Ref to the title's heading, to move focus to it from script when the error
+   * takes the place of a page. With it the heading is `tabIndex={-1}`, so it
+   * takes focus but is not in the Tab order, and it draws no focus outline. Pass
+   * `live="off"` when you move focus, or the title is read twice. With a live
+   * region, a new `announceKey` mounts the heading anew and drops its focus.
+   */
+  titleRef?: Ref<HTMLHeadingElement>;
   /**
    * What happened and what the user can do, in the caller's words. Write it for
    * the reader: do not show a raw exception message.
@@ -59,6 +68,10 @@ export interface ErrorStateProps extends Omit<HTMLAttributes<HTMLDivElement>, 't
    * `LabelsProvider`, else `'Retry'`.
    */
   retryLabel?: ReactNode;
+  /** Look of the retry button, as `Button`'s `variant`. Default `'secondary'`. */
+  retryVariant?: ButtonProps['variant'];
+  /** Size of the retry button, as `Button`'s `size`. Default `'sm'`. */
+  retrySize?: ButtonProps['size'];
   /**
    * Whether a retry is under way. The retry button shows a spinner, is
    * `aria-disabled` and `aria-busy`, keeps its focus and ignores a click. Clear
@@ -82,22 +95,32 @@ export interface ErrorStateProps extends Omit<HTMLAttributes<HTMLDivElement>, 't
    * read; with `'off'` it does nothing.
    */
   announceKey?: Key;
+  /**
+   * Leaves out the box: no radius, border, background or padding. The column,
+   * its gap and its centring stay. For an error that is the whole page, or sits
+   * in a surface of its own. Default `false`.
+   */
+  plain?: boolean;
 }
 
 export const ErrorState = forwardRef<HTMLDivElement, ErrorStateProps>(function ErrorState(
   {
     title,
     titleAs = 'h3',
+    titleRef,
     description,
     reference,
     referenceLabel,
     icon = <IconGlyph name="warn" />,
     onRetry,
     retryLabel,
+    retryVariant = 'secondary',
+    retrySize = 'sm',
     retrying = false,
     action,
     live = 'assertive',
     announceKey,
+    plain = false,
     ...props
   },
   ref,
@@ -121,8 +144,8 @@ export const ErrorState = forwardRef<HTMLDivElement, ErrorStateProps>(function E
       <div className="flex flex-wrap items-center justify-center gap-2">
         {onRetry && (
           <FocusKeepingButton
-            variant="secondary"
-            size="sm"
+            variant={retryVariant}
+            size={retrySize}
             icon={<IconGlyph name="refresh" />}
             busy={retrying}
             onClick={() => onRetry()}
@@ -143,6 +166,8 @@ export const ErrorState = forwardRef<HTMLDivElement, ErrorStateProps>(function E
       icon={icon}
       title={title === undefined ? labels.errorTitle : title}
       titleAs={titleAs}
+      titleRef={titleRef}
+      plain={plain}
       description={body}
       action={actions}
       {...props}

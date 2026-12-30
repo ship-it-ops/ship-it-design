@@ -4,6 +4,7 @@ import { Fragment, useLayoutEffect, useRef, useState, type ReactNode, type RefOb
 
 import { useDefaultLabels } from '../../components/LabelsProvider/LabelsProvider';
 import { StatusRegion } from '../../components/StatusRegion';
+import { type HeadingLevel } from '../../utils/Heading';
 import { EmptyState } from '../EmptyState';
 import { ErrorState } from '../ErrorState';
 import { LoadingState } from '../LoadingState';
@@ -114,6 +115,29 @@ export interface DataStateProps {
    * `empty` word of the nearest `LabelsProvider`, else `'Nothing to show'`.
    */
   emptyLabel?: string;
+  /**
+   * Title of the default error state; a custom `errorState` ignores it. Defaults
+   * to the `errorTitle` word of the nearest `LabelsProvider`, else
+   * `'We lost the thread.'`. `null` shows no title.
+   */
+  errorTitle?: ReactNode;
+  /**
+   * Description of the default error state: what happened and what the user can
+   * do. Write it for the reader: do not show a raw exception message, such as
+   * `error.message`. A custom `errorState` ignores it.
+   */
+  errorDescription?: ReactNode;
+  /**
+   * An error or request id a user can quote to support, shown and announced
+   * with the default error state. Not the place for a raw exception message. A
+   * custom `errorState` ignores it.
+   */
+  errorReference?: ReactNode;
+  /**
+   * Heading level of the default error state's title. Default `'h3'`. A custom
+   * `errorState` ignores it.
+   */
+  errorTitleAs?: HeadingLevel;
   /**
    * Shown in place of the default loading state. Pass one that is not itself a
    * status region, or the loading state is announced twice: give a
@@ -404,6 +428,10 @@ export function DataState({
   loadedLabel,
   loadingLabel,
   emptyLabel,
+  errorTitle,
+  errorDescription,
+  errorReference,
+  errorTitleAs,
   loadingState,
   errorState,
   emptyState,
@@ -441,7 +469,17 @@ export function DataState({
   if (shown === 'error') {
     if (errorState === undefined) {
       // Only its alert region mounts anew for a new key, so Retry keeps focus.
-      state = <ErrorState onRetry={onRetry} retrying={retrying} announceKey={failureKey} />;
+      state = (
+        <ErrorState
+          title={errorTitle}
+          titleAs={errorTitleAs}
+          description={errorDescription}
+          reference={errorReference}
+          onRetry={onRetry}
+          retrying={retrying}
+          announceKey={failureKey}
+        />
+      );
     } else {
       state = (
         <Fragment key={failureKey}>

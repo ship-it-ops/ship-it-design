@@ -24,11 +24,15 @@ an error for any value other than `null`, `undefined` and `false`.
 Each state has a default you can replace: `errorState`, `loadingState` and
 `emptyState` take any node, and `errorState` can also be a function that is
 called with the error. `loadingLabel` and `emptyLabel` change the words of the
-default loading and empty states. A slot given `null` shows nothing for that
-state. A `null` `loadingState` or `emptyState` is still announced, but a `null`
-`errorState` is not, since the default error state is what announces a failure,
-so use it only when the failure is reported some other way. Leave a slot out to
-keep its default.
+default loading and empty states. `errorTitle`, `errorDescription`,
+`errorReference` and `errorTitleAs` set the title, the description, the
+reference and the heading level of the default error state, and a custom
+`errorState` ignores them; write them for the reader, never as a raw exception
+message. A slot given `null` shows nothing for that state. A `null`
+`loadingState` or `emptyState` is still announced, but a `null` `errorState` is
+not, since the default error state is what announces a failure, so use it only
+when the failure is reported some other way. Leave a slot out to keep its
+default.
 
 ## A function child
 

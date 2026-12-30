@@ -36,7 +36,37 @@ read, and with `live="off"` `announceKey` does nothing.
 
 The default title, `'We lost the thread.'`, and the default retry label follow
 the site's [voice guide](/foundations/voice-and-content); an application with
-its own voice replaces them through `title` and `retryLabel`.
+its own voice replaces them through `title` and `retryLabel`. `LabelsProvider`
+can change both for every error state at once: see
+[Your own words](/foundations/voice-and-content#your-own-words).
+
+## Moving focus to the heading
+
+When an error takes the place of what the user was reading, such as a whole
+page, moving focus to its heading puts a keyboard or screen reader user at the
+start of the error. `titleRef` gives you the heading: call
+`titleRef.current.focus()` in an effect that runs when the error appears. With
+the prop, the heading has `tabIndex={-1}`, so it takes focus from your code and
+is not a stop for Tab, and it draws no focus outline.
+
+Two cautions:
+
+- With a moved focus pass `live="off"`. The screen reader reads the heading
+  because it has focus, and a live region would have the text read twice.
+- With a live region, a new `announceKey` mounts the heading anew, and a heading
+  that had focus drops it.
+
+## A whole page
+
+For a page that failed to load, put the error state in a
+[`PageContainer`](/patterns/page-container). `plain` leaves out the border, the
+background, the radius and the padding, since the page is the frame. Pass
+`titleAs="h1"`, because the error is then the page's title, and make the retry
+the page's main action with `retryVariant="primary"` and `retrySize="md"`. The
+button above the error brings it up and moves focus to its heading. The preview
+uses `titleAs="h2"`, since this docs page has its own `h1`.
+
+<LivePreview example="error-state/whole-page" />
 
 ## Props
 
