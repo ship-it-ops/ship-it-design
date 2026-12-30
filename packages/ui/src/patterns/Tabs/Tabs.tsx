@@ -232,17 +232,17 @@ export const Tab = forwardRef<HTMLButtonElement, TabProps>(function Tab(
         children
       ) : !showBadge ? (
         <>
-          <TabTapArea />
           {children}
+          <TabTapArea />
         </>
       ) : (
         <>
-          <TabTapArea />
           {/* The space keeps the badge a separate word in the tab's name; the flex trigger never draws it. */}
           {children}{' '}
           <span className="bg-panel-2 text-text-muted text-eyebrow ms-[6px] rounded-full px-[6px] py-px font-mono">
             {badge}
           </span>
+          <TabTapArea />
         </>
       )}
     </RadixTabs.Trigger>

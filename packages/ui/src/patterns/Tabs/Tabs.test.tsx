@@ -402,7 +402,7 @@ describe('Tab badge', () => {
     render(<IssuesSample />);
     const tab = screen.getByRole('tab', { name: 'Open 12' });
     const badge = within(tab).getByText('12');
-    expect(tab.lastElementChild).toBe(badge);
+    expect(tab.querySelector(':scope > span')).toBe(badge);
   });
 
   it('renders a badge of 0', () => {
@@ -417,7 +417,7 @@ describe('Tab badge', () => {
       </Tabs>,
     );
     const tab = screen.getByRole('tab', { name: 'Drafts 0' });
-    expect(tab.lastElementChild).toBe(within(tab).getByText('0'));
+    expect(tab.querySelector(':scope > span')).toBe(within(tab).getByText('0'));
   });
 
   it.each([
@@ -858,6 +858,9 @@ describe('Tabs at touch density', () => {
           '-z-1',
           'w-[max(100%,var(--tap-area))]',
         );
+        // Last and no `span`, so a caller's `[&>span]` or `:first-child` does not find it.
+        expect(tab.lastElementChild).toHaveAttribute('data-tap-area');
+        expect(tab.querySelector(':scope > span')).toBeNull();
         // The caller may draw with it.
         expect(tab.className).not.toContain('after:');
         // A tab stretched by its caller keeps its label at the start.

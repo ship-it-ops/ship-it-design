@@ -157,7 +157,6 @@ export const SectionNav = forwardRef<HTMLElement, SectionNavProps>(function Sect
               onClick={item.disabled ? cancelClick : undefined}
               data-tabs-layout={layout}
             >
-              <TabTapArea />
               {!showBadge ? (
                 item.label
               ) : (
@@ -169,6 +168,7 @@ export const SectionNav = forwardRef<HTMLElement, SectionNavProps>(function Sect
                   </span>
                 </>
               )}
+              <TabTapArea />
             </Anchor>
           </li>
         );

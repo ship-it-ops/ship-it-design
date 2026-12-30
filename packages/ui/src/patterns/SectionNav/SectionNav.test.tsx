@@ -165,13 +165,13 @@ describe('SectionNav', () => {
       items: [sections[0]!, { id: 'billing', label: 'Billing', href: '/b', badge: 3 }],
     });
     const link = screen.getByRole('link', { name: 'Billing 3' });
-    expect(link.lastElementChild).toBe(within(link).getByText('3'));
+    expect(link.querySelector(':scope > span')).toBe(within(link).getByText('3'));
   });
 
   it('shows a badge of 0', () => {
     renderNav({ items: [{ id: 'drafts', label: 'Drafts', href: '/d', badge: 0 }] });
     const link = screen.getByRole('link', { name: 'Drafts 0' });
-    expect(link.lastElementChild).toBe(within(link).getByText('0'));
+    expect(link.querySelector(':scope > span')).toBe(within(link).getByText('0'));
   });
 
   it.each([

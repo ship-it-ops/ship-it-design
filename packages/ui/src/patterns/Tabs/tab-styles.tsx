@@ -61,11 +61,12 @@ export const tabsTriggerStyles = cva(
  * Makes a short tab wide enough for a finger without drawing it wider. An
  * element of its own, because the tab's `::after` belongs to the caller, who may
  * draw an underline with it; behind the label, because the label may hold a
- * tooltip or another target for the pointer.
+ * tooltip or another target for the pointer. Render it last: it is no `span` and
+ * not the first child, so a caller's `[&>span]` or `:first-child` does not find it.
  */
 export function TabTapArea() {
   return (
-    <span
+    <i
       aria-hidden
       data-tap-area=""
       className="absolute top-1/2 left-1/2 -z-1 h-[max(100%,var(--tap-area))] w-[max(100%,var(--tap-area))] -translate-x-1/2 -translate-y-1/2"
