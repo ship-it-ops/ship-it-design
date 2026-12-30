@@ -33,6 +33,9 @@ import { useRevealInStrip } from '../Tabs/useRevealInStrip';
  * that does not fit scrolls sideways, and the current link is scrolled into
  * view when the nav mounts, when `value` changes, when the items change and
  * when the row's width changes.
+ *
+ * The space under a row is the CSS variable `--strip-space`, which `Tabs` reads
+ * too; there is none when it is not set. A column fills the width of the nav.
  */
 
 export interface SectionNavItem {
@@ -85,6 +88,9 @@ export interface SectionNavProps extends Omit<HTMLAttributes<HTMLElement>, 'chil
   collapseBelow?: TabsBreakpoint;
 }
 
+// Grows a column's list, and the scroller around it, to the nav's width, so its line stands at the nav's edge.
+const columnFillClasses = 'tabs-vertical:flex-1';
+
 // A link has no native `disabled`, so a disabled one cancels its own click.
 function cancelClick(event: MouseEvent<HTMLAnchorElement>) {
   event.preventDefault();
@@ -122,6 +128,7 @@ export const SectionNav = forwardRef<HTMLElement, SectionNavProps>(function Sect
         layout && verticalListClasses.underline,
         // The list spans its links, so the underline runs under all of them.
         foldableListClasses.underline,
+        layout && columnFillClasses,
         'm-0 list-none p-0',
       )}
       data-tabs-layout={layout}
@@ -170,13 +177,24 @@ export const SectionNav = forwardRef<HTMLElement, SectionNavProps>(function Sect
   return (
     <nav
       ref={ref}
-      className={cn('flex min-w-0 flex-col', layout && verticalRootClasses, className)}
+      className={cn(
+        'flex min-w-0 flex-col',
+        layout && verticalRootClasses,
+        scrolls && 'pb-[var(--strip-space,0px)]',
+        // Not `tabs-vertical:pb-0`, which would beat a caller's own `pb-*` or `p-*` in the column.
+        scrolls && layout && 'tabs-vertical:[--strip-space:0px]',
+        className,
+      )}
       {...props}
       aria-label={label}
       data-tabs-layout={layout}
     >
       {scrolls ? (
-        <div ref={scrollerRef} className={foldableScrollerClasses} data-tabs-layout={layout}>
+        <div
+          ref={scrollerRef}
+          className={cn(foldableScrollerClasses, layout && columnFillClasses)}
+          data-tabs-layout={layout}
+        >
           {list}
         </div>
       ) : (

@@ -646,6 +646,35 @@ describe('Tabs overflow="scroll"', () => {
   });
 });
 
+describe('Tabs space under the list', () => {
+  const gapClasses = (element: HTMLElement) =>
+    Array.from(element.classList).filter((name) => name.includes('gap-'));
+
+  it.each([
+    { variant: 'underline' as const, gap: 'gap-[var(--strip-space,12px)]' },
+    { variant: 'pill' as const, gap: 'gap-[var(--strip-space,0px)]' },
+  ])('comes from --strip-space, with a default for $variant', ({ variant, gap }) => {
+    const { container } = render(<LayoutSample variant={variant} />);
+    expect(gapClasses(parts(container).root)).toEqual([gap]);
+  });
+
+  it.each([{ variant: 'underline' as const }, { variant: 'pill' as const }])(
+    "is replaced by a caller's gap class for $variant",
+    ({ variant }) => {
+      const { container } = render(<Tabs variant={variant} className="gap-8" />);
+      expect(gapClasses(container.firstElementChild as HTMLElement)).toEqual(['gap-8']);
+    },
+  );
+
+  it.each([{ variant: 'underline' as const }, { variant: 'pill' as const }])(
+    'keeps the fixed gap beside the column of a vertical $variant Tabs',
+    ({ variant }) => {
+      const { container } = render(<LayoutSample variant={variant} orientation="vertical" />);
+      expect(parts(container).root).toHaveClass('tabs-vertical:gap-6');
+    },
+  );
+});
+
 describe('Tabs bringing the active tab into view', () => {
   /*
    * jsdom lays nothing out: every tab is 80px wide and starts 100px after the

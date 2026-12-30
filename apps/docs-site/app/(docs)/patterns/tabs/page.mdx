@@ -55,6 +55,26 @@ that scrolls.
 
 <LivePreview example="tabs/scrolling" />
 
+## Space under the tabs
+
+The space between a horizontal list and its panel is the CSS variable
+`--strip-space`. Without it, the space is 12px in the `underline` variant
+and none in `pill`. Set it once on `:root`, or on a wrapper, to space
+every strip alike; a row of [`SectionNav`](/patterns/section-nav) reads
+it too:
+
+```css
+:root {
+  --strip-space: 20px;
+}
+```
+
+The variable is inherited, so a value set on one `Tabs` also reaches the
+tabs inside its panels. To change one `Tabs` alone, pass a `gap-*` class
+in its `className`, which wins over the variable. A vertical Tabs keeps
+its own gap between the column and the panels; folded to a strip, it uses
+the variable.
+
 ## Badges and actions
 
 `badge` on a `Tab` shows a small count after its label. It is part of

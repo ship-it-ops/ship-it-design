@@ -317,6 +317,66 @@ describe('SectionNav layout', () => {
   });
 });
 
+describe('SectionNav width of a column', () => {
+  it('grows the list of a column to the width of the nav', () => {
+    renderNav({ orientation: 'vertical' });
+    expect(listParts().list).toHaveClass('tabs-vertical:flex-1');
+  });
+
+  it('grows the scroller of a folding column too', () => {
+    renderNav({ orientation: 'vertical', collapseBelow: 'md' });
+    const { list } = listParts();
+    expect(list).toHaveClass('tabs-vertical:flex-1');
+    expect(list.parentElement).toHaveClass('tabs-vertical:flex-1');
+  });
+});
+
+describe('SectionNav space under a row', () => {
+  const STRIP_SPACE = 'pb-[var(--strip-space,0px)]';
+  const NO_SPACE_IN_COLUMN = 'tabs-vertical:[--strip-space:0px]';
+
+  /** The classes that pad the nav, under any variant. */
+  const paddingClasses = (nav: HTMLElement) =>
+    Array.from(nav.classList).filter((name) => /(^|:)p[by]?-/.test(name));
+
+  it('comes from --strip-space', () => {
+    renderNav();
+    const { nav } = listParts();
+    expect(nav).toHaveClass(STRIP_SPACE);
+    expect(nav).not.toHaveClass(NO_SPACE_IN_COLUMN);
+  });
+
+  it('is there for a folded column, and is zero while it is a column', () => {
+    renderNav({ orientation: 'vertical', collapseBelow: 'md' });
+    expect(listParts().nav).toHaveClass(STRIP_SPACE, NO_SPACE_IN_COLUMN);
+  });
+
+  it('is absent from a nav that is always a column', () => {
+    renderNav({ orientation: 'vertical' });
+    const { nav } = listParts();
+    expect(nav).not.toHaveClass(STRIP_SPACE);
+    expect(nav).not.toHaveClass(NO_SPACE_IN_COLUMN);
+  });
+
+  // A `tabs-vertical:pb-*` class left on the nav would beat the caller's class in the column.
+  it.each([
+    { name: 'a row', props: {}, className: 'pb-4' },
+    {
+      name: 'a folding column',
+      props: { orientation: 'vertical' as const, collapseBelow: 'md' as const },
+      className: 'pb-4',
+    },
+    {
+      name: 'a folding column',
+      props: { orientation: 'vertical' as const, collapseBelow: 'md' as const },
+      className: 'p-4',
+    },
+  ])("leaves only the caller's $className to pad $name", ({ props, className }) => {
+    renderNav({ ...props, className });
+    expect(paddingClasses(listParts().nav)).toEqual([className]);
+  });
+});
+
 describe('SectionNav scrolling the current link into view', () => {
   /**
    * jsdom lays nothing out, so the sizes the effect reads are stubbed on

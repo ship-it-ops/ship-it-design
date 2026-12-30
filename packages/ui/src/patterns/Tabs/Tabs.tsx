@@ -48,6 +48,9 @@ import { useRevealActiveTab } from './useRevealInStrip';
  * in the same strip. In both strips the active tab is scrolled into view when
  * the list mounts, when another tab is selected, when tabs are added or removed
  * and when the strip's width changes.
+ *
+ * The space between a horizontal list and its panel is the CSS variable
+ * `--strip-space`, 12px for `underline` and none for `pill` when it is not set.
  */
 
 interface TabsContextValue {
@@ -65,6 +68,12 @@ const breakpointQuery: Record<TabsBreakpoint, string> = {
   sm: '(min-width: 40rem)',
   md: '(min-width: 48rem)',
   lg: '(min-width: 64rem)',
+};
+
+/** The space under the list. An app sets `--strip-space` to space every strip alike. */
+const rootGapClasses: Record<TabsVariant, string> = {
+  underline: 'gap-[var(--strip-space,12px)]',
+  pill: 'gap-[var(--strip-space,0px)]',
 };
 
 export interface TabsProps extends RadixTabs.TabsProps {
@@ -111,7 +120,7 @@ export const Tabs = forwardRef<HTMLDivElement, TabsProps>(function Tabs(
         ref={ref}
         className={cn(
           'flex flex-col',
-          variant === 'underline' && 'gap-3',
+          rootGapClasses[variant],
           layout && verticalRootClasses,
           // A flex or grid item is at least as wide as its content by default, so the root
           // would grow to the width of all its tabs and the strip overflow, not scroll.
