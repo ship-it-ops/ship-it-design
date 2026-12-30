@@ -13,13 +13,19 @@
  *   versions, which `audit-frame.mjs` checks. The id is the first 16 hex characters of the SHA-256
  *   of `frame.js` as written with a fixed placeholder in its place; the id then replaces the
  *   placeholder. tsup compiles the same id into the page code.
- * - `THIRD-PARTY-NOTICES.txt`: the licence of every package the bundle took code from, read from
- *   esbuild's metafile, with the text of its licence and notice files.
+ * - `THIRD-PARTY-NOTICES.txt`: the licence of every package the bundle took code from, with the
+ *   text of its licence and notice files.
+ *
+ * The packages are those of esbuild's metafile, and those that Mermaid and its parser were
+ * published with already merged into their own files, such as `js-yaml`. esbuild cannot see these:
+ * they are read from the comments that name each merged file. Nothing installs them, so their
+ * licences are kept in `inlined-licences/`; the build fails when one is missing there.
  *
  * Exit status: 0 when the frame is written, 1 when a check fails.
  */
 import { createHash } from 'node:crypto';
 import {
+  existsSync,
   mkdirSync,
   readdirSync,
   readFileSync,
@@ -34,6 +40,8 @@ import * as esbuild from 'esbuild';
 
 const PACKAGE_DIR = fileURLToPath(new URL('..', import.meta.url));
 const ENTRY = fileURLToPath(new URL('./frame-entry.ts', import.meta.url));
+/** A folder for each merged package, with a `package.json` and its licence files. */
+const INLINED_LICENCES = fileURLToPath(new URL('./inlined-licences', import.meta.url));
 
 /** Stands for the build id while the bundle is hashed; as long as the id, so nothing moves. */
 export const BUILD_PLACEHOLDER = '%%FRAMEBUILDID%%';
@@ -49,7 +57,7 @@ const ELK_STUB =
 const ELK_TEXT = /elkjs|org\.eclipse\.elk/i;
 
 const LICENCE_FILE = /^(licen[sc]e|copying)(\.[a-z]+)?$/i;
-const NOTICE_FILE = /^notice(\.[a-z]+)?$/i;
+const NOTICE_FILE = /^(third[-_]?party[-_]?)?notices?(\.[a-z]+)?$/i;
 
 const POLICY =
   "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'";
@@ -106,6 +114,49 @@ function packageDirs(metafile) {
   return [...dirs];
 }
 
+/**
+ * The packages whose code the published file `text` holds merged into it, as `{ name, version }`.
+ * esbuild, which Mermaid is built with, writes a comment with the path of each file it merges, and
+ * pnpm puts the version in that path: `// ../../node_modules/.pnpm/js-yaml@4.3.2/node_modules/js-yaml/…`.
+ * Throws for a path that names no version, since the package would otherwise be missed.
+ */
+export function inlinedPackages(text) {
+  return [...text.matchAll(/^[ \t]*\/\/ (\S*node_modules\/\S+)$/gm)].map(([, file]) => {
+    const name = /.*node_modules\/((?:@[^/]+\/)?[^/]+)\//.exec(file)?.[1];
+    const folder = /.*node_modules\/\.pnpm\/([^/]+)\//.exec(file)?.[1];
+    const prefix = `${name?.replace('/', '+')}@`;
+    if (!name || !folder?.startsWith(prefix)) {
+      throw new Error(
+        `build-frame: cannot tell the version of a package merged into Mermaid: ${file}`,
+      );
+    }
+    // After the version, pnpm names the peers and the patch: `_chevrotain@13.2.0`, `_patch_hash=…`.
+    return { name, version: folder.slice(prefix.length).split(/[_(]/)[0] };
+  });
+}
+
+/** The merged packages of every bundled file, but for those `known` lists at the same version. */
+function inlinedInBundle(metafile, known, readPackageAt) {
+  const found = new Map(known.map((pkg) => [`${pkg.name}@${pkg.version}`, null]));
+  for (const input of Object.keys(metafile.inputs)) {
+    if (/^[\w-]+:/.test(input) || !input.includes('node_modules/')) continue;
+    const text = readFileSync(path.resolve(PACKAGE_DIR, input), 'utf8');
+    for (const { name, version } of inlinedPackages(text)) {
+      const id = `${name}@${version}`;
+      if (found.has(id)) continue;
+      const licences = path.join(INLINED_LICENCES, name);
+      if (!existsSync(licences)) {
+        throw new Error(
+          `build-frame: Mermaid carries ${id} merged into its files, and scripts/inlined-licences has no folder for it; frame.js cannot carry its notice.`,
+        );
+      }
+      const { manifest, files } = readPackageAt(licences);
+      found.set(id, { manifest: { ...manifest, version }, files });
+    }
+  }
+  return [...found.values()].filter(Boolean);
+}
+
 /** The licence a manifest declares: its `license` string, or the types in an older `licenses`. */
 function declaredLicence(manifest) {
   if (typeof manifest.license === 'string') return manifest.license;
@@ -119,14 +170,19 @@ function declaredLicence(manifest) {
 
 /** What the notices need from each bundled package, sorted by name. Throws for one with no licence. */
 function bundledPackages(metafile, readPackageAt) {
-  const packages = packageDirs(metafile).map((dir) => {
-    const { manifest, files } = readPackageAt(dir);
+  const installed = packageDirs(metafile).map((dir) => readPackageAt(dir));
+  const inlined = inlinedInBundle(
+    metafile,
+    installed.map(({ manifest }) => manifest),
+    readPackageAt,
+  );
+  const packages = [...installed, ...inlined].map(({ manifest, files }) => {
     const licence = declaredLicence(manifest);
     const licenceFiles = files.filter((file) => LICENCE_FILE.test(file.name));
     const noticeFiles = files.filter((file) => NOTICE_FILE.test(file.name));
     if (!licence && licenceFiles.length === 0) {
       throw new Error(
-        `build-frame: ${manifest.name ?? dir} declares no licence and has no licence file; frame.js cannot carry its notice.`,
+        `build-frame: ${manifest.name} declares no licence and has no licence file; frame.js cannot carry its notice.`,
       );
     }
     return { name: manifest.name, version: manifest.version, licence, licenceFiles, noticeFiles };

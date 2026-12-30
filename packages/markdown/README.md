@@ -221,7 +221,7 @@ const fences = { mermaid: createMermaidFence({ fit: true }) };
 
 The options apply to every fence in the text, so `loadMermaid` and `allowImages` belong there only when all the text is trusted.
 
-With `fit`, on `MermaidDiagram` or in those options, a diagram wider than its box shrinks to the box, down to 0.625 of its natural size, where its labels are about 10px; in a box narrower than that it scrolls sideways. It is never enlarged. Without `fit`, a diagram keeps its natural size and a wide one scrolls.
+With `fit`, on `MermaidDiagram` or in those options, a diagram wider than its box shrinks to the box, down to 0.625 of its natural size, where a flowchart's labels are 10px and a Gantt chart's about 6px; in a box narrower than that it scrolls sideways. It is never enlarged. Without `fit`, a diagram keeps its natural size and a wide one scrolls.
 
 The drawing is inert, so nothing in it takes focus and its text cannot be selected or copied: "Show source", under each diagram, holds the text. A diagram that is not drawn shows its source and the reason instead. A new frame has 60 seconds to say it is ready, or the `loadTimeoutMs` given to `MermaidSandbox`, in milliseconds; changing it makes a new frame. It is one limit shared by every diagram waiting for it, and each draw then has 20 seconds of its own. A frame that does not answer a draw in time is removed and the next draw makes a new one, so a draw that never ends holds up the diagrams after it for no more than those 20 seconds.
 
@@ -305,13 +305,13 @@ Drawing in the page sets Mermaid's global settings. Mermaid keeps one set of set
 
 ## Security updates of the bundled packages
 
-The sandbox's `frame.js` carries its own copies of Mermaid, DOMPurify and the packages they use. Updating `mermaid` or `dompurify` in your app does not change them: they change with a new release of this package, once you copy its frame. `mermaid-frame/build.json` in the installed package lists each one with its version, under `packages`, so you can check them with a tool of your own.
+The sandbox's `frame.js` carries its own copies of Mermaid, DOMPurify and the packages they use. Updating `mermaid` or `dompurify` in your app does not change them: they change with a new release of this package, once you copy its frame. `mermaid-frame/build.json` in the installed package lists each one with its version, under `packages`, including those that Mermaid was published with already merged into its own files, so you can check them with a tool of your own.
 
 A weekly check in this repository compares that list with npm's security advisories. When an advisory has a fix, the next release of this package bundles it, and its changelog names the versions. Diagrams drawn in the page use your app's own `mermaid`, which you update yourself.
 
 ## Upgrading Mermaid
 
-For the maintainers of this repository. A Mermaid bump arrives in a Dependabot pull request of its own (`.github/dependabot.yml` gives `mermaid` its own group). The frame bundles the version of `mermaid` in this package's `devDependencies`, so a bump rebuilds `frame.js`, gives it a new build id, and rebuilds `THIRD-PARTY-NOTICES.txt` from the packages the new bundle takes code from; the build fails if any of ELK's code is left in `frame.js`, or a bundled package declares no licence. Diagrams drawn in the page use the app's own `mermaid`, within the peer range. Before merging one:
+For the maintainers of this repository. A Mermaid bump arrives in a Dependabot pull request of its own (`.github/dependabot.yml` gives `mermaid` its own group). The frame bundles the version of `mermaid` in this package's `devDependencies`, so a bump rebuilds `frame.js`, gives it a new build id, and rebuilds `THIRD-PARTY-NOTICES.txt` from the packages the new bundle takes code from; the build fails if any of ELK's code is left in `frame.js`, or a bundled package declares no licence, or Mermaid was published with a package merged into its files that `scripts/inlined-licences` has no folder for: add one, with a `package.json` that holds its name and licence, and its licence files. Diagrams drawn in the page use the app's own `mermaid`, within the peer range. Before merging one:
 
 1. Run `pnpm install --frozen-lockfile` and `pnpm exec turbo run build --filter=docs-site`.
 2. Run `pnpm --filter @ship-it-ui/markdown test`, with Google Chrome installed: `scripts/frame.browser.test.ts` draws hostile diagrams in the new frame and checks that no request leaves it, and `src/mermaid/secure-config.test.ts` holds the settings and the check before drawing to the new Mermaid.

@@ -7,6 +7,7 @@
 @mermaid-js/parser@2.0.1
 @upsetjs/venn.js@2.0.0
 chevrotain@13.2.0
+chevrotain-allstar@0.5.0
 cose-base@1.0.3
 cose-base@2.2.0
 cytoscape@3.35.1
@@ -51,9 +52,12 @@ dagre-d3-es@7.0.14
 dayjs@1.11.23
 dompurify@3.5.1
 es-toolkit@1.54.0
+fastdom@1.0.12
 internmap@1.0.1
+js-yaml@4.3.2
 katex@0.18.10
 khroma@2.1.0
+langium@4.4.0
 layout-base@1.0.2
 layout-base@2.0.1
 lodash-es@4.18.1
@@ -62,3 +66,8 @@ mermaid@12.4.1
 roughjs@4.6.6
 stylis@4.4.0
 ts-dedent@2.3.0
+vscode-jsonrpc@9.0.3
+vscode-languageserver-protocol@3.18.4
+vscode-languageserver-textdocument@1.0.15
+vscode-languageserver-types@3.18.4
+vscode-uri@3.1.0

@@ -77,7 +77,7 @@ export interface MermaidDiagramProps extends Omit<
   allowImages?: boolean;
   /**
    * Shrinks a diagram wider than its box to the box's width, down to 0.625 of its natural size,
-   * where its labels are about 10px; a box narrower than that scrolls sideways. A diagram is never
+   * where a flowchart's labels are 10px and a Gantt chart's smaller; a box narrower than that scrolls sideways. A diagram is never
    * enlarged. Without it, a diagram always keeps its natural size and a wide one scrolls. Switching
    * it does not draw the diagram again. Defaults to `false`.
    */

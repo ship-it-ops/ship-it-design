@@ -17,7 +17,7 @@ import { fileURLToPath } from 'node:url';
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { BUILD_PLACEHOLDER, buildFrame, readPackage } from './build-frame.mjs';
+import { BUILD_PLACEHOLDER, buildFrame, inlinedPackages, readPackage } from './build-frame.mjs';
 
 const SCRIPTS = path.dirname(fileURLToPath(import.meta.url));
 const CHECK_FRAME = path.join(SCRIPTS, 'check-frame.mjs');
@@ -115,6 +115,39 @@ describe('the record of the bundled packages', () => {
     );
     expect(headings.length).toBeGreaterThan(0);
     expect(recorded().sort()).toEqual([...new Set(headings)].sort());
+  });
+
+  it('lists the packages Mermaid was published with merged into its files, with their notices', () => {
+    const notices = read(path.join(frameDir, 'THIRD-PARTY-NOTICES.txt'));
+    const script = read(path.join(frameDir, 'frame.js'));
+    // Text of their own that minifying keeps, so they are known to be in the frame.
+    expect(script).toContain('YAMLException');
+    expect(script).toContain('LangiumParser');
+    for (const name of ['js-yaml', 'fastdom', 'langium', 'vscode-uri']) {
+      expect(packages()).toHaveProperty(name, [expect.stringMatching(/^\d+\.\d+\.\d+$/)]);
+      expect(notices).toContain(`\n${name}@${packages()[name]?.[0]}\nLicense: MIT\n`);
+    }
+    expect(notices).toContain('Vitaly Puzrin');
+    // Mermaid's own notices, for the code it ported.
+    expect(notices).toContain('--- THIRD_PARTY_NOTICES ---');
+  });
+
+  it('reads the name and version of a merged package from the comment before it', () => {
+    const text = [
+      '// ../../node_modules/.pnpm/js-yaml@4.3.2/node_modules/js-yaml/dist/js-yaml.mjs',
+      '  // ../../node_modules/.pnpm/@chevrotain+gast@13.2.0/node_modules/@chevrotain/gast/lib/api.js',
+      '// ../../node_modules/.pnpm/allstar@0.5.0_chevrotain@13.2.0/node_modules/allstar/lib/a.js',
+      '// ../../node_modules/.pnpm/fastdom@1.0.12_patch_hash=10bad5/node_modules/fastdom/fastdom.js',
+      '// src/diagrams/flow.ts',
+      'const path = "x"; // node_modules/none/of/these',
+    ].join('\n');
+    expect(inlinedPackages(text).map(({ name, version }) => `${name}@${version}`)).toEqual([
+      'js-yaml@4.3.2',
+      '@chevrotain/gast@13.2.0',
+      'allstar@0.5.0',
+      'fastdom@1.0.12',
+    ]);
+    expect(() => inlinedPackages('// ../node_modules/js-yaml/dist/js-yaml.mjs')).toThrow(/version/);
   });
 
   // When this fails, the frame bundles other packages or versions than it did. Update the list with
