@@ -353,8 +353,9 @@ export const ListingCard = forwardRef<HTMLDivElement, ListingCardProps>(function
           }
         />
 
+        {/* The badge and the flag are tints: an opaque surface keeps the photo from showing through. */}
         {!isSpec && verified && (
-          <div className="pointer-events-none absolute top-3 left-3 z-10">
+          <div className="bg-panel pointer-events-none absolute top-3 left-3 z-10 flex rounded-full">
             <Badge variant="ok" size="sm">
               <IconGlyph name="verified" size={11} /> Verified host
             </Badge>
@@ -362,10 +363,10 @@ export const ListingCard = forwardRef<HTMLDivElement, ListingCardProps>(function
         )}
 
         {isSpec && flag && (
-          <div className="pointer-events-none absolute top-3 left-3 z-10">
+          <div className="bg-panel pointer-events-none absolute top-3 left-3 z-10 flex rounded-full">
             <span
               className={cn(
-                'text-caption inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-medium backdrop-blur',
+                'text-caption inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-medium',
                 flagToneClass[flag.tone ?? 'accent'],
                 cls.flag,
               )}

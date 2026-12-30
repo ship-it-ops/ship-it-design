@@ -173,6 +173,20 @@ describe('ListingDetail', () => {
   });
 
   describe('variant="spec"', () => {
+    it('draws the flag on an opaque surface, not on the photo', () => {
+      render(
+        <ListingDetail
+          variant="spec"
+          open
+          photos={photos}
+          title="Chevrolet Corvette Stingray"
+          price="$250"
+          flag={{ label: 'Available', tone: 'ok' }}
+        />,
+      );
+      expect(screen.getByText('Available').closest('.absolute')).toHaveClass('bg-panel');
+    });
+
     it('renders flag, category, meta, specs, and the bottom CTA', () => {
       render(
         <ListingDetail

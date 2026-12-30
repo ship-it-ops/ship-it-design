@@ -182,7 +182,25 @@ describe('ListingCard', () => {
     expect(tiles[0]).toHaveTextContent('/p1.jpg');
   });
 
+  it('draws the verified badge on an opaque surface, not on the photo', () => {
+    render(<ListingCard photos={photos} title="Loft" price="$100" verified />);
+    expect(screen.getByText('Verified host').closest('.absolute')).toHaveClass('bg-panel');
+  });
+
   describe('variant="spec"', () => {
+    it('draws the flag on an opaque surface, not on the photo', () => {
+      render(
+        <ListingCard
+          variant="spec"
+          photos={photos}
+          title="Chevrolet Corvette Stingray"
+          price="$250"
+          flag={{ label: 'Available', tone: 'ok' }}
+        />,
+      );
+      expect(screen.getByText('Available').closest('.absolute')).toHaveClass('bg-panel');
+    });
+
     it('renders flag, category, meta, specs, and the CTA', () => {
       render(
         <ListingCard
