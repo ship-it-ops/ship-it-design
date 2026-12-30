@@ -28,7 +28,10 @@ src/
 │   └── cn.ts            clsx + tailwind-merge
 ├── styles/
 │   ├── globals.css           Consumer entry — base + @source at this pkg's dist
-│   ├── globals.base.css      Shared base (fonts, tokens, Tailwind, @theme)
+│   ├── globals.no-fonts.css  Consumer entry without the fonts — core + the same @source
+│   ├── globals.base.css      Shared base — fonts + core
+│   ├── fonts.css             The self-hosted fonts
+│   ├── globals.core.css      Tailwind, tokens, @theme, base styles
 │   ├── globals.workspace.css In-repo entry — base + @source at workspace src
 │   └── animations.css        Keyframes (spin, pulse, indeterminate, dialogIn, …)
 ├── test/
@@ -92,6 +95,32 @@ nothing.
 > add the `@source` lines above for shipit and your own code. Apps **inside this
 > monorepo** import `@ship-it-ui/ui/styles/globals.workspace.css` instead (it
 > scans the live workspace `src`).
+
+### Loading your own fonts
+
+`globals.css` brings 20 font files with it: Geist, Geist Mono and the three
+display families. If your app loads its own fonts, import the stylesheet without
+them, in place of `globals.css`:
+
+```css
+@import '@ship-it-ui/ui/styles/globals.no-fonts.css';
+```
+
+Everything else in it is the same. Name your fonts with `typography.fontFamily`
+in `ship-it.config.ts`:
+
+```ts
+typography: {
+  fontFamily: {
+    sans: '"Inter", system-ui, sans-serif',
+    mono: '"JetBrains Mono", ui-monospace, monospace',
+  },
+},
+```
+
+`font-mono` and the display families (`font-display-tech`, `font-display-bold`,
+`font-display-serif`) have no file either, so each falls to the next family in
+its stack unless your app loads one.
 
 ## Theming and routing
 

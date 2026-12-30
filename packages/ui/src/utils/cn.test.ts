@@ -63,9 +63,9 @@ describe('cn', () => {
   });
 });
 
-describe('cn knows every token key in globals.base.css', () => {
+describe('cn knows every token key in globals.core.css', () => {
   const css = readFileSync(
-    join(dirname(fileURLToPath(import.meta.url)), '../styles/globals.base.css'),
+    join(dirname(fileURLToPath(import.meta.url)), '../styles/globals.core.css'),
     'utf8',
   );
 
@@ -84,7 +84,7 @@ describe('cn knows every token key in globals.base.css', () => {
   );
   const spacingKeys = keys('spacing').filter((key) => key !== 'px' && !/^\d/.test(key));
 
-  /** The named z-index layers: `globals.base.css` writes each as an `@utility z-<name>` rule. */
+  /** The named z-index layers: `globals.core.css` writes each as an `@utility z-<name>` rule. */
   const layerKeys = [...css.matchAll(/@utility z-([a-z0-9-]+)\s*\{/g)].map((match) => match[1]!);
 
   it('finds the token keys it checks', () => {

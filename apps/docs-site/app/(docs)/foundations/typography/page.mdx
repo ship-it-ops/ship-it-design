@@ -21,6 +21,17 @@ A brand points it at its own face with `typography.fontFamily.heading` in
 families are self-hosted with the others and ship with
 `@ship-it-ui/ui/styles/globals.css`.
 
+### Your own fonts
+
+An app that loads its own fonts can leave these out. Import
+`@ship-it-ui/ui/styles/globals.no-fonts.css` in place of `globals.css`: it is the
+same stylesheet without the font files. Then name your fonts with
+`typography.fontFamily` in `ship-it.config.ts`: see
+[Theming](/get-started/theming/).
+
+`font-mono` and the three display families have no file either, so each falls to
+the next family in its stack unless your app loads one.
+
 ## Type ramp
 
 Sizes are named, not numeric, so utilities stay semantic. Each step is a

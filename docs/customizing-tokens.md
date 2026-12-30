@@ -296,6 +296,8 @@ The same caveat applies to `--accent-h`: rotating the hue keeps the accent ramp 
 
 **Overriding `fontFamily.sans` or `fontFamily.heading` does not load the font.** The DS self-hosts Geist via `@fontsource-variable`. When you swap to a different font, you're responsible for loading it (`next/font`, `@fontsource`, CDN, custom `@font-face`). The CLI does not check for a matching `@font-face`: a font that is not loaded silently falls back to the next family in the stack.
 
+**`globals.css` still ships the DS fonts when you use your own.** Import `@ship-it-ui/ui/styles/globals.no-fonts.css` in its place to leave them out, and name your fonts with `typography.fontFamily`. `font-mono` and the three display families (`font-display-tech`, `font-display-bold`, `font-display-serif`) then have no file either, so each falls to the next family in its stack unless your app loads one.
+
 ## Reference
 
 - Token modules: [`packages/tokens/src/`](../packages/tokens/src/)

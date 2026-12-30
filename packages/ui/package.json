@@ -49,7 +49,8 @@
     "./styles/globals.css": "./src/styles/globals.css",
     "./package.json": "./package.json",
     "./styles/globals.base.css": "./src/styles/globals.base.css",
-    "./styles/globals.workspace.css": "./src/styles/globals.workspace.css"
+    "./styles/globals.workspace.css": "./src/styles/globals.workspace.css",
+    "./styles/globals.no-fonts.css": "./src/styles/globals.no-fonts.css"
   },
   "files": [
     "dist",

@@ -1,0 +1,14 @@
+/**
+ * @ship-it-ui/ui — the self-hosted fonts (NOT a direct entry point).
+ *
+ * Imported by `globals.base.css` only. `globals.no-fonts.css` leaves this file
+ * out, for apps that load their own fonts.
+ */
+
+@import '@fontsource-variable/geist';
+@import '@fontsource-variable/geist-mono';
+
+/* Self-hosted sanctioned display families via @fontsource-variable. */
+@import '@fontsource-variable/space-grotesk';
+@import '@fontsource-variable/archivo';
+@import '@fontsource-variable/fraunces';
