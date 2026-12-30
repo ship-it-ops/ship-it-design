@@ -211,6 +211,18 @@ export function Doc({ text }: { text: string }) {
 
 Or render `<MermaidDiagram chart={source} />` directly. Either draws in the sandbox of the nearest `MermaidSandbox`.
 
+`createMermaidFence(options)` makes a fence renderer that gives every diagram the same props, such as `labels` or `fit`. Call it once, outside the component, for the same reason:
+
+```tsx
+import { createMermaidFence } from '@ship-it-ui/markdown/mermaid';
+
+const fences = { mermaid: createMermaidFence({ fit: true }) };
+```
+
+The options apply to every fence in the text, so `loadMermaid` and `allowImages` belong there only when all the text is trusted.
+
+With `fit`, on `MermaidDiagram` or in those options, a diagram wider than its box shrinks to the box, down to 0.625 of its natural size, where its labels are about 10px; in a box narrower than that it scrolls sideways. It is never enlarged. Without `fit`, a diagram keeps its natural size and a wide one scrolls.
+
 The drawing is inert, so nothing in it takes focus and its text cannot be selected or copied: "Show source", under each diagram, holds the text. A diagram that is not drawn shows its source and the reason instead. A new frame has 60 seconds to say it is ready, or the `loadTimeoutMs` given to `MermaidSandbox`, in milliseconds; changing it makes a new frame. It is one limit shared by every diagram waiting for it, and each draw then has 20 seconds of its own. A frame that does not answer a draw in time is removed and the next draw makes a new one, so a draw that never ends holds up the diagrams after it for no more than those 20 seconds.
 
 ### When a diagram is not drawn
@@ -247,7 +259,7 @@ export function Architecture({ text }: { text: string }) {
 }
 ```
 
-Only whether `loadMermaid` is given decides where a diagram is drawn; a new function on each render does not draw it again. `mermaidFence` always draws in the sandbox: for fences drawn in the page, give `Markdown` a fence renderer of your own that renders `MermaidDiagram` with `loadMermaid`. An app that never passes `loadMermaid` needs neither `mermaid` nor any of its code: the entry imports Mermaid only through the loader.
+Only whether `loadMermaid` is given decides where a diagram is drawn; a new function on each render does not draw it again. `mermaidFence` always draws in the sandbox: for fences drawn in the page, when all the text is trusted, use `createMermaidFence({ loadMermaid })`. An app that never passes `loadMermaid` needs neither `mermaid` nor any of its code: the entry imports Mermaid only through the loader.
 
 Mermaid is loaded lazily, in the browser. Loading it has one 20-second limit, shared by every diagram waiting for it, and each draw has a 20-second limit of its own, so a stalled download or draw never leaves diagrams loading for ever. A draw that never settles is not stopped, though: Mermaid runs its own calls one after another and none can be cancelled, so every later diagram drawn in the page waits behind it inside Mermaid, and until the page is loaded again each one fails as "could not be drawn" after its own 20 seconds. Whatever temporary element Mermaid made for that draw stays at the end of `body`.
 

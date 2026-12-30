@@ -168,10 +168,15 @@ function fontsReady(): Promise<unknown> {
  * letter spacing) would otherwise reach the labels through inheritance, so the host starts from
  * nothing but the colour, which labels that inherit theirs must take from the theme. The drawing
  * keeps its own colours in forced colours: the browser turns them back on for a `foreignObject`,
- * where most labels are, so the rule names it too.
+ * where most labels are, so the rule names it too. With `fit`, which sets `data-fit` on the host, a
+ * drawing whose natural width `writeSvg` knows takes the host's width, between 0.625 of its natural
+ * width and all of it. The `!important` is there to beat the inline `max-width: none`.
  */
 const SHADOW_STYLE =
-  ':host { all: initial; display: block; color: inherit; } svg { display: block; } svg, foreignObject { forced-color-adjust: none; }';
+  ':host { all: initial; display: block; color: inherit; } svg { display: block; } svg, foreignObject { forced-color-adjust: none; } ' +
+  // 0.625 is 10px over 16px, the computed size of a flowchart's labels: shrunk further, they would
+  // be under 10px.
+  ':host([data-fit]) > svg[data-sized] { width: 100%; height: auto; min-width: calc(var(--ship-mermaid-width) * 0.625); max-width: var(--ship-mermaid-width) !important; }';
 
 /**
  * Writes the cleaned SVG into the shadow root of the diagram's host, after the root's own style,
@@ -197,8 +202,11 @@ export function writeSvg(
   if (box.length === 4 && box.every(Number.isFinite) && (box[2] ?? 0) > 0 && (box[3] ?? 0) > 0) {
     element.setAttribute('width', String(box[2]));
     element.setAttribute('height', String(box[3]));
+    // What `fit` shrinks the drawing from: see SHADOW_STYLE.
+    element.setAttribute('data-sized', '');
+    element.style.setProperty('--ship-mermaid-width', `${box[2]}px`);
   }
-  // Inline, because Mermaid's own inline `max-width` beats any stylesheet.
+  // Inline, because Mermaid's own inline `max-width` beats any stylesheet but an `!important` one.
   element.style.maxWidth = 'none';
   return { title: childText(element, 'title'), description: childText(element, 'desc') };
 }

@@ -9,7 +9,12 @@ import { Markdown } from '../Markdown';
 import type { MermaidLike } from './config';
 import type { FrameClient, FrameDrawOutcome, FrameDrawRequest } from './frame/client';
 import { MermaidSandbox, MermaidSandboxContext } from './frame/MermaidSandbox';
-import { MermaidDiagram, mermaidFence, type MermaidDiagramProps } from './MermaidDiagram';
+import {
+  createMermaidFence,
+  MermaidDiagram,
+  mermaidFence,
+  type MermaidDiagramProps,
+} from './MermaidDiagram';
 import { drawDiagram, idle, withTimeout } from './render';
 import { asksForImage } from './scan';
 
@@ -604,6 +609,56 @@ describe.each(PATHS)('MermaidDiagram drawn on the %s path: what it shows (AC-22)
     expect(image).toHaveClass('overflow-x-auto');
   });
 
+  it('marks the host with data-fit only when fit is set', async () => {
+    const { rerender } = render(diagram(path, { chart: CHART }));
+    const host = hostOf(await screen.findByRole('img', { name: 'Release flow' }));
+    expect(host).not.toHaveAttribute('data-fit');
+    rerender(diagram(path, { chart: CHART, fit: true }));
+    expect(host).toHaveAttribute('data-fit');
+    rerender(diagram(path, { chart: CHART, fit: false }));
+    expect(host).not.toHaveAttribute('data-fit');
+  });
+
+  it('does not draw again when fit is switched', async () => {
+    const { rerender } = render(diagram(path, { chart: CHART }));
+    const image = await screen.findByRole('img', { name: 'Release flow' });
+    const svg = drawingOf(image).querySelector('svg');
+    rerender(diagram(path, { chart: CHART, fit: true }));
+    await wait(20);
+    expect(hostOf(image)).toHaveAttribute('data-fit');
+    expect(drawingOf(image).querySelector('svg')).toBe(svg);
+    expect(path === 'page' ? mocks.render : client.draw).toHaveBeenCalledTimes(1);
+  });
+
+  it('gives a drawing with a viewBox its natural width, for fit to shrink it from', async () => {
+    render(diagram(path, { chart: CHART, fit: true }));
+    const image = await screen.findByRole('img', { name: 'Release flow' });
+    const svg = drawingOf(image).querySelector('svg');
+    expect(svg).toHaveAttribute('data-sized');
+    expect(svg?.style.getPropertyValue('--ship-mermaid-width')).toBe('416px');
+    expect(svg?.style.maxWidth).toBe('none');
+    // The rule reaches only a drawing whose natural width is known.
+    expect(drawingOf(image).querySelector('style')?.textContent).toContain(
+      ':host([data-fit]) > svg[data-sized] {',
+    );
+  });
+
+  it.each([
+    ['no viewBox', '<svg width="120" height="40"><title>Release flow</title><g/></svg>'],
+    [
+      'a viewBox with no width',
+      '<svg viewBox="0 0 0 40" width="120" height="40"><title>Release flow</title><g/></svg>',
+    ],
+  ])('leaves a drawing with %s at its own size, even with fit', async (_name, svgText) => {
+    answerWith(path, svgText);
+    render(diagram(path, { chart: CHART, fit: true }));
+    const image = await screen.findByRole('img', { name: 'Release flow' });
+    const svg = drawingOf(image).querySelector('svg');
+    expect(svg).not.toHaveAttribute('data-sized');
+    expect(svg?.style.getPropertyValue('--ship-mermaid-width')).toBe('');
+    expect(svg).toHaveAttribute('width', '120');
+  });
+
   it.each([
     ['load', undefined],
     ['parse', 'Parse error on line 2'],
@@ -879,7 +934,8 @@ describe('MermaidDiagram: the shadow root (AC-8)', () => {
       expect(rest).toEqual([]);
       expect(own?.localName).toBe('style');
       expect(own?.textContent).toBe(
-        ':host { all: initial; display: block; color: inherit; } svg { display: block; } svg, foreignObject { forced-color-adjust: none; }',
+        ':host { all: initial; display: block; color: inherit; } svg { display: block; } svg, foreignObject { forced-color-adjust: none; } ' +
+          ':host([data-fit]) > svg[data-sized] { width: 100%; height: auto; min-width: calc(var(--ship-mermaid-width) * 0.625); max-width: var(--ship-mermaid-width) !important; }',
       );
       expect(svg?.localName).toBe('svg');
       const css = svg?.querySelector('style')?.textContent ?? '';
@@ -1214,6 +1270,19 @@ describe('MermaidDiagram: drawing in the sandbox (AC-9)', () => {
     expect(screen.getByRole('group', { name: 'Code' })).toHaveTextContent(CHART);
     await wait(20);
     expect(client.draw).toHaveBeenCalledTimes(1);
+  });
+
+  it('draws a fence with the options given to createMermaidFence', async () => {
+    const fences = {
+      mermaid: createMermaidFence({ labels: { showSource: 'Voir la source' }, fit: true }),
+    };
+    render(
+      sandboxed(<Markdown fences={fences}>{['```mermaid', CHART, '```'].join('\n')}</Markdown>),
+    );
+    const image = await screen.findByRole('img', { name: 'Release flow' });
+    expect(screen.getByText('Voir la source')).toBeInTheDocument();
+    expect(hostOf(image)).toHaveAttribute('data-fit');
+    expect(requests().map((request) => request.chart)).toEqual([CHART]);
   });
 
   it.each([

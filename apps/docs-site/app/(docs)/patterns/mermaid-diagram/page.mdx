@@ -192,9 +192,22 @@ import { MermaidDiagram } from '@ship-it-ui/markdown/mermaid';
 
 The flowchart below names and describes itself with `accTitle` and `accDescr`; the sequence and
 entity diagrams are named with `label`. A wide diagram keeps its size and scrolls sideways in its
-area instead of shrinking.
+area instead of shrinking, unless you pass [`fit`](#fit-to-the-box).
 
 <LivePreview example="mermaid-diagram/default" />
+
+## Fit to the box
+
+With `fit`, a diagram wider than its box shrinks to the box's width. It stops at 0.625 of its
+natural size, where its labels are about 10px, so a very wide diagram still scrolls sideways. A
+small diagram is never enlarged. Switching `fit` does not draw the diagram again. Below, the same
+chart with `fit`, then without it:
+
+```tsx
+<MermaidDiagram chart={text} fit />
+```
+
+<LivePreview example="mermaid-diagram/fit" />
 
 ## In Markdown
 
@@ -213,6 +226,19 @@ const fences = { mermaid: mermaidFence };
 ```
 
 <LivePreview example="mermaid-diagram/in-markdown" />
+
+To give the diagrams options, such as `labels` or `fit`, make the renderer with
+`createMermaidFence`. Call it once, outside any component, so the `fences` object stays the same and
+the memo holds:
+
+```tsx
+import { createMermaidFence } from '@ship-it-ui/markdown/mermaid';
+
+const fences = { mermaid: createMermaidFence({ fit: true }) };
+```
+
+The options apply to every fence in the text, so `loadMermaid` and `allowImages` belong there only
+when all the text is trusted.
 
 ## Theme scopes
 
@@ -369,8 +395,7 @@ const loadMermaid = () => import('mermaid');
 
 Only whether `loadMermaid` is given decides where a diagram is drawn; a new function on each render
 does not draw it again. `mermaidFence` always draws in the sandbox: for fences drawn in the page,
-give `Markdown` a fence renderer of your own that renders `MermaidDiagram` with `loadMermaid`. An
-app that never passes `loadMermaid` needs neither `mermaid` nor any of its code.
+when all the text is trusted, use `createMermaidFence({ loadMermaid })`. An app that never passes `loadMermaid` needs neither `mermaid` nor any of its code.
 
 Mermaid is large: 1,608 KiB compressed in full, in 112 files. Drawn in the page, it is loaded only
 when a diagram is on the page, in the browser, and a first flowchart costs about 274 KiB compressed
