@@ -45,7 +45,7 @@ function takesTab(element: HTMLElement): boolean {
   if (element.hasAttribute('tabindex') && element.tabIndex < 0) return false;
   if (element.matches(':disabled') || element.closest('[inert]')) return false;
   // A browser too old for `checkVisibility` counts a hidden control: the
-  // overlay is then as it would be without this hook.
+  // scroller is then as it would be without this hook.
   return element.checkVisibility?.({ visibilityProperty: true, checkVisibilityCSS: true }) ?? true;
 }
 
@@ -59,18 +59,20 @@ function needsTabStop(scroller: HTMLElement): boolean {
 }
 
 /**
- * Lets Tab reach the scrolling part of an overlay while it overflows and holds
- * nothing else that takes focus: a keyboard user could not scroll it otherwise.
- * Browsers that make such a scroller focusable by themselves still report its
- * `tabIndex` as -1, and Radix's focus trap goes by that when it wraps Tab
- * around, so it can skip the scroller.
+ * Lets Tab reach a scrolling element, such as the body of a dialog or the box
+ * around a wide table, while it overflows and holds nothing else that takes
+ * focus: a keyboard user could not scroll it otherwise. Not every browser makes
+ * such a scroller focusable by itself, and those that do still report its
+ * `tabIndex` as -1. Radix's focus trap goes by that when it wraps Tab around,
+ * so in an overlay it can skip the scroller.
  *
  * Spread the result on the scroller, before its `className`, and add the
- * returned `className` to it. `titleId` is the `id` of the overlay's title,
- * which names the scroller, or `undefined` when there is none. While it is not
- * a Tab stop, the scroller gets no attribute and no class.
+ * returned `className` to it. `labelId` is the `id` of the element that names
+ * the scroller, such as a title or a caption, or `undefined` when there is
+ * none: `fallbackLabel` is then its name. While it is not a Tab stop, the
+ * scroller gets no attribute and no class.
  */
-export function useScrollTabStop(titleId: string | undefined) {
+export function useScrollTabStop(labelId: string | undefined, fallbackLabel = 'Content') {
   const [isTabStop, setIsTabStop] = useState(false);
 
   // Measured in the ref, not in an effect: Radix focuses the first Tab stop as
@@ -122,13 +124,13 @@ export function useScrollTabStop(titleId: string | undefined) {
   return {
     ref,
     tabIndex: 0,
-    // A group, not a region: a region is a landmark, and the overlay is
-    // already one named place.
+    // A group, not a region: a region is a landmark, and a scroller is only
+    // part of a place, such as an overlay that already has a name.
     role: 'group',
-    'aria-labelledby': titleId,
-    'aria-label': titleId ? undefined : 'Content',
-    // Drawn inside the scroller, whose edges are the panel's: outside it, the
-    // ring would be cut off or lie on the page behind.
+    'aria-labelledby': labelId,
+    'aria-label': labelId ? undefined : fallbackLabel,
+    // Drawn inside the scroller, whose edges can be those of a panel or of the
+    // window: outside it, the ring would be cut off or lie on the page behind.
     className:
       'outline-none focus-visible:ring-focus-ring focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:outline-hidden focus-visible:-outline-offset-2',
   };

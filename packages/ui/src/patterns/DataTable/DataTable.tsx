@@ -1,11 +1,20 @@
 'use client';
 
-import { type MouseEvent, type Ref, useEffect, useMemo, useRef, type ReactNode } from 'react';
+import {
+  type MouseEvent,
+  type Ref,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  type ReactNode,
+} from 'react';
 
 import { Anchor } from '../../components/LinkProvider';
 import { Skeleton } from '../../components/Skeleton';
 import { VisuallyHidden } from '../../components/VisuallyHidden';
 import { useControllableState } from '../../hooks/useControllableState';
+import { useScrollTabStop } from '../../hooks/useScrollTabStop';
 import { cn } from '../../utils/cn';
 import { forwardClickToControl } from '../../utils/forward-click';
 
@@ -75,7 +84,22 @@ export interface DataTableProps<T> {
   stickyHeader?: boolean;
   /** Caption for screen readers. */
   caption?: ReactNode;
+  /** Classes of the `<table>`, with or without `overflow="scroll"`. */
   className?: string;
+  /**
+   * What a table wider than its place does. `'visible'` adds nothing around
+   * the table, which then runs past its container. `'scroll'` puts it in a box
+   * that scrolls sideways, so the page does not; give the table a `min-w-*`
+   * class in `className` so that its cells keep their width. While the box
+   * overflows and holds nothing that takes focus, it is a Tab stop named by
+   * `caption`, or "Table" without one. Default `'visible'`.
+   */
+  overflow?: 'visible' | 'scroll';
+  /**
+   * Classes of the box that scrolls, with `overflow="scroll"`: a `max-h-*`
+   * class makes it scroll downwards too, which `stickyHeader` needs there.
+   */
+  scrollerClassName?: string;
   /**
    * Returns the address of `row`'s record, or `undefined` for a row that
    * leads nowhere. For a row with an address, the content of one cell (see
@@ -342,6 +366,8 @@ export function DataTable<T>(props: DataTableProps<T> & { ref?: Ref<HTMLTableEle
     stickyHeader,
     caption,
     className,
+    overflow = 'visible',
+    scrollerClassName,
     rowHref,
     rowLinkColumn,
     loading = false,
@@ -429,6 +455,11 @@ export function DataTable<T>(props: DataTableProps<T> & { ref?: Ref<HTMLTableEle
     }
   });
 
+  const scrolls = overflow === 'scroll';
+  const captionId = useId();
+  // Without a scroller the hook's ref is attached to nothing, and it does nothing.
+  const tabStop = useScrollTabStop(caption ? captionId : undefined, 'Table');
+
   const toggleSort = (key: string) => {
     const col = sortableMap.get(key);
     if (!col) return;
@@ -460,14 +491,26 @@ export function DataTable<T>(props: DataTableProps<T> & { ref?: Ref<HTMLTableEle
     });
   };
 
-  return (
+  const table = (
     <table
       ref={ref}
       aria-busy={loading || undefined}
       className={cn('text-body-sm relative w-full border-collapse', className)}
     >
-      {caption && <caption className="sr-only">{caption}</caption>}
-      <thead className={cn('bg-panel-2', stickyHeader && 'z-raised sticky top-0')}>
+      {caption && (
+        <caption id={scrolls ? captionId : undefined} className="sr-only">
+          {caption}
+        </caption>
+      )}
+      <thead
+        className={cn(
+          'bg-panel-2',
+          stickyHeader && 'z-raised sticky top-0',
+          // An element sticks inside its scroller's padding: at 0, rows would
+          // show in the 3px above the header.
+          stickyHeader && scrolls && '-top-[3px]',
+        )}
+      >
         <tr>
           {selectable && (
             <th scope="col" className="border-border w-8 border-b px-3 py-2 text-left">
@@ -614,5 +657,25 @@ export function DataTable<T>(props: DataTableProps<T> & { ref?: Ref<HTMLTableEle
           })}
       </tbody>
     </table>
+  );
+
+  if (!scrolls) return table;
+  return (
+    <div className="w-full min-w-0">
+      <div
+        {...tabStop}
+        className={cn(
+          // The start, top and bottom hold the 3px focus ring of a row link, which
+          // the box would cut off. Not the end: a negative margin there widens the
+          // page when the table reaches the window's edge.
+          'relative -my-[3px] -ms-[3px] overflow-x-auto py-[3px] ps-[3px]',
+          stickyHeader && 'scroll-pt-[40px]',
+          tabStop.className,
+          scrollerClassName,
+        )}
+      >
+        {table}
+      </div>
+    </div>
   );
 }

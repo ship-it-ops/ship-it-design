@@ -3,11 +3,11 @@
 import * as RadixAlert from '@radix-ui/react-alert-dialog';
 import { Children, forwardRef, useId, type ReactNode } from 'react';
 
+import { useScrollTabStop } from '../../hooks/useScrollTabStop';
 import { cn } from '../../utils/cn';
 import { ToastFocusBranch } from '../Toast/ToastFocusBranch';
 
 import { useOpenerFocus } from './useOpenerFocus';
-import { useScrollTabStop } from './useScrollTabStop';
 
 /**
  * Confirmation dialog. Stricter than Dialog: cannot be closed by clicking the

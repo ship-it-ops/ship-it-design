@@ -4,11 +4,11 @@ import * as RadixDialog from '@radix-ui/react-dialog';
 import { IconGlyph } from '@ship-it-ui/icons';
 import { Children, forwardRef, useId, type ReactNode } from 'react';
 
+import { useScrollTabStop } from '../../hooks/useScrollTabStop';
 import { cn } from '../../utils/cn';
 import { ToastFocusBranch } from '../Toast/ToastFocusBranch';
 
 import { useOpenerFocus } from './useOpenerFocus';
-import { useScrollTabStop } from './useScrollTabStop';
 
 /**
  * Modal dialog. Built on Radix Dialog so focus trap, ESC, and ARIA come for free.

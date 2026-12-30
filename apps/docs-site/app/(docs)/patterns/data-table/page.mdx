@@ -109,6 +109,39 @@ breakpoint to see it in the preview.
 - **`className?: string`** — class for the row that holds the select
   and the direction button.
 
+## A wide table
+
+When every column has to stay, pass `overflow="scroll"`: the table sits
+in a box of its own that scrolls sideways, and the page does not. A
+table shrinks its cells before it overflows, so give it a minimum width
+in `className`, such as `min-w-[80rem]`, for the cells to keep their
+width. `className` and `ref` still go to the `<table>`;
+`scrollerClassName` goes to the box.
+
+The box can be scrolled by keyboard. While the table is wider than the
+box and holds nothing that takes focus, Tab stops on the box, and a
+screen reader calls it by the table's `caption`, or "Table" without one.
+A table with sort buttons, checkboxes or row links adds no Tab stop: the
+arrow keys scroll the box from any of its buttons or links.
+
+A `stickyHeader` sticks to the box, not to the page, so the box needs a
+height limit for the header to stay in view:
+
+```tsx
+<DataTable
+  data={services}
+  columns={columns}
+  rowKey={(r) => r.id}
+  caption="Services"
+  overflow="scroll"
+  className="min-w-[80rem]"
+  scrollerClassName="max-h-[320px]"
+  stickyHeader
+/>
+```
+
+<LivePreview example="data-table/scrolling" />
+
 ## Row links
 
 A table of records usually leads to each record. Pass `rowHref`, which

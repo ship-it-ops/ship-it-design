@@ -11,12 +11,12 @@ import {
   type ReactNode,
 } from 'react';
 
+import { useScrollTabStop } from '../../hooks/useScrollTabStop';
 import { cn } from '../../utils/cn';
 import { ToastFocusBranch } from '../Toast/ToastFocusBranch';
 
 import { DialogOverlay, DialogPortal, DialogRoot } from './Dialog';
 import { useOpenerFocus } from './useOpenerFocus';
-import { useScrollTabStop } from './useScrollTabStop';
 
 export type DrawerSide = 'left' | 'right' | 'bottom';
 

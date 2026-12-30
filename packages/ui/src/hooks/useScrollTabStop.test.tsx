@@ -4,14 +4,13 @@ import { type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 
-import { WizardDialog } from '../../patterns/WizardDialog';
-import { Radio, RadioGroup } from '../Radio';
-import { SegmentedControl } from '../SegmentedControl';
-import { Slider } from '../Slider';
-
-import { AlertDialog, AlertDialogCancel } from './AlertDialog';
-import { Dialog } from './Dialog';
-import { Drawer } from './Drawer';
+import { AlertDialog, AlertDialogCancel } from '../components/Dialog/AlertDialog';
+import { Dialog } from '../components/Dialog/Dialog';
+import { Drawer } from '../components/Dialog/Drawer';
+import { Radio, RadioGroup } from '../components/Radio';
+import { SegmentedControl } from '../components/SegmentedControl';
+import { Slider } from '../components/Slider';
+import { WizardDialog } from '../patterns/WizardDialog';
 
 // jsdom has no layout. Every element reports these, and only the scroller is asked.
 const CLIENT_HEIGHT = 300;

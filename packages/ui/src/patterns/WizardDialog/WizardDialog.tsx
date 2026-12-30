@@ -14,8 +14,8 @@ import {
 
 import { Button } from '../../components/Button';
 import { DialogContent, DialogRoot } from '../../components/Dialog';
-import { useScrollTabStop } from '../../components/Dialog/useScrollTabStop';
 import { useIsomorphicLayoutEffect } from '../../hooks/useIsomorphicLayoutEffect';
+import { useScrollTabStop } from '../../hooks/useScrollTabStop';
 import { cn } from '../../utils/cn';
 import { Stepper } from '../Stepper';
 

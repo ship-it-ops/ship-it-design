@@ -1,9 +1,9 @@
 import { IconGlyph } from '@ship-it-ui/icons';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { forwardRef, type ReactNode } from 'react';
+import { createRef, forwardRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 
 import { Anchor, LinkProvider, type LinkComponentProps } from '../../components/LinkProvider';
@@ -355,6 +355,142 @@ describe('DataTable', () => {
         expect(cell).not.toHaveClass('hidden');
         expect(cell).not.toHaveClass('md:table-cell');
       }
+    });
+  });
+
+  describe('overflow="scroll"', () => {
+    const plainColumns: DataTableColumn<Row>[] = [
+      { key: 'name', header: 'Name', cell: (r) => r.name },
+      { key: 'owner', header: 'Owner', cell: (r) => r.owner },
+    ];
+
+    function renderScrolling(props: Partial<DataTableProps<Row>> = {}) {
+      return render(
+        <DataTable
+          data={rows}
+          columns={plainColumns}
+          rowKey={(r) => r.id}
+          caption="Services"
+          overflow="scroll"
+          {...props}
+        />,
+      );
+    }
+
+    /** The box around the table that scrolls. */
+    const scrollerOf = (table: HTMLElement) => table.parentElement!;
+
+    // jsdom has no layout. Only the scroller is asked for these.
+    let scrollWidth = 0;
+    beforeEach(() => {
+      scrollWidth = 1280;
+      vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockImplementation(() => scrollWidth);
+      vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(320);
+    });
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it('puts the table in a scroller, in an element that may be narrower than the table', () => {
+      const { container } = renderScrolling();
+      const scroller = scrollerOf(screen.getByRole('table'));
+      expect(scroller).toHaveClass('relative', 'overflow-x-auto');
+      expect(scroller.parentElement).toBe(container.firstElementChild);
+      expect(scroller.parentElement).toHaveClass('w-full', 'min-w-0');
+    });
+
+    it('leaves room in the scroller for a focus ring, but not at its end edge', () => {
+      renderScrolling();
+      const scroller = scrollerOf(screen.getByRole('table'));
+      expect(scroller).toHaveClass('-my-[3px]', '-ms-[3px]', 'py-[3px]', 'ps-[3px]');
+      expect(scroller.className).not.toMatch(/(^|\s)(-me-|-mx-|-m-)/);
+    });
+
+    it('is a Tab stop named by the caption while it overflows and holds nothing to focus', async () => {
+      const { container } = renderScrolling();
+      const scroller = screen.getByRole('group', { name: 'Services' });
+      expect(scroller).toBe(scrollerOf(screen.getByRole('table')));
+      await userEvent.tab();
+      expect(scroller).toHaveFocus();
+      expect(await axe(container)).toHaveNoViolations();
+    });
+
+    it('is called "Table" without a caption', () => {
+      renderScrolling({ caption: undefined });
+      expect(screen.getByRole('group', { name: 'Table' })).toHaveAttribute('tabindex', '0');
+    });
+
+    it('is no Tab stop when it holds a sort button', async () => {
+      const { container } = renderScrolling({ columns });
+      const scroller = scrollerOf(screen.getByRole('table'));
+      expect(scroller).toHaveClass('overflow-x-auto');
+      expect(scroller).not.toHaveAttribute('tabindex');
+      expect(screen.queryByRole('group')).toBeNull();
+      await userEvent.tab();
+      expect(screen.getByRole('button', { name: 'Name' })).toHaveFocus();
+      expect(await axe(container)).toHaveNoViolations();
+    });
+
+    it('is no Tab stop when the table fits', () => {
+      scrollWidth = 320;
+      renderScrolling();
+      const scroller = scrollerOf(screen.getByRole('table'));
+      expect(scroller).toHaveClass('overflow-x-auto');
+      expect(scroller).not.toHaveAttribute('tabindex');
+      expect(scroller).not.toHaveAttribute('role');
+    });
+
+    it('keeps ref and className on the table, and puts scrollerClassName on the scroller', () => {
+      const ref = createRef<HTMLTableElement>();
+      render(
+        <DataTable
+          ref={ref}
+          data={rows}
+          columns={plainColumns}
+          rowKey={(r) => r.id}
+          overflow="scroll"
+          className="min-w-[80rem]"
+          scrollerClassName="max-h-[320px]"
+        />,
+      );
+      const table = screen.getByRole('table');
+      expect(ref.current).toBe(table);
+      expect(table).toHaveClass('min-w-[80rem]');
+      expect(table).not.toHaveClass('max-h-[320px]');
+      expect(scrollerOf(table)).toHaveClass('max-h-[320px]', 'overflow-x-auto');
+      expect(scrollerOf(table)).not.toHaveClass('min-w-[80rem]');
+    });
+
+    it('scrolls a focused row link clear of a sticky header', () => {
+      const { rerender } = renderScrolling({ stickyHeader: true });
+      expect(scrollerOf(screen.getByRole('table'))).toHaveClass('scroll-pt-[40px]');
+      rerender(
+        <DataTable data={rows} columns={plainColumns} rowKey={(r) => r.id} overflow="scroll" />,
+      );
+      expect(scrollerOf(screen.getByRole('table'))).not.toHaveClass('scroll-pt-[40px]');
+    });
+
+    it("sticks the header to the scroller's edge, over the room for the focus ring", () => {
+      renderScrolling({ stickyHeader: true });
+      const [headerRow] = screen.getAllByRole('row');
+      expect(headerRow!.parentElement).toHaveClass('sticky', '-top-[3px]');
+      expect(headerRow!.parentElement).not.toHaveClass('top-0');
+    });
+
+    it('adds no element, id or class without it', () => {
+      const { container } = renderScrolling({
+        overflow: undefined,
+        scrollerClassName: 'max-h-[320px]',
+        stickyHeader: true,
+      });
+      const table = screen.getByRole('table', { name: 'Services' });
+      expect(container.firstElementChild).toBe(table);
+      expect(table).toHaveAttribute('class', 'text-body-sm relative w-full border-collapse');
+      expect(screen.getByText('Services')).not.toHaveAttribute('id');
+      expect(table.querySelector('thead')).toHaveAttribute(
+        'class',
+        'bg-panel-2 z-raised sticky top-0',
+      );
     });
   });
 
