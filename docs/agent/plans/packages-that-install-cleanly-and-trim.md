@@ -1,6 +1,6 @@
 ---
 type: plan
-status: active
+status: completed
 approval: approved
 created: 2026-12-30
 updated: 2026-12-30
@@ -302,7 +302,7 @@ export const caretDown: IconData;
   - Tests: each stub is added when missing and an existing function is left alone (delete or replace it, then load the module again with `vi.resetModules()`); a `blur` dispatched on `window` with a `relatedTarget` does not reach a listener on `window`, one without does, and the blur of an input that loses focus to another reaches a listener on the input; in `test-setup.node.test.ts`, which starts with `// @vitest-environment node`, the module loads.
   - Add the entry to the CommonJS configuration and to the declarations, the subpath `./test-setup` to `exports`, and `./dist/test-setup.*` to `sideEffects`, since importing it is all it does. In `root.test.ts`: the built `test-setup.js` and `test-setup.cjs` import nothing and carry no directive.
   - README, "Testing an app that uses these components": `setupFiles: ['@ship-it-ui/ui/test-setup']` for vitest, `setupFiles` in jest; it does not clean up after a test or add matchers; what it adds; which jsdom version has the fault.
-- **Verify:** `pnpm exec turbo run build test typecheck lint --filter=@ship-it-ui/ui --filter=branded-fixture --concurrency=3` → passes, `test-setup.test.ts` included; `node -e "require('./packages/ui/dist/test-setup.cjs');console.log(typeof ResizeObserver)"` → `function`
+- **Verify:** `pnpm exec turbo run build test typecheck lint --filter=@ship-it-ui/ui --filter=branded-fixture --concurrency=3` → passes, `test-setup.test.ts` included; `node -e "require('./packages/ui/dist/test-setup.cjs');console.log(typeof ResizeObserver)"` → `undefined`, since a server has none (corrected after review: the card had `function`, against the edge case above)
 - **Kind:** code · **Size:** S · **Reversibility:** safe
 
 ### T7 — Licence notices for the icons
@@ -387,6 +387,27 @@ An independent reader read this on 2026-12-30, packed all 11 packages and made t
 Approved by the maintainer on 2026-12-30, together with the four other plans that were left, to be built on `consumer-requests-2026-12` and pushed there as each part passes. No pull request and no release. An independent reader checks the plan before its build starts.
 
 On approval: amend [ssr-rsc-support-strategy](../decisions/ssr-rsc-support-strategy.md), which rejects split entries because they multiply files, with the measurements under Approach; and correct [toast-function-is-for-client-code](../decisions/toast-function-is-for-client-code.md), whose rule holds while its reason (one bundle that starts with the directive) becomes a root that does.
+
+**Built on 2026-12-30**, all eight tasks, pushed to the branch. Both notes named above are amended.
+
+| Task                                  | Commit                 |
+| ------------------------------------- | ---------------------- |
+| T1 The packed app and its workflow    | `5731253e`             |
+| T2 One export per icon                | `267637da`             |
+| T3 Components import their own glyphs | `597270f5`             |
+| T4 One file per module, a client root | `55e11607`             |
+| T5 A stylesheet without fonts         | `ed6db399`             |
+| T6 `test-setup`                       | `f57d570f`             |
+| T7 Icon licence notices               | `d6e091a7`             |
+| T8 The guide and the upgrading page   | `e5fee391`, `73e2889c` |
+
+Checks at `d31157ec`: build, tests, types and lint of every package pass uncached (53 tasks; `ui` 3,750 tests); the packed app prints `ok` for all eight checks, a page with one `Button` at 77.1 kB and one with an `Alert` at 76.3; `picker-check`, `overlay-check`, `layout-check`, `tap-check` and `mermaid-frame-check` pass in Chrome; nothing above a patch; no advisory for the frame. SC-3 and SC-4 at `55e11607`, in a Next.js 16.5.3 app from the tarballs: a server page with one `Button` is 146.6 kB with Turbopack and 144.2 with webpack (136.7 and 134.3 with a plain button), and a server page that calls `cn()` fails in both as before.
+
+Two independent readers reviewed it, and found nothing that blocks. Fixed after them: `gl-matrix` was missing from the packages of the diagram frame, and the frame's build now compares what each package's published source imports with its record (`2016c662`, `ca244e09`); Nuxt's logo was listed as unknown to Simple Icons (`64b0dc53`); `Tree` needed `CSS.escape`, which jest's DOM lacks (`8b89d19d`); `test-setup` gave server tests two browser classes (`3e47e90f`); the guide check could lose a file without failing (`6ce60c48`). The five commits from `8b89d19d` to `d31157ec` were tested and not read by another.
+
+Known limits: `Accordion`, `SegmentedControl`, `ThemeModeControl`, `ListingCard`, `ListingDetail`, `ComparisonTable` and `IconGlyph` still ship every icon; a new package of the frame that publishes no source and merged a development dependency is not noticed.
+
+Still to be shown: `packed-install.yml` and `audit.yml` on GitHub, which the pull request does for the first.
 
 ## Related
 

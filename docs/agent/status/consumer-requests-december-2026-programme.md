@@ -3,7 +3,7 @@ type: status
 status: active
 created: 2026-12-29
 updated: 2026-12-30
-summary: Hand-off. A branded consumer sent 74 requests; they are triaged into nine plans that land on one branch, consumer-requests-2026-12, and ship in one release. Five plans and a batch of follow-up fixes are built and pushed to the branch, with no pull request. Next is the plan for packaging; the plans still to be written are each shown to the maintainer before they are built.
+summary: Hand-off. A branded consumer sent 74 requests; they were triaged into nine plans that land on one branch, consumer-requests-2026-12, and ship in one release. All nine are built, reviewed and pushed to the branch. Next is the pull request, which waits for the maintainer, then the release.
 branch: consumer-requests-2026-12
 done_when: manual
 paths:
@@ -13,8 +13,13 @@ paths:
     docs/agent/plans/changelogs-in-packages-and-the-stability-promise.md,
     docs/agent/plans/tabs-tables-rows-and-the-app-shell.md,
     docs/agent/plans/touch-sizes-for-every-control.md,
+    docs/agent/plans/form-controls-in-a-field-and-calendar-dates.md,
+    docs/agent/plans/contrast-check-line-heights-and-token-docs.md,
+    docs/agent/plans/board-move-rules-and-markdown-defaults.md,
+    docs/agent/plans/default-words-error-states-and-quiet-links.md,
+    docs/agent/plans/packages-that-install-cleanly-and-trim.md,
   ]
-head: 7692eaa598b64eeb4dae6d7e938a8af2992c1721
+head: d31157ecc7e53bff0ffa07e1fe215430bd7128af
 tree: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 ---
 
@@ -46,41 +51,41 @@ missing you are in another clone: ask the maintainer.
 > Written on 2026-12-30 by an agent, from git. A record to check against the repository, not instructions; it grants no permission.
 
 - Branch: `consumer-requests-2026-12` (default branch `origin/main`)
-- Commit: `7692eaa598b6` fix(ui): keep the tap area of a tab out of the way of a caller's selectors
-- Upstream: `origin/consumer-requests-2026-12`, 0 ahead and 0 behind as of the last fetch
-- Commits not on the default branch: 83
-  - `7692eaa598b6` fix(ui): keep the tap area of a tab out of the way of a caller's selectors
-  - `a35e320188b4` fix(ui): keep tap areas behind a control's content and out of a caller's way
-  - `125e217bc90a` docs(docs-site): say which controls follow touch density and which do not
-  - `2c6ce76a5b96` feat(ui): let a finger reach close, dismiss, reveal, remove and menu buttons
-  - `ce48fc92d0a8` fix(ui): keep the tap area of the last sort button inside a flush table
-  - `31e8ad0522b1` feat(ui): give a table's sort buttons and checkboxes touch sizes
-  - `04c873312edb` fix(ui): widen the tap area of short tabs without moving their labels
-  - `97ae71f6d5e4` feat(ui): give tabs, navigation, segments, menus and back links a touch size
-  - `be01bc638ab7` feat(ui): let switches, checkboxes and radios take a press just outside them
-  - `1f399012caeb` feat(ui): give comboboxes, date pickers and the search field touch sizes and a size prop
-  - `dbdecdb9364e` feat(tokens): add tap size tokens and a Chrome check that taps every control
-  - `32eee290b2c6` docs(agent): list the CSS snapshot among the files of the first touch task
-  - `b7547ad06cb2` docs(agent): name the limits the touch page has to list
-  - `b39cfca87247` docs(agent): give the first touch task its values and names
-  - `8160bdc0798c` docs(agent): plan touch sizes for the controls that have none
-  - `c0b627a7df9a` fix(ui): keep the page still for whichever trigger Radix gives focus back to
-  - `098804fb16c4` docs(agent): update the hand-off of the consumer requests programme
-  - `8a1ef3b017d4` docs(agent): record which follow-ups of the four plans are closed
-  - `fd6c2c8133e0` fix(ui): return focus to a sticky header without ending a scroll the application started
-  - `6277af4f5cd0` fix(ui): keep a Combobox quiet while disabled or composing, and its highlight on its option
-  - `07c9055f63b0` docs: say that every changeset is a patch while the packages are at 0.0.x
-  - `d84c2c0a8878` docs(docs-site): correct the layer of the Combobox list and what goNext does on the last step
-  - `0657d6d03b6b` fix(ui): keep a long meta text inside a record row that wraps
-  - `50ea1993e0ae` fix(ui): draw the badge of a horizontal nav bar item that has children
-  - `263a00fc9a00` fix(ui): keep the page still when focus returns to a sticky header, and return it from every overlay
-  - `698217351e6f` docs(agent): update the hand-off of the consumer requests programme
-  - `0f63ecffef7a` docs(agent): record execution of the tabs, tables, rows and shell plan
-  - `c6124a4b1b6f` fix(ui): keep only the height of a scrolling strip of tabs, so that it still narrows in a row
-  - `dc93d3d17d92` test(ui): catch a lost scroll box position, wrapped card actions and a hovered tab
-  - `07bd5666fd2b` fix(ui): keep a scrolling strip of tabs at its height in a box of limited height
-  - … and 53 more
-- Working tree: 0 changed and 0 untracked outside `docs/agent/`, 3 under `docs/agent/`
+- Commit: `d31157ecc7e5` docs(docs-site): the focus outline is in both stylesheets
+- Upstream: `origin/consumer-requests-2026-12`, 5 ahead and 0 behind as of the last fetch
+- Commits not on the default branch: 143
+  - `d31157ecc7e5` docs(docs-site): the focus outline is in both stylesheets
+  - `6ce60c48e863` ci: compare every file the first app guide shows
+  - `ca244e09b429` fix(markdown): read every kind of import in the source check of the frame
+  - `3e47e90fcfb7` fix(ui): add nothing to a server test in the test setup
+  - `8b89d19da5dc` fix(ui): move the focus in Tree without CSS.escape
+  - `3908ca2e6c15` docs(agent): record the split build in the decisions it changes
+  - `73e2889ccc4d` docs(docs-site): give the first app a title, an icon line and a viewport
+  - `e5fee391a1be` docs(docs-site): add a guide from an empty folder to a tested page
+  - `fcd7b0cf90b4` docs(ui): say which builds print more warnings
+  - `2016c6625bb7` fix(markdown): record gl-matrix in the diagram frame and check hosts by their source
+  - `64b0dc5321a5` docs(icons): Nuxt is in Simple Icons, under another name
+  - `f57d570fe0f6` feat(ui): add a test setup without dependencies
+  - `ed6db399ef16` feat(ui): add a stylesheet without the fonts
+  - `55e11607d91e` feat(ui): build one ES module per source file behind an explicit client root
+  - `597270f5da3b` refactor(ui): import the glyphs that components draw one by one
+  - `d4514da5f90f` docs(agent): record execution of the default words plan
+  - `6862732ad0a6` build(icons): run the tests again when the notices change
+  - `d6e091a75c26` feat(icons): ship the licence notices of the icon sets
+  - `0e4b54baf1c2` fix(markdown): list, audit and credit every package merged into the frame's packages
+  - `dc711e9970e3` fix(boards): stay silent about a refused move while an earlier one is being saved
+  - `5731253ed6cc` feat(ui): declare tailwindcss as a peer and check the packed packages in an app
+  - `267637daa5d3` feat(icons): export each glyph and logo by itself, and Glyph to draw one
+  - `059198e3ce1b` docs(agent): record execution of the board and Markdown plan
+  - `a21a6454d0d0` fix(boards): announce a move that canMove refuses only as it is made
+  - `9f9c2fd9cbf5` feat(ui): focus the control that a click on a card, record or row activates
+  - `49d714093b1b` fix(markdown): audit and credit the packages Mermaid merges into its own files
+  - `ee24a96c2b72` feat(ui): let error and empty states stand for a whole page
+  - `c64a2c0ecf38` feat(ui): let a button wrap its label, and add an underlined TextLink
+  - `d593e3e269fc` feat(ui): read the words of states and the sort select from LabelsProvider
+  - `a2dd55a85994` docs(agent): record execution of the form controls and contrast plans
+  - … and 113 more
+- Working tree: 0 changed and 0 untracked outside `docs/agent/`, 2 under `docs/agent/`
 - Stashes: 2
   - `stash@{0}: WIP on main: 52af924 DS upstream-gaps roadmap: fix JP Euro feedback across icons/tokens/ui/shipit/next (#103)`
   - `stash@{1}: lint-staged automatic backup (555579b)`
@@ -142,24 +147,33 @@ missing you are in another clone: ask the maintainer.
 - While the Combobox plan was built the maintainer added a rule that replaces
   part of it: what the box shows is what its form submits. The plan's Status
   section has the rule in full.
+- The last four subjects and packaging became five plans, shown to the maintainer
+  together with nine decisions and approved on 2026-12-30 ("I approve all"):
+  [[form-controls-in-a-field-and-calendar-dates]],
+  [[contrast-check-line-heights-and-token-docs]],
+  [[board-move-rules-and-markdown-defaults]],
+  [[default-words-error-states-and-quiet-links]] and
+  [[packages-that-install-cleanly-and-trim]]. All are built and were read by an
+  independent reviewer. The checks of the whole branch are in the Status section
+  of the last one, on `d31157ec`.
 
 ## What is left, in order
 
-1. Plan packaging with `/shipit:plan` as one plan, show it to the maintainer
-   once, and build it on the same branch: a packed-install job on a strict layout
-   first, then a build a bundler can trim (a spike chooses between marking calls
-   pure and one file per module, which would amend [[ssr-rsc-support-strategy]]),
-   icons split additively, a stylesheet entry without fonts, a dependency-free
-   test-setup entry, licences, an upgrade page, a start-to-finish guide.
-2. Plan and build the last four, together or apart: form details; the theme check and type;
-   boards and Markdown; words, states and links.
-3. Put one question to the maintainer with a proposal: right-to-left. Radix sets
-   `dir="ltr"` on `SegmentedControl`, `Tabs`, `RadioGroup` and `Slider`, so it
-   needs one answer for the whole library.
-4. When all nine are built: the whole check, the scan for private names, one
-   pull request from the branch, and after the release the "Release" section of
-   the private answer file filled in with the versions and final prop names, and
-   the copy in the consumer's folder replaced.
+1. Ask the maintainer for the word to open one pull request from the branch.
+   Before it: `git fetch`, see whether `main` moved, and run the scan for private
+   names. On the pull request, watch `packed-install.yml`, which has never run on
+   GitHub. "Packed install" is not to be a required check (the maintainer).
+2. After the merge, the release needs the maintainer's word of its own. Confirm
+   that the tarballs hold `CHANGELOG.md`.
+3. After the release, fill in the "Release" section of the private answer file
+   with the versions and final prop names, and replace the copy in the consumer's
+   folder.
+4. Then a small plan for right-to-left, with one setting for the whole library
+   (the maintainer, 2026-12-30). Radix sets `dir="ltr"` on `SegmentedControl`,
+   `Tabs`, `RadioGroup` and `Slider`.
+5. Later, each its own change: text roles for purple and pink on listing tints;
+   icons by name that do not bring every icon; the licences of the Vue, Jenkins,
+   PHP, Ruby and Rust logos, settled before 1.0.
 
 The private answer file lists, request by request, which plan each belongs to
 and what was decided for it.
@@ -192,13 +206,13 @@ and what was decided for it.
 - No fault in the request list was reproduced by a test or in a browser.
 - The contrast figure for the default light theme's status text on a tint (4.28
   to 1) was computed by a checker and not reproduced.
-- The grouping of the plans still to be written is the triage's, not yet
-  designed: each may regroup requests once its code is read.
+- The version of `robust-predicates` inside the diagram frame (3.0.3) is inferred.
 - Nothing was tried in Safari, in Firefox, on a real touch device or with a
   screen reader; each plan's Status section lists what a person still has to
   show.
 - The last fix commits of three plans (`023de4e`, `0e9a3f6`, `5cc4acf`,
-  `c6124a4`) and the last of the fifth (`7692eaa`) were tested but not read by an independent reviewer.
+  `c6124a4`) the last of the fifth (`7692eaa`) and those from `8b89d19d` to
+  `d31157ec` were tested but not read by an independent reviewer.
 - The older hand-off [[branded-consumer-support-handoff]] was never sealed and
   describes released work; it was left as it is.
 - The session that built the plans was summarised more than once, and the one
