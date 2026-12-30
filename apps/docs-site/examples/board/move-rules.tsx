@@ -12,9 +12,6 @@ interface Task {
   doneAt?: string;
 }
 
-/** How long after a move into Done the column is sorted again. */
-const SORT_MS = 600;
-
 const initial: BoardColumn<Task>[] = [
   {
     id: 'todo',
@@ -97,11 +94,7 @@ export default function Example() {
           {handle}
         </Card>
       )}
-      onMove={(move) => {
-        // Apply the move as it was given, so the board announces it as made; then sort.
-        setColumns((current) => applyMove(current, move));
-        if (move.toColumn === 'done') setTimeout(() => setColumns(sortDone), SORT_MS);
-      }}
+      onMove={(move) => setColumns((current) => sortDone(applyMove(current, move)))}
     />
   );
 }

@@ -49,7 +49,8 @@ export const idle: FeedbackState = { pending: new Map(), settled: new Map() };
 /**
  * Whether the data shows the move made: the item is in `to.column`, and either its index there
  * is `to.index`, or it sits between `afterId` and `beforeId`. The second rule still counts the
- * move when another item was added above it meanwhile.
+ * move when another item was added above it meanwhile. In another column that keeps its order any
+ * place counts: such a column is often sorted, so the caller decides where the item goes.
  */
 function atPlace(move: PendingMove, columns: readonly ColumnIds[]): boolean {
   const column = columns.find((c) => c.id === move.to.column);
@@ -57,6 +58,7 @@ function atPlace(move: PendingMove, columns: readonly ColumnIds[]): boolean {
   const index = column.ids.indexOf(move.id);
   if (index < 0) return false;
   if (index === move.to.index) return true;
+  if (column.reorderable === false && move.from.column !== column.id) return true;
   const around = neighbours(column.ids, index);
   return around.afterId === move.afterId && around.beforeId === move.beforeId;
 }

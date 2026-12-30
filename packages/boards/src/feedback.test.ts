@@ -484,6 +484,29 @@ describe('dataChanged', () => {
   });
 });
 
+describe('a move into a column that keeps its order', () => {
+  const sorted = (todo: string[], done: string[]): ColumnIds[] =>
+    board(todo, done).map((c) => (c.id === 'done' ? { ...c, reorderable: false } : c));
+  const joined = move('a', ['todo', 0], ['done', 0], null, 'x', 'drag', [null, 'b']);
+
+  it('counts at any place in that column, and says the place it has', () => {
+    const result = run(state([joined]), (s) => dataChanged(s, sorted(['b'], ['x', 'y', 'a'])));
+    expect(result.events).toEqual([event('moved', 'a', 'done', 2, false)]);
+  });
+
+  it('does not count in a column that can be reordered, or while the card is in its old one', () => {
+    const elsewhere = run(state([joined]), (s) => dataChanged(s, board(['b'], ['x', 'y', 'a'])));
+    expect(elsewhere.events).toEqual([event('notMoved', 'a', 'done', 2, false)]);
+    const back = run(state([joined]), (s) => dataChanged(s, sorted(['a', 'b'], ['x', 'z'])));
+    expect(back.events).toEqual([event('notMoved', 'a', 'todo', 0, false)]);
+  });
+
+  it('is still a put-back when the card returns to where it was', () => {
+    const result = run(state([], [joined]), (s) => dataChanged(s, sorted(['a', 'b'], ['x'])));
+    expect(result.events).toEqual([event('putBack', 'a', 'todo', 0, false)]);
+  });
+});
+
 describe('a sequence of answers', () => {
   it('answers two moves in the order they were reported', () => {
     const both = reported(reported(idle, bDown('menu')), A_END);

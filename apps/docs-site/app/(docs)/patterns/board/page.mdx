@@ -74,9 +74,9 @@ change places. A card that may never move is better given no `handle`: leave
 it out in `renderCard`, so nobody finds a handle that does nothing.
 
 Here only cards marked as tested may join "In review", and "Done" is sorted
-by date, newest first. A card dropped in "Done" is shown where it was
-dropped first, then sorted into place. Apply the move as it was given before
-you sort: a card put elsewhere at once is announced as not moved.
+by date, newest first. `onMove` applies the move and sorts "Done" at once, so
+a card dropped there goes to its place by date. In a column with
+`reorderable: false`, the board announces the place the card is given.
 
 <LivePreview example="board/move-rules" />
 
