@@ -55,11 +55,12 @@ export interface MarkdownProps extends Omit<HTMLAttributes<HTMLDivElement>, 'chi
   headingLevel?: MarkdownHeadingLevel;
   /**
    * The size of the text: `'md'` for body text, `'sm'` for smaller text such as a comment or a
-   * side panel. Defaults to `'md'`.
+   * side panel, `'lg'` for a page that is mostly text, such as an article or a guide. `'lg'` also
+   * sets the headings and the footnotes one step larger. Defaults to `'md'`.
    *
    * @default 'md'
    */
-  size?: 'sm' | 'md';
+  size?: 'sm' | 'md' | 'lg';
   /**
    * Whether an image in the text loads. Images are on by default. `false` draws every image as
    * a link to it, named by its alt text; a function is asked about each address (after
@@ -109,9 +110,12 @@ export interface MarkdownProps extends Omit<HTMLAttributes<HTMLDivElement>, 'chi
   labels?: Partial<MarkdownLabels>;
 }
 
+type MarkdownSize = NonNullable<MarkdownProps['size']>;
+
 /** What every element of one `Markdown` reads while it renders. */
 interface MarkdownContextValue {
   headingLevel: MarkdownHeadingLevel;
+  size: MarkdownSize;
   images: boolean | ((src: string) => boolean);
   fences: Record<string, FenceRenderer> | undefined;
   labels: MarkdownLabels;
@@ -121,6 +125,7 @@ interface MarkdownContextValue {
 
 const MarkdownContext = createContext<MarkdownContextValue>({
   headingLevel: 2,
+  size: 'md',
   images: true,
   fences: undefined,
   labels: defaultMarkdownLabels,
@@ -206,6 +211,13 @@ function dataAttributes(props: object): Record<string, string | number | boolean
   return picked;
 }
 
+/** The class of the text at each size. */
+const TEXT_CLASSES: Record<MarkdownSize, string> = {
+  sm: 'text-body-sm',
+  md: 'text-body',
+  lg: 'text-body-lg',
+};
+
 /** A heading's class by its depth in the text, whatever level it renders at. */
 const DEPTH_CLASSES: Record<MarkdownHeadingLevel, string> = {
   1: 'text-h3',
@@ -216,10 +228,20 @@ const DEPTH_CLASSES: Record<MarkdownHeadingLevel, string> = {
   6: 'text-body font-semibold',
 };
 
+/** `DEPTH_CLASSES` at `size="lg"`: each heading is one step larger. */
+const LARGE_DEPTH_CLASSES: Record<MarkdownHeadingLevel, string> = {
+  1: 'text-h2',
+  2: 'text-h3',
+  3: 'text-h4',
+  4: 'text-title',
+  5: 'text-body-lg font-semibold',
+  6: 'text-body-lg font-semibold',
+};
+
 /** The component that draws a heading written at `depth` (`#` is 1). */
 function headingAt(depth: MarkdownHeadingLevel) {
   function MarkdownHeading({ id, children }: ElementProps<'h1'>) {
-    const { headingLevel, idPrefix } = useContext(MarkdownContext);
+    const { headingLevel, size, idPrefix } = useContext(MarkdownContext);
     if (id === FOOTNOTE_LABEL_ID) {
       // The parser already made the footnotes heading at the level a `##` heading renders at
       // (`footnoteLabelTagName`), so it keeps the tag it arrives with.
@@ -228,7 +250,7 @@ function headingAt(depth: MarkdownHeadingLevel) {
           as={`h${depth}`}
           id={idPrefix + FOOTNOTE_LABEL_ID}
           dir="auto"
-          className="text-text text-title-sm m-0 font-medium"
+          className={cn('text-text text-title-sm m-0 font-medium', size === 'lg' && 'text-title')}
         >
           {children}
         </Heading>
@@ -239,7 +261,10 @@ function headingAt(depth: MarkdownHeadingLevel) {
       <Heading
         as={`h${level}`}
         dir="auto"
-        className={cn('text-text m-0 font-medium', DEPTH_CLASSES[depth])}
+        className={cn(
+          'text-text m-0 font-medium',
+          size === 'lg' ? LARGE_DEPTH_CLASSES[depth] : DEPTH_CLASSES[depth],
+        )}
       >
         {children}
       </Heading>
@@ -501,10 +526,14 @@ function MarkdownImage({ src, alt, title }: ElementProps<'img'>) {
 
 /** The footnotes, the one section the parser writes. */
 function Section({ children, ...props }: ElementProps<'section'>) {
+  const { size } = useContext(MarkdownContext);
   return (
     <section
       {...dataAttributes(props)}
-      className="border-border text-body-sm flex flex-col gap-2 border-t pt-3"
+      className={cn(
+        'border-border text-body-sm flex flex-col gap-2 border-t pt-3',
+        size === 'lg' && 'text-body',
+      )}
     >
       {children}
     </section>
@@ -617,8 +646,8 @@ const MarkdownRoot = forwardRef<HTMLDivElement, MarkdownProps>(function Markdown
   }, [blank, text, transformUrl, idPrefix, words.footnotes, words.footnoteBack, footnoteLevel]);
 
   const context = useMemo<MarkdownContextValue>(
-    () => ({ headingLevel, images, fences, labels: words, idPrefix }),
-    [headingLevel, images, fences, words, idPrefix],
+    () => ({ headingLevel, size, images, fences, labels: words, idPrefix }),
+    [headingLevel, size, images, fences, words, idPrefix],
   );
 
   if (blank) return null;
@@ -628,7 +657,7 @@ const MarkdownRoot = forwardRef<HTMLDivElement, MarkdownProps>(function Markdown
       {...props}
       className={cn(
         'text-text flex min-w-0 flex-col gap-3 break-words',
-        size === 'sm' ? 'text-body-sm' : 'text-body',
+        TEXT_CLASSES[size],
         'leading-[1.6]',
         className,
       )}
