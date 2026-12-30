@@ -2,29 +2,53 @@
 
 import {
   forwardRef,
+  useId,
   useState,
+  type AriaAttributes,
   type DragEvent,
   type LabelHTMLAttributes,
   type ReactNode,
 } from 'react';
 
+import { useFieldControl, useFieldLabelId } from '../../components/Field';
 import { cn } from '../../utils/cn';
 
 /**
  * Dropzone — drag-and-drop file capture surface with a click-to-browse
  * fallback. Manages its own drag-over state and forwards file drops to
- * `onFiles`. Native `<input type="file">` covers keyboard / a11y.
+ * `onFiles`. Native `<input type="file">` covers keyboard / a11y, and binds to
+ * the `Field` around it.
  */
 
 export interface DropzoneProps extends Omit<
   LabelHTMLAttributes<HTMLLabelElement>,
   'onDrop' | 'onDragOver' | 'onDragLeave' | 'title'
 > {
-  /** Fired with the dropped or selected files. */
+  /**
+   * The id of the drop area, not of the file input. To set the input's id, use
+   * `controlId` on the `Field` around it.
+   */
+  id?: string;
+  /**
+   * Fired with the selected files, or with the dropped files that `accept` and
+   * `multiple` allow. Not called when a drop leaves none.
+   */
   onFiles?: (files: File[]) => void;
-  /** Limit accepted MIME types or extensions. Forwarded to the hidden input + filtered on drop. */
+  /**
+   * Fired with the dropped files that `onFiles` does not get: those `accept`
+   * refuses and, when `multiple` is false, those after the first it allows. The
+   * component shows nothing itself, so use this to say why.
+   */
+  onReject?: (files: File[]) => void;
+  /**
+   * The files to accept, as a comma-separated list of extensions and MIME types,
+   * such as `.pdf, image/*`. The browser's picker applies it, and dropped files
+   * are filtered by their name and by the type the browser reports. A browser may
+   * report no type, so list extensions beside MIME types. This is no check of a
+   * file's content.
+   */
   accept?: string;
-  /** Allow multiple files. Default true. */
+  /** Allow multiple files. When false, a drop gives the first accepted file. Default true. */
   multiple?: boolean;
   /** Heading text. Default "Drop files to ingest". */
   title?: ReactNode;
@@ -40,9 +64,30 @@ function listToArray(list: FileList | null): File[] {
   return Array.from(list);
 }
 
+/**
+ * Whether `accept` allows a file, read as a file input reads it. A part that is
+ * neither an extension nor a MIME type names no type and is ignored.
+ */
+function isAccepted(file: File, accept = ''): boolean {
+  const parts = accept
+    .split(',')
+    .map((part) => part.trim().toLowerCase())
+    .filter((part) => part.startsWith('.') || part.includes('/'));
+  if (parts.length === 0 || parts.includes('*/*')) return true;
+
+  const name = file.name.toLowerCase();
+  const type = file.type.toLowerCase();
+  return parts.some((part) => {
+    if (part.startsWith('.')) return name.endsWith(part);
+    if (part.endsWith('/*')) return type.startsWith(part.slice(0, -1));
+    return type === part;
+  });
+}
+
 export const Dropzone = forwardRef<HTMLLabelElement, DropzoneProps>(function Dropzone(
   {
     onFiles,
+    onReject,
     accept,
     multiple = true,
     title = 'Drop files to ingest',
@@ -50,11 +95,33 @@ export const Dropzone = forwardRef<HTMLLabelElement, DropzoneProps>(function Dro
     icon = '↥',
     disabled,
     className,
+    'aria-describedby': ariaDescribedBy,
+    'aria-invalid': ariaInvalid,
+    'aria-required': ariaRequired,
+    'aria-label': ariaLabel,
+    'aria-labelledby': ariaLabelledBy,
     ...props
   },
   ref,
 ) {
   const [isDragging, setIsDragging] = useState(false);
+  const titleId = useId();
+  const fieldLabelId = useFieldLabelId();
+  const { controlProps, invalid, labelled } = useFieldControl({
+    'aria-describedby': ariaDescribedBy,
+    'aria-invalid': ariaInvalid,
+    'aria-required': ariaRequired,
+    'aria-label': ariaLabel,
+    'aria-labelledby': ariaLabelledBy,
+  });
+
+  // The caller's name wins; then the field's label followed by the title; then the title.
+  let ownName: Pick<AriaAttributes, 'aria-label' | 'aria-labelledby'> = {};
+  if (!ariaLabel && !ariaLabelledBy) {
+    ownName = labelled
+      ? { 'aria-labelledby': `${fieldLabelId} ${titleId}` }
+      : { 'aria-label': typeof title === 'string' ? title : 'Upload files' };
+  }
 
   const onDragOver = (e: DragEvent) => {
     if (disabled) return;
@@ -66,8 +133,14 @@ export const Dropzone = forwardRef<HTMLLabelElement, DropzoneProps>(function Dro
     if (disabled) return;
     e.preventDefault();
     setIsDragging(false);
-    const files = listToArray(e.dataTransfer.files);
-    if (files.length) onFiles?.(files);
+    const accepted: File[] = [];
+    const rejected: File[] = [];
+    for (const file of listToArray(e.dataTransfer.files)) {
+      const hasRoom = multiple || accepted.length === 0;
+      (hasRoom && isAccepted(file, accept) ? accepted : rejected).push(file);
+    }
+    if (accepted.length) onFiles?.(accepted);
+    if (rejected.length) onReject?.(rejected);
   };
 
   return (
@@ -82,7 +155,7 @@ export const Dropzone = forwardRef<HTMLLabelElement, DropzoneProps>(function Dro
         'focus-within:ring-focus-ring focus-within:ring-[3px] focus-within:outline-hidden',
         isDragging
           ? 'border-accent bg-accent-dim'
-          : 'border-border-strong bg-panel hover:bg-panel-2',
+          : cn('bg-panel hover:bg-panel-2', invalid ? 'border-err' : 'border-border-strong'),
         disabled && 'pointer-events-none cursor-not-allowed opacity-50',
         className,
       )}
@@ -93,7 +166,8 @@ export const Dropzone = forwardRef<HTMLLabelElement, DropzoneProps>(function Dro
         accept={accept}
         multiple={multiple}
         disabled={disabled}
-        aria-label={typeof title === 'string' ? title : 'Upload files'}
+        {...controlProps}
+        {...ownName}
         className="sr-only"
         onChange={(e) => {
           const files = listToArray(e.target.files);
@@ -107,7 +181,9 @@ export const Dropzone = forwardRef<HTMLLabelElement, DropzoneProps>(function Dro
       >
         {icon}
       </div>
-      <div className="text-body mb-1 font-medium">{title}</div>
+      <div id={titleId} className="text-body mb-1 font-medium">
+        {title}
+      </div>
       {description && <div className="text-text-dim text-caption">{description}</div>}
     </label>
   );

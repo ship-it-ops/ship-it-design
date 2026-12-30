@@ -10,6 +10,14 @@ Each example below is a real component instance — switch the theme from the Th
 
 <LivePreview example="dropzone/with-files" />
 
+## In a Field
+
+Inside a [`Field`](/components/field), the file input is named by the field's label followed by the drop area's title, and takes the field's hint, error and required mark. An error gives the drop area a red border.
+
+`accept` applies to dropped files as well as to the browser's picker, by the file's name and by the type the browser reports. A browser may report no type, so list extensions beside MIME types. It does not check what a file contains. `onReject` gets the dropped files that were left out, so that you can say why.
+
+<LivePreview example="dropzone/in-field" />
+
 ## Props
 
 <PropsTable component="Dropzone" />
