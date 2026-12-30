@@ -94,7 +94,7 @@ One consequence: the field's label toggles the control only when the control has
 
 - V-1: a toggle in a `Field` is announced with the field's label, hint and error, and has a red border when the field has an error. This includes one that shares a field with another control; an `id` of its own keeps it out, as for every control.
 - V-2: a `Checkbox` or `Switch` with `aria-invalid` has a red border, in a `Field` or not, as the other controls have.
-- V-3: `Dropzone` no longer passes on a dropped file that `accept` refuses, or more than one when `multiple` is false. When none is left `onFiles` is not called.
+- V-3: `Dropzone` no longer passes on a dropped file that `accept` refuses, or more than one when `multiple` is false. When none is left `onFiles` is not called. The new `onReject` gets the files left out.
 - V-4: `aria-*` props for naming and describing a `Dropzone` go to its file input, not to the drop area.
 - V-5: `DatePicker` submits `2026-04-15`, not `2026-04-15T00:00:00.000Z`. `DateField` does too.
 - V-6: a disabled `DatePicker` or `DateField` submits nothing.
@@ -113,9 +113,9 @@ One consequence: the field's label toggles the control only when the control has
 
 - FR-1: `useFieldControl` has the kind `'choice'`. (SC-1, SC-7)
 - FR-2: `Checkbox` and `Switch` bind to a `Field` and show the invalid colour. (SC-1, SC-7)
-- FR-3: `Dropzone` filters dropped files. (SC-2)
+- FR-3: `Dropzone` filters dropped files and gives the rest to `onReject`. (SC-2)
 - FR-4: `Dropzone` binds to a `Field`. (SC-3)
-- FR-5: `DatePicker` submits the local day as an ISO date, such as `2026-04-15`. (SC-4)
+- FR-5: `DatePicker` submits the local day as an ISO date, such as `2026-04-15`, and nothing when it is disabled. (SC-4)
 - FR-6: `inputClassName` on `Input`; the hint and the icon are documented as they are. (SC-5)
 - FR-7: `useEscapeWithin` is exported. (SC-6)
 
@@ -124,9 +124,9 @@ One consequence: the field's label toggles the control only when the control has
 - AC-1 (FR-1, FR-2): a toggle without a name takes the field's label as its name, its messages, `aria-invalid`, `aria-required` and `border-err`; pressing the field's label toggles it; no warning; no axe finding.
 - AC-2 (FR-1, FR-2): two toggles with words of their own in one `Field`, with `group` and without: different ids, each named by the field's label and then its own words, and pressing the second's words changes only the second. In a `group` field neither has `aria-required`.
 - AC-3 (FR-2): with `aria-label` beside an `Input`, the toggle keeps its name and only the `Input` has the field's id. The render prop works as before. A toggle with an `id` that is not the field's is left alone.
-- AC-4 (FR-3): a table of `accept`, `multiple` and dropped files gives the expected names.
+- AC-4 (FR-3): a table of `accept`, `multiple` and dropped files gives the expected names; `onReject` gets exactly the others, and is not called when there are none.
 - AC-5 (FR-4): in a `Field` the file input is named by the field's label and then the drop area's title, has its messages and states, and the area has `border-err`; no axe finding.
-- AC-6 (FR-5): the submitted value is `2026-04-15` in `Asia/Dubai` and in `America/Los_Angeles`, at midnight and at 23:59, and empty when nothing is chosen.
+- AC-6 (FR-5): the submitted value is `2026-04-15` in `Asia/Dubai` and in `America/Los_Angeles`, at midnight and at 23:59, and empty when nothing is chosen. A disabled picker has no entry in the form's data.
 - AC-7 (FR-6): `inputClassName="font-mono"` on `Input`, `PasswordInput` and `TextField` puts `font-mono` on the input in place of `font-sans`, and nothing on the box.
 - AC-8 (FR-7): a test that imports `useEscapeWithin` from the package's entry closes an inner element on Escape and leaves the `Dialog` around it open.
 
@@ -153,7 +153,8 @@ function useEscapeWithin<T extends HTMLElement>(
 
 ### Edge cases
 
-- **`accept` that is empty or only commas:** everything is accepted (AC-4).
+- **`accept` that is empty, only commas, `*` or `*/*`:** everything is accepted (AC-4).
+- **A toggle inside a `<label>` that the caller wraps around it:** the component cannot see that label, so it counts as a toggle without a name and takes the field's id. The `label` prop or an `id` of its own avoids it. Documented in T1 and named in its changeset.
 - **A file with no type, `accept="application/pdf"`:** refused; `accept="application/pdf,.pdf"` takes it (AC-4).
 - **Upper case, `B.PDF`:** accepted by `.pdf` (AC-4).
 - **Several files, `multiple={false}`:** the first accepted one is passed (AC-4).
@@ -199,8 +200,8 @@ function useEscapeWithin<T extends HTMLElement>(
   - Keep `TOGGLE_TAP_AREA`, the density classes and `[&>input]:transform-none!` as they are.
   - Tests, for both components: AC-1, AC-2 and AC-3, each with a spy on `console.warn`. In `field-context.test.tsx`: `'choice'` takes no id from the field, and two of them log nothing.
   - The example shows three fields: a `Switch` with no name in `<Field label="Deploy on merge" hint="…">`; a `Checkbox` with its own label in a required field with an error; two `Checkbox` in `<Field group label="Channels">`.
-  - On the field page add `Checkbox` and `Switch` to the controls that bind, correct "The render prop", which names them as controls that do not, and say: a toggle without a name takes the field's label, and pressing the label toggles it; one with its own words keeps its own id, so a field can hold several; for a set use `<Field group>`; to give one the field's `controlId`, pass the same `id`. Add `'choice'` to "Your own control".
-  - Changeset for `@ship-it-ui/ui`. "Behaviour change:" sentences: a `Checkbox` or `Switch` in a `Field` is now announced with the field's label, hint, error and required mark, and has a red border when the field has an error, also when it shares the field with another control; an `id` of its own that is not the field's keeps it out; `aria-invalid` on either draws the red border anywhere.
+  - On the field page add `Checkbox` and `Switch` to the controls that bind, correct "The render prop", which names them as controls that do not, and say: a toggle without a name takes the field's label, and pressing the label toggles it; one with its own words keeps its own id, so a field can hold several; for a set use `<Field group>`; to give one the field's `controlId`, pass the same `id`; a toggle whose words are in a `<label>` you wrap around it counts as one without a name and takes the field's id, so use the `label` prop or give it an `id` of its own. The page says that one `Field` holds one control: add this exception there. Add `choice` to the JSDoc of `useFieldControl` where it says which kinds get `aria-labelledby`. Add `'choice'` to "Your own control".
+  - Changeset for `@ship-it-ui/ui`. "Behaviour change:" sentences: a `Checkbox` or `Switch` in a `Field` is now announced with the field's label, hint, error and required mark, and has a red border when the field has an error, also when it shares the field with another control; an `id` of its own that is not the field's keeps it out; one whose words are in a `<label>` wrapped around it takes the field's id, which an `Input` beside it had before, so give it the `label` prop or an `id`; `aria-invalid` on either draws the red border anywhere.
 - **Verify:** `pnpm exec turbo run test typecheck lint --filter=@ship-it-ui/ui --concurrency=3` → passes; `pnpm --filter @ship-it-ui/ui exec vitest run src/components/Checkbox src/components/Switch src/components/Field` → passes, and the new tests failed before the change; `pnpm exec turbo run build --filter=docs-site --concurrency=3` → passes and no page holds "Unknown example"
 - **Kind:** code · **Size:** M · **Reversibility:** safe
 
@@ -210,12 +211,12 @@ function useEscapeWithin<T extends HTMLElement>(
 - **Covers:** FR-3, FR-4, AC-4, AC-5
 - **Files:** `packages/ui/src/patterns/Dropzone/Dropzone.tsx` (modify), `packages/ui/src/patterns/Dropzone/Dropzone.test.tsx` (modify), `apps/docs-site/examples/dropzone/in-field.tsx` (new), `apps/docs-site/app/(docs)/patterns/dropzone/page.mdx` (modify), `apps/docs-site/app/(docs)/components/field/page.mdx` (modify), `.changeset/dropzone-filters-and-binds.md` (new)
 - **Do:**
-  - In `onDrop`, keep the files `accept` allows, then the first one when `multiple` is false; call `onFiles` when any is left. Then call the new optional `onReject?: (files: File[]) => void` with the files that were left out, for either reason, when there are any. The component shows nothing itself. A private function reads `accept` as a file input does: split on commas, trim, lower case, drop empty parts; none left means everything is accepted; a part starting with `.` matches the end of the name; one ending in `/*` matches the start of the type, with the slash; any other matches the whole type. Compare in lower case. Do not filter the `change` handler of the input: the browser's picker applied `accept`, and the person may have overridden it.
+  - In `onDrop`, keep the files `accept` allows, then the first one when `multiple` is false; call `onFiles` when any is left. Then call the new optional `onReject?: (files: File[]) => void` with the files that were left out, for either reason, when there are any. The component shows nothing itself. A private function reads `accept` as a file input does: split on commas, trim, lower case, and drop each part that neither starts with `.` nor holds a `/` (empty, `*`, `pdf`), since it names no type; none left, or a part `*/*`, means everything is accepted; a part starting with `.` matches the end of the name; one ending in `/*` matches the start of the type, with the slash; any other matches the whole type. Compare in lower case. Do not filter the `change` handler of the input: the browser's picker applied `accept`, and the person may have overridden it.
   - Bind to a `Field`: take `aria-describedby`, `aria-invalid`, `aria-required`, `aria-label` and `aria-labelledby` out of the props and give them to `useFieldControl` (kind `'input'`), and spread `controlProps` on the file input. Do not pass `id` to the hook: the `id` prop stays on the drop area, and the input takes the field's id by itself.
   - Name: with `aria-label` or `aria-labelledby` from the caller, that. Else in a field with a label (`labelled`), `aria-labelledby` with `useFieldLabelId()` and the id of the title element, which gets one from `useId`. Else `aria-label` as today.
   - When `invalid` and nothing is being dragged over it, the area has `border-err` in place of `border-border-strong`.
   - JSDoc: `accept` applies to dropped files, by name and by the type the browser reports, and is no check of a file's content; list extensions beside MIME types; `id` is the drop area's, and `controlId` on `Field` sets the input's.
-  - Tests: a table for AC-4: `.pdf` with `multiple={false}` and `a.exe`, `b.png` → not called; `.pdf` with `a.exe`, `B.PDF` → `B.PDF`; `image/*, .pdf` with a PNG, `b.pdf` and a text file → the first two; `application/pdf` with a typed file and an untyped `b.pdf` → the first; `multiple={false}` with two files → the first; `.pdf`, `multiple={false}` with `a.exe`, `b.pdf`, `c.pdf` → `b.pdf`; `' , '` → everything. In each row `onReject` gets exactly the files that `onFiles` did not, and is not called when there are none. Then AC-5 with axe, and a caller's `aria-label`.
+  - Tests: a table for AC-4: `.pdf` with `multiple={false}` and `a.exe`, `b.png` → not called; `.pdf` with `a.exe`, `B.PDF` → `B.PDF`; `image/*, .pdf` with a PNG, `b.pdf` and a text file → the first two; `application/pdf` with a typed file and an untyped `b.pdf` → the first; `multiple={false}` with two files → the first; `.pdf`, `multiple={false}` with `a.exe`, `b.pdf`, `c.pdf` → `b.pdf`; `' , '`, `*` and `*/*` → everything. In each row `onReject` gets exactly the files that `onFiles` did not, and is not called when there are none. Then AC-5 with axe, and a caller's `aria-label`.
   - The example: a `Dropzone` with `accept=".pdf"` in a required `Field` with a hint, and a `FileChip` for each chosen file. Add `Dropzone` to the field page's list of controls that bind.
   - Changeset for `@ship-it-ui/ui`. "Behaviour change:" sentences: a dropped file that `accept` refuses, and every file after the first when `multiple` is false, no longer reach `onFiles`, which is not called when none is left; the new `onReject` gets them, so that an app can say why; naming and describing `aria-*` props now go to the file input.
 - **Verify:** `pnpm exec turbo run test typecheck lint --filter=@ship-it-ui/ui --concurrency=3` → passes; `pnpm --filter @ship-it-ui/ui exec vitest run src/patterns/Dropzone` → passes, and the new tests failed before the change; `pnpm exec turbo run build --filter=docs-site --concurrency=3` → passes and no page holds "Unknown example"
@@ -232,7 +233,7 @@ function useEscapeWithin<T extends HTMLElement>(
   - Tests read `new FormData(form).get(name)`. Set the time zone with `vi.stubEnv('TZ', …)` and undo it with `vi.unstubAllEnvs()` after each: `Asia/Dubai` and `America/Los_Angeles`, with `new Date(2026, 3, 15)` and `new Date(2026, 3, 15, 23, 59)` → `2026-04-15`. Also: nothing chosen → `''`; an invalid date → `''`; year 987 → `0987-01-02` for 2 January; a day pressed in the calendar is the day submitted; a disabled picker with a value has no entry in the form's data.
   - A section "In a form" on the page. It warns that `new Date('2026-04-15')` is midnight UTC, which is the day before in the Americas; a server or script should read the three parts.
   - Changeset for `@ship-it-ui/ui`. "Behaviour change: `DatePicker` and `DateField` with `name` now submit the chosen day, such as `2026-04-15`, not a UTC time such as `2026-04-14T20:00:00.000Z`, which could be the day before." `onValueChange` still gives a `Date`. "Behaviour change:" a disabled `DatePicker` or `DateField` no longer submits its value.
-- **Verify:** `bash -c 'for tz in UTC Asia/Dubai America/Los_Angeles; do TZ=$tz pnpm --filter @ship-it-ui/ui exec vitest run src/patterns/DatePicker || exit 1; done'` → passes three times, and the new tests failed before the change; `pnpm exec turbo run test typecheck lint --filter=@ship-it-ui/ui --concurrency=3` → passes
+- **Verify:** `bash -c 'for tz in UTC Asia/Dubai America/Los_Angeles; do TZ=$tz pnpm --filter @ship-it-ui/ui exec vitest run src/patterns/DatePicker || exit 1; done'` → passes three times, and the new tests failed before the change; `pnpm exec turbo run test typecheck lint --filter=@ship-it-ui/ui --concurrency=3` → passes; `pnpm exec turbo run build --filter=docs-site --concurrency=3` → passes
 - **Kind:** code · **Size:** S · **Reversibility:** safe
 
 ### T4 — inputClassName, and what the hint and the icon do
@@ -243,7 +244,7 @@ function useEscapeWithin<T extends HTMLElement>(
 - **Do:**
   - `Input` takes `inputClassName?: string`, merged last into the `<input>`'s `cn` call; `className` stays on the box. `PasswordInput`, `TextField` and `PasswordField` pass it on without a change of their own: test one of each. `SearchInput` does not get it.
   - JSDoc on `icon`: an `IconGlyph` without a `label` is hidden from screen readers; text is not, so wrap a decorative character in `<span aria-hidden>`.
-  - `SearchInput`, documentation only: the JSDoc of `shortcut` says that the default is `⌘K`, that `''` hides it, and that the field does not listen for the key. Change no behaviour. The example `no-shortcut.tsx` passes `shortcut={undefined}`, which shows the hint: make it `shortcut=""`, and say the same on the page.
+  - `SearchInput`, documentation only: the JSDoc of `shortcut` says that the default is `⌘K`, or none with `density="touch"`, that `''` hides it, and that the field does not listen for the key. Change no behaviour. The example `no-shortcut.tsx` passes `shortcut={undefined}`, which shows the hint: make it `shortcut=""`, and say the same on the page.
   - Example `input/monospace`: a field for a colour code with `inputClassName="font-mono"`.
   - Changeset for `@ship-it-ui/ui`: the new prop. The documentation needs none.
 - **Verify:** `pnpm --filter @ship-it-ui/ui exec vitest run src/components/Input src/patterns/FieldBundles` → passes, and the new tests failed before the change; `pnpm exec turbo run test typecheck lint --filter=@ship-it-ui/ui --concurrency=3` → passes; `pnpm exec turbo run build --filter=docs-site --concurrency=3` → passes; `grep -c 'shortcut=""' apps/docs-site/examples/search-input/no-shortcut.tsx` → 1
@@ -289,7 +290,7 @@ None open. The maintainer settled these on 2026-12-30:
 
 ## Audit
 
-None yet. The planner prototyped T1 to T5 (F-9). The coordinator runs the review.
+The planner prototyped T1 to T5 (F-9), without `onReject` and the disabled `DatePicker`. An independent reader ran that prototype with both added on 2026-12-30: 365 tests of the components concerned pass. Its one serious finding, that `accept="*/*"` refused every file, and its smaller ones are in the cards.
 
 ## Status
 

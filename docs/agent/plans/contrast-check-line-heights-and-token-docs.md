@@ -61,7 +61,7 @@ The commands ran on 2026-12-30 in a copy of `61df708`.
 - F-3: ran: the checker's own colour functions on every tint → the tables under Approach. `purple` words on the 25% tint reach 4.26, 4.39 and 4.07 on `bg`, `panel` and `panel-2`, `pink` 4.25, 4.38 and 4.06.
 - F-4: ran: a prototype of T1 and T2 → before the new colours 66 pairs, 14 below 4.5:1, all light; after them none, at each accent hue from 0 to 355 in steps of 5, the lowest 4.556. In Chrome 159 the drawn pixels gave 4.55 for the lowest, and every pair was at least 4.5.
 - F-5: ran: the prototype on the invented brand of `apps/branded-fixture` → 2 of 66 tints below 4.5:1 (light `okText` 4.20 and `warnText` 4.16 on 25% over `panel-2`), and its test, which needs exit code 0, still passes.
-- F-6: ran: a page in Chrome 159 with the stylesheet before and after the prototype of T3, no line height set → the same computed line height in all 15 cases tried: inherited, `sup`, button, input, textarea, heading, `code`, `leading-*` on the element, a parent and a breakpoint, a rule in the components layer, a utility of the app, `text-body/[1.1]`, `md:text-h1` and an inline style. With `body` set to 1.6, 13px text got 20.8px, and `leading-none` still won.
+- F-6: ran: `@tailwindcss/node` on `globals.base.css` → `.text-body` has a font size and no line height. With `@theme inline { --text-body--line-height: var(--line-height-body); }` after it → `.text-body` and `.md\:text-body` have `line-height: var(--tw-leading, var(--line-height-body))`, `.text-h1` has none, `leading-tight` still sets `--tw-leading`, and no `@theme` is left in the output.
 - F-7: a type step sets no line height today, and a test says so — evidence: `packages/ui/src/styles/type-scale.test.ts:42`. The emitter writes any key under `lineHeight` already — evidence: `packages/tokens/src/emit-sparse.ts:273`.
 - F-8: ran: the compiled classes → `p-5`, `p-6` and `p-8` read the tokens of 22, 28 and 40px; `p-7`, `p-9` and up are Tailwind's multiples of 4px. The tokens are in `packages/tokens/src/spacing.ts`, the bridge at `packages/ui/src/styles/globals.base.css:145`.
 - F-9: ran: the same for `tracking-*` → ours are `xtight` -0.9px, `tight` -0.3px, `normal` 0, `wide` 1.4px, `xwide` 1.8px; Tailwind's `tighter` -0.05em, `wider` 0.05em and `widest` 0.1em stay. `leading-tight` and `leading-snug` are Tailwind's 1.25 and 1.375: the config's `lineHeight.tight` (1.08) and its three neighbours are CSS variables that no class reads.
@@ -69,7 +69,7 @@ The commands ran on 2026-12-30 in a copy of `61df708`.
 
 ### Assumptions
 
-- A-1: Safari and Firefox resolve `revert-layer` inside a `var()` fallback as Chrome does; the CSS specification says they must. If wrong, a type step with no line height set changes its text there. Settled by the check in both browsers under Verification.
+- A-1: an application that sets a step's line height imports the override file from the stylesheet that imports `globals.css`, or can. If wrong, its line heights have no effect, and nothing else changes. Settled by T4, which says so.
 - A-2: nobody depends on the exact light status text colours. If wrong, a screenshot test of theirs differs. Settled by the maintainer, who judges the tables below.
 
 ## Approach
@@ -112,10 +112,11 @@ A brand's list of tints is ours, not its own: the check knows what our component
 
 ### The line heights
 
-**Chosen:** the config takes the step names under `typography.lineHeight`, and each step's utility reads its variable with `revert-layer` as the fallback. An unset step then leaves the line height to what would have applied without it (F-6).
+**Chosen:** the config takes the step names under `typography.lineHeight`, and the generated override file gets a `@theme inline` block with one line for each step that is set. Tailwind then gives that step's class a line height, with its variants, and leaves every other step as it is. The deciding factor is SC-4: the package's stylesheet does not change, so an application that sets nothing gets the same CSS as today.
 
+- **A `revert-layer` fallback in the package's stylesheet:** rejected. It would work wherever the override file is imported, but it drops the line height of another class under it, such as `text-sm` in `text-sm md:text-body`, in applications that set nothing.
 - **A plain `var()` without a fallback:** rejected. The declaration would compute to `inherit` and override a rule in a lower layer.
-- **Rules in the generated override file:** rejected. They would miss variants such as `md:text-body`, and would beat `leading-*`.
+- **Plain rules in the generated file:** rejected. They would miss variants such as `md:text-body`, and would beat `leading-*`.
 
 ### Visible changes
 
@@ -124,7 +125,7 @@ A brand's list of tints is ours, not its own: the check knows what our component
 
 ## Risks and rollback
 
-- R-1: the stylesheet's fallback changes text somewhere it should not. F-6 covers Chrome; Safari and Firefox are under Verification.
+- R-1: an application that imports the override file from a script sets a line height and sees nothing. The file's own comment and the guide say where to import it.
 - R-2: the list of tints goes out of date. The test in T2 fails and names the file to edit.
 - R-3: a script reads the last line of `--check`. The `contrast:` line stays last.
 - **Rollback:** one commit per task. T1 cannot be reverted alone while T2 stands, because T2's tests use it.
@@ -137,7 +138,7 @@ A brand's list of tints is ours, not its own: the check knows what our component
 - FR-1: the check measures and reports status and accent text on the tints of F-2, in both themes. (SC-1)
 - FR-2: `--strict-tints` makes a failing tint fail the check. (SC-1, SC-2)
 - FR-3: the light `okText`, `warnText` and `errText` have the proposed values. (SC-3)
-- FR-4: `typography.lineHeight` takes the type steps, and the `text-*` utilities use it. (SC-4)
+- FR-4: `typography.lineHeight` takes the type steps, and the generated override file makes the `text-*` class of each step that is set use it. (SC-4)
 - FR-5: the customising guide and the docs site describe the check, the line heights, and the names that differ from Tailwind's. (SC-5)
 
 ### Acceptance criteria
@@ -147,7 +148,7 @@ A brand's list of tints is ours, not its own: the check knows what our component
 - AC-3 (FR-3): a test in `check.test.ts` finds no failing tint in the default themes at any accent hue from 0 to 355 in steps of 5.
 - AC-4 (FR-1): the tints with status text in the sources of `ui` are exactly those in the list.
 - AC-5 (FR-4): `lineHeight: { body: 1.6, bodySm: 1.5 }` type-checks and is written as `--line-height-body: 1.6;` and `--line-height-body-sm: 1.5;`; a name that is neither a step nor a present key is a type error.
-- AC-6 (FR-4): the compiled `text-body` has `line-height: var(--tw-leading, var(--line-height-body, revert-layer))`, likewise for all 15 steps, and no `--line-height-<step>` is set by default.
+- AC-6 (FR-4): `globals.base.css` followed by the generated file for `lineHeight: { body: 1.6 }`, compiled, gives `text-body` and `md:text-body` the line height `var(--tw-leading, var(--line-height-body))` and `text-h1` none; the file generated without a step's line height holds no `@theme`.
 - AC-7 (FR-5): `grep -c "Names shared with Tailwind" docs/customizing-tokens.md` prints 1, and the section holds both tables of T4.
 
 ### Non-functional targets
@@ -176,7 +177,7 @@ lineHeight?: Partial<Record<LineHeightToken | FontSizeToken, number>>;
 - **Commands:** `pnpm exec turbo run build test typecheck lint --concurrency=3`, defined in `package.json` and `turbo.json`.
 - **Baseline at `61df708`:** `ui` 3,473 tests and `tokens` 323 pass; every package passed uncached on `7692eaa`, the last change to code.
 - **Final check:** `pnpm exec turbo run build test typecheck lint --force --concurrency=3` → passes; `pnpm exec changeset status` → nothing above `patch`. SC-1 by AC-1 and AC-4, SC-2 by AC-2 and the unchanged fixture test, SC-3 by AC-3, SC-4 by AC-5 and AC-6, SC-5 by AC-7.
-- **By a person, before the release:** the docs site in Safari and Firefox: a paragraph with `text-body` inside a parent with a line height of 2 keeps 2 (A-1). Then the light badges, banners and listing cards, for the new colours.
+- **By a person, before the release:** the docs site in Safari and Firefox: the light badges, banners and listing cards, for the new colours.
 
 ## Tasks
 
@@ -217,21 +218,22 @@ lineHeight?: Partial<Record<LineHeightToken | FontSizeToken, number>>;
   - Update the snapshot with `pnpm --filter @ship-it-ui/tokens exec vitest run -u`; its diff holds these three lines and nothing else.
   - In `status-text.test.ts`: find in the sources each class string that has both `bg-[color-mix(in_oklab,var(--color-<fill>),transparent_<n>%)]` and `text-<fill>-text`, and compare the sorted, unique pairs of fill and `100 - n` with a list written in the test: the 11 of T1. When they differ, the message says to change `packages/tokens/src/check.ts` as well. Check that the test fails when one `transparent_85%` in `Badge.tsx` is made `transparent_70%`, and undo that.
   - Changeset for `@ship-it-ui/tokens`. "Behaviour change: in the light theme `okText`, `warnText` and `errText` are darker, so that words in them reach 4.5:1 on the tints of badges, banners and listing cards." Give the three old and new values, and say that a config that sets these roles is not affected.
-- **Verify:** `pnpm exec turbo run build test typecheck lint --filter=@ship-it-ui/tokens --filter=@ship-it-ui/ui --concurrency=3` → passes, and the hue test failed before the change; `node packages/tokens/dist/cli.js build-tokens --check --strict-tints --cwd packages/tokens` → exits 0 and prints `tints: 66 pairs, 0 below 4.5:1, 0 unverified`; `git diff --stat packages/tokens/scripts/__snapshots__/build-css.test.ts.snap` → 3 insertions and 3 deletions
+- **Verify:** `pnpm exec turbo run build test typecheck lint --filter=@ship-it-ui/tokens --filter=@ship-it-ui/ui --concurrency=3` → passes, and the hue test failed before the change; `node packages/tokens/dist/cli.js build-tokens --check --strict-tints --cwd packages/tokens` → exits 0 and prints `tints: 66 pairs, 0 below 4.5:1, 0 unverified`; `git diff --stat packages/tokens/scripts/__snapshots__/build-css.test.ts.snap` → 3 insertions and 3 deletions, before you commit
 - **Kind:** code · **Size:** S · **Reversibility:** safe
 
 ### T3 — A line height for each type step
 
 - **Depends on:** none
 - **Covers:** FR-4, AC-5, AC-6
-- **Files:** `packages/tokens/src/config.ts` (modify), `packages/tokens/src/config.test.ts` (modify), `packages/tokens/src/emit-sparse.test.ts` (modify), `packages/ui/src/styles/globals.base.css` (modify), `packages/ui/src/styles/type-scale.test.ts` (modify), `.changeset/type-step-line-heights.md` (new)
+- **Files:** `packages/tokens/src/config.ts` (modify), `packages/tokens/src/config.test.ts` (modify), `packages/tokens/src/emit-sparse.ts` (modify), `packages/tokens/src/emit-sparse.test.ts` (modify), `packages/ui/src/styles/type-scale.test.ts` (modify), `.changeset/type-step-line-heights.md` (new)
 - **Do:**
-  - In `config.ts` let `typography.lineHeight` take the names of `fontSize` beside its own (see Interfaces: `Partial<Record<LineHeightToken | FontSizeToken, number>>`), with a comment: a step's own line height is used by its `text-*` class, and unset it changes nothing. The two sets of names do not overlap. The emitter needs no change: it writes `bodySm` as `--line-height-body-sm`.
-  - In the `@theme inline` block of `globals.base.css`, after each of the 15 lines `--text-<step>: var(--font-size-<step>);`, add `--text-<step>--line-height: var(--line-height-<step>, revert-layer);`. Not for the `m-*` steps. One comment above them: `revert-layer` leaves the line height to whatever would have applied without this class, where a bare `var()` would make it `inherit`; `leading-*` wins over it. Do not declare a `--line-height-<step>` anywhere: that would change every application.
-  - `type-scale.test.ts` asserts today that a step sets no line height. Replace that assertion with AC-6, and add one that the compiled CSS declares no `--line-height-<step>:` for any of the 15.
-  - Tests for AC-5 in `config.test.ts` (with `@ts-expect-error` for an unknown name) and `emit-sparse.test.ts`.
-  - Changeset for `@ship-it-ui/tokens` and `@ship-it-ui/ui`: the example `lineHeight: { body: 1.6, h2: 1.2 }`; nothing changes until a step is set; both packages are needed; when a step is set, components that use its class take it too, so rows and controls without a fixed height can grow.
-- **Verify:** `pnpm exec turbo run build test typecheck lint --filter=@ship-it-ui/tokens --filter=@ship-it-ui/ui --filter=branded-fixture --concurrency=3` → passes, and the new tests failed before the change; `grep -c -- '--line-height: var(--line-height-' packages/ui/src/styles/globals.base.css` → 15
+  - In `config.ts` let `typography.lineHeight` take the names of `fontSize` beside its own: `Partial<Record<LineHeightToken | FontSizeToken, number>>`, with a comment: a step's own line height is used by its `text-*` class, and unset it changes nothing. The two sets of names do not overlap. The mobile steps are not included.
+  - `buildSparseOverride` in `emit-sparse.ts` writes `bodySm` as `--line-height-body-sm` on `:root` already. Add a last block, only when at least one step is set: `@theme inline {`, one line `--text-body-sm--line-height: var(--line-height-body-sm);` for each step that is set, `}`. A key of `lineHeight` that is not a type step (`tight`, `snug`, `normal`, `relaxed`) gets no such line. Put a CSS comment above the block: Tailwind reads it only when this file is imported from the stylesheet that imports `globals.css`. Update the function's own comment, which lists its blocks. A mode that scopes the output, if `cli.ts` or `theme-scope.test.ts` has one, must not wrap this block in a selector: `@theme` is valid only at the top level.
+  - Do not change `packages/ui/src/styles/globals.base.css`, and declare no `--line-height-<step>` by default.
+  - `type-scale.test.ts` asserts that a step sets no line height: keep that. Add AC-6 to it: compile `globals.base.css` followed by the text of the `:root` and `@theme inline` blocks for `body`, written out in the test, for `text-body`, `md:text-body`, `text-h1` and `leading-tight`.
+  - Tests for AC-5 in `config.test.ts` (with `@ts-expect-error` for an unknown name) and `emit-sparse.test.ts`, which also holds that a config without a step's line height gives the same output as before.
+  - Changeset for `@ship-it-ui/tokens`: the example `lineHeight: { body: 1.6, h2: 1.2 }`; nothing changes until a step is set; the generated file must then be imported from the stylesheet that imports `globals.css`, not from a script; when a step is set, components that use its class take it too, so rows and controls without a fixed height can grow.
+- **Verify:** `pnpm exec turbo run build test typecheck lint --filter=@ship-it-ui/tokens --filter=@ship-it-ui/ui --filter=branded-fixture --concurrency=3` → passes, and the new tests failed before the change; `git diff --quiet HEAD -- packages/ui/src/styles/globals.base.css` → exit code 0, since the stylesheet does not change
 - **Kind:** code · **Size:** S · **Reversibility:** safe
 
 ### T4 — Document the check, the line heights and the names that differ
@@ -240,12 +242,13 @@ lineHeight?: Partial<Record<LineHeightToken | FontSizeToken, number>>;
 - **Covers:** FR-5, AC-7
 - **Files:** `docs/customizing-tokens.md` (modify), `apps/docs-site/app/(docs)/get-started/theming/page.mdx` (modify), `apps/docs-site/app/(docs)/foundations/spacing/page.mdx` (modify), `apps/docs-site/app/(docs)/foundations/typography/page.mdx` (modify)
 - **Do:**
-  - In `docs/customizing-tokens.md`, under "What can be overridden": `lineHeight.*` takes the type steps, with the example `fontSize: { body: '15px' }, lineHeight: { body: 1.6 }`; unset changes nothing; `leading-*` on the element wins, and in `cn(...)` it must come after the size; `lineHeight.tight`, `.snug`, `.normal` and `.relaxed` are variables (`var(--line-height-tight)`) that no `leading-*` class reads; the mobile steps and text sized by a density token are not covered.
+  - In `docs/customizing-tokens.md`, under "What can be overridden": `lineHeight.*` takes the type steps, with the example `fontSize: { body: '15px' }, lineHeight: { body: 1.6 }`; unset changes nothing; import the generated file from the stylesheet that imports `globals.css` (`@import './.ship-it/tokens.css';` after it), because Tailwind reads the line heights from there, and an import from a script sets every other override but not these; `leading-*` on the element wins, and in `cn(...)` it must come after the size; `lineHeight.tight`, `.snug`, `.normal` and `.relaxed` are variables (`var(--line-height-tight)`) that no `leading-*` class reads; the mobile steps and text sized by a density token are not covered.
   - Under "Checking contrast": the tints that are measured (15% badges, 18% banners, 25% listing cards), the `~` lines and the `tints:` summary, that they do not change the exit code, and `--strict-tints`.
-  - A new section "Names shared with Tailwind", with two tables. Spacing, for every class that takes a step (`p-`, `m-`, `gap-`, `h-`, `w-`): `5` is 22px, Tailwind's is 20px; `6` is 28px, not 24px; `8` is 40px, not 32px. `1` to `4` are the same, and every other step is Tailwind's multiple of 4px. So `7` (28px) equals `6`, and `9` (36px) is smaller than `8`. For Tailwind's value write it out: `p-[20px]`. Spacing is not part of the config. Letter-spacing: `tracking-tight` is -0.3px, Tailwind's is -0.025em; `tracking-wide` is 1.4px, not 0.025em; `tracking-normal` is 0 in both; `tracking-xtight` (-0.9px) and `tracking-xwide` (1.8px) are ours only; `tighter`, `wider` and `widest` are Tailwind's (-0.05em, 0.05em, 0.1em). Ours are lengths in px, so they do not grow with the text; `tracking.*` in the config changes them. The values are in `packages/tokens/src/spacing.ts` and `packages/tokens/src/typography.ts`: read them there, do not copy from this card if they differ.
+  - A new section "Names shared with Tailwind", with two tables. Spacing, for every class that takes a step (`p-`, `m-`, `gap-`, `h-`, `w-`, `leading-`): `5` is 22px, Tailwind's is 20px; `6` is 28px, not 24px; `8` is 40px, not 32px. `1` to `4` are the same, and every other step is Tailwind's multiple of 4px. So `7` (28px) equals `6`, and `9` (36px) is smaller than `8`. For Tailwind's value write it out: `p-[20px]`. Spacing is not part of the config. Letter-spacing: `tracking-tight` is -0.3px, Tailwind's is -0.025em; `tracking-wide` is 1.4px, not 0.025em; `tracking-normal` is 0 in both; `tracking-xtight` (-0.9px) and `tracking-xwide` (1.8px) are ours only; `tighter`, `wider` and `widest` are Tailwind's (-0.05em, 0.05em, 0.1em). Ours are lengths in px, so they do not grow with the text; `tracking.*` in the config changes them. The values are in `packages/tokens/src/spacing.ts` and `packages/tokens/src/typography.ts`: read them there, do not copy from this card if they differ.
+  - Both pages have a paragraph that lists what needs the release after 0.0.10 (`docs/customizing-tokens.md`, and the theming page): add `--strict-tints` and the step names under `typography.lineHeight`.
   - On the docs site: the spacing table on the spacing page, the letter-spacing comparison and a line on `lineHeight` on the typography page, and the tints and the flag on the theming page. The spacing page says that a step `7` was skipped on purpose: add that `p-7` still exists, as Tailwind's 28px.
   - No changeset: no package changes.
-- **Verify:** `grep -c "Names shared with Tailwind" docs/customizing-tokens.md` → 1; `grep -c -- "--strict-tints" docs/customizing-tokens.md` → at least 1; `pnpm exec prettier --check docs/customizing-tokens.md 'apps/docs-site/app/(docs)/**/page.mdx'` → passes; `pnpm exec turbo run build --filter=docs-site --concurrency=3` → passes and no page holds "Unknown example"
+- **Verify:** `grep -c "Names shared with Tailwind" docs/customizing-tokens.md` → 1; `grep -c -- "--strict-tints" docs/customizing-tokens.md` → at least 1; `pnpm exec prettier --check docs/customizing-tokens.md 'apps/docs-site/app/**/page.mdx'` → passes; `pnpm exec turbo run build --filter=docs-site --concurrency=3` → passes and no page holds "Unknown example"
 - **Kind:** docs · **Size:** S · **Reversibility:** safe
 
 ### Execution order
@@ -276,7 +279,7 @@ None open. The maintainer settled these on 2026-12-30:
 
 ## Audit
 
-None yet. The planner prototyped T1 to T3 (F-4, F-6, F-10), without the command-line flag and its report lines. The coordinator runs the review.
+The planner prototyped T1 and T2 (F-4, F-10), without the command-line flag and its report lines. An independent reader found, on 2026-12-30, that the first design of T3 (a `revert-layer` fallback in the stylesheet) changed `text-sm md:text-body` and five similar mixes in applications that set nothing: 18.57px became 26px. The coordinator replaced it with the design now under Approach and compiled it (F-6). The reader's four smaller points are in T2 and T4.
 
 ## Status
 
