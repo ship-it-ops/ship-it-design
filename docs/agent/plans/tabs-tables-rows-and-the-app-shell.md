@@ -1,7 +1,7 @@
 ---
 type: plan
 status: active
-approval: draft
+approval: approved
 created: 2026-12-29
 updated: 2026-12-29
 summary: Tabs and tables that scroll in their own box and stay reachable by keyboard; a sort select the table places itself; rows that open something without a link; table size, flush edges and quiet sort marks; Badge truncate; record actions and Card headers that wrap; AppShell with a chosen breakpoint and a drawer that closes when the window widens; small fixes to NavItem, SectionNav, PageContainer and scroll boxes. New options are off by default; seven visible changes are named.
@@ -421,7 +421,7 @@ A design challenge, then one cold read, as for the two large plans before it. Th
 
 ## Status
 
-Draft, 2026-12-29. Not yet shown to the maintainer.
+Approved by the maintainer on 2026-12-29, to be built now, with the new header on every `Card` (V-2) and not as an option.
 
 ## Related
 
