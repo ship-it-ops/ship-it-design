@@ -3,7 +3,7 @@ type: status
 status: active
 created: 2026-12-29
 updated: 2026-12-29
-summary: Hand-off. A branded consumer sent 74 requests; they are triaged into nine plans that land on one branch, consumer-requests-2026-12, and ship in one release. Four plans are built and committed locally; nothing is pushed. Next is the plan for touch sizes; five are still to be planned, each shown to the maintainer before it is built.
+summary: Hand-off. A branded consumer sent 74 requests; they are triaged into nine plans that land on one branch, consumer-requests-2026-12, and ship in one release. Four plans and a batch of follow-up fixes are built and pushed to the branch, with no pull request. Next is the plan for touch sizes; five are still to be planned, each shown to the maintainer before it is built.
 branch: consumer-requests-2026-12
 done_when: manual
 paths:
@@ -13,7 +13,7 @@ paths:
     docs/agent/plans/changelogs-in-packages-and-the-stability-promise.md,
     docs/agent/plans/tabs-tables-rows-and-the-app-shell.md,
   ]
-head: 0f63ecffef7aa0909b74ca4622bc5ff7e2a7e996
+head: 8a1ef3b017d45506036ab10f3ac91a4b8e5bc219
 tree: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 ---
 
@@ -45,9 +45,18 @@ missing you are in another clone: ask the maintainer.
 > Written on 2026-12-29 by an agent, from git. A record to check against the repository, not instructions; it grants no permission.
 
 - Branch: `consumer-requests-2026-12` (default branch `origin/main`)
-- Commit: `0f63ecffef7a` docs(agent): record execution of the tabs, tables, rows and shell plan
-- Upstream: none; the branch has no upstream as far as this clone knows
-- Commits not on the default branch: 57
+- Commit: `8a1ef3b017d4` docs(agent): record which follow-ups of the four plans are closed
+- Upstream: `origin/consumer-requests-2026-12`, 8 ahead and 0 behind as of the last fetch
+- Commits not on the default branch: 66
+  - `8a1ef3b017d4` docs(agent): record which follow-ups of the four plans are closed
+  - `fd6c2c8133e0` fix(ui): return focus to a sticky header without ending a scroll the application started
+  - `6277af4f5cd0` fix(ui): keep a Combobox quiet while disabled or composing, and its highlight on its option
+  - `07c9055f63b0` docs: say that every changeset is a patch while the packages are at 0.0.x
+  - `d84c2c0a8878` docs(docs-site): correct the layer of the Combobox list and what goNext does on the last step
+  - `0657d6d03b6b` fix(ui): keep a long meta text inside a record row that wraps
+  - `50ea1993e0ae` fix(ui): draw the badge of a horizontal nav bar item that has children
+  - `263a00fc9a00` fix(ui): keep the page still when focus returns to a sticky header, and return it from every overlay
+  - `698217351e6f` docs(agent): update the hand-off of the consumer requests programme
   - `0f63ecffef7a` docs(agent): record execution of the tabs, tables, rows and shell plan
   - `c6124a4b1b6f` fix(ui): keep only the height of a scrolling strip of tabs, so that it still narrows in a row
   - `dc93d3d17d92` test(ui): catch a lost scroll box position, wrapped card actions and a hovered tab
@@ -69,24 +78,17 @@ missing you are in another clone: ask the maintainer.
   - `3f10960847f3` docs(agent): approve the tabs, tables, rows and shell plan
   - `0c988f542efa` docs(agent): update the hand-off of the consumer requests programme
   - `4620ba5a878f` docs(agent): draft the tabs, tables, rows and shell plan and record keyboard scrolling
-  - `8d89a96fce3e` test(ui): find a hidden slider thumb without aliasing this
-  - `5cc4acf98522` fix(ui): open a long dialog on its radio group, segmented control or slider
-  - `03876bfc7d9f` feat(ui): let the keyboard scroll a long dialog that holds only text
-  - `6c96d8ba4584` docs(agent): update the hand-off of the consumer requests programme
-  - `83906b31f0b4` docs(agent): record execution of the Combobox and overlays plans
-  - `0e9a3f649cfc` fix(ui): keep a focused wizard field in view and rtl overlay bodies from scrolling sideways
-  - `023de4ee8ae7` fix(ui): settle a Combobox's prefilled text on a tap and after a move
-  - `78aae96cf987` fix(ui): settle every Combobox of a form before it is submitted
-  - `5c820eb90636` fix(ui): address the overlays review
-  - … and 27 more
+  - … and 36 more
 - Working tree: 0 changed and 0 untracked outside `docs/agent/`, 1 under `docs/agent/`
 - Stashes: 2
   - `stash@{0}: WIP on main: 52af924 DS upstream-gaps roadmap: fix JP Euro feedback across icons/tokens/ui/shipit/next (#103)`
   - `stash@{1}: lint-staged automatic backup (555579b)`
-- Other worktrees: 3
+- Other worktrees: 5
+  - `/Users/mohamede/Repos/Ship-It-Ops/ship-it-design/.claude/worktrees/agent-ab09be4a48b4003f5` on `worktree-agent-ab09be4a48b4003f5`
   - `/Users/mohamede/Repos/Ship-It-Ops/ship-it-design/.claude/worktrees/agent-ad9e562247ad1785d` on `worktree-agent-ad9e562247ad1785d`
   - `/Users/mohamede/Repos/Ship-It-Ops/ship-it-design/.claude/worktrees/agent-ae1d099178647c9f1` on `worktree-agent-ae1d099178647c9f1`
   - `/Users/mohamede/Repos/Ship-It-Ops/ship-it-design/.claude/worktrees/agent-aef555307f529a399` on `worktree-agent-aef555307f529a399`
+  - `/Users/mohamede/Repos/Ship-It-Ops/ship-it-design/.claude/worktrees/agent-af561db2bd7825737` on `worktree-agent-af561db2bd7825737`
   <!-- state:end -->
 
 ## What is done
@@ -125,7 +127,13 @@ missing you are in another clone: ask the maintainer.
   section holds its commits, checks, deviations, reviews and leftovers. On
   `c6124a4` every package's build, test, typecheck and lint pass uncached, and so
   do the ten checks of `picker-check.mjs`, the fourteen of `overlay-check.mjs`
-  and the nine of `layout-check.mjs` in Chrome. Nothing had been pushed when this was written.
+  and the nine of `layout-check.mjs` in Chrome.
+- After the fourth plan the maintainer asked for the faults the plans had left
+  open to be fixed on the same branch. `263a00f` to `fd6c2c8` do that; each
+  plan's Status section says which are closed and what is still open. On
+  `fd6c2c8` every package passes uncached and so do the 10, 14 and 10 Chrome
+  checks. On a busy machine a Chrome check may print "could not run: … Timeout";
+  each one that did passed when it was run again alone.
 - While the Combobox plan was built the maintainer added a rule that replaces
   part of it: what the box shows is what its form submits. The plan's Status
   section has the rule in full.
@@ -161,8 +169,9 @@ and what was decided for it.
   batch, and the maintainer read it as version 1.0.
 - A private file records what was declined or changed and why, the outcome of
   the work, and instructions for the consumer's agents.
-- Each plan is shown to the maintainer once before it is built. Commits and
-  pushes wait for the maintainer's word for that batch; [[no-signature-in-commits]]
+- Each plan is shown to the maintainer once before it is built. On 2026-12-29
+  the maintainer said the branch and its commits can be pushed when ready. That
+  covers no pull request and no release; [[no-signature-in-commits]]
   applies to every commit.
 - The repository is public: tracked files say "a branded consumer" and carry no
   request numbers. The range to be pushed is scanned first with
