@@ -3,6 +3,7 @@ import type { ShipItConfig } from './config.js';
 import { density } from './density.js';
 import { kebab } from './emit-css.js';
 import type { ShadowToken } from './shadow.js';
+import { fontSize } from './typography.js';
 import { isSafeCssValue, isValidCssColor, isValidCssLength, isValidCssShadow } from './validate.js';
 
 type Section = { lines: string[] };
@@ -42,6 +43,10 @@ const STATUS_TEXT_ROLES: readonly (readonly [ColorSemanticToken, ColorSemanticTo
   ['warn', 'warnText'],
   ['err', 'errText'],
 ];
+
+/** Written above the `@theme inline` block, for someone who opens the file. */
+const THEME_BLOCK_COMMENT =
+  '/* Tailwind reads this block only when this file is imported from the stylesheet that imports `globals.css`. */';
 
 const formatLine = (cssName: string, value: string | number): string => `  ${cssName}: ${value};`;
 
@@ -222,19 +227,25 @@ const emitShadows = (
 };
 
 /**
- * Builds only the tokens a consumer's config overrides, in up to three blocks:
+ * Builds only the tokens a consumer's config overrides, in up to four blocks:
  *
  *   :root { }                          theme-invariant (accent hue, typography, radius,
  *                                      density source variables)
  *   :root:not([data-theme='light']),
  *   [data-theme='dark'] { }            dark colours and shadows
  *   [data-theme='light'] { }           light colours and shadows
+ *   @theme inline { }                  the line height of each type step that sets one,
+ *                                      for its `text-*` class
  *
  * Dark values are not written under bare `:root`: this file is imported after
  * the defaults, so a `:root` rule would tie `[data-theme='light']` on
  * specificity and win on source order, leaking a dark value into the light
  * theme. `:root:not([data-theme='light'])` applies only to a root that is not
  * light, and `[data-theme='dark']` lets any element opt its subtree into dark.
+ *
+ * `@theme` is valid only at the top level, so that block is never nested in a
+ * selector. Tailwind reads it only when this file is part of the stylesheet
+ * that imports `globals.css`.
  *
  * Throws, naming the key, on any key that is not a plain identifier (or, for
  * shadows, not `sm`, `base` or `lg`), and on any value that is invalid or could
@@ -249,6 +260,7 @@ export const buildSparseOverride = (
   const rootSection: Section = { lines: [] };
   const darkSection: Section = { lines: [] };
   const lightSection: Section = { lines: [] };
+  const themeSection: Section = { lines: [] };
 
   for (const key of Object.keys(config)) {
     if (!KNOWN_TOP_LEVEL_KEYS.has(key)) {
@@ -281,6 +293,15 @@ export const buildSparseOverride = (
       assertSafe(`typography.${group}.${key}`, value);
       rootSection.lines.push(formatLine(`${prefix}${kebab(key)}`, value));
     }
+  }
+
+  // A type step's line height reaches its `text-*` class through Tailwind's theme.
+  for (const [key, value] of Object.entries(config.typography?.lineHeight ?? {})) {
+    if (value === undefined || !Object.hasOwn(fontSize, key)) continue;
+    const step = kebab(key);
+    themeSection.lines.push(
+      formatLine(`--text-${step}--line-height`, `var(--line-height-${step})`),
+    );
   }
 
   // 4. radius overrides (theme-invariant)
@@ -331,6 +352,9 @@ export const buildSparseOverride = (
   }
   if (lightSection.lines.length > 0) {
     blocks.push(["[data-theme='light'] {", ...lightSection.lines, '}'].join('\n'));
+  }
+  if (themeSection.lines.length > 0) {
+    blocks.push([THEME_BLOCK_COMMENT, '@theme inline {', ...themeSection.lines, '}'].join('\n'));
   }
 
   if (blocks.length === 0) return { css: '', warnings };
