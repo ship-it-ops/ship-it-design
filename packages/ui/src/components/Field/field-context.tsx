@@ -24,10 +24,11 @@ export interface FieldContextValue {
   explicit: boolean;
   /**
    * Registers a bound control with the field, for its development warnings.
+   * `takesId` is whether the control takes the field's id, which only one can.
    * Returns the function that unregisters it. Called from an effect, for as
    * long as the control is mounted.
    */
-  register: () => () => void;
+  register: (takesId: boolean) => () => void;
 }
 
 /** `null` outside a `Field`, and inside a `FieldBoundary`. */
@@ -62,8 +63,13 @@ FieldBoundary.displayName = 'FieldBoundary';
  *   `role="group"` does not allow it, so set `aria-required={undefined}` after
  *   spreading `controlProps`:
  *   `<div role="group" {...controlProps} aria-required={undefined} />`.
+ * - `'choice'` is for a control with words of its own beside it, of which a
+ *   field may hold several, such as a checkbox with a label. It takes no id
+ *   from the field and is named by `aria-labelledby` pointing at the label;
+ *   append the id of its own words. It is given `aria-required` only in a
+ *   field without `group`.
  */
-export type FieldControlKind = 'input' | 'button' | 'group';
+export type FieldControlKind = 'input' | 'button' | 'group' | 'choice';
 
 /** The control's own props that a field fills in. */
 export interface UseFieldControlOptions {
@@ -115,7 +121,7 @@ function joinIds(...lists: (string | undefined)[]): string | undefined {
  * ARIA props; spread the returned `controlProps` onto the element that takes
  * them. The control's own props win; the field fills in the rest: its id, the
  * ids of its hint and error, its invalid and required state, and, for a
- * `button` or `group`, `aria-labelledby` pointing at its label.
+ * `button`, `group` or `choice`, `aria-labelledby` pointing at its label.
  *
  * Outside a `Field`, inside a `FieldBoundary`, with an `id` of its own that is
  * not the field's, or under a render-prop `Field` without the field's id, the
@@ -134,15 +140,16 @@ export function useFieldControl(
 
   let controlProps: UseFieldControlOptions;
   if (bound) {
+    const takesRequired = kind === 'choice' ? !field.group : kind !== 'button';
     const labelledBy =
       props['aria-labelledby'] ??
       (kind !== 'input' && props['aria-label'] === undefined ? field.labelId : undefined);
     controlProps = definedOnly({
-      id: ownId ?? (kind === 'group' ? undefined : field.id),
+      id: ownId ?? (kind === 'group' || kind === 'choice' ? undefined : field.id),
       'aria-describedby': joinIds(props['aria-describedby'], field.describedBy),
       'aria-invalid': props['aria-invalid'] ?? (field.invalid ? true : undefined),
       'aria-required':
-        props['aria-required'] ?? (kind !== 'button' && field.required ? true : undefined),
+        props['aria-required'] ?? (takesRequired && field.required ? true : undefined),
       'aria-label': props['aria-label'],
       'aria-labelledby': labelledBy,
     });
@@ -151,13 +158,14 @@ export function useFieldControl(
   }
 
   const register = bound ? field.register : null;
+  const takesId = kind !== 'choice';
   useEffect(() => {
     if (process.env.NODE_ENV === 'production' || !register) return;
-    return register();
-  }, [register]);
+    return register(takesId);
+  }, [register, takesId]);
 
-  // A `button` is named through `aria-labelledby` in either kind of field, so
-  // only an `input` in a `group` field and a `group` outside one are wrong.
+  // A `button` or a `choice` is named through `aria-labelledby` in either kind of
+  // field, so only an `input` in a `group` field and a `group` outside one are wrong.
   const fieldGroup = bound ? field.group : null;
   const warnedKindRef = useRef(false);
   useEffect(() => {
@@ -165,7 +173,7 @@ export function useFieldControl(
       return;
     }
     const groupKind = kind === 'group';
-    if (kind === 'button' || groupKind === fieldGroup) return;
+    if (kind === 'button' || kind === 'choice' || groupKind === fieldGroup) return;
     warnedKindRef.current = true;
     console.warn(
       groupKind

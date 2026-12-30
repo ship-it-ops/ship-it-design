@@ -25,6 +25,8 @@ const FORM_CONTROL_SELECTOR =
 interface FieldRegistry {
   /** Bound controls currently mounted. */
   count: number;
+  /** Those of them that take the field's id. */
+  idCount: number;
   /** The "two controls claim one field" warning has been logged. */
   warnedMany: boolean;
   /** The "no control bound" warning has been logged. */
@@ -106,11 +108,17 @@ export function Field({
   const explicit = typeof children === 'function';
 
   const rootRef = useRef<HTMLDivElement>(null);
-  const registry = useRef<FieldRegistry>({ count: 0, warnedMany: false, warnedNone: false });
-  const register = useCallback(() => {
+  const registry = useRef<FieldRegistry>({
+    count: 0,
+    idCount: 0,
+    warnedMany: false,
+    warnedNone: false,
+  });
+  const register = useCallback((takesId: boolean) => {
     const state = registry.current;
     state.count += 1;
-    if (state.count > 1 && !state.warnedMany) {
+    if (takesId) state.idCount += 1;
+    if (state.idCount > 1 && !state.warnedMany) {
       state.warnedMany = true;
       console.warn(
         '[Field] Two controls claim one field: both took its id, label and messages. Give the second control an `id` of its own, or wrap it in its own `Field`.',
@@ -118,6 +126,7 @@ export function Field({
     }
     return () => {
       state.count -= 1;
+      if (takesId) state.idCount -= 1;
     };
   }, []);
   const context = useMemo<FieldContextValue>(

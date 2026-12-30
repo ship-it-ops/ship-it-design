@@ -260,7 +260,28 @@ describe('useFieldControl', () => {
       expect(control()).toHaveAttribute('data-labelled', 'true');
     });
 
-    it.each(['input', 'button', 'group'] as const)(
+    it('a choice takes no id from the field and is labelled by the label', () => {
+      render(
+        <Field label="Channels" required>
+          <TestControl data-testid="control" kind="choice" />
+        </Field>,
+      );
+      expect(control()).not.toHaveAttribute('id');
+      expect(control()).toHaveAttribute('aria-labelledby', labelElement('Channels').id);
+      expect(control()).toHaveAttribute('aria-required', 'true');
+      expect(control()).toHaveAttribute('data-labelled', 'true');
+    });
+
+    it('a choice takes no aria-required in a field with group', () => {
+      render(
+        <Field label="Channels" group required>
+          <TestControl data-testid="control" kind="choice" />
+        </Field>,
+      );
+      expect(control().getAttribute('data-keys')!.split(' ')).not.toContain('aria-required');
+    });
+
+    it.each(['input', 'button', 'group', 'choice'] as const)(
       'in a field without a label, a control of kind %s is not labelled',
       (kind) => {
         render(
@@ -291,6 +312,32 @@ describe('useFieldControl', () => {
       render(
         <Field label="Email">
           <TestControl />
+          <TestControl />
+          <TestControl />
+        </Field>,
+      );
+      expect(warnings(warn, 'Two controls claim one field')).toHaveLength(1);
+    });
+
+    it.each([{ group: true }, { group: false }])(
+      'does not warn for two controls of kind choice (group=$group)',
+      ({ group }) => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        render(
+          <Field label="Channels" group={group}>
+            <TestControl kind="choice" />
+            <TestControl kind="choice" />
+          </Field>,
+        );
+        expect(warn).not.toHaveBeenCalled();
+      },
+    );
+
+    it('still warns when two controls take the id of a field that also holds a choice', () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      render(
+        <Field label="Channels">
+          <TestControl kind="choice" />
           <TestControl />
           <TestControl />
         </Field>,

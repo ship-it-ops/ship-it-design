@@ -5,6 +5,7 @@ import { forwardRef, useId, type ReactNode } from 'react';
 
 import { cn } from '../../utils/cn';
 import { TOGGLE_TAP_AREA } from '../../utils/tap-area';
+import { useFieldControl } from '../Field';
 
 export interface CheckboxProps extends Omit<RadixCheckbox.CheckboxProps, 'asChild' | 'children'> {
   /** Optional inline label rendered to the right of the box. */
@@ -23,11 +24,39 @@ export interface CheckboxProps extends Omit<RadixCheckbox.CheckboxProps, 'asChil
  * in select-all rows.
  */
 export const Checkbox = forwardRef<HTMLButtonElement, CheckboxProps>(function Checkbox(
-  { label, density, className, id: idProp, ...props },
+  {
+    label,
+    density,
+    className,
+    id: idProp,
+    'aria-describedby': ariaDescribedBy,
+    'aria-invalid': ariaInvalid,
+    'aria-required': ariaRequired,
+    'aria-label': ariaLabel,
+    'aria-labelledby': ariaLabelledBy,
+    ...props
+  },
   ref,
 ) {
   const reactId = useId();
-  const id = idProp ?? `cb-${reactId}`;
+  const { controlProps, invalid } = useFieldControl(
+    {
+      id: idProp,
+      'aria-describedby': ariaDescribedBy,
+      'aria-invalid': ariaInvalid,
+      'aria-required': ariaRequired,
+      'aria-label': ariaLabel,
+      'aria-labelledby': ariaLabelledBy,
+    },
+    label || ariaLabel || ariaLabelledBy ? 'choice' : 'input',
+  );
+  const id = controlProps.id ?? `cb-${reactId}`;
+  const ownLabelId = `cb-${reactId}-label`;
+  // A name that came from the field is followed by the control's own words.
+  const labelledBy =
+    label && ariaLabelledBy === undefined && controlProps['aria-labelledby']
+      ? `${controlProps['aria-labelledby']} ${ownLabelId}`
+      : controlProps['aria-labelledby'];
 
   return (
     <span
@@ -45,7 +74,6 @@ export const Checkbox = forwardRef<HTMLButtonElement, CheckboxProps>(function Ch
     >
       <RadixCheckbox.Root
         ref={ref}
-        id={id}
         className={cn(
           'relative grid place-items-center',
           TOGGLE_TAP_AREA,
@@ -53,10 +81,15 @@ export const Checkbox = forwardRef<HTMLButtonElement, CheckboxProps>(function Ch
           'bg-panel border-border-strong',
           'data-[state=checked]:bg-primary data-[state=checked]:border-primary',
           'data-[state=indeterminate]:bg-primary data-[state=indeterminate]:border-primary',
+          invalid &&
+            'border-err data-[state=checked]:border-err data-[state=indeterminate]:border-err',
           'transition-[background,border-color] duration-(--duration-micro)',
           'focus-visible:ring-focus-ring outline-none focus-visible:ring-[3px]',
         )}
         {...props}
+        {...controlProps}
+        id={id}
+        aria-labelledby={labelledBy}
       >
         <RadixCheckbox.Indicator
           className={cn('text-on-primary leading-none', 'text-[length:var(--check-mark-text)]')}
@@ -65,7 +98,11 @@ export const Checkbox = forwardRef<HTMLButtonElement, CheckboxProps>(function Ch
         </RadixCheckbox.Indicator>
       </RadixCheckbox.Root>
       {label && (
-        <label htmlFor={id} className="cursor-pointer text-[length:var(--control-label-text)]">
+        <label
+          id={ownLabelId}
+          htmlFor={id}
+          className="cursor-pointer text-[length:var(--control-label-text)]"
+        >
           {label}
         </label>
       )}

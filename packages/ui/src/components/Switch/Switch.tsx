@@ -5,6 +5,7 @@ import { forwardRef, useId, type ReactNode } from 'react';
 
 import { cn } from '../../utils/cn';
 import { TOGGLE_TAP_AREA } from '../../utils/tap-area';
+import { useFieldControl } from '../Field';
 
 export interface SwitchProps extends Omit<RadixSwitch.SwitchProps, 'asChild' | 'children'> {
   /** Optional inline label rendered to the right of the switch. */
@@ -31,11 +32,40 @@ const thumbClasses = {
 } as const;
 
 export const Switch = forwardRef<HTMLButtonElement, SwitchProps>(function Switch(
-  { label, size = 'md', density, className, id: idProp, ...props },
+  {
+    label,
+    size = 'md',
+    density,
+    className,
+    id: idProp,
+    'aria-describedby': ariaDescribedBy,
+    'aria-invalid': ariaInvalid,
+    'aria-required': ariaRequired,
+    'aria-label': ariaLabel,
+    'aria-labelledby': ariaLabelledBy,
+    ...props
+  },
   ref,
 ) {
   const reactId = useId();
-  const id = idProp ?? `sw-${reactId}`;
+  const { controlProps, invalid } = useFieldControl(
+    {
+      id: idProp,
+      'aria-describedby': ariaDescribedBy,
+      'aria-invalid': ariaInvalid,
+      'aria-required': ariaRequired,
+      'aria-label': ariaLabel,
+      'aria-labelledby': ariaLabelledBy,
+    },
+    label || ariaLabel || ariaLabelledBy ? 'choice' : 'input',
+  );
+  const id = controlProps.id ?? `sw-${reactId}`;
+  const ownLabelId = `sw-${reactId}-label`;
+  // A name that came from the field is followed by the control's own words.
+  const labelledBy =
+    label && ariaLabelledBy === undefined && controlProps['aria-labelledby']
+      ? `${controlProps['aria-labelledby']} ${ownLabelId}`
+      : controlProps['aria-labelledby'];
 
   return (
     <span
@@ -52,16 +82,19 @@ export const Switch = forwardRef<HTMLButtonElement, SwitchProps>(function Switch
     >
       <RadixSwitch.Root
         ref={ref}
-        id={id}
         className={cn(
           'relative inline-flex shrink-0 cursor-pointer rounded-full border transition-colors duration-(--duration-micro)',
           'bg-panel-2 border-border data-[state=checked]:bg-primary data-[state=checked]:border-primary',
+          invalid && 'border-err data-[state=checked]:border-err',
           'focus-visible:ring-focus-ring outline-none focus-visible:ring-[3px]',
           'disabled:cursor-not-allowed',
           TOGGLE_TAP_AREA,
           trackClasses[size],
         )}
         {...props}
+        {...controlProps}
+        id={id}
+        aria-labelledby={labelledBy}
       >
         <RadixSwitch.Thumb
           className={cn(
@@ -72,7 +105,11 @@ export const Switch = forwardRef<HTMLButtonElement, SwitchProps>(function Switch
         />
       </RadixSwitch.Root>
       {label && (
-        <label htmlFor={id} className="cursor-pointer text-[length:var(--control-label-text)]">
+        <label
+          id={ownLabelId}
+          htmlFor={id}
+          className="cursor-pointer text-[length:var(--control-label-text)]"
+        >
           {label}
         </label>
       )}
