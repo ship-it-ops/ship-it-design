@@ -178,6 +178,20 @@ describe('checkTints', () => {
     expect(pair!.ratio!.toFixed(2)).toBe('4.28');
   });
 
+  it('passes the default themes at every accent hue', () => {
+    const problems: string[] = [];
+    for (let hue = 0; hue < 360; hue += 5) {
+      const results = checkTints({}, { hue });
+      expect(results).toHaveLength(66);
+      for (const result of results) {
+        if (result.status !== 'pass') {
+          problems.push(`hue ${hue} ${result.theme}: ${result.pair} ${result.status}`);
+        }
+      }
+    }
+    expect(problems).toEqual([]);
+  });
+
   it('leaves the pairs of checkConfig as they are', () => {
     const results = checkConfig(statusText);
     expect(results).toHaveLength(108);

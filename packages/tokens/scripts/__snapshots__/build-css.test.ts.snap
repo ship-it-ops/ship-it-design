@@ -210,9 +210,9 @@ exports[`build-css > matches the generated tokens.css snapshot 1`] = `
   --color-ok-fg: #000000;
   --color-warn-fg: #ffffff;
   --color-err-fg: #ffffff;
-  --color-ok-text: oklch(0.5 0.17 150);
-  --color-warn-text: oklch(0.5 0.17 75);
-  --color-err-text: oklch(0.5 0.19 25);
+  --color-ok-text: oklch(0.44 0.17 150);
+  --color-warn-text: oklch(0.47 0.17 75);
+  --color-err-text: oklch(0.49 0.19 25);
   --color-cta-from: oklch(0.96 0.02 260);
   --color-cta-to: oklch(0.94 0.03 300);
   --color-rating: oklch(0.6 0.17 80);
