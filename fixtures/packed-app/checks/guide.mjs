@@ -1,22 +1,37 @@
-/** Every file that the guide "Your first app" shows is the app's own file, word for word. */
+/**
+ * Every file that the guide "Your first app" shows is the app's own file, word for word. Of
+ * `package.json`, whose name and versions differ, it is the scripts.
+ */
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
 
 export const name = 'guide';
 
 const GUIDE = 'apps/docs-site/app/(docs)/get-started/first-app/page.mdx';
 
-/** With fewer, the guide lost a file, or this check no longer finds them. */
-const LEAST_FILES = 6;
+/** The files the guide shows with their path in a comment. One it lost is not compared. */
+const SHOWN = [
+  'index.html',
+  'ship-it.config.ts',
+  'src/App.test.tsx',
+  'src/App.tsx',
+  'src/app.css',
+  'src/link.tsx',
+  'src/main.tsx',
+  'src/theme.config.ts',
+  'tsconfig.json',
+  'vite.config.ts',
+];
 
 const CODE_BLOCK = /^```[^\n]*\n([\s\S]*?)^```[ \t]*$/gm;
 
 /** A first line that is a comment with a path and nothing else, in each of the three forms. */
 const PATH_COMMENT = /^(?:\/\/ (\S+)|\/\* (\S+) \*\/|<!-- (\S+) -->)$/;
 
-/** The code blocks of the page that are files of the app: the path, and the text under it. */
-function filesIn(page) {
-  return [...page.matchAll(CODE_BLOCK)].flatMap(([, block]) => {
+/** The code blocks that are files of the app: the path, and the text under it. */
+function filesIn(blocks) {
+  return blocks.flatMap((block) => {
     const [firstLine, ...rest] = block.split('\n');
     const comment = PATH_COMMENT.exec(firstLine);
     if (comment === null) return [];
@@ -35,12 +50,25 @@ function firstDifference(shown, actual) {
 }
 
 export async function run({ appDir, repoRoot }) {
-  const files = filesIn(readFileSync(path.join(repoRoot, GUIDE), 'utf8'));
+  const page = readFileSync(path.join(repoRoot, GUIDE), 'utf8');
+  const blocks = [...page.matchAll(CODE_BLOCK)].map(([, block]) => block);
+  const files = filesIn(blocks);
 
   const problems = [];
-  if (files.length < LEAST_FILES) {
-    problems.push(`The guide shows ${files.length} files of the app, fewer than ${LEAST_FILES}`);
+  for (const file of SHOWN) {
+    if (!files.some((shown) => shown.file === file)) problems.push(`${file}: not in the guide`);
   }
+
+  // These two have no comment with a path: JSON has no comments, and the other is a plain list.
+  const { scripts } = JSON.parse(readFileSync(path.join(appDir, 'package.json'), 'utf8'));
+  const shownPackage = blocks.find((block) => block.startsWith('{') && block.includes('"scripts"'));
+  if (!shownPackage || !isDeepStrictEqual(JSON.parse(shownPackage).scripts, scripts)) {
+    problems.push("package.json: the guide does not show the app's scripts");
+  }
+  if (!blocks.includes(readFileSync(path.join(appDir, '.gitignore'), 'utf8'))) {
+    problems.push('.gitignore: not in the guide as it is in the app');
+  }
+
   for (const { file, text } of files) {
     const appFile = path.join(appDir, file);
     if (!existsSync(appFile)) {
