@@ -3,8 +3,8 @@
 import * as RadixPopover from '@radix-ui/react-popover';
 import { forwardRef } from 'react';
 
-import { useStickyTriggerFocus } from '../../hooks/useStickyTriggerFocus';
 import { cn } from '../../utils/cn';
+import { withStickyTriggerFocus } from '../../utils/sticky-focus';
 
 export const PopoverRoot = RadixPopover.Root;
 export const PopoverTrigger = RadixPopover.Trigger;
@@ -18,11 +18,11 @@ export const PopoverContent = forwardRef<HTMLDivElement, RadixPopover.PopoverCon
     { className, align = 'start', sideOffset = 6, onCloseAutoFocus, ...props },
     ref,
   ) {
-    const focusProps = useStickyTriggerFocus(ref, onCloseAutoFocus);
     return (
       <RadixPopover.Portal>
         <RadixPopover.Content
-          {...focusProps}
+          ref={ref}
+          onCloseAutoFocus={withStickyTriggerFocus(onCloseAutoFocus)}
           align={align}
           sideOffset={sideOffset}
           className={cn(

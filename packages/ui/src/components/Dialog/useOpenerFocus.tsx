@@ -45,7 +45,18 @@ function findOpener(): Opener | null {
   }
   if (!(element instanceof HTMLElement) || element === document.body) return null;
   const panel = element.closest('[role="dialog"], [role="alertdialog"]');
-  return { element, panel, below: panel ? (openOverlays.at(-1) ?? null) : null };
+  return { element, panel, below: panel ? withoutGone(openOverlays.at(-1) ?? null) : null };
+}
+
+/**
+ * `opener`, or the first under it that has not gone together with its panel.
+ * Overlays that keep giving way to each other would otherwise hold every panel
+ * there has been.
+ */
+function withoutGone(opener: Opener | null): Opener | null {
+  let kept = opener;
+  while (kept?.panel && !kept.panel.isConnected && !kept.element.isConnected) kept = kept.below;
+  return kept;
 }
 
 /**

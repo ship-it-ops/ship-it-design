@@ -5,8 +5,8 @@ import { IconGlyph } from '@ship-it-ui/icons';
 import { Children, forwardRef, useId, type ReactNode } from 'react';
 
 import { useScrollTabStop } from '../../hooks/useScrollTabStop';
-import { useStickyTriggerFocus } from '../../hooks/useStickyTriggerFocus';
 import { cn } from '../../utils/cn';
+import { withStickyTriggerFocus } from '../../utils/sticky-focus';
 import { ToastFocusBranch } from '../Toast/ToastFocusBranch';
 
 import { useOpenerFocus } from './useOpenerFocus';
@@ -79,12 +79,12 @@ export const DialogContent = forwardRef<HTMLDivElement, DialogContentProps>(func
   },
   ref,
 ) {
-  const focusProps = useStickyTriggerFocus(ref, onCloseAutoFocus);
   return (
     <DialogPortal>
       <DialogOverlay />
       <RadixDialog.Content
-        {...focusProps}
+        ref={ref}
+        onCloseAutoFocus={withStickyTriggerFocus(onCloseAutoFocus)}
         className={cn(
           'z-modal fixed top-1/2 left-1/2 w-[calc(100%-40px)] -translate-x-1/2 -translate-y-1/2 p-6',
           'bg-panel border-border-strong rounded-lg border shadow-lg',
