@@ -16,10 +16,13 @@
  * - `THIRD-PARTY-NOTICES.txt`: the licence of every package the bundle took code from, with the
  *   text of its licence and notice files.
  *
- * The packages are those of esbuild's metafile, and those that Mermaid and its parser were
- * published with already merged into their own files, such as `js-yaml`. esbuild cannot see these:
- * they are read from the comments that name each merged file. Nothing installs them, so their
- * licences are kept in `inlined-licences/`; the build fails when one is missing there.
+ * The packages are those of esbuild's metafile, and those that a bundled package was published
+ * with already merged into its own files, such as `js-yaml` in Mermaid. esbuild cannot see these.
+ * Mermaid's files name most of theirs in comments, which are read; the others are recorded in
+ * `MERGED`, by hand. Their licences are kept in `inlined-licences/`. The build fails when one is
+ * missing there, when a package in `MERGED` changes version, and when a package declares a
+ * dependency that it never imports and nothing here explains. One thing is not caught: a package
+ * new to the frame that merged something it declares only as a development dependency.
  *
  * Exit status: 0 when the frame is written, 1 when a check fails.
  */
@@ -55,6 +58,47 @@ const ELK_STUB =
   "export const render = () => { throw new Error('The ELK layout is not available in the diagram sandbox.'); };";
 /** Text that only ELK's code carries: its package name and its Java package name. */
 const ELK_TEXT = /elkjs|org\.eclipse\.elk/i;
+
+/**
+ * What bundled packages were published with merged into their files and no comment names, by the
+ * version that was looked at. When one changes version, look again: at its source map, at the
+ * dependencies it declares, development ones included, and at the lock file of its release.
+ */
+const MERGED = {
+  '@upsetjs/venn.js@2.0.0': ['fmin@0.0.4'],
+  'cytoscape@3.35.1': ['heap@0.2.7', 'lodash@4.18.1'],
+  // The one d3-sankey uses, which imports internmap.
+  'd3-array@2.12.1': [],
+  'd3-array@3.2.5': ['internmap@2.0.3'],
+  // No lock file is published. delaunator's code is that of 5.1.0; robust-predicates is the
+  // newest release at the time, which that delaunator accepts.
+  'd3-delaunay@6.0.6': ['delaunator@5.1.0', 'robust-predicates@3.0.3'],
+  'roughjs@4.6.6': [
+    'hachure-fill@0.5.2',
+    'path-data-parser@0.1.0',
+    'points-on-curve@0.2.0',
+    'points-on-path@0.2.1',
+  ],
+  'vscode-uri@3.1.0': ['path-browserify@1.0.1'],
+};
+
+/**
+ * Dependencies that a bundled package declares and the frame does not carry: for a command line,
+ * for types alone, or for a part of the package that is not bundled.
+ */
+const NOT_BUNDLED = {
+  '@chevrotain/cst-dts-gen': ['@chevrotain/types'],
+  '@chevrotain/gast': ['@chevrotain/types'],
+  '@iconify/utils': ['@antfu/install-pkg', '@iconify/types', 'import-meta-resolve'],
+  '@mermaid-js/parser': ['@chevrotain/types'],
+  chevrotain: ['@chevrotain/types'],
+  'd3-dsv': ['commander', 'iconv-lite', 'rw'],
+  'd3-scale-chromatic': ['d3-scale'],
+  'dagre-d3-es': ['d3'],
+  katex: ['commander'],
+  // Replaced by the stub above.
+  mermaid: ['elkjs'],
+};
 
 const LICENCE_FILE = /^(licen[sc]e|copying)(\.[a-z]+)?$/i;
 const NOTICE_FILE = /^(third[-_]?party[-_]?)?notices?(\.[a-z]+)?$/i;
@@ -104,14 +148,58 @@ const stubElk = {
  * `node_modules` belongs to the innermost package.
  */
 function packageDirs(metafile) {
-  const dirs = new Set();
-  for (const input of Object.keys(metafile.inputs)) {
+  const dirs = new Map();
+  for (const [input, { imports }] of Object.entries(metafile.inputs)) {
     // Inputs a plugin made up, such as the ELK stub, live in a namespace and on no disk.
     if (/^[\w-]+:/.test(input)) continue;
     const match = /^(.*node_modules\/(?:@[^/]+\/)?[^/]+)\//.exec(input);
-    if (match) dirs.add(path.resolve(PACKAGE_DIR, match[1]));
+    if (!match) continue;
+    const dir = path.resolve(PACKAGE_DIR, match[1]);
+    if (!dirs.has(dir)) dirs.set(dir, new Set());
+    for (const { original } of imports) {
+      const imported = /^(?:@[^/]+\/)?[^./][^/]*/.exec(original ?? '')?.[0];
+      if (imported) dirs.get(dir).add(imported);
+    }
   }
-  return [...dirs];
+  return dirs;
+}
+
+/** `name@version`, in which the name can start with `@`, as `{ name, version }`. */
+function splitId(id) {
+  const at = id.lastIndexOf('@');
+  return { name: id.slice(0, at), version: id.slice(at + 1) };
+}
+
+/**
+ * The packages that `MERGED` records for the bundled `hosts`, each with its `manifest` and the
+ * names it `imported`. Throws for a host it records at another version, and for a dependency
+ * that a host declares and never imports and that neither table explains.
+ */
+export function mergedPackages(hosts) {
+  const recorded = new Set(Object.keys(MERGED).map((id) => splitId(id).name));
+  return hosts.flatMap(({ manifest, imported }) => {
+    const host = `${manifest.name}@${manifest.version}`;
+    const merged = (MERGED[host] ?? []).map(splitId);
+    if (!MERGED[host] && recorded.has(manifest.name)) {
+      throw new Error(
+        `build-frame: ${host} is new. Look at which packages it was published with merged into its files, and update MERGED in scripts/build-frame.mjs.`,
+      );
+    }
+    const explained = new Set([
+      ...imported,
+      ...merged.map(({ name }) => name),
+      ...(NOT_BUNDLED[manifest.name] ?? []),
+    ]);
+    const hidden = Object.keys(manifest.dependencies ?? {}).filter(
+      (name) => !explained.has(name) && !name.startsWith('@types/'),
+    );
+    if (hidden.length > 0) {
+      throw new Error(
+        `build-frame: ${host} declares ${hidden.join(', ')} and never imports it. If its code was merged into the files of ${manifest.name}, add it to MERGED in scripts/build-frame.mjs, else to NOT_BUNDLED.`,
+      );
+    }
+    return merged;
+  });
 }
 
 /**
@@ -135,26 +223,31 @@ export function inlinedPackages(text) {
   });
 }
 
-/** The merged packages of every bundled file, but for those `known` lists at the same version. */
-function inlinedInBundle(metafile, known, readPackageAt) {
-  const found = new Map(known.map((pkg) => [`${pkg.name}@${pkg.version}`, null]));
+/** The packages merged into those installed, `hosts`, but for the ones installed as well. */
+function mergedInBundle(metafile, hosts, readPackageAt) {
+  const inlined = new Map();
   for (const input of Object.keys(metafile.inputs)) {
     if (/^[\w-]+:/.test(input) || !input.includes('node_modules/')) continue;
     const text = readFileSync(path.resolve(PACKAGE_DIR, input), 'utf8');
-    for (const { name, version } of inlinedPackages(text)) {
-      const id = `${name}@${version}`;
-      if (found.has(id)) continue;
-      const licences = path.join(INLINED_LICENCES, name);
-      if (!existsSync(licences)) {
-        throw new Error(
-          `build-frame: Mermaid carries ${id} merged into its files, and scripts/inlined-licences has no folder for it; frame.js cannot carry its notice.`,
-        );
-      }
-      const { manifest, files } = readPackageAt(licences);
-      found.set(id, { manifest: { ...manifest, version }, files });
-    }
+    for (const pkg of inlinedPackages(text)) inlined.set(`${pkg.name}@${pkg.version}`, pkg);
   }
-  return [...found.values()].filter(Boolean);
+  const inlinedHosts = [...inlined.values()].map((manifest) => ({ manifest, imported: [] }));
+  const found = new Map(inlined);
+  for (const pkg of mergedPackages([...hosts, ...inlinedHosts])) {
+    found.set(`${pkg.name}@${pkg.version}`, pkg);
+  }
+  for (const { manifest } of hosts) found.delete(`${manifest.name}@${manifest.version}`);
+
+  return [...found].map(([id, { name, version }]) => {
+    const licences = path.join(INLINED_LICENCES, name);
+    if (!existsSync(licences)) {
+      throw new Error(
+        `build-frame: ${id} is merged into the files of a bundled package, and scripts/inlined-licences has no folder for it; frame.js cannot carry its notice.`,
+      );
+    }
+    const { manifest, files } = readPackageAt(licences);
+    return { manifest: { ...manifest, version }, files };
+  });
 }
 
 /** The licence a manifest declares: its `license` string, or the types in an older `licenses`. */
@@ -170,13 +263,12 @@ function declaredLicence(manifest) {
 
 /** What the notices need from each bundled package, sorted by name. Throws for one with no licence. */
 function bundledPackages(metafile, readPackageAt) {
-  const installed = packageDirs(metafile).map((dir) => readPackageAt(dir));
-  const inlined = inlinedInBundle(
-    metafile,
-    installed.map(({ manifest }) => manifest),
-    readPackageAt,
-  );
-  const packages = [...installed, ...inlined].map(({ manifest, files }) => {
+  const installed = [...packageDirs(metafile)].map(([dir, imported]) => ({
+    ...readPackageAt(dir),
+    imported,
+  }));
+  const merged = mergedInBundle(metafile, installed, readPackageAt);
+  const packages = [...installed, ...merged].map(({ manifest, files }) => {
     const licence = declaredLicence(manifest);
     const licenceFiles = files.filter((file) => LICENCE_FILE.test(file.name));
     const noticeFiles = files.filter((file) => NOTICE_FILE.test(file.name));

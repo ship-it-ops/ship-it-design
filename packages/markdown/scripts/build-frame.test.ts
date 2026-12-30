@@ -17,7 +17,13 @@ import { fileURLToPath } from 'node:url';
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { BUILD_PLACEHOLDER, buildFrame, inlinedPackages, readPackage } from './build-frame.mjs';
+import {
+  BUILD_PLACEHOLDER,
+  buildFrame,
+  inlinedPackages,
+  mergedPackages,
+  readPackage,
+} from './build-frame.mjs';
 
 const SCRIPTS = path.dirname(fileURLToPath(import.meta.url));
 const CHECK_FRAME = path.join(SCRIPTS, 'check-frame.mjs');
@@ -130,6 +136,47 @@ describe('the record of the bundled packages', () => {
     expect(notices).toContain('Vitaly Puzrin');
     // Mermaid's own notices, for the code it ported.
     expect(notices).toContain('--- THIRD_PARTY_NOTICES ---');
+  });
+
+  it('lists the packages that other bundled packages were published with merged into their files', () => {
+    const notices = read(path.join(frameDir, 'THIRD-PARTY-NOTICES.txt'));
+    const script = read(path.join(frameDir, 'frame.js'));
+    // Text of four of them that minifying keeps.
+    for (const text of ['nlargest', 'Param not a number', 'Path must be a string', 'Bad segment']) {
+      expect(script).toContain(text);
+    }
+    const merged = {
+      delaunator: 'ISC',
+      fmin: 'BSD-3-Clause',
+      'hachure-fill': 'MIT',
+      heap: 'MIT',
+      internmap: 'ISC',
+      lodash: 'MIT',
+      'path-browserify': 'MIT',
+      'path-data-parser': 'MIT',
+      'points-on-curve': 'MIT',
+      'points-on-path': 'MIT',
+      'robust-predicates': 'Unlicense',
+    };
+    for (const [name, licence] of Object.entries(merged)) {
+      expect(notices).toContain(`\n${name}@${packages()[name]?.at(-1)}\nLicense: ${licence}\n`);
+    }
+  });
+
+  it('knows what a package has merged only for the version that was looked at', () => {
+    const host = (name: string, version: string, dependencies = {}) => ({
+      manifest: { name, version, dependencies },
+      imported: new Set(['used']),
+    });
+    expect(mergedPackages([host('@upsetjs/venn.js', '2.0.0')])).toEqual([
+      { name: 'fmin', version: '0.0.4' },
+    ]);
+    expect(() => mergedPackages([host('@upsetjs/venn.js', '2.0.1')])).toThrow(/venn\.js@2\.0\.1/);
+    // A dependency that is declared and never imported was merged, or is not needed here.
+    expect(mergedPackages([host('a', '1.0.0', { used: '1', '@types/x': '1' })])).toEqual([]);
+    expect(() => mergedPackages([host('a', '1.0.0', { hidden: '1' })])).toThrow(
+      /a@1\.0\.0.*hidden/,
+    );
   });
 
   it('reads the name and version of a merged package from the comment before it', () => {
