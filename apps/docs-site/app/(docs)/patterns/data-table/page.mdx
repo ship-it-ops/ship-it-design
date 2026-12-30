@@ -107,6 +107,11 @@ Two column fields set what the select says:
   options stand alone in the list, so write labels that make sense
   without the column's name.
 
+The select's own words, "Sort by", "Default order", "Sort ascending" and
+"Sort descending", come from the nearest `LabelsProvider`, or are these
+when it does not set them. See
+[Your own words](/foundations/voice-and-content#your-own-words).
+
 Narrow the browser window below the `md` breakpoint to see the select in
 the preview.
 
@@ -131,10 +136,11 @@ only where the headers are hidden, typically with
   called with the next sort. A chosen column keeps the current
   direction, or sorts `asc` when nothing was sorted; an option from
   `sortLabels` sets its own direction; the default order gives `null`.
-- **`label?: string`** — accessible name of the select. Default
-  `'Sort by'`.
+- **`label?: string`** — accessible name of the select. Defaults to
+  the `sortBy` word of the nearest `LabelsProvider`, else `'Sort by'`.
 - **`unsortedLabel?: string`** — label of the option that clears the
-  sort. Default `'Default order'`.
+  sort. Defaults to the `defaultOrder` word of the nearest
+  `LabelsProvider`, else `'Default order'`.
 - **`className?: string`** — class for the row that holds the select
   and the direction button.
 

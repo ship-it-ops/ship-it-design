@@ -2,6 +2,7 @@
 
 import { Fragment, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 
+import { useDefaultLabels } from '../../components/LabelsProvider/LabelsProvider';
 import { StatusRegion } from '../../components/StatusRegion';
 import { EmptyState } from '../EmptyState';
 import { ErrorState } from '../ErrorState';
@@ -97,18 +98,20 @@ export interface DataStateProps {
   /**
    * Announced when the error state goes while it has focus and the content that
    * replaces it has nothing to focus, so the user hears that the retry worked.
-   * Default `'Loaded.'`.
+   * Defaults to the `loaded` word of the nearest `LabelsProvider`, else
+   * `'Loaded.'`.
    */
   loadedLabel?: string;
   /**
    * What is loading, in words: the default loading state's label and the text
-   * announced while the loading state shows. Default `'Reading your world.'`.
+   * announced while the loading state shows. Defaults to the `loading` word of
+   * the nearest `LabelsProvider`, else `'Reading your world.'`.
    */
   loadingLabel?: string;
   /**
    * The default empty state's title and the text announced while the empty
-   * state shows, also when `emptyState` replaces the default. Default
-   * `'Nothing to show'`.
+   * state shows, also when `emptyState` replaces the default. Defaults to the
+   * `empty` word of the nearest `LabelsProvider`, else `'Nothing to show'`.
    */
   emptyLabel?: string;
   /**
@@ -398,14 +401,20 @@ export function DataState({
   onRetry,
   retrying,
   focusAfterRetry,
-  loadedLabel = 'Loaded.',
-  loadingLabel = 'Reading your world.',
-  emptyLabel = 'Nothing to show',
+  loadedLabel,
+  loadingLabel,
+  emptyLabel,
   loadingState,
   errorState,
   emptyState,
   children,
 }: DataStateProps) {
+  const labels = useDefaultLabels();
+  // Worked out once, so what is announced is what the state shows.
+  const loadedText = loadedLabel === undefined ? labels.loaded : loadedLabel;
+  const loadingText = loadingLabel === undefined ? labels.loading : loadingLabel;
+  const emptyText = emptyLabel === undefined ? labels.empty : emptyLabel;
+
   const failed = isFailure(error);
   const shown: Shown = failed ? 'error' : loading ? 'loading' : empty ? 'empty' : 'content';
   const statusRef = useRef<HTMLSpanElement>(null);
@@ -443,14 +452,14 @@ export function DataState({
   } else if (shown === 'loading') {
     state =
       loadingState === undefined ? (
-        <LoadingState label={loadingLabel} announce={false} />
+        <LoadingState label={loadingText} announce={false} />
       ) : (
         loadingState
       );
-    message = loadingLabel;
+    message = loadingText;
   } else if (shown === 'empty') {
-    state = emptyState === undefined ? <EmptyState title={emptyLabel} /> : emptyState;
-    message = emptyLabel;
+    state = emptyState === undefined ? <EmptyState title={emptyText} /> : emptyState;
+    message = emptyText;
   } else {
     state = typeof children === 'function' ? children() : children;
     message = loadedNotice;
@@ -469,7 +478,7 @@ export function DataState({
         failureKey={failureKey}
         statusRef={statusRef}
         focusAfterRetry={focusAfterRetry}
-        loadedLabel={loadedLabel}
+        loadedLabel={loadedText}
         onLoaded={setLoadedNotice}
       />
     </>

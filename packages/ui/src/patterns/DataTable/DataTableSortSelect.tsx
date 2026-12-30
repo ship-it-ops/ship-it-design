@@ -3,6 +3,7 @@
 import { IconGlyph } from '@ship-it-ui/icons';
 
 import { IconButton } from '../../components/Button/IconButton';
+import { useDefaultLabels } from '../../components/LabelsProvider/LabelsProvider';
 import { Select, type SelectOption } from '../../components/Select/Select';
 import { cn } from '../../utils/cn';
 
@@ -21,6 +22,10 @@ import type { DataTableColumn, DataTableSort } from './DataTable';
  * loses the generic type, so it is a plain function: it takes no ref and
  * spreads no other props, since it renders two controls in a row that only
  * `className` styles.
+ *
+ * The name of the direction button is the `sortAscending` or `sortDescending`
+ * word of the nearest `LabelsProvider`, else "Sort ascending" or "Sort
+ * descending".
  */
 
 export interface DataTableSortSelectProps<T> {
@@ -38,9 +43,15 @@ export interface DataTableSortSelectProps<T> {
    * `sortLabels` sets its own direction; the default order gives `null`.
    */
   onSortChange: (sort: DataTableSort | null) => void;
-  /** Accessible name of the select. */
+  /**
+   * Accessible name of the select. Defaults to the `sortBy` word of the nearest
+   * `LabelsProvider`, else `'Sort by'`.
+   */
   label?: string;
-  /** Label of the option that clears the sort. */
+  /**
+   * Label of the option that clears the sort. Defaults to the `defaultOrder`
+   * word of the nearest `LabelsProvider`, else `'Default order'`.
+   */
   unsortedLabel?: string;
   /** Class for the row that holds the select and the direction button. */
   className?: string;
@@ -70,15 +81,16 @@ export function DataTableSortSelect<T>({
   columns,
   sort,
   onSortChange,
-  label = 'Sort by',
-  unsortedLabel = 'Default order',
+  label,
+  unsortedLabel,
   className,
 }: DataTableSortSelectProps<T>) {
+  const labels = useDefaultLabels();
   const sortable = columns.filter((col) => col.accessor);
   // The table ignores a sort on a column that cannot sort, so this shows it as unsorted too.
   const activeSort = sort && sortable.some((col) => col.key === sort.key) ? sort : null;
   const choices: SortChoice[] = [
-    { label: unsortedLabel, key: null },
+    { label: unsortedLabel === undefined ? labels.defaultOrder : unsortedLabel, key: null },
     ...sortable.flatMap(columnChoices),
   ];
   // An option's value is its index in `choices`: a column's key may hold any
@@ -98,7 +110,7 @@ export function DataTableSortSelect<T>({
   return (
     <div className={cn('flex items-center gap-2', className)}>
       <Select
-        aria-label={label}
+        aria-label={label === undefined ? labels.sortBy : label}
         options={options}
         value={String(activeIndex)}
         onValueChange={(value) => {
@@ -113,7 +125,7 @@ export function DataTableSortSelect<T>({
         icon={
           <IconGlyph name={!activeSort ? 'sort' : activeSort.direction === 'asc' ? 'up' : 'down'} />
         }
-        aria-label={nextDirection === 'asc' ? 'Sort ascending' : 'Sort descending'}
+        aria-label={nextDirection === 'asc' ? labels.sortAscending : labels.sortDescending}
         disabled={!activeSort}
         onClick={() => {
           if (activeSort) onSortChange({ key: activeSort.key, direction: nextDirection });

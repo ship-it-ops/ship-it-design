@@ -2,6 +2,7 @@
 
 import { forwardRef, type HTMLAttributes, type ReactNode } from 'react';
 
+import { useDefaultLabels } from '../../components/LabelsProvider/LabelsProvider';
 import { VisuallyHidden } from '../../components/VisuallyHidden';
 import { cn } from '../../utils/cn';
 import { Spinner } from '../Spinner';
@@ -26,7 +27,10 @@ const layouts = {
 } as const;
 
 export interface LoadingStateProps extends HTMLAttributes<HTMLDivElement> {
-  /** What is loading, in words. Default `'Reading your world.'`. */
+  /**
+   * What is loading, in words. Defaults to the `loading` word of the nearest
+   * `LabelsProvider`, else `'Reading your world.'`.
+   */
   label?: ReactNode;
   /**
    * Hide the label from view. It is kept for assistive technology, in a
@@ -65,7 +69,7 @@ export interface LoadingStateProps extends HTMLAttributes<HTMLDivElement> {
 
 export const LoadingState = forwardRef<HTMLDivElement, LoadingStateProps>(function LoadingState(
   {
-    label = 'Reading your world.',
+    label,
     hideLabel = false,
     size = 'md',
     layout = 'block',
@@ -76,6 +80,8 @@ export const LoadingState = forwardRef<HTMLDivElement, LoadingStateProps>(functi
   },
   ref,
 ) {
+  const labels = useDefaultLabels();
+  const text = label === undefined ? labels.loading : label;
   return (
     <div
       ref={ref}
@@ -92,9 +98,9 @@ export const LoadingState = forwardRef<HTMLDivElement, LoadingStateProps>(functi
     >
       <Spinner decorative size={size} />
       {hideLabel ? (
-        <VisuallyHidden>{label}</VisuallyHidden>
+        <VisuallyHidden>{text}</VisuallyHidden>
       ) : (
-        <span className={cn('text-text-muted', labelSizes[size])}>{label}</span>
+        <span className={cn('text-text-muted', labelSizes[size])}>{text}</span>
       )}
     </div>
   );

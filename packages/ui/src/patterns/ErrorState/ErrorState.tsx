@@ -3,6 +3,7 @@
 import { IconGlyph } from '@ship-it-ui/icons';
 import { forwardRef, type HTMLAttributes, type Key, type ReactNode } from 'react';
 
+import { useDefaultLabels } from '../../components/LabelsProvider/LabelsProvider';
 import { type HeadingLevel } from '../../utils/Heading';
 import { EmptyState } from '../EmptyState';
 import { FocusKeepingButton } from '../FocusKeepingButton';
@@ -26,8 +27,9 @@ import { FocusKeepingButton } from '../FocusKeepingButton';
 
 export interface ErrorStateProps extends Omit<HTMLAttributes<HTMLDivElement>, 'title'> {
   /**
-   * Title heading. Default `'We lost the thread.'`, the voice guide's line for a
-   * failure. An application with its own voice replaces it here.
+   * Title heading. Defaults to the `errorTitle` word of the nearest
+   * `LabelsProvider`, else `'We lost the thread.'`, the voice guide's line for a
+   * failure. `null` shows no title.
    */
   title?: ReactNode;
   /** Heading level for the title. Default `'h3'`, as `EmptyState`. */
@@ -43,13 +45,19 @@ export interface ErrorStateProps extends Omit<HTMLAttributes<HTMLDivElement>, 't
    * the error.
    */
   reference?: ReactNode;
-  /** Word shown before the reference. Default `'Reference'`. */
+  /**
+   * Word shown before the reference. Defaults to the `reference` word of the
+   * nearest `LabelsProvider`, else `'Reference'`.
+   */
   referenceLabel?: ReactNode;
   /** Glyph or icon node shown in the plate. Default the `warn` glyph. */
   icon?: ReactNode;
   /** Called when the retry button is clicked. The button is shown only when this is given. */
   onRetry?: () => void;
-  /** Label of the retry button. Default `'Retry'`. */
+  /**
+   * Label of the retry button. Defaults to the `retry` word of the nearest
+   * `LabelsProvider`, else `'Retry'`.
+   */
   retryLabel?: ReactNode;
   /**
    * Whether a retry is under way. The retry button shows a spinner, is
@@ -78,14 +86,14 @@ export interface ErrorStateProps extends Omit<HTMLAttributes<HTMLDivElement>, 't
 
 export const ErrorState = forwardRef<HTMLDivElement, ErrorStateProps>(function ErrorState(
   {
-    title = 'We lost the thread.',
+    title,
     titleAs = 'h3',
     description,
     reference,
-    referenceLabel = 'Reference',
+    referenceLabel,
     icon = <IconGlyph name="warn" />,
     onRetry,
-    retryLabel = 'Retry',
+    retryLabel,
     retrying = false,
     action,
     live = 'assertive',
@@ -94,12 +102,14 @@ export const ErrorState = forwardRef<HTMLDivElement, ErrorStateProps>(function E
   },
   ref,
 ) {
+  const labels = useDefaultLabels();
+  const referenceWord = referenceLabel === undefined ? labels.reference : referenceLabel;
   const body =
     reference != null ? (
       <>
         {description}
         <span className="text-text-dim text-caption mt-1 block">
-          {referenceLabel}: <span className="font-mono">{reference}</span>
+          {referenceWord}: <span className="font-mono">{reference}</span>
         </span>
       </>
     ) : (
@@ -117,7 +127,7 @@ export const ErrorState = forwardRef<HTMLDivElement, ErrorStateProps>(function E
             busy={retrying}
             onClick={() => onRetry()}
           >
-            {retryLabel}
+            {retryLabel === undefined ? labels.retry : retryLabel}
           </FocusKeepingButton>
         )}
         {action}
@@ -131,7 +141,7 @@ export const ErrorState = forwardRef<HTMLDivElement, ErrorStateProps>(function E
       live={live}
       announceKey={announceKey}
       icon={icon}
-      title={title}
+      title={title === undefined ? labels.errorTitle : title}
       titleAs={titleAs}
       description={body}
       action={actions}

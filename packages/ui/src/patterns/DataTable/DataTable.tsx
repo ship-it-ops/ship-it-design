@@ -11,6 +11,7 @@ import {
   type ReactNode,
 } from 'react';
 
+import { useDefaultLabels } from '../../components/LabelsProvider/LabelsProvider';
 import { Anchor } from '../../components/LinkProvider';
 import { Skeleton } from '../../components/Skeleton';
 import { VisuallyHidden } from '../../components/VisuallyHidden';
@@ -203,7 +204,8 @@ export interface DataTableProps<T> {
   /**
    * Read by assistive technology in the first placeholder row while
    * `loading`, so a screen-reader user who moves into the table hears why it
-   * has no data. Default `'Reading your world.'`, the voice guide's line for
+   * has no data. Defaults to the `loading` word of the nearest
+   * `LabelsProvider`, else `'Reading your world.'`, the voice guide's line for
    * loading.
    */
   loadingLabel?: string;
@@ -611,9 +613,11 @@ export function DataTable<T>(props: DataTableProps<T> & { ref?: Ref<HTMLTableEle
     rowLinkColumn,
     loading = false,
     loadingRows = 5,
-    loadingLabel = 'Reading your world.',
+    loadingLabel,
     ref,
   } = props;
+  const labels = useDefaultLabels();
+  const loadingText = loadingLabel === undefined ? labels.loading : loadingLabel;
 
   const [sort, setSort] = useControllableState<DataTableSort | null>({
     value: sortProp,
@@ -863,7 +867,7 @@ export function DataTable<T>(props: DataTableProps<T> & { ref?: Ref<HTMLTableEle
             <tr key={rowIndex} className="border-border border-b last:border-0">
               {selectable && (
                 <td className={cn(TAP_HEIGHT, bodyPadding[size], selectFlushEdges)}>
-                  {rowIndex === 0 && <VisuallyHidden>{loadingLabel}</VisuallyHidden>}
+                  {rowIndex === 0 && <VisuallyHidden>{loadingText}</VisuallyHidden>}
                 </td>
               )}
               {columns.map((col, colIndex) => (
@@ -877,7 +881,7 @@ export function DataTable<T>(props: DataTableProps<T> & { ref?: Ref<HTMLTableEle
                     className={placeholderAlignClass[col.align ?? 'left']}
                   />
                   {rowIndex === 0 && col.key === loadingLabelKey && (
-                    <VisuallyHidden>{loadingLabel}</VisuallyHidden>
+                    <VisuallyHidden>{loadingText}</VisuallyHidden>
                   )}
                 </td>
               ))}
