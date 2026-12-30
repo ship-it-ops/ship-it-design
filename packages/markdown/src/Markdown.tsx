@@ -20,6 +20,7 @@ import renderMarkdown, { type Components, type ExtraProps, type Options } from '
 import remarkGfm from 'remark-gfm';
 
 import { defaultMarkdownLabels, type MarkdownLabels } from './labels';
+import { useLabels, useMarkdownDefaults } from './MarkdownProvider';
 import { isExternalUrl, safeUrl } from './safe-url';
 
 /** The level a heading renders at, from `h1` to `h6`. */
@@ -48,11 +49,15 @@ export interface MarkdownProps extends Omit<HTMLAttributes<HTMLDivElement>, 'chi
   /**
    * The level a top-level `#` heading renders at. Each deeper heading renders one level lower,
    * never below `h6`, so the text's headings sit under the page's own. Defaults to `2`.
+   *
+   * @default 2
    */
   headingLevel?: MarkdownHeadingLevel;
   /**
    * The size of the text: `'md'` for body text, `'sm'` for smaller text such as a comment or a
    * side panel. Defaults to `'md'`.
+   *
+   * @default 'md'
    */
   size?: 'sm' | 'md';
   /**
@@ -70,6 +75,8 @@ export interface MarkdownProps extends Omit<HTMLAttributes<HTMLDivElement>, 'chi
    * address on your own site, which each reader's browser then requests with their cookies
    * (`![x](/sign-out)`): keep images off if any address there does something when it is merely
    * requested. Defaults to `true`.
+   *
+   * @default true
    */
   images?: boolean | ((src: string) => boolean);
   /**
@@ -532,22 +539,6 @@ const COMPONENTS: Components = {
   section: Section,
 };
 
-/** The labels, with each one the caller gave in place of its default; the same object while they hold. */
-function useLabels(labels: Partial<MarkdownLabels> | undefined): MarkdownLabels {
-  const table = labels?.table ?? defaultMarkdownLabels.table;
-  const code = labels?.code ?? defaultMarkdownLabels.code;
-  const footnotes = labels?.footnotes ?? defaultMarkdownLabels.footnotes;
-  const footnoteBack = labels?.footnoteBack ?? defaultMarkdownLabels.footnoteBack;
-  const externalLink = labels?.externalLink ?? defaultMarkdownLabels.externalLink;
-  const image = labels?.image ?? defaultMarkdownLabels.image;
-  const taskDone = labels?.taskDone ?? defaultMarkdownLabels.taskDone;
-  const taskOpen = labels?.taskOpen ?? defaultMarkdownLabels.taskOpen;
-  return useMemo(
-    () => ({ table, code, footnotes, footnoteBack, externalLink, image, taskDone, taskOpen }),
-    [table, code, footnotes, footnoteBack, externalLink, image, taskDone, taskOpen],
-  );
-}
-
 /**
  * Markdown — renders a string of GitHub-flavoured Markdown with the design system's tokens:
  * headings, paragraphs, lists and task lists, block quotes, rules, emphasis, strikethrough,
@@ -563,22 +554,30 @@ function useLabels(labels: Partial<MarkdownLabels> | undefined): MarkdownLabels 
  * Tables and code blocks scroll inside named, focusable groups. Footnote ids carry a prefix
  * unique to the instance, so two documents on one page share no id. The component is memoised:
  * define `fences` and `transformUrl` outside the component that renders it.
+ *
+ * A prop left out takes its value from the nearest `MarkdownProvider`, when there is one.
  */
 const MarkdownRoot = forwardRef<HTMLDivElement, MarkdownProps>(function Markdown(
   {
     children: text,
-    headingLevel = 2,
-    size = 'md',
-    images = true,
-    transformUrl,
-    fences,
+    headingLevel: ownHeadingLevel,
+    size: ownSize,
+    images: ownImages,
+    transformUrl: ownTransformUrl,
+    fences: ownFences,
     labels,
     className,
     ...props
   },
   ref,
 ) {
-  const words = useLabels(labels);
+  const defaults = useMarkdownDefaults();
+  const headingLevel = ownHeadingLevel ?? defaults.headingLevel ?? 2;
+  const size = ownSize ?? defaults.size ?? 'md';
+  const images = ownImages ?? defaults.images ?? true;
+  const transformUrl = ownTransformUrl ?? defaults.transformUrl;
+  const fences = ownFences ?? defaults.fences;
+  const words = useLabels(labels, defaults.labels);
   const idPrefix = `${useId().replace(/[^\w-]/g, '')}-`;
   const blank = text.trim() === '';
   const footnoteLevel = Math.min(6, headingLevel + 1);
