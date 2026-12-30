@@ -820,11 +820,41 @@ describe('Board: canMove and reorderable', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('calls nothing for a drop in a column canMove refuses, and shows the card back', () => {
+  it.each<[string, TestProps, Partial<BoardColumn<Card>>]>([
+    ['canMove refuses', { canMove: (_, column) => column !== 'doing' }, {}],
+    ['with acceptsDrop: false', {}, { acceptsDrop: false }],
+  ])('gives a card dropped on a column %s to the nearest open column', (_, props, doing) => {
     stubRects(boardRect);
     const onMove = vi.fn();
-    render(<Parent canMove={(_, column) => column !== 'doing'} onMove={onMove} />);
+    const initial = makeColumns().map((column) =>
+      column.id === 'doing' ? { ...column, ...doing } : column,
+    );
+    render(<Parent initial={initial} onMove={onMove} {...props} />);
+    // Beside Doing's second card, the nearest target is the second card of To do.
     dragTo(handle('Rotate the keys'), boardPoint(0, 0), boardPoint(1, 1));
+    expect(onMove).toHaveBeenCalledTimes(1);
+    expect(onMove).toHaveBeenCalledWith({
+      id: 'T1',
+      fromColumn: 'todo',
+      toColumn: 'todo',
+      index: 1,
+      afterId: 'T2',
+      beforeId: 'T3',
+    });
+    expect(cardsIn('To do')).toEqual(['T2', 'T1', 'T3']);
+    expect(cardsIn('Doing')).toEqual(['D1', 'D2']);
+  });
+
+  it('calls nothing for a drop canMove refuses only since the drag began, and shows the card back', () => {
+    stubRects(boardRect);
+    const onMove = vi.fn();
+    let refuses = false;
+    render(<Parent canMove={() => !refuses} onMove={onMove} />);
+    startDrag(handle('Rotate the keys'), boardPoint(0, 0));
+    moveTo(boardPoint(1, 1));
+    expect(cardsIn('Doing')).toEqual(['D1', 'T1', 'D2']);
+    refuses = true;
+    drop(boardPoint(1, 1));
     expect(onMove).not.toHaveBeenCalled();
     expect(cardsIn('To do')).toEqual(['T1', 'T2', 'T3']);
     expect(cardsIn('Doing')).toEqual(['D1', 'D2']);
@@ -1031,6 +1061,93 @@ describe('Board: dragging', () => {
     expect(cardsIn('Blocked')).toEqual(['B1']);
     expect(cardsIn('To do')).toEqual(['T1', 'T2', 'T3']);
     drop(boardPoint(3, 0));
+    expect(onMove).not.toHaveBeenCalled();
+  });
+
+  it('moves no other card aside while a card is held over one of its own column with reorderable: false', () => {
+    stubRects(boardRect);
+    const onMove = vi.fn();
+    render(<Parent initial={fixedTodo()} onMove={onMove} />);
+    startDrag(handle('Rotate the keys'), boardPoint(0, 0));
+    moveTo(boardPoint(0, 1));
+    // The dragged card follows the pointer; the others stay where they are.
+    expect(cardRow('T1')?.style.transform).not.toBe('');
+    expect(cardRow('T2')?.style.transform).toBe('');
+    expect(cardRow('T3')?.style.transform).toBe('');
+    drop(boardPoint(0, 1));
+    expect(onMove).not.toHaveBeenCalled();
+    expect(cardsIn('To do')).toEqual(['T1', 'T2', 'T3']);
+  });
+
+  it('puts a card dragged out of a column with reorderable: false and back at the place it started from', () => {
+    stubRects(boardRect);
+    const onMove = vi.fn();
+    render(<Parent initial={fixedTodo()} onMove={onMove} />);
+    startDrag(handle('Write docs'), boardPoint(0, 1));
+    moveTo(boardPoint(1, 0));
+    expect(cardsIn('To do')).toEqual(['T1', 'T3']);
+    expect(cardsIn('Doing')).toContain('T2');
+    // Back over the upper half of the first card, which would put it first.
+    moveTo({ x: boardPoint(0, 0).x, y: boardPoint(0, 0).y - 10 });
+    expect(cardsIn('To do')).toEqual(['T1', 'T2', 'T3']);
+    expect(cardsIn('Doing')).toEqual(['D1', 'D2']);
+    drop({ x: boardPoint(0, 0).x, y: boardPoint(0, 0).y - 10 });
+    expect(onMove).not.toHaveBeenCalled();
+    expect(cardsIn('To do')).toEqual(['T1', 'T2', 'T3']);
+  });
+
+  it('makes room for a card from another column in one with reorderable: false, and puts it where it is dropped', () => {
+    stubRects(boardRect);
+    const onMove = vi.fn();
+    const initial = makeColumns().map((column) => ({ ...column, reorderable: false }));
+    render(<Parent initial={initial} onMove={onMove} />);
+    startDrag(handle('Rotate the keys'), boardPoint(0, 0));
+    moveTo(boardPoint(1, 1));
+    expect(cardsIn('Doing')).toEqual(['D1', 'T1', 'D2']);
+    moveTo(boardPoint(1, 0));
+    expect(cardRow('D1')?.style.transform).not.toBe('');
+    drop(boardPoint(1, 0));
+    expect(onMove).toHaveBeenCalledTimes(1);
+    expect(onMove).toHaveBeenCalledWith({
+      id: 'T1',
+      fromColumn: 'todo',
+      toColumn: 'doing',
+      index: 0,
+      afterId: null,
+      beforeId: 'D1',
+    });
+    expect(cardsIn('Doing')).toEqual(['T1', 'D1', 'D2']);
+  });
+
+  it('never makes a column canMove refuses the target of a drag of that card, and does for another card', async () => {
+    stubRects(boardRect);
+    const onMove = vi.fn();
+    const canMove = (card: Card, column: string) => !(card.id === 'T1' && column === 'done');
+    render(<Parent canMove={canMove} onMove={onMove} />);
+    startDrag(handle('Rotate the keys'), boardPoint(0, 0));
+    moveTo(boardPoint(2, 0));
+    expect(cardsIn('Done')).toEqual([]);
+    expect(cardsIn('Doing')).toContain('T1');
+    drop(boardPoint(2, 0));
+    expect(onMove).toHaveBeenCalledTimes(1);
+    expect(onMove).toHaveBeenCalledWith(expect.objectContaining({ id: 'T1', toColumn: 'doing' }));
+
+    await settleDrag();
+    dragTo(handle('Write docs'), boardPoint(0, 0), boardPoint(2, 0));
+    expect(cardsIn('Done')).toEqual(['T2']);
+  });
+
+  it('lets a card come back in the same drag to its own column when canMove refuses it there, at its place', () => {
+    stubRects(boardRect);
+    const onMove = vi.fn();
+    render(<Parent canMove={(_, column) => column !== 'todo'} onMove={onMove} />);
+    startDrag(handle('Write docs'), boardPoint(0, 1));
+    moveTo(boardPoint(1, 0));
+    expect(cardsIn('Doing')).toContain('T2');
+    moveTo(boardPoint(0, 2));
+    expect(cardsIn('To do')).toEqual(['T1', 'T2', 'T3']);
+    expect(cardRow('T3')?.style.transform).toBe('');
+    drop(boardPoint(0, 2));
     expect(onMove).not.toHaveBeenCalled();
   });
 
