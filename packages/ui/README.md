@@ -36,6 +36,16 @@ src/
 └── index.ts             Public API barrel — only re-exports
 ```
 
+`dist` has the same shape: one ES module per source file, with its `'use client'` where the
+source has one, behind a generated `index.js` that names every export and the file it comes from.
+A bundler can then leave out the components an app does not import. The CommonJS build is one file
+per entry. Import from `@ship-it-ui/ui` (or `@ship-it-ui/ui/theme`) only: the files inside `dist`
+are not part of the API and can move in any release.
+
+`Accordion`, `SegmentedControl`, `ListingCard`, `ListingDetail`, `ComparisonTable` and `IconGlyph`
+look icons up by name. An app that uses one of them, or `ThemeModeControl`, which is built on
+`SegmentedControl`, ships every icon, about 180 kB gzipped, even when it passes no icon.
+
 ## Consuming the styles (Tailwind v4)
 
 Import the stylesheet once at your app entry:

@@ -125,7 +125,10 @@ describe('the consumer stylesheet', () => {
     buildTokens(appDir);
 
     const candidates = new Set<string>();
-    for (const file of readdirSync(uiDist).filter((name) => name.endsWith('.js'))) {
+    const scripts = readdirSync(uiDist, { recursive: true, encoding: 'utf8' }).filter((name) =>
+      name.endsWith('.js'),
+    );
+    for (const file of scripts) {
       for (const token of readFileSync(join(uiDist, file), 'utf8').split(/[\s'"`]+/)) {
         if (token) candidates.add(token);
       }
