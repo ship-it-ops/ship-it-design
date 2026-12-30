@@ -288,7 +288,7 @@ The names of `tap-check.mjs`:
 - **Covers:** FR-9, AC-2, AC-10
 - **Files:** `apps/docs-site/app/(docs)/foundations/touch/page.mdx` (modify)
 - **Do:**
-  - The touch page lists what follows the density, what does not (the limits under Non-goals, in words for an app developer) and the five tokens. It says today that the pickers do not read the field tokens: correct that. To switch a minimum off, an app sets `--density-touch-tap-min: auto` in CSS, or `density.touch.tapMin: '0px'` in its config, which does not accept `auto`.
+  - The touch page lists what follows the density, what does not, and the five tokens (`tapMin`, `tapArea`, `toggleTapArea`, `pickerMinH`, `tableCheckSize`). What does not: an inline `TextLink`, the small `Button` (36px) and `Chip` (32px), the remove buttons of `Tag` and `Chip`, the thumb of `Slider`, the days of a calendar, `Rating`, `Pagination` and `Stepper`, and content in a portal, which takes the density of the document. Say also that Chrome may give a finger's tap near the edge between two table rows to the next row. It says today that the pickers do not read the field tokens: correct that. To switch a minimum off, an app sets `--density-touch-tap-min: auto` in CSS, or `density.touch.tapMin: '0px'` in its config, which does not accept `auto`.
   - Run `tap-check.mjs` with no `--only`, and `--sizes`. Put in your report the comfortable column beside the one T1 recorded: they must be equal.
 - **Verify:** `pnpm exec turbo run build --filter=docs-site && node apps/docs-site/scripts/tap-check.mjs` → every line `ok`, exit 0
 - **Kind:** code · **Size:** S · **Reversibility:** safe
