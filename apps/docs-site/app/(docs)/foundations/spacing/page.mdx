@@ -3,6 +3,7 @@
 A 4pt scale with an **irregular ramp**: `5 = 22px`, `6 = 28px`. The handoff
 deliberately skips a `7` step to discourage hand-tuned 7px values that erode
 visual rhythm. If you want something in-between, pick the nearer real token.
+`p-7` still exists, as Tailwind's own 28px, the same as `p-6`.
 
 export const Bar = ({ token, value }) => (
   <div style={{ display: 'flex', alignItems: 'center', gap: 16, padding: '6px 0' }}>
@@ -38,6 +39,24 @@ export const Bar = ({ token, value }) => (
 <Bar token="6" value="28px" />
 <Bar token="8" value="40px" />
 
+## Steps that differ from Tailwind's
+
+Three steps have the name of a Tailwind step and another value. This holds for
+every class that takes a step: `p-`, `m-`, `gap-`, `h-`, `w-`, `leading-` and
+the rest.
+
+| Step             | Here                       | Tailwind's |
+| ---------------- | -------------------------- | ---------- |
+| `1` to `4`       | 4px, 8px, 12px, 16px       | the same   |
+| `5`              | 22px                       | 20px       |
+| `6`              | 28px                       | 24px       |
+| `8`              | 40px                       | 32px       |
+| any other number | Tailwind's multiple of 4px | the same   |
+
+So `7` (28px) equals `6`, and `9` (36px) is smaller than `8`. Where you need
+Tailwind's value, write it out: `p-[20px]`. Spacing is not part of
+`ship-it.config.ts`.
+
 ## Radius
 
 | Token  | Value  | When                |
@@ -59,3 +78,4 @@ export const Bar = ({ token, value }) => (
 ```
 
 Arbitrary values (`p-[15px]`) are a smell — almost always a missed token.
+The exception is a Tailwind value that one of our steps replaces, as above.
