@@ -676,6 +676,23 @@ describe('FormDrawer', () => {
       expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus();
     });
 
+    it('goes to the close button when there is only text, too long for the drawer', async () => {
+      vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(1000);
+      vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(300);
+      try {
+        render(
+          <FormDrawer open title="Edit service">
+            <p>Nothing to edit</p>
+          </FormDrawer>,
+        );
+        expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus();
+        await userEvent.tab();
+        expect(screen.getByRole('group', { name: 'Edit service' })).toHaveFocus();
+      } finally {
+        vi.restoreAllMocks();
+      }
+    });
+
     it('stays on a field with autoFocus, and onOpenAutoFocus is not called', () => {
       const onOpenAutoFocus = vi.fn();
       render(

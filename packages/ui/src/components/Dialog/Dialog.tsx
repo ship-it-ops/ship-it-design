@@ -2,12 +2,13 @@
 
 import * as RadixDialog from '@radix-ui/react-dialog';
 import { IconGlyph } from '@ship-it-ui/icons';
-import { Children, forwardRef, type ReactNode } from 'react';
+import { Children, forwardRef, useId, type ReactNode } from 'react';
 
 import { cn } from '../../utils/cn';
 import { ToastFocusBranch } from '../Toast/ToastFocusBranch';
 
 import { useOpenerFocus } from './useOpenerFocus';
+import { useScrollTabStop } from './useScrollTabStop';
 
 /**
  * Modal dialog. Built on Radix Dialog so focus trap, ESC, and ARIA come for free.
@@ -179,6 +180,8 @@ export function Dialog({
   ...rootProps
 }: DialogProps) {
   const { returnFocus, noteInteractOutside } = useOpenerFocus(rootProps.open, rootProps.modal);
+  const titleId = useId();
+  const tabStop = useScrollTabStop(title ? titleId : undefined);
   const showsCloseButton = closeButton && dismissible;
   const hasChildren = Children.toArray(children).length > 0;
   // Margins add up in the panel's flex column, so the text above the footer
@@ -205,6 +208,7 @@ export function Dialog({
       >
         {title && (
           <RadixDialog.Title
+            id={titleId}
             className={cn(
               'font-heading text-title font-medium',
               description ? 'mb-[6px]' : endsAtFooter ? 'mb-0' : 'mb-4',
@@ -221,7 +225,13 @@ export function Dialog({
           // The padding leaves room for a focus ring, which the scroller would
           // clip; the negative margin keeps the content where it was. It is
           // positioned so that absolutely positioned content scrolls with it.
-          <div className="relative -mx-6 -my-[3px] min-h-0 overflow-y-auto px-6 py-[3px]">
+          <div
+            {...tabStop}
+            className={cn(
+              'relative -mx-6 -my-[3px] min-h-0 overflow-y-auto px-6 py-[3px]',
+              tabStop.className,
+            )}
+          >
             {description && (
               <RadixDialog.Description
                 className={cn(

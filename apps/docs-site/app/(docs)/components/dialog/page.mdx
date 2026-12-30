@@ -14,7 +14,7 @@ Set `closeButton` to show a close button in the top right corner of the dialog, 
 
 ### Where focus starts
 
-A `Dialog` or `Drawer` opens with focus on the first control inside it, and an `AlertDialog` on its `AlertDialogCancel`, or on the panel itself when it has none. To choose another element, pass `onOpenAutoFocus`, call `event.preventDefault()` in it and focus the element. An element with `autoFocus` keeps focus, and the handler is not called.
+A `Dialog` or `Drawer` opens with focus on the first control inside it, and an `AlertDialog` on its `AlertDialogCancel`, or on the panel itself when it has none. A dialog whose text is taller than the window opens on that text instead: see [A tall dialog](#a-tall-dialog). To choose another element, pass `onOpenAutoFocus`, call `event.preventDefault()` in it and focus the element. An element with `autoFocus` keeps focus, and the handler is not called.
 
 A [`FormDrawer`](/patterns/form-drawer) opens with focus on the first field of its body. When that field is a group of radios, focus is on the checked one, or on the first when none is checked.
 
@@ -23,6 +23,8 @@ A [`FormDrawer`](/patterns/form-drawer) opens with focus on the first field of i
 ### A tall dialog
 
 A `Dialog` or `AlertDialog` is never taller than the window: its description and content scroll, while the title and footer stay in view. A [`WizardDialog`](/patterns/wizard-dialog) does the same. Something in the content that overhangs it, such as a badge on a corner, is cut off at the edge of the scrolling area. `DialogContent` used directly leaves the layout to you, including what happens when its content is taller than the window.
+
+When the scrolling part of a `Dialog`, `AlertDialog`, `Drawer`, `FormDrawer` or `WizardDialog` is taller than its space and holds nothing that takes focus, Tab stops on it, so the arrow keys, Page Down, Space and End can scroll it. It is announced as a group with the title's name. Focus starts on it when it comes before every button, as it does in a `Dialog`; an `AlertDialog` still opens on its `AlertDialogCancel`. When the text fits, or holds a link, a button or a field that takes focus, the scrolling part is not a Tab stop.
 
 This dialog holds forty paragraphs, more than most windows can show at once.
 
@@ -53,6 +55,12 @@ For a form, use [`FormDrawer`](/patterns/form-drawer): it puts the fields and a 
 This drawer's footer holds six buttons, more than fit on one line of a phone. A footer wraps onto further lines when its buttons do not fit on one, in a `Dialog`, `AlertDialog`, `Drawer` and `WizardDialog` alike.
 
 <LivePreview example="dialog/drawer-footer" />
+
+### A long drawer
+
+This drawer holds more text than most windows can show at once, and nothing in it takes focus, so Tab stops on the text: see [A tall dialog](#a-tall-dialog).
+
+<LivePreview example="dialog/drawer-long" />
 
 <PropsTable component="Drawer" />
 

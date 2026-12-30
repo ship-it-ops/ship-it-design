@@ -4,6 +4,7 @@ import * as RadixDialog from '@radix-ui/react-dialog';
 import {
   forwardRef,
   useCallback,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -13,7 +14,9 @@ import {
 
 import { Button } from '../../components/Button';
 import { DialogContent, DialogRoot } from '../../components/Dialog';
+import { useScrollTabStop } from '../../components/Dialog/useScrollTabStop';
 import { useIsomorphicLayoutEffect } from '../../hooks/useIsomorphicLayoutEffect';
+import { cn } from '../../utils/cn';
 import { Stepper } from '../Stepper';
 
 /**
@@ -114,7 +117,20 @@ export const WizardDialog = forwardRef<HTMLDivElement, WizardDialogProps>(functi
   const safeCurrent = Math.min(current, Math.max(0, total - 1));
   const step = steps[safeCurrent];
 
+  const titleId = useId();
+  const { ref: tabStopRef, ...tabStop } = useScrollTabStop(titleId);
   const scrollerRef = useRef<HTMLDivElement>(null);
+  const setScroller = useCallback(
+    (scroller: HTMLDivElement | null) => {
+      scrollerRef.current = scroller;
+      const stopWatching = tabStopRef(scroller);
+      return () => {
+        scrollerRef.current = null;
+        stopWatching?.();
+      };
+    },
+    [tabStopRef],
+  );
 
   const goTo = useCallback(
     (index: number) => {
@@ -164,18 +180,24 @@ export const WizardDialog = forwardRef<HTMLDivElement, WizardDialogProps>(functi
         {...(description ? {} : { 'aria-describedby': undefined })}
       >
         {title ? (
-          <WizardTitle>{title}</WizardTitle>
+          <WizardTitle id={titleId}>{title}</WizardTitle>
         ) : (
           // Radix Dialog requires a Title for assistive tech and warns in dev
           // mode without one. Fall back to a visually-hidden generic title so
           // the contract is met even when no title prop is supplied.
-          <RadixDialog.Title className="sr-only">Wizard</RadixDialog.Title>
+          <RadixDialog.Title id={titleId} className="sr-only">
+            Wizard
+          </RadixDialog.Title>
         )}
         <div className="mb-5 flex min-h-0 flex-col">
           {/* The scroller of `Dialog`: see the comment on it there. */}
           <div
-            ref={scrollerRef}
-            className="relative -mx-6 -my-[3px] min-h-0 overflow-y-auto px-6 py-[3px]"
+            {...tabStop}
+            ref={setScroller}
+            className={cn(
+              'relative -mx-6 -my-[3px] min-h-0 overflow-y-auto px-6 py-[3px]',
+              tabStop.className,
+            )}
           >
             <ResetScrollOnStep scrollerRef={scrollerRef} stepId={step.id} />
             {description && <WizardDescription>{description}</WizardDescription>}
@@ -224,9 +246,9 @@ function ResetScrollOnStep({
   return null;
 }
 
-function WizardTitle({ children }: { children: ReactNode }) {
+function WizardTitle({ id, children }: { id: string; children: ReactNode }) {
   return (
-    <RadixDialog.Title className="font-heading text-title mb-2 font-medium">
+    <RadixDialog.Title id={id} className="font-heading text-title mb-2 font-medium">
       {children}
     </RadixDialog.Title>
   );

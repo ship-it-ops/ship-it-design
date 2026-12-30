@@ -32,7 +32,8 @@ not disable them while `submitting`.
 It opens with focus in its first field. To choose another element, pass
 `onOpenAutoFocus`, call `event.preventDefault()` in it and focus the element.
 A field with `autoFocus` keeps focus, and the handler is not called. With no
-field, focus goes to the first control in the drawer.
+field, focus goes to the first control in the drawer. A body that holds only
+text, more than fits, is a Tab stop itself, so the keyboard can scroll it.
 
 When it closes, focus returns to what opened it. Pass `onCloseAutoFocus` only
 to send focus elsewhere: call `event.preventDefault()` in it and focus the

@@ -2,13 +2,21 @@
 
 import * as RadixDialog from '@radix-ui/react-dialog';
 import { IconGlyph } from '@ship-it-ui/icons';
-import { forwardRef, useEffect, useRef, type FormHTMLAttributes, type ReactNode } from 'react';
+import {
+  forwardRef,
+  useEffect,
+  useId,
+  useRef,
+  type FormHTMLAttributes,
+  type ReactNode,
+} from 'react';
 
 import { cn } from '../../utils/cn';
 import { ToastFocusBranch } from '../Toast/ToastFocusBranch';
 
 import { DialogOverlay, DialogPortal, DialogRoot } from './Dialog';
 import { useOpenerFocus } from './useOpenerFocus';
+import { useScrollTabStop } from './useScrollTabStop';
 
 export type DrawerSide = 'left' | 'right' | 'bottom';
 
@@ -138,6 +146,7 @@ const DrawerDescription = ({
 );
 
 const DrawerHeader = ({
+  titleId,
   title,
   description,
   actions,
@@ -145,6 +154,7 @@ const DrawerHeader = ({
   closeLabel,
   onClose,
 }: {
+  titleId: string;
   title: ReactNode;
   description?: ReactNode;
   actions?: ReactNode;
@@ -154,7 +164,7 @@ const DrawerHeader = ({
 }) => (
   <div className="border-border flex items-center justify-between gap-2 border-b p-[16px] px-5">
     <div className="min-w-0">
-      <RadixDialog.Title className="font-heading text-title-sm font-medium">
+      <RadixDialog.Title id={titleId} className="font-heading text-title-sm font-medium">
         {title}
       </RadixDialog.Title>
       {description && <DrawerDescription className="mt-[2px]">{description}</DrawerDescription>}
@@ -172,9 +182,20 @@ const DrawerHeader = ({
   </div>
 );
 
-const SheetHeader = ({ title, description }: { title: ReactNode; description?: ReactNode }) => (
+const SheetHeader = ({
+  titleId,
+  title,
+  description,
+}: {
+  titleId: string;
+  title: ReactNode;
+  description?: ReactNode;
+}) => (
   <div className="px-5 pb-3">
-    <RadixDialog.Title className="font-heading text-m-body-lg font-semibold tracking-tight">
+    <RadixDialog.Title
+      id={titleId}
+      className="font-heading text-m-body-lg font-semibold tracking-tight"
+    >
       {title}
     </RadixDialog.Title>
     {description && <DrawerDescription className="mt-[2px]">{description}</DrawerDescription>}
@@ -218,6 +239,8 @@ export const Drawer = forwardRef<HTMLDivElement, DrawerProps>(function Drawer(
   ref,
 ) {
   const { returnFocus, noteInteractOutside } = useOpenerFocus(rootProps.open, rootProps.modal);
+  const titleId = useId();
+  const tabStop = useScrollTabStop(titleId);
   const isBottom = side === 'bottom';
   const showHandle = isBottom && (handle ?? true);
   const dimensionStyle = isBottom ? { height } : { width: width ?? sizeWidths[size] };
@@ -237,8 +260,13 @@ export const Drawer = forwardRef<HTMLDivElement, DrawerProps>(function Drawer(
     // `FormDrawer` finds the body by `data-drawer-body`. It is positioned so
     // that absolutely positioned content scrolls with it.
     <div
+      {...tabStop}
       data-drawer-body=""
-      className={cn('relative flex-1 overflow-auto', isBottom ? 'px-5 pb-6' : 'p-5')}
+      className={cn(
+        'relative flex-1 overflow-auto',
+        isBottom ? 'px-5 pb-6' : 'p-5',
+        tabStop.className,
+      )}
     >
       {!title && description && (
         <DrawerDescription className="mb-[12px]">{description}</DrawerDescription>
@@ -279,9 +307,10 @@ export const Drawer = forwardRef<HTMLDivElement, DrawerProps>(function Drawer(
           {showHandle && <DragHandle />}
           {title ? (
             isBottom ? (
-              <SheetHeader title={title} description={description} />
+              <SheetHeader titleId={titleId} title={title} description={description} />
             ) : (
               <DrawerHeader
+                titleId={titleId}
                 title={title}
                 description={description}
                 actions={actions}
@@ -290,7 +319,7 @@ export const Drawer = forwardRef<HTMLDivElement, DrawerProps>(function Drawer(
               />
             )
           ) : (
-            <RadixDialog.Title className="sr-only">
+            <RadixDialog.Title id={titleId} className="sr-only">
               {isBottom ? 'Sheet' : 'Drawer'}
             </RadixDialog.Title>
           )}
