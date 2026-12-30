@@ -77,6 +77,16 @@ cut it; a long name without spaces then breaks rather than overflow.
 
 <LivePreview example="record-row/long-titles" />
 
+## Narrow rows
+
+On a phone, a status, a date and buttons can leave a title no room. With `wrap`, whatever leaves the
+title less than 8rem drops to another line, the last part first, and the actions stay at the end of
+their line. A row that has the room keeps to one line, so rows in a list may differ in height. A
+long status is cut at the width of the row when it is a `Badge` with `truncate`. `RecordCard` takes
+`wrap` too, for its header row.
+
+<LivePreview example="record-row/wrapping" />
+
 ## While the list loads
 
 Wrap the list in `DataState`. While `loading` is set, it shows `loadingState` in place of the list

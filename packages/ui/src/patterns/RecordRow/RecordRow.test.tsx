@@ -188,6 +188,39 @@ describe('RecordRow', () => {
     });
   });
 
+  describe('wrap', () => {
+    const parts = {
+      title: 'payment-webhook-v2',
+      media: <span>PW</span>,
+      status: <span>Healthy</span>,
+      meta: '2 hours ago',
+      actions: <button type="button">Restart</button>,
+    };
+
+    it('lets the trailing parts drop to another line, with the actions kept at the end', () => {
+      const { container } = render(<RecordRow {...parts} wrap />);
+      const [media, text, status, meta, actions] = Array.from(root(container).children);
+      expect(root(container)).toHaveClass('flex', 'flex-wrap');
+      expect(media).toHaveClass('shrink-0');
+      expect(text).toBe(textBlock(container));
+      expect(text).toHaveClass('min-w-0', 'grow', 'basis-[8rem]');
+      expect(text).not.toHaveClass('flex-1');
+      expect(status).toHaveClass('min-w-0', 'max-w-full');
+      expect(status).not.toHaveClass('shrink-0');
+      expect(meta).toHaveClass('shrink-0');
+      expect(actions).toHaveClass('ms-auto', 'max-w-full', 'flex-wrap');
+    });
+
+    it('keeps every part on one line without it', () => {
+      const { container } = render(<RecordRow {...parts} />);
+      const [, text, status, , actions] = Array.from(root(container).children);
+      expect(root(container)).not.toHaveClass('flex-wrap');
+      expect(text).toHaveAttribute('class', 'min-w-0 flex-1');
+      expect(status).toHaveAttribute('class', 'shrink-0');
+      expect(actions).toHaveAttribute('class', 'flex shrink-0 gap-1');
+    });
+  });
+
   describe('with href', () => {
     function renderLinked(onRestart = vi.fn()) {
       render(

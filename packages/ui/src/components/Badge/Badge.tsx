@@ -57,6 +57,13 @@ export interface BadgeProps
   icon?: ReactNode;
   /** Arbitrary CSS color override. When set, replaces the `variant` tint. */
   color?: string;
+  /**
+   * Cuts a label that does not fit with an ellipsis, on one line, instead of
+   * letting the badge run past its container. The container has to limit the
+   * width; in a table cell, which grows with its content, give the badge a
+   * `max-w-*` class.
+   */
+  truncate?: boolean;
 }
 
 const dotColorClass = {
@@ -78,29 +85,47 @@ type BadgeSize = keyof typeof dotSize;
 type BadgeVariant = keyof typeof dotColorClass;
 
 export const Badge = forwardRef<HTMLSpanElement, BadgeProps>(function Badge(
-  { variant = 'neutral', size = 'md', dot, icon, className, children, color, style, ...props },
+  {
+    variant = 'neutral',
+    size = 'md',
+    dot,
+    icon,
+    className,
+    children,
+    color,
+    truncate = false,
+    style,
+    ...props
+  },
   ref,
 ) {
   const sz = (size ?? 'md') as BadgeSize;
   const useColor = color && warnIfInvalidColor(color, 'Badge');
+  const truncateClass = truncate && 'min-w-0 max-w-full';
+  // Only the label gives way: the dot and the icon would shrink with it.
+  const fixedClass = truncate && 'shrink-0';
+  const iconSlot = icon && (
+    <span className={cn('inline-flex leading-none', fixedClass)}>{icon}</span>
+  );
+  const label = truncate ? <span className="min-w-0 truncate">{children}</span> : children;
 
   if (useColor) {
     return (
       <span
         ref={ref}
-        className={cn(badgeStructural({ size }), className)}
+        className={cn(badgeStructural({ size }), truncateClass, className)}
         style={{ ...tintStyle(color!), ...style }}
         {...props}
       >
         {dot && (
           <span
             aria-hidden
-            className={cn('inline-block rounded-full', dotSize[sz])}
+            className={cn('inline-block rounded-full', dotSize[sz], fixedClass)}
             style={{ background: color }}
           />
         )}
-        {icon && <span className="inline-flex leading-none">{icon}</span>}
-        {children}
+        {iconSlot}
+        {label}
       </span>
     );
   }
@@ -109,18 +134,18 @@ export const Badge = forwardRef<HTMLSpanElement, BadgeProps>(function Badge(
   return (
     <span
       ref={ref}
-      className={cn(badgeStyles({ variant, size }), className)}
+      className={cn(badgeStyles({ variant, size }), truncateClass, className)}
       style={style}
       {...props}
     >
       {dot && (
         <span
           aria-hidden
-          className={cn('inline-block rounded-full', dotSize[sz], dotColorClass[v])}
+          className={cn('inline-block rounded-full', dotSize[sz], dotColorClass[v], fixedClass)}
         />
       )}
-      {icon && <span className="inline-flex leading-none">{icon}</span>}
-      {children}
+      {iconSlot}
+      {label}
     </span>
   );
 });

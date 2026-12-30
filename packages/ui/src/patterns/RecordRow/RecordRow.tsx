@@ -47,6 +47,13 @@ interface RecordRowOwnProps extends Omit<
    * more than colour.
    */
   current?: boolean;
+  /**
+   * Lets the status, meta and actions drop to another line, the last one first,
+   * where the row is too narrow to leave the title a readable width. The
+   * actions stay at the end of their line. Without it everything keeps to one
+   * line and the title shrinks.
+   */
+  wrap?: boolean;
 }
 
 /** The record's control: a link or a button, never both. Either may be `undefined`. */
@@ -98,6 +105,7 @@ export const RecordRow = forwardRef<HTMLDivElement, RecordRowProps>(function Rec
     meta,
     actions,
     current = false,
+    wrap = false,
     href,
     onClick,
     className,
@@ -126,6 +134,7 @@ export const RecordRow = forwardRef<HTMLDivElement, RecordRowProps>(function Rec
       }
       className={cn(
         'relative flex min-w-0 items-center gap-3 px-3 py-2',
+        wrap && 'flex-wrap',
         hasControl && 'cursor-pointer',
         // The title's focus ring is drawn on the root, since the truncated
         // title would clip its own. It is inset, because rows normally sit in
@@ -150,7 +159,7 @@ export const RecordRow = forwardRef<HTMLDivElement, RecordRowProps>(function Rec
       {...props}
     >
       {media && <div className="shrink-0">{media}</div>}
-      <div data-record-head="" className="min-w-0 flex-1">
+      <div data-record-head="" className={wrap ? 'min-w-0 grow basis-[8rem]' : 'min-w-0 flex-1'}>
         <RecordTitle
           title={title}
           titleAs={titleAs}
@@ -164,9 +173,13 @@ export const RecordRow = forwardRef<HTMLDivElement, RecordRowProps>(function Rec
         />
         {subtitle && <div className="text-text-muted text-body-sm truncate">{subtitle}</div>}
       </div>
-      {status && <div className="shrink-0">{status}</div>}
+      {status && <div className={wrap ? 'max-w-full min-w-0' : 'shrink-0'}>{status}</div>}
       {meta && <div className="text-text-dim text-caption shrink-0">{meta}</div>}
-      {actions && <div className="flex shrink-0 gap-1">{actions}</div>}
+      {actions && (
+        <div className={wrap ? 'ms-auto flex max-w-full flex-wrap gap-1' : 'flex shrink-0 gap-1'}>
+          {actions}
+        </div>
+      )}
     </div>
   );
 });

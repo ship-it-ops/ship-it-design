@@ -68,3 +68,61 @@ describe('Badge color prop', () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 });
+
+describe('Badge truncate', () => {
+  const PATHS = [
+    ['with a variant', { variant: 'warn' }],
+    ['with a color', { color: '#7c3aed' }],
+  ] as const;
+
+  it.each(PATHS)('puts the label in an element that truncates, %s', (_, props) => {
+    render(
+      <Badge {...props} truncate dot icon={<span data-testid="bicon">★</span>} data-testid="badge">
+        Waiting for approval
+      </Badge>,
+    );
+    const badge = screen.getByTestId('badge');
+    const label = screen.getByText('Waiting for approval');
+    expect(badge).toHaveClass('min-w-0', 'max-w-full');
+    expect(label.parentElement).toBe(badge);
+    expect(label).toHaveClass('min-w-0', 'truncate');
+    // Badge: dot, icon, label. The dot and the icon keep their size.
+    const [dot, icon] = Array.from(badge.children);
+    expect(badge.children).toHaveLength(3);
+    expect(dot).toHaveClass('rounded-full', 'shrink-0');
+    expect(icon).toContainElement(screen.getByTestId('bicon'));
+    expect(icon).toHaveClass('shrink-0');
+  });
+
+  it.each(PATHS)('leaves the badge as it was without it, %s', (_, props) => {
+    render(
+      <Badge {...props} dot icon={<span>★</span>} data-testid="badge">
+        Waiting for approval
+      </Badge>,
+    );
+    const badge = screen.getByTestId('badge');
+    // The label is the badge's own text, after the dot and the icon.
+    expect(badge.children).toHaveLength(2);
+    expect(badge.lastChild).toHaveProperty('nodeType', Node.TEXT_NODE);
+    expect(badge.outerHTML).not.toMatch(/truncate|min-w-0|max-w-full|shrink-0/);
+  });
+
+  it('lets a max-w class of the caller replace the full width', () => {
+    render(
+      <Badge truncate className="max-w-[120px]" data-testid="badge">
+        Waiting for approval
+      </Badge>,
+    );
+    expect(screen.getByTestId('badge')).toHaveClass('max-w-[120px]');
+    expect(screen.getByTestId('badge')).not.toHaveClass('max-w-full');
+  });
+
+  it('has no a11y violations', async () => {
+    const { container } = render(
+      <Badge truncate dot>
+        Waiting for approval
+      </Badge>,
+    );
+    expect(await axe(container)).toHaveNoViolations();
+  });
+});

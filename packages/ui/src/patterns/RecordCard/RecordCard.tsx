@@ -58,6 +58,13 @@ interface RecordCardOwnProps extends Omit<HTMLAttributes<HTMLDivElement>, 'title
    * (`"true"`), or on the card itself when it has neither, and an accent border.
    */
   current?: boolean;
+  /**
+   * Lets the status and actions in the header row drop to another line, the
+   * last one first, where the card is too narrow to leave the title a readable
+   * width. The actions stay at the end of their line. Without it the header
+   * keeps to one line and the title shrinks.
+   */
+  wrap?: boolean;
   /** The body, for anything else: a `DescriptionList` of facts, a chart. */
   children?: ReactNode;
 }
@@ -113,6 +120,7 @@ export const RecordCard = forwardRef<HTMLDivElement, RecordCardProps>(function R
     actions,
     footer,
     current = false,
+    wrap = false,
     href,
     onClick,
     variant,
@@ -161,9 +169,9 @@ export const RecordCard = forwardRef<HTMLDivElement, RecordCardProps>(function R
       )}
       {...props}
     >
-      <div data-record-head="" className="flex items-start gap-3">
+      <div data-record-head="" className={cn('flex items-start gap-3', wrap && 'flex-wrap')}>
         {media && <div className="shrink-0">{media}</div>}
-        <div className="min-w-0 flex-1">
+        <div className={wrap ? 'min-w-0 grow basis-[8rem]' : 'min-w-0 flex-1'}>
           <RecordTitle
             title={title}
             titleAs={titleAs}
@@ -175,8 +183,12 @@ export const RecordCard = forwardRef<HTMLDivElement, RecordCardProps>(function R
           />
           {subtitle && <div className="text-text-muted text-body-sm truncate">{subtitle}</div>}
         </div>
-        {status && <div className="shrink-0">{status}</div>}
-        {actions && <div className="flex shrink-0 gap-1">{actions}</div>}
+        {status && <div className={wrap ? 'max-w-full min-w-0' : 'shrink-0'}>{status}</div>}
+        {actions && (
+          <div className={wrap ? 'ms-auto flex max-w-full flex-wrap gap-1' : 'flex shrink-0 gap-1'}>
+            {actions}
+          </div>
+        )}
       </div>
       {description && (
         <div className="text-text-muted text-body-sm mt-[10px] leading-[1.55]">{description}</div>
