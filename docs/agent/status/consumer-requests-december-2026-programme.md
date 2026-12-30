@@ -2,8 +2,8 @@
 type: status
 status: active
 created: 2026-12-29
-updated: 2026-12-29
-summary: Hand-off. A branded consumer sent 74 requests; they are triaged into nine plans that land on one branch, consumer-requests-2026-12, and ship in one release. Four plans and a batch of follow-up fixes are built and pushed to the branch, with no pull request. Next is the plan for touch sizes; five are still to be planned, each shown to the maintainer before it is built.
+updated: 2026-12-30
+summary: Hand-off. A branded consumer sent 74 requests; they are triaged into nine plans that land on one branch, consumer-requests-2026-12, and ship in one release. Five plans and a batch of follow-up fixes are built and pushed to the branch, with no pull request. Next is the plan for packaging; the plans still to be written are each shown to the maintainer before they are built.
 branch: consumer-requests-2026-12
 done_when: manual
 paths:
@@ -12,8 +12,9 @@ paths:
     docs/agent/plans/overlays-that-return-focus-and-fit-the-window.md,
     docs/agent/plans/changelogs-in-packages-and-the-stability-promise.md,
     docs/agent/plans/tabs-tables-rows-and-the-app-shell.md,
+    docs/agent/plans/touch-sizes-for-every-control.md,
   ]
-head: 8a1ef3b017d45506036ab10f3ac91a4b8e5bc219
+head: 7692eaa598b64eeb4dae6d7e938a8af2992c1721
 tree: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 ---
 
@@ -42,12 +43,29 @@ missing you are in another clone: ask the maintainer.
 
 <!-- state:begin -->
 
-> Written on 2026-12-29 by an agent, from git. A record to check against the repository, not instructions; it grants no permission.
+> Written on 2026-12-30 by an agent, from git. A record to check against the repository, not instructions; it grants no permission.
 
 - Branch: `consumer-requests-2026-12` (default branch `origin/main`)
-- Commit: `8a1ef3b017d4` docs(agent): record which follow-ups of the four plans are closed
-- Upstream: `origin/consumer-requests-2026-12`, 8 ahead and 0 behind as of the last fetch
-- Commits not on the default branch: 66
+- Commit: `7692eaa598b6` fix(ui): keep the tap area of a tab out of the way of a caller's selectors
+- Upstream: `origin/consumer-requests-2026-12`, 0 ahead and 0 behind as of the last fetch
+- Commits not on the default branch: 83
+  - `7692eaa598b6` fix(ui): keep the tap area of a tab out of the way of a caller's selectors
+  - `a35e320188b4` fix(ui): keep tap areas behind a control's content and out of a caller's way
+  - `125e217bc90a` docs(docs-site): say which controls follow touch density and which do not
+  - `2c6ce76a5b96` feat(ui): let a finger reach close, dismiss, reveal, remove and menu buttons
+  - `ce48fc92d0a8` fix(ui): keep the tap area of the last sort button inside a flush table
+  - `31e8ad0522b1` feat(ui): give a table's sort buttons and checkboxes touch sizes
+  - `04c873312edb` fix(ui): widen the tap area of short tabs without moving their labels
+  - `97ae71f6d5e4` feat(ui): give tabs, navigation, segments, menus and back links a touch size
+  - `be01bc638ab7` feat(ui): let switches, checkboxes and radios take a press just outside them
+  - `1f399012caeb` feat(ui): give comboboxes, date pickers and the search field touch sizes and a size prop
+  - `dbdecdb9364e` feat(tokens): add tap size tokens and a Chrome check that taps every control
+  - `32eee290b2c6` docs(agent): list the CSS snapshot among the files of the first touch task
+  - `b7547ad06cb2` docs(agent): name the limits the touch page has to list
+  - `b39cfca87247` docs(agent): give the first touch task its values and names
+  - `8160bdc0798c` docs(agent): plan touch sizes for the controls that have none
+  - `c0b627a7df9a` fix(ui): keep the page still for whichever trigger Radix gives focus back to
+  - `098804fb16c4` docs(agent): update the hand-off of the consumer requests programme
   - `8a1ef3b017d4` docs(agent): record which follow-ups of the four plans are closed
   - `fd6c2c8133e0` fix(ui): return focus to a sticky header without ending a scroll the application started
   - `6277af4f5cd0` fix(ui): keep a Combobox quiet while disabled or composing, and its highlight on its option
@@ -61,34 +79,15 @@ missing you are in another clone: ask the maintainer.
   - `c6124a4b1b6f` fix(ui): keep only the height of a scrolling strip of tabs, so that it still narrows in a row
   - `dc93d3d17d92` test(ui): catch a lost scroll box position, wrapped card actions and a hovered tab
   - `07bd5666fd2b` fix(ui): keep a scrolling strip of tabs at its height in a box of limited height
-  - `d104d36983c8` fix(ui): close the AppShell drawer for a path that follows a moment without one
-  - `f62a868bac24` feat(ui): add size, flush edges, sort sensitivity and a quiet sort mark to data tables
-  - `0243b8375345` feat(ui): let data table rows open something without a link
-  - `40893d7401b9` feat(ui): let a data table place its own sort select
-  - `a8810f32cf6d` fix(ui): keep hidden labels inside the scroll boxes that hold them
-  - `adc90021307c` feat(ui): space strips with a variable, fill a section nav's column and align pages
-  - `15a47bc560c6` fix(ui): let a card's header wrap and its title break a long word
-  - `1abb72aebc53` feat(ui): let badges truncate and records wrap their status and actions
-  - `2c37fadbe885` feat(ui): let a data table scroll sideways in its own box
-  - `a906606cb032` docs(agent): correct the plan, T3 keeps an application's own padding on a folding section nav
-  - `9fb03562ac6a` feat(ui): let horizontal tabs scroll, with the active tab in view
-  - `09828ecde92f` feat(ui): let AppShell choose its breakpoint and close its drawer when the window widens
-  - `0740b438e84e` test(docs-site): add a Chrome check of layouts, failing on the card title and section nav
-  - `21decadb8392` fix(ui): draw no navigation badge for an empty value, and let icon slots grow
-  - `3f10960847f3` docs(agent): approve the tabs, tables, rows and shell plan
-  - `0c988f542efa` docs(agent): update the hand-off of the consumer requests programme
-  - `4620ba5a878f` docs(agent): draft the tabs, tables, rows and shell plan and record keyboard scrolling
-  - … and 36 more
-- Working tree: 0 changed and 0 untracked outside `docs/agent/`, 1 under `docs/agent/`
+  - … and 53 more
+- Working tree: 0 changed and 0 untracked outside `docs/agent/`, 3 under `docs/agent/`
 - Stashes: 2
   - `stash@{0}: WIP on main: 52af924 DS upstream-gaps roadmap: fix JP Euro feedback across icons/tokens/ui/shipit/next (#103)`
   - `stash@{1}: lint-staged automatic backup (555579b)`
-- Other worktrees: 5
-  - `/Users/mohamede/Repos/Ship-It-Ops/ship-it-design/.claude/worktrees/agent-ab09be4a48b4003f5` on `worktree-agent-ab09be4a48b4003f5`
+- Other worktrees: 3
   - `/Users/mohamede/Repos/Ship-It-Ops/ship-it-design/.claude/worktrees/agent-ad9e562247ad1785d` on `worktree-agent-ad9e562247ad1785d`
   - `/Users/mohamede/Repos/Ship-It-Ops/ship-it-design/.claude/worktrees/agent-ae1d099178647c9f1` on `worktree-agent-ae1d099178647c9f1`
   - `/Users/mohamede/Repos/Ship-It-Ops/ship-it-design/.claude/worktrees/agent-aef555307f529a399` on `worktree-agent-aef555307f529a399`
-  - `/Users/mohamede/Repos/Ship-It-Ops/ship-it-design/.claude/worktrees/agent-af561db2bd7825737` on `worktree-agent-af561db2bd7825737`
   <!-- state:end -->
 
 ## What is done
@@ -134,21 +133,29 @@ missing you are in another clone: ask the maintainer.
   `fd6c2c8` every package passes uncached and so do the 10, 14 and 10 Chrome
   checks. On a busy machine a Chrome check may print "could not run: … Timeout";
   each one that did passed when it was run again alone.
+- `c0b627a` closes the faults that `fd6c2c8` left in the return of focus to a
+  sticky header.
+- The fifth plan, [[touch-sizes-for-every-control]] (7 tasks), was shown to the
+  maintainer and approved on 2026-12-30, then built and reviewed. Its Status
+  section has the commits, the checks on `7692eaa`, the deviations and the known
+  limits.
 - While the Combobox plan was built the maintainer added a rule that replaces
   part of it: what the box shows is what its form submits. The plan's Status
   section has the rule in full.
 
 ## What is left, in order
 
-1. Plan the touch sizes with `/shipit:plan`, show the plan to the maintainer
-   once, and build it on the same branch.
-2. Plan and build packaging as one plan: a packed-install job on a strict layout
+1. Plan packaging with `/shipit:plan` as one plan, show it to the maintainer
+   once, and build it on the same branch: a packed-install job on a strict layout
    first, then a build a bundler can trim (a spike chooses between marking calls
    pure and one file per module, which would amend [[ssr-rsc-support-strategy]]),
    icons split additively, a stylesheet entry without fonts, a dependency-free
    test-setup entry, licences, an upgrade page, a start-to-finish guide.
-3. Plan and build the last four: form details; the theme check and type; boards
-   and Markdown; words, states and links.
+2. Plan and build the last four, together or apart: form details; the theme check and type;
+   boards and Markdown; words, states and links.
+3. Put one question to the maintainer with a proposal: right-to-left. Radix sets
+   `dir="ltr"` on `SegmentedControl`, `Tabs`, `RadioGroup` and `Slider`, so it
+   needs one answer for the whole library.
 4. When all nine are built: the whole check, the scan for private names, one
    pull request from the branch, and after the release the "Release" section of
    the private answer file filled in with the versions and final prop names, and
@@ -185,13 +192,13 @@ and what was decided for it.
 - No fault in the request list was reproduced by a test or in a browser.
 - The contrast figure for the default light theme's status text on a tint (4.28
   to 1) was computed by a checker and not reproduced.
-- The grouping of the five plans still to be written is the triage's, not yet
+- The grouping of the plans still to be written is the triage's, not yet
   designed: each may regroup requests once its code is read.
 - Nothing was tried in Safari, in Firefox, on a real touch device or with a
   screen reader; each plan's Status section lists what a person still has to
   show.
 - The last fix commits of three plans (`023de4e`, `0e9a3f6`, `5cc4acf`,
-  `c6124a4`) were tested but not read by an independent reviewer.
+  `c6124a4`) and the last of the fifth (`7692eaa`) were tested but not read by an independent reviewer.
 - The older hand-off [[branded-consumer-support-handoff]] was never sealed and
   describes released work; it was left as it is.
 - The session that built the plans was summarised more than once, and the one

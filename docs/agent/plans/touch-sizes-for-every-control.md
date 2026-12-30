@@ -1,6 +1,6 @@
 ---
 type: plan
-status: active
+status: completed
 approval: approved
 created: 2026-12-29
 updated: 2026-12-30
@@ -340,6 +340,41 @@ One independent reviewer, 2026-12-30, prototyped T2 to T6 in Chrome and read the
 ## Status
 
 Approved by the maintainer on 2026-12-30, to be built on `consumer-requests-2026-12` and pushed there as each part passes. No pull request and no release.
+
+**Built on 2026-12-30**, all seven tasks, `dbdecdb` to `7692eaa`, pushed to the branch.
+
+Still to be shown, by a person: a real phone and a real finger, Safari, Firefox, and a screen reader. The taps were sent by Chrome's touch emulation as single points.
+
+| Task                                            | Commits              |
+| ----------------------------------------------- | -------------------- |
+| T1 tokens, shared classes, `tap-check.mjs`      | `dbdecdb`            |
+| T2 toggles                                      | `be01bc6`            |
+| T3 pickers and search field                     | `1f39901`            |
+| T4 navigation                                   | `97ae71f`, `04c8733` |
+| T5 close, dismiss, reveal, remove, menu buttons | `2c6ce76`            |
+| T6 tables                                       | `31e8ad0`, `ce48fc9` |
+| T7 touch page                                   | `125e217`            |
+| Fixes after the review                          | `a35e320`, `7692eaa` |
+
+Checks on `7692eaa`: 53 of 53 build, test, typecheck and lint tasks uncached (ui 3,473 tests); `picker-check.mjs`, `overlay-check.mjs` and `layout-check.mjs` pass; `tap-check.mjs` passes for all 39 controls, four whole runs in a row; `tap-check.mjs --sizes` gives the same 39 comfortable sizes as before the work; every changeset is a patch.
+
+On a busy computer a Chrome check may print "could not run: … Timeout", and jsdom tests may pass their 5 seconds. Earlier full runs stopped on that in the `shipit` and `next` packages, and `tap-check.mjs` on a different control each time. `turbo run … --concurrency=3` finished on the same computer.
+
+Deviations from the cards:
+
+- A tab is not drawn 44px wide. Centring its label, which that needs, would have moved the label of a tab that its caller stretches. A short tab has an area instead, in an element of its own (`TabTapArea`): the `after:` classes covered what a label holds, such as a tooltip, and clashed with an underline drawn by a caller's `after:`. A `Tab` with `asChild` has no area.
+- A sort button's area lies behind the header's content for the same reason. In the last column of a flush table it starts at the button's end edge, so it adds no empty scroll; a tap reaches 11px towards the end there, not 21px.
+- `SearchInput` no longer passes on the native `size`, a number. A `size` it does not know is ignored.
+- `FileChip` with `onRename` has 9px more room before its remove button at touch density.
+
+An independent reviewer read the whole change and then the fixes in `a35e320`. The first reading found the covered tab labels and sort headers, which blocked, and seven smaller faults; all are fixed, or named in a changeset. The second found nothing that blocks. Its points are closed in `7692eaa`, which no reviewer read.
+
+Known limits, accepted:
+
+- A scrolling strip of tabs that ends in a very short tab has about 12px of empty scroll at touch density.
+- In a flush table that scrolls, a tap reaches 14px, not 21px, from the middle of a checkbox towards the table's edge.
+- Between two table rows, Chrome may give a tap near the shared edge to the next row.
+- Controls that became positioned (tabs, section links, `Checkbox`, `Radio`, the buttons of `Alert`, `Banner`, `FileChip` and `PasswordInput`) show through an app's own sticky header that has no `z-index`. The changesets say so.
 
 ## Related
 
