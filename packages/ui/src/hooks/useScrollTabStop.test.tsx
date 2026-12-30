@@ -293,6 +293,25 @@ describe('useScrollTabStop', () => {
     }
   });
 
+  it.each([
+    ['does not count a radio group in a hidden part', true],
+    ['counts a radio group that is shown', false],
+  ])('%s', (_case, hidden) => {
+    render(
+      <LongDialog>
+        <div hidden={hidden}>
+          <RadioGroup aria-label="Size">
+            <Radio value="s" label="Small" />
+          </RadioGroup>
+        </div>
+      </LongDialog>,
+    );
+    const radio = screen.getByRole('radio', { name: 'Small', hidden: true });
+    const scroller = radio.closest('.overflow-y-auto')!;
+    if (hidden) expect(scroller).toHaveAttribute('tabindex', '0');
+    else expect(scroller).not.toHaveAttribute('tabindex');
+  });
+
   it('follows a control that is added, disabled and enabled', async () => {
     const { rerender } = render(<LongDialog />);
     screen.getByRole('button', { name: 'Done' }).focus();

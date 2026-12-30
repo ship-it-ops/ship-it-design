@@ -37,8 +37,9 @@ function takesTab(element: HTMLElement): boolean {
   // An item of a Radix group (radios, segments, a slider's thumb) counts
   // whatever its state: Radix gives it its Tab stop, or shows it, only after
   // the first measurement, and Radix's focus trap would find the scroller first.
+  // One inside a `hidden` part, such as a closed step, does not count.
   if (element.hasAttribute('data-radix-collection-item')) {
-    return !element.matches(':disabled, [data-disabled]') && !element.closest('[inert]');
+    return !element.matches(':disabled, [data-disabled]') && !element.closest('[inert], [hidden]');
   }
   // `tabIndex` alone will not do: browsers report -1 for an editable element
   // without the attribute, and 0 for a link without `href`.

@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { describe, expect, it, vi } from 'vitest';
 
 import { Dialog, useEscapeWithin } from '../index';
@@ -48,6 +49,35 @@ function FruitDialog(props: { onDismiss?: () => void; onOpenChange?: (open: bool
   );
 }
 
+/** Two things Escape closes, one inside the other, enabled one after the other. */
+function Nested({ first }: { first: string }) {
+  const [open, setOpen] = useState<readonly string[]>([]);
+  const outer = useRef<HTMLDivElement>(null);
+  const inner = useRef<HTMLDivElement>(null);
+  const close = (name: string) => setOpen((names) => names.filter((other) => other !== name));
+  useEscapeWithin(outer, () => close('outer'), open.includes('outer'));
+  useEscapeWithin(inner, () => close('inner'), open.includes('inner'));
+  const second = first === 'outer' ? 'inner' : 'outer';
+  return (
+    <div ref={outer}>
+      <button
+        type="button"
+        onClick={() => {
+          flushSync(() => setOpen([first]));
+          setOpen([first, second]);
+        }}
+      >
+        Open both
+      </button>
+      {open.includes('outer') && <p>Outer editor</p>}
+      <div ref={inner}>
+        <input aria-label="Name" />
+        {open.includes('inner') && <p>Inner list</p>}
+      </div>
+    </div>
+  );
+}
+
 describe('useEscapeWithin', () => {
   it('closes the list in a Dialog on the first Escape and the Dialog on the second', async () => {
     const user = userEvent.setup();
@@ -76,4 +106,23 @@ describe('useEscapeWithin', () => {
     expect(onOpenChange).not.toHaveBeenCalled();
     expect(screen.getByRole('list', { name: 'Fruits' })).toBeInTheDocument();
   });
+
+  // The outer listener is attached first when it is enabled first, and last when it is enabled last.
+  it.each(['outer', 'inner'])(
+    'calls only the innermost handler, with the %s one enabled first',
+    async (first) => {
+      const user = userEvent.setup();
+      render(<Nested first={first} />);
+      await user.click(screen.getByRole('button', { name: 'Open both' }));
+      const field = screen.getByRole('textbox', { name: 'Name' });
+      field.focus();
+
+      await user.keyboard('{Escape}');
+      expect(screen.queryByText('Inner list')).not.toBeInTheDocument();
+      expect(screen.getByText('Outer editor')).toBeInTheDocument();
+
+      await user.keyboard('{Escape}');
+      expect(screen.queryByText('Outer editor')).not.toBeInTheDocument();
+    },
+  );
 });

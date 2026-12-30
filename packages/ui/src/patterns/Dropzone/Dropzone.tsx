@@ -26,7 +26,8 @@ export interface DropzoneProps extends Omit<
 > {
   /**
    * The id of the drop area, not of the file input. To set the input's id, use
-   * `controlId` on the `Field` around it.
+   * `controlId` on the `Field` around it. An `id` equal to that one is left to
+   * the input.
    */
   id?: string;
   /**
@@ -86,6 +87,7 @@ function isAccepted(file: File, accept = ''): boolean {
 
 export const Dropzone = forwardRef<HTMLLabelElement, DropzoneProps>(function Dropzone(
   {
+    id,
     onFiles,
     onReject,
     accept,
@@ -146,6 +148,8 @@ export const Dropzone = forwardRef<HTMLLabelElement, DropzoneProps>(function Dro
   return (
     <label
       ref={ref}
+      // Two elements with one id would leave the field's label without its input.
+      id={id === controlProps.id ? undefined : id}
       onDragOver={onDragOver}
       onDragLeave={onDragLeave}
       onDrop={onDrop}

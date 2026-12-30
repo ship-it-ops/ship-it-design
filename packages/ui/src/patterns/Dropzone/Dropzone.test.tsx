@@ -246,4 +246,22 @@ describe('Dropzone', () => {
     expect(input.closest('label')).toHaveClass('border-err');
     expect(input.closest('label')).not.toHaveAttribute('aria-describedby');
   });
+
+  it('leaves an id that is also the controlId of its Field to the input', () => {
+    const { container, rerender } = render(
+      <Field label="Report" controlId="report">
+        <Dropzone id="report" />
+      </Field>,
+    );
+    const input = container.querySelector('input')!;
+    expect([...container.querySelectorAll('#report')]).toEqual([input]);
+
+    rerender(
+      <Field label="Report" controlId="report">
+        <Dropzone id="area" />
+      </Field>,
+    );
+    expect(container.querySelector('#area')).toBe(input.closest('label'));
+    expect(input).toHaveAttribute('id', 'report');
+  });
 });
