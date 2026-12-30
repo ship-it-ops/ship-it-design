@@ -82,7 +82,7 @@ export interface MermaidDiagramProps extends Omit<
    * diagram, `'build-mismatch'` when the frame the app serves is from another build, and absent
    * when the frame could not be set up at all, such as for a `src` that is not a URL), `'load'`
    * (Mermaid could not be loaded; in the sandbox, the frame did not say it was ready within 60
-   * seconds, and the diagram draws again if it does later), `'parse'` (the text did not parse;
+   * seconds, or the `loadTimeoutMs` of the `MermaidSandbox`, and the diagram draws again if it does later), `'parse'` (the text did not parse;
    * `detail` is the first line of the parser's message) or `'draw'` (it could not be drawn, or took
    * more than 20 seconds; `detail` is `'elk-unavailable'` for `layout="elk"` in the sandbox). Use
    * it to count failures or to offer a reload: a `'load'` failure after a deploy usually means an

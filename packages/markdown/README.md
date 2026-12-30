@@ -47,13 +47,13 @@ export function ReleaseNotes() {
 }
 ```
 
-The field's value is submitted with its form whichever tab is shown. Images in the text load by default, so for text written by someone other than the application, such as text from an AI tool, write `<Markdown images={false}>` (see [What is not rendered](#what-is-not-rendered)).
+The field's value is submitted with its form whichever tab is shown. Images in the text load by default, so for text written by someone other than the application, such as text from an AI tool, write `<Markdown images={false}>` (see [What is not rendered](#what-is-not-rendered)), or set it once for the whole app with `<MarkdownProvider images={false}>`, which the preview of this field follows too.
 
 ## What is not rendered
 
 - **Raw HTML** in the text is shown as text, never run.
 - **A link or image address** is kept only if it is relative or uses `http`, `https`, `mailto` or `tel`, so `javascript:` and `data:` links become plain text. A `transformUrl` the caller passes runs first, and the check always runs after it.
-- **Images load by default**, lazily, sending no referrer. For text written by someone other than the application, such as text from an AI tool, turn them off with `images={false}`, which draws each image as a link to it, or allow only your own site's images with `images={isInternalHref}` (from `@ship-it-ui/ui`). A remote image in such text tells its host who read the page, and can carry data out in its address. An image on your own site is still a request: with `isInternalHref` the text can name any address there, and each reader's browser requests it with their cookies (`![x](/sign-out)`), so keep images off if any address on your site does something when it is merely requested.
+- **Images load by default**, lazily, sending no referrer. For text written by someone other than the application, such as text from an AI tool, turn them off with `images={false}`, on a `Markdown` or once for the whole app in a `MarkdownProvider`, which draws each image as a link to it, or allow only your own site's images with `images={isInternalHref}` (from `@ship-it-ui/ui`). A remote image in such text tells its host who read the page, and can carry data out in its address. An image on your own site is still a request: with `isInternalHref` the text can name any address there, and each reader's browser requests it with their cookies (`![x](/sign-out)`), so keep images off if any address on your site does something when it is merely requested.
 - **Links** go through `LinkProvider` from `@ship-it-ui/ui`; a link to another site opens in a new tab. An internal link renders the app's router link, and Next.js's `Link` fetches its target as soon as the link comes into view. For text from others, wrap `Markdown` in a nested `LinkProvider` whose adapter passes `prefetch={false}`:
 
 ```tsx
