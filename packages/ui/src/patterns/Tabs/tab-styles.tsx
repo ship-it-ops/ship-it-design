@@ -12,6 +12,7 @@
 import { cva } from 'class-variance-authority';
 
 import { cn } from '../../utils/cn';
+import { TAP_AREA } from '../../utils/tap-area';
 
 export type TabsVariant = 'underline' | 'pill';
 export type TabsBreakpoint = 'sm' | 'md' | 'lg';
@@ -33,14 +34,16 @@ export const tabsListStyles = cva('', {
 
 export const tabsTriggerStyles = cva(
   cn(
-    'min-h-[var(--tap-min)] min-w-[var(--tap-min)] justify-center',
+    // The tap area makes a short tab wide enough for a finger, without drawing it wider.
+    'relative min-h-[var(--tap-min)]',
+    TAP_AREA,
     'cursor-pointer outline-none transition-colors duration-(--duration-micro) focus-visible:ring-[3px] focus-visible:ring-focus-ring',
   ),
   {
     variants: {
       variant: {
         underline: cn(
-          'relative -mb-px inline-flex items-center px-[2px] py-2 text-body',
+          '-mb-px inline-flex items-center px-[2px] py-2 text-body',
           'border-b-2 border-transparent text-text-muted',
           'hover:text-text',
           'data-[state=active]:border-accent data-[state=active]:text-text data-[state=active]:font-medium',

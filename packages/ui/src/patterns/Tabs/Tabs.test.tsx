@@ -4,6 +4,8 @@ import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 
+import { TAP_AREA } from '../../utils/tap-area';
+
 import { Tab, Tabs, TabsContent, TabsList, type TabsProps } from './Tabs';
 
 function Sample({ variant }: { variant?: 'underline' | 'pill' }) {
@@ -845,16 +847,19 @@ describe('Tabs bringing the active tab into view', () => {
 
 describe('Tabs at touch density', () => {
   it.each(['underline', 'pill'] as const)(
-    'gives every %s tab the minimum size, with its label in the middle',
+    'gives every %s tab the minimum height, and a tap area that does not draw it wider',
     (variant) => {
       render(<Sample variant={variant} />);
       for (const tab of screen.getAllByRole('tab')) {
         expect(tab).toHaveClass(
           'min-h-[var(--tap-min)]',
-          'min-w-[var(--tap-min)]',
           'items-center',
-          'justify-center',
+          'relative',
+          ...TAP_AREA.split(' '),
         );
+        // A tab stretched by its caller keeps its label at the start.
+        expect(tab).not.toHaveClass('min-w-[var(--tap-min)]');
+        expect(tab).not.toHaveClass('justify-center');
       }
     },
   );
