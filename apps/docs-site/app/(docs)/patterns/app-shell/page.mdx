@@ -33,24 +33,38 @@ navigation in a drawer.
 ## What it assembles
 
 - **A skip link**, first in the page, that moves focus to `<main>`.
-- **A rail**, from 768px (`md`) up: the navigation landmark, holding the
-  `brand` at the top, the `nav` in the middle, the `account` slot at the foot
-  and a button that collapses the rail to icons and expands it again.
-- **A bar**, below 768px: the page's banner, holding a button that opens the
-  navigation and the `brand`.
+- **A rail**, from 768px (`md`) up unless you choose another breakpoint: the
+  navigation landmark, holding the `brand` at the top, the `nav` in the middle, the
+  `account` slot at the foot and a button that collapses the rail to icons and
+  expands it again.
+- **A bar**, below that width: the page's banner, holding a button that opens
+  the navigation and the `brand`.
 - **A drawer**, opened from the bar, holding the `brand`, the `nav` and the
   `account` slot. Following a link in it, in the same tab, closes it.
 - **`<main>`**, around the page you pass as `children`.
 
-The `md:` classes choose between the rail and the bar, so the first paint is
-drawn by CSS alone and no script measures the window.
+CSS chooses between the rail and the bar, so the first paint is right at any
+width and does not wait for a script.
+
+## Choosing the breakpoint
+
+`collapseBelow` is the width at which the bar gives way to the rail: `"sm"`
+(40rem, 640px), `"md"` (48rem, 768px, the default) or `"lg"` (64rem, 1024px).
+Use `"lg"` when the page needs the whole width of a tablet, and `"sm"` when it
+still has room beside the rail on a small window.
+
+```tsx
+<AppShell nav={<Nav />} collapseBelow="lg">
+  …
+</AppShell>
+```
 
 ## The skip link and `<main>`
 
 The shell renders the page's only `<main>`, with `id="main-content"`, and a skip
-link to it. Render one `AppShell` per page, and do not wrap the page in a
-`<main>` of your own. Put a `PageContainer` inside, as the column the page sits
-in, and a `PageHeader` in it:
+link to it. `mainClassName` adds classes to that `<main>`. Render one `AppShell`
+per page, and do not wrap the page in a `<main>` of your own. Put a
+`PageContainer` inside, as the column the page sits in, and a `PageHeader` in it:
 
 ```tsx
 <AppShell brand={<Brand />} nav={<Nav />} account={<AccountMenu />}>
@@ -201,21 +215,38 @@ of the page, out of the rail's theme. Give its content the theme too:
 
 ## The drawer and a wider window
 
-The shell picks the rail or the bar with CSS alone, and no script watches the
-width of the window. So a drawer left open while the window widens past 768px
-stays open, covering the rail, since both start at the page's edge, until it is
-closed with Escape, its close button or a link. Closed at that width, it leaves
-focus on the page rather than on the menu button, because the bar and its menu
-button are hidden there. If your application should close it, control it with
-`navOpen` and `onNavOpenChange`, and close it when a
-`matchMedia('(min-width: 48rem)')` query starts to match.
+When the window widens past the breakpoint while the drawer is open, as when a
+tablet is turned on its side, the drawer closes and the rail takes its place.
+The bar and its menu button are hidden at that width, so focus moves to the rail
+instead of the button. If you control the drawer with `navOpen`, the shell calls
+`onNavOpenChange(false)` once when this happens.
+
+Only passing the breakpoint closes it. A drawer that is opened on a window
+already that wide, with `navOpen` or `defaultNavOpen`, stays open.
+
+## Closing the drawer on navigation
+
+Following a link in the drawer closes it. For a navigation that starts anywhere
+else, such as the browser's Back button or a redirect, pass the router's current
+path as `currentPath`: the drawer closes when it changes.
+
+```tsx
+<AppShell nav={<Nav />} currentPath={usePathname()}>
+  …
+</AppShell>
+```
+
+`currentPath` does not mark the current item in the navigation. Set `active` on
+its `NavItem` for that.
 
 ## Keeping focus clear of the bar
 
-Below 768px the shell's bar is sticky and 52px tall. When a keyboard user tabs
-backwards, the browser scrolls the focused element only just into view, and can
-leave a link under the bar. Give the document a scroll padding as tall as the
-bar below that width, so the browser keeps focus clear of it:
+Below the breakpoint the shell's bar is sticky and 52px tall. When a keyboard
+user tabs backwards, the browser scrolls the focused element only just into
+view, and can leave a link under the bar. Give the document a scroll padding as
+tall as the bar below that width, so the browser keeps focus clear of it. Use
+the same width as `collapseBelow`: `48rem` for the default, `"md"`, as here,
+`40rem` for `"sm"` or `64rem` for `"lg"`.
 
 ```css
 @media (width < 48rem) {

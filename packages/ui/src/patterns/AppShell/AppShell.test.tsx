@@ -1,6 +1,6 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { createRef, forwardRef, useState } from 'react';
+import { StrictMode, createRef, forwardRef, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 
@@ -101,12 +101,44 @@ function cancelPageLoads() {
   return () => document.removeEventListener('click', cancel);
 }
 
+/**
+ * A `window.matchMedia` stand-in for a window whose width the test changes.
+ * `cross` tells every listener whether the window now matches its query, as a
+ * browser does when the width passes the breakpoint. `matches` is what a list
+ * says before that.
+ */
+function stubMatchMedia(matches = false) {
+  const listeners = new Set<(event: MediaQueryListEvent) => void>();
+  const list = {
+    matches,
+    addEventListener: (type: string, listener: (event: MediaQueryListEvent) => void) => {
+      if (type === 'change') listeners.add(listener);
+    },
+    removeEventListener: (type: string, listener: (event: MediaQueryListEvent) => void) => {
+      if (type === 'change') listeners.delete(listener);
+    },
+  };
+  const matchMedia = vi.fn((_query: string) => list);
+  window.matchMedia = matchMedia as unknown as typeof window.matchMedia;
+  const cross = (next: boolean) => {
+    list.matches = next;
+    const event = { matches: next } as MediaQueryListEvent;
+    act(() => [...listeners].forEach((listener) => listener(event)));
+  };
+  return { matchMedia, listeners, cross };
+}
+
 function expectVisuallyHidden(element: HTMLElement) {
   expect(element).toHaveStyle({ position: 'absolute', width: '1px', height: '1px' });
 }
 
+const setupMatchMedia = window.matchMedia;
+
 beforeEach(() => navigate.mockReset());
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  window.matchMedia = setupMatchMedia;
+  vi.restoreAllMocks();
+});
 
 describe('AppShell', () => {
   describe('skip link', () => {
@@ -185,6 +217,58 @@ describe('AppShell', () => {
         'md:scroll-mt-0',
         'focus:outline-none',
       );
+    });
+
+    it('draws the same classes without collapseBelow as before it existed, and with "md"', () => {
+      const classes = () => ({
+        root: screen.getByTestId('shell').className,
+        bar: screen.getByRole('banner').className,
+        rail: getRail().className,
+        main: screen.getByRole('main').className,
+      });
+      const { rerender } = render(shell({ 'data-testid': 'shell' } as ShellProps));
+      const byDefault = classes();
+      expect(byDefault.root).toBe('flex min-h-svh flex-col md:flex-row');
+      expect(byDefault.bar).toBe(
+        'bg-panel border-border text-text z-sticky sticky top-0 flex h-[52px] items-center gap-3 border-b px-3 md:hidden',
+      );
+      expect(byDefault.main).toBe(
+        'min-w-0 flex-1 scroll-mt-[52px] focus:outline-none md:scroll-mt-0',
+      );
+      expect(getRail()).toHaveClass('hidden', 'md:flex');
+
+      rerender(shell({ 'data-testid': 'shell', collapseBelow: 'md' } as ShellProps));
+      expect(classes()).toEqual(byDefault);
+    });
+
+    it.each(['sm', 'md', 'lg'] as const)(
+      'switches from the bar to the rail at %s with collapseBelow, and at no other width',
+      (breakpoint) => {
+        renderShell({ collapseBelow: breakpoint, 'data-testid': 'shell' } as ShellProps);
+        const parts: [HTMLElement, string][] = [
+          [screen.getByTestId('shell'), 'flex-row'],
+          [screen.getByRole('banner'), 'hidden'],
+          [getRail(), 'flex'],
+          [screen.getByRole('main'), 'scroll-mt-0'],
+        ];
+        for (const [element, utility] of parts) {
+          const responsive = [...element.classList].filter((name) => /^(sm|md|lg):/.test(name));
+          expect(responsive).toEqual([`${breakpoint}:${utility}`]);
+        }
+      },
+    );
+
+    it('merges mainClassName onto <main>, and className onto the root only', () => {
+      renderShell({ mainClassName: 'bg-panel flex-none', className: 'custom' });
+      const main = screen.getByRole('main');
+      expect(main).toHaveClass('bg-panel', 'flex-none', 'min-w-0', 'scroll-mt-[52px]');
+      expect(main).not.toHaveClass('flex-1');
+      expect(main).not.toHaveClass('custom');
+    });
+
+    it("positions the rail's scrolling list, so a hidden label in it cannot widen the page", () => {
+      renderShell({ brand: undefined });
+      expect(getRail().firstElementChild).toHaveClass('relative', 'overflow-y-auto');
     });
   });
 
@@ -566,6 +650,154 @@ describe('AppShell', () => {
       const { dialog } = await openDrawer();
       await userEvent.click(within(dialog).getByRole('link', { name: 'Billing' }));
       await waitFor(() => expect(drawerIsOpen()).toBe(false));
+    });
+  });
+
+  describe('a window that widens past the breakpoint', () => {
+    it.each([
+      [undefined, '(min-width: 48rem)'],
+      ['sm', '(min-width: 40rem)'],
+      ['md', '(min-width: 48rem)'],
+      ['lg', '(min-width: 64rem)'],
+    ] as const)('closes the drawer, with collapseBelow %s', async (collapseBelow, query) => {
+      const { matchMedia, listeners, cross } = stubMatchMedia();
+      const onNavOpenChange = vi.fn();
+      renderShell({ collapseBelow, onNavOpenChange });
+      await openDrawer();
+      expect(matchMedia).toHaveBeenCalledWith(query);
+      expect(drawerIsOpen()).toBe(true);
+      onNavOpenChange.mockClear();
+
+      cross(true);
+      await waitFor(() => expect(drawerIsOpen()).toBe(false));
+      expect(onNavOpenChange).toHaveBeenCalledTimes(1);
+      expect(onNavOpenChange).toHaveBeenCalledWith(false);
+      expect(listeners.size).toBe(0);
+    });
+
+    it('stays open when the window narrows', async () => {
+      const { cross } = stubMatchMedia(true);
+      const onNavOpenChange = vi.fn();
+      renderShell({ defaultNavOpen: true, onNavOpenChange });
+      cross(false);
+      expect(drawerIsOpen()).toBe(true);
+      expect(onNavOpenChange).not.toHaveBeenCalled();
+    });
+
+    it('leaves a drawer that starts open on a wide window open', () => {
+      const { listeners } = stubMatchMedia(true);
+      const onNavOpenChange = vi.fn();
+      renderShell({ defaultNavOpen: true, onNavOpenChange });
+      expect(listeners.size).toBe(1);
+      expect(drawerIsOpen()).toBe(true);
+      expect(onNavOpenChange).not.toHaveBeenCalled();
+    });
+
+    it('asks a controlled shell to close once per crossing', () => {
+      const { cross } = stubMatchMedia();
+      const onNavOpenChange = vi.fn();
+      // The application keeps the drawer open, so each crossing asks again.
+      const { rerender } = renderShell({ navOpen: true, onNavOpenChange });
+      cross(true);
+      expect(onNavOpenChange.mock.calls).toEqual([[false]]);
+      rerender(shell({ navOpen: true, onNavOpenChange }));
+      expect(onNavOpenChange).toHaveBeenCalledTimes(1);
+      cross(false);
+      expect(onNavOpenChange).toHaveBeenCalledTimes(1);
+      cross(true);
+      expect(onNavOpenChange.mock.calls).toEqual([[false], [false]]);
+    });
+
+    it('does not call matchMedia while the drawer is closed', async () => {
+      const { matchMedia, listeners } = stubMatchMedia();
+      renderShell();
+      expect(matchMedia).not.toHaveBeenCalled();
+      await openDrawer();
+      expect(listeners.size).toBe(1);
+      await userEvent.keyboard('{Escape}');
+      await waitFor(() => expect(drawerIsOpen()).toBe(false));
+      expect(listeners.size).toBe(0);
+    });
+
+    it('opens and closes the drawer where there is no matchMedia', async () => {
+      window.matchMedia = undefined as unknown as typeof window.matchMedia;
+      renderShell();
+      await openDrawer();
+      await userEvent.keyboard('{Escape}');
+      await waitFor(() => expect(drawerIsOpen()).toBe(false));
+    });
+
+    it('moves focus to the rail when the menu button cannot take it', async () => {
+      const { cross } = stubMatchMedia();
+      renderShell();
+      const { button } = await openDrawer();
+      // In a browser the button is hidden at this width, so focusing it does
+      // nothing. jsdom has no layout.
+      vi.spyOn(button, 'focus').mockImplementation(() => {});
+      cross(true);
+      await waitFor(() => expect(drawerIsOpen()).toBe(false));
+      await waitFor(() => expect(getRail()).toHaveFocus());
+      expect(getRail()).toHaveAttribute('tabindex', '-1');
+      expect(getRail()).toHaveClass('focus:outline-none');
+    });
+  });
+
+  describe('currentPath', () => {
+    it('closes the drawer when it changes, and not for its first value', async () => {
+      const onNavOpenChange = vi.fn();
+      const props = { defaultNavOpen: true, onNavOpenChange };
+      const { rerender } = renderShell({ ...props, currentPath: '/home' });
+      expect(drawerIsOpen()).toBe(true);
+      rerender(shell({ ...props, currentPath: '/home' }));
+      expect(drawerIsOpen()).toBe(true);
+      expect(onNavOpenChange).not.toHaveBeenCalled();
+
+      rerender(shell({ ...props, currentPath: '/billing' }));
+      await waitFor(() => expect(drawerIsOpen()).toBe(false));
+      expect(onNavOpenChange.mock.calls).toEqual([[false]]);
+    });
+
+    it('leaves the drawer open when the first value arrives after the first render', () => {
+      const { rerender } = renderShell({ defaultNavOpen: true });
+      rerender(shell({ defaultNavOpen: true, currentPath: '/home' }));
+      expect(drawerIsOpen()).toBe(true);
+    });
+
+    it('reports nothing when it changes while the drawer is closed', () => {
+      const onNavOpenChange = vi.fn();
+      const { rerender } = renderShell({ currentPath: '/home', onNavOpenChange });
+      rerender(shell({ currentPath: '/billing', onNavOpenChange }));
+      expect(onNavOpenChange).not.toHaveBeenCalled();
+    });
+
+    it('closes a controlled drawer without a console error', async () => {
+      const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const onNavOpenChange = vi.fn();
+      function Controlled({ path }: { path: string }) {
+        const [open, setOpen] = useState(true);
+        return shell({
+          currentPath: path,
+          navOpen: open,
+          onNavOpenChange: (next) => {
+            onNavOpenChange(next);
+            setOpen(next);
+          },
+        });
+      }
+      const { rerender } = render(
+        <StrictMode>
+          <Controlled path="/home" />
+        </StrictMode>,
+      );
+      expect(drawerIsOpen()).toBe(true);
+      rerender(
+        <StrictMode>
+          <Controlled path="/billing" />
+        </StrictMode>,
+      );
+      await waitFor(() => expect(drawerIsOpen()).toBe(false));
+      expect(onNavOpenChange.mock.calls).toEqual([[false]]);
+      expect(consoleError).not.toHaveBeenCalled();
     });
   });
 
