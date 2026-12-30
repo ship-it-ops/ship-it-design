@@ -54,11 +54,20 @@ Values are ordered like this:
   number, so `"Unit 9"` comes before `"Unit 10"`. Case and accents order
   as `localeCompare` orders them, so `"apple"` comes before `"Apple"`.
 
+Names typed by people often differ only in case or accents. Pass
+`sortSensitivity="base"` to ignore both: "Émile" and "emile" are then
+equal and keep the order they came in. The default, `'variant'`, tells
+them apart.
+
 A number written with something attached, such as `"4.5 MB"` or
 `"-5%"`, is text: it is compared by its digit runs, which does not
 understand decimals or minus signs, so it can sort the wrong way round,
 and a column of measured values should return a number from `accessor`
 and format it in `cell`.
+
+Every sortable header that is not sorted shows a quiet mark, and the
+sorted one shows an arrow in the same place, so sorting moves nothing.
+The marks are hidden from assistive technology, which reads `aria-sort`.
 
 <LivePreview example="data-table/sortable" />
 
@@ -161,6 +170,22 @@ height limit for the header to stay in view:
 ```
 
 <LivePreview example="data-table/scrolling" />
+
+## Size and edges
+
+`size="lg"` gives a table larger text and more padding, for a page with
+few rows that are read rather than scanned. It is not density: touch
+sizes come from `data-density`.
+
+A table in a card or a bordered box needs the padding at its outer
+edges. A table that sits straight on the page, under a heading, does
+not: pass `flush`, and the first cell's text starts where the heading
+starts and the last cell's ends at the table's edge. It follows
+`hideBelow`: when the first or last column is hidden, the next one that
+shows takes its place at the edge. With `selectable`, the checkbox is at
+the start edge.
+
+<LivePreview example="data-table/flush" />
 
 ## Row links
 

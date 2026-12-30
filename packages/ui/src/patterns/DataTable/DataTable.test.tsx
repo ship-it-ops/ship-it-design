@@ -1521,6 +1521,251 @@ describe('DataTable', () => {
       expect(await axe(container)).toHaveNoViolations();
     });
   });
+
+  describe('size', () => {
+    const bodyAndHeader = () => ({
+      header: screen.getAllByRole('columnheader'),
+      body: screen.getAllByRole('cell'),
+    });
+
+    it('has the medium text and padding by default', () => {
+      render(<DataTable data={rows} columns={columns} rowKey={(r) => r.id} selectable />);
+      expect(screen.getByRole('table')).toHaveClass('text-body-sm');
+      const { header, body } = bodyAndHeader();
+      for (const cell of header) expect(cell).toHaveClass('px-3', 'py-2');
+      for (const cell of body) expect(cell).toHaveClass('px-3', 'py-[10px]');
+    });
+
+    it('has larger text and padding with "lg", in the selection cells too', () => {
+      render(<DataTable data={rows} columns={columns} rowKey={(r) => r.id} selectable size="lg" />);
+      expect(screen.getByRole('table')).toHaveClass('text-body');
+      expect(screen.getByRole('table')).not.toHaveClass('text-body-sm');
+      const { header, body } = bodyAndHeader();
+      expect(header).toHaveLength(4);
+      for (const cell of header) {
+        expect(cell).toHaveClass('px-4');
+        expect(cell).not.toHaveClass('px-3');
+      }
+      expect(body).toHaveLength(12);
+      for (const cell of body) {
+        expect(cell).toHaveClass('px-4', 'py-[14px]');
+        expect(cell).not.toHaveClass('px-3');
+        expect(cell).not.toHaveClass('py-[10px]');
+      }
+    });
+
+    it('gives placeholder rows and the empty row the padding of "lg"', () => {
+      const props = { columns, rowKey: (r: Row) => r.id, selectable: true, size: 'lg' } as const;
+      const { rerender } = render(<DataTable data={[]} {...props} loading loadingRows={1} />);
+      expect(bodyCells(0)).toHaveLength(4);
+      for (const cell of bodyCells(0)) expect(cell).toHaveClass('px-4', 'py-[14px]');
+
+      rerender(<DataTable data={[]} {...props} />);
+      const empty = screen.getByRole('cell', { name: 'No data' });
+      expect(empty).toHaveClass('px-4');
+      expect(empty).not.toHaveClass('px-3');
+    });
+  });
+
+  describe('flush', () => {
+    type HideBelow = DataTableColumn<Row>['hideBelow'];
+
+    /** One text column per entry, hidden below that breakpoint. */
+    const columnsHidden = (...hideBelow: HideBelow[]): DataTableColumn<Row>[] =>
+      hideBelow.map((breakpoint, index) => ({
+        key: `c${index}`,
+        header: `Column ${index}`,
+        cell: (r) => r.name,
+        hideBelow: breakpoint,
+      }));
+
+    /** The start and end padding classes of each cell of a row, as one sorted string per cell. */
+    const edgesOf = (row: HTMLElement) =>
+      Array.from(row.children, (cell) =>
+        Array.from(cell.classList)
+          .filter((token) => /(^|:)p[se]-/.test(token))
+          .sort()
+          .join(' '),
+      );
+
+    /** Renders a flush table, and returns the edges of its header after checking the body's agree. */
+    function renderFlush(
+      hideBelow: HideBelow[],
+      props: Partial<DataTableProps<Row>> = {},
+    ): string[] {
+      render(
+        <DataTable
+          data={rows.slice(0, 1)}
+          columns={columnsHidden(...hideBelow)}
+          rowKey={(r) => r.id}
+          flush
+          {...props}
+        />,
+      );
+      const [header, body] = screen.getAllByRole('row');
+      expect(edgesOf(body!)).toEqual(edgesOf(header!));
+      return edgesOf(header!);
+    }
+
+    it('adds no edge class without it', () => {
+      expect(renderFlush([undefined, 'md'], { flush: false })).toEqual(['', '']);
+    });
+
+    it('takes the outer padding off the first and last cell only', () => {
+      expect(renderFlush([undefined, undefined, undefined])).toEqual(['ps-0', '', 'pe-0']);
+    });
+
+    it('takes both sides off a single column', () => {
+      expect(renderFlush([undefined])).toEqual(['pe-0 ps-0']);
+    });
+
+    it('gives the second column its start padding back from where the first one shows', () => {
+      expect(renderFlush(['md', undefined, undefined])).toEqual(['ps-0', 'md:ps-3 ps-0', 'pe-0']);
+    });
+
+    it('uses the smallest breakpoint of the columns before', () => {
+      expect(renderFlush(['lg', 'sm', undefined, undefined])).toEqual([
+        'ps-0',
+        'lg:ps-3 ps-0',
+        'ps-0 sm:ps-3',
+        'pe-0',
+      ]);
+    });
+
+    it('follows the same rule from the end', () => {
+      expect(renderFlush([undefined, undefined, 'sm', 'xl'])).toEqual([
+        'ps-0',
+        'pe-0 sm:pe-3',
+        'pe-0 xl:pe-3',
+        'pe-0',
+      ]);
+    });
+
+    it('gives back the padding of its size', () => {
+      expect(renderFlush(['md', undefined, 'lg'], { size: 'lg' })).toEqual([
+        'ps-0',
+        'lg:pe-4 md:ps-4 pe-0 ps-0',
+        'pe-0',
+      ]);
+    });
+
+    it('takes the selection cell as the first, so no column is flush at the start', () => {
+      expect(renderFlush(['md', undefined], { selectable: true })).toEqual(['ps-0', '', 'pe-0']);
+    });
+
+    it('makes the selection cell flush at the end while every column is hidden', () => {
+      expect(renderFlush(['lg', 'md'], { selectable: true })).toEqual([
+        'md:pe-3 pe-0 ps-0',
+        'md:pe-3 pe-0',
+        'pe-0',
+      ]);
+    });
+
+    it('applies to placeholder rows and to the empty row', () => {
+      const props = { data: [], rowKey: (r: Row) => r.id, flush: true };
+      const flushColumns = columnsHidden('md', undefined);
+      const { rerender } = render(
+        <DataTable {...props} columns={flushColumns} loading loadingRows={1} />,
+      );
+      expect(edgesOf(bodyRow(0))).toEqual(['ps-0', 'md:ps-3 pe-0 ps-0']);
+
+      rerender(<DataTable {...props} columns={flushColumns} />);
+      expect(edgesOf(bodyRow(0))).toEqual(['pe-0 ps-0']);
+    });
+  });
+
+  describe('sortSensitivity', () => {
+    async function sortedNames(names: string[], props: Partial<DataTableProps<ValueRow>> = {}) {
+      render(
+        <DataTable
+          data={names.map((value, index) => ({ id: `row-${index}`, value }))}
+          columns={valueColumns}
+          rowKey={(r) => r.id}
+          {...props}
+        />,
+      );
+      await userEvent.click(screen.getByRole('button', { name: 'Value' }));
+      return getValueTexts();
+    }
+
+    it('orders case and accents by default', async () => {
+      expect(await sortedNames(['Émile', 'emile', 'Adam'])).toEqual(['Adam', 'emile', 'Émile']);
+    });
+
+    it('leaves words that differ only in case or accents in the order they came with "base"', async () => {
+      expect(await sortedNames(['Émile', 'emile', 'Adam'], { sortSensitivity: 'base' })).toEqual([
+        'Adam',
+        'Émile',
+        'emile',
+      ]);
+    });
+
+    it('still compares runs of digits as numbers with "base"', async () => {
+      expect(await sortedNames(['unit 10', 'Unit 9'], { sortSensitivity: 'base' })).toEqual([
+        'Unit 9',
+        'unit 10',
+      ]);
+    });
+  });
+
+  describe('sort mark', () => {
+    /** The slot in a sort button that holds its mark: its only hidden child. */
+    function markOf(name: string) {
+      const slots = Array.from(screen.getByRole('button', { name }).children).filter(
+        (child) => child.getAttribute('aria-hidden') === 'true',
+      );
+      expect(slots).toHaveLength(1);
+      return slots[0]!;
+    }
+    const widthOf = (slot: Element) =>
+      Array.from(slot.classList).filter((token) => token.startsWith('w-'));
+
+    it('shows an icon in every sortable header that is not sorted, and an arrow in a sorted one', async () => {
+      render(<DataTable data={rows} columns={columns} rowKey={(r) => r.id} />);
+      for (const name of ['Name', 'Owner', 'Deploys/d']) {
+        expect(markOf(name).querySelector('svg')).not.toBeNull();
+      }
+      const unsortedWidth = widthOf(markOf('Name'));
+      expect(unsortedWidth).toHaveLength(1);
+
+      await userEvent.click(screen.getByRole('button', { name: 'Name' }));
+      expect(markOf('Name')).toHaveTextContent('↑');
+      expect(markOf('Name').querySelector('svg')).toBeNull();
+      expect(widthOf(markOf('Name'))).toEqual(unsortedWidth);
+      expect(markOf('Owner').querySelector('svg')).not.toBeNull();
+
+      await userEvent.click(screen.getByRole('button', { name: 'Name' }));
+      expect(markOf('Name')).toHaveTextContent('↓');
+      expect(widthOf(markOf('Name'))).toEqual(unsortedWidth);
+    });
+
+    it('goes before the text in a right-aligned column, and after it in the others', () => {
+      render(
+        <DataTable
+          data={rows}
+          columns={[...columns, { key: 'c', header: 'Mid', accessor: () => 1, align: 'center' }]}
+          rowKey={(r) => r.id}
+        />,
+      );
+      const sides = ['Name', 'Deploys/d', 'Mid'].map((name) =>
+        markOf(name).previousSibling ? 'after' : 'before',
+      );
+      expect(sides).toEqual(['after', 'before', 'after']);
+    });
+
+    it('is absent from a column without an accessor', () => {
+      render(
+        <DataTable
+          data={rows}
+          columns={[{ key: 'plain', header: 'Plain', cell: (r) => r.name }]}
+          rowKey={(r) => r.id}
+        />,
+      );
+      const header = screen.getByRole('columnheader', { name: 'Plain' });
+      expect(header).toHaveTextContent(/^Plain$/);
+      expect(header.childElementCount).toBe(0);
+    });
+  });
 });
 
 describe('DataTableSortSelect', () => {

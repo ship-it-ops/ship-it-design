@@ -1,5 +1,6 @@
 'use client';
 
+import { IconGlyph } from '@ship-it-ui/icons';
 import {
   type MouseEvent,
   type Ref,
@@ -96,6 +97,13 @@ export interface DataTableProps<T> {
    * sortable column has `hideBelow`. Default `false`.
    */
   sortSelect?: boolean;
+  /**
+   * What sorting text tells apart. `'variant'` orders words that differ only
+   * in case or accents, so "emile" comes before "Émile". `'base'` ignores case
+   * and accents: such words are equal and keep the order they came in.
+   * Default `'variant'`.
+   */
+  sortSensitivity?: 'variant' | 'base';
   /** Show the leading checkbox column. */
   selectable?: boolean;
   /** Controlled selection. */
@@ -108,6 +116,18 @@ export interface DataTableProps<T> {
   stickyHeader?: boolean;
   /** Caption for screen readers. */
   caption?: ReactNode;
+  /**
+   * How large the text and the padding of the cells are. This is a look, not
+   * density: touch sizes come from `data-density`. Default `'md'`.
+   */
+  size?: 'md' | 'lg';
+  /**
+   * Takes the outer padding off the first and last cell of each row, header
+   * included, so that the table's text lines up with a heading above it. When
+   * `hideBelow` hides the first or last column, the next one that shows takes
+   * its place. Default `false`.
+   */
+  flush?: boolean;
   /** Classes of the `<table>`, with or without `overflow="scroll"`. */
   className?: string;
   /**
@@ -223,10 +243,58 @@ function sortableShownFrom<T>(columns: ReadonlyArray<DataTableColumn<T>>) {
   );
 }
 
+type TableSize = NonNullable<DataTableProps<unknown>['size']>;
+
+/** The text size of the table; its header cells set their own. */
+const tableTextClass = { md: 'text-body-sm', lg: 'text-body' } as const;
+
+/** The padding of each kind of cell, per size. */
+const headerPadding = { md: 'px-3 py-2', lg: 'px-4 py-2' } as const;
+const bodyPadding = { md: 'px-3 py-[10px]', lg: 'px-4 py-[14px]' } as const;
+const emptyPadding = { md: 'px-3 py-8', lg: 'px-4 py-8' } as const;
+
+/** The classes that take the padding off one side of a cell. */
+const noPadding = { start: 'ps-0', end: 'pe-0' } as const;
+
+/**
+ * The classes that give a side the padding of its size back from a breakpoint
+ * up, written out in full so Tailwind generates them.
+ */
+const paddingFrom = {
+  start: {
+    md: { sm: 'sm:ps-3', md: 'md:ps-3', lg: 'lg:ps-3', xl: 'xl:ps-3' },
+    lg: { sm: 'sm:ps-4', md: 'md:ps-4', lg: 'lg:ps-4', xl: 'xl:ps-4' },
+  },
+  end: {
+    md: { sm: 'sm:pe-3', md: 'md:pe-3', lg: 'lg:pe-3', xl: 'xl:pe-3' },
+    lg: { sm: 'sm:pe-4', md: 'md:pe-4', lg: 'lg:pe-4', xl: 'xl:pe-4' },
+  },
+} as const;
+
+/**
+ * The classes that make one side of a cell flush while it is at the edge of
+ * the table. `outer` are the columns between the cell and that edge: the cell
+ * is at the edge while all of them are hidden, so never when one has no
+ * `hideBelow`, and otherwise below the narrowest of their breakpoints. CSS's
+ * `first:` and `last:` cannot tell, as they count hidden cells.
+ */
+function flushClass<T>(
+  side: 'start' | 'end',
+  size: TableSize,
+  outer: ReadonlyArray<DataTableColumn<T>>,
+): string | undefined {
+  if (outer.some((col) => !col.hideBelow)) return undefined;
+  const from = BREAKPOINTS.filter((breakpoint) =>
+    outer.some((col) => col.hideBelow === breakpoint),
+  ).pop();
+  return cn(noPadding[side], from && paddingFrom[side][size][from]);
+}
+
 /** The classes of a body cell of `col`, shared by its data cells and its placeholder cells. */
-function bodyCellClass<T>(col: DataTableColumn<T>): string {
+function bodyCellClass<T>(col: DataTableColumn<T>, size: TableSize, flushEdges?: string): string {
   return cn(
-    'px-3 py-[10px]',
+    bodyPadding[size],
+    flushEdges,
     alignClass[col.align ?? 'left'],
     col.hideBelow && hideBelowClass[col.hideBelow],
   );
@@ -266,6 +334,9 @@ const PLAIN_NUMBER = /^\s*[-+]?\d+(\.\d+)?\s*$/;
  */
 const textCollator = new Intl.Collator(undefined, { numeric: true });
 
+/** `textCollator` without case and accents, for `sortSensitivity="base"`. */
+const baseTextCollator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+
 /** `null`, `undefined`, `''` and `NaN` are blank. */
 function isBlank(value: SortValue): boolean {
   return value == null || value === '' || Number.isNaN(value);
@@ -282,12 +353,13 @@ function toPlainNumber(value: SortValue): number | null {
  * Orders two sort keys for `direction`. Blanks come after every other value
  * in both directions and are equal to each other; two plain numbers compare
  * by value; a plain number comes before other text; and two other texts
- * compare with `textCollator`.
+ * compare with `collator`.
  */
 function compareSortValues(
   a: SortValue,
   b: SortValue,
   direction: DataTableSort['direction'],
+  collator: Intl.Collator,
 ): number {
   const aBlank = isBlank(a);
   const bBlank = isBlank(b);
@@ -301,7 +373,7 @@ function compareSortValues(
   // 1.7-beta and 1.7-beta before 1.10. The rows would then come out in an
   // order that depends on the order they arrived in.
   if (aNumber !== null || bNumber !== null) return (aNumber !== null ? -1 : 1) * factor;
-  return textCollator.compare(String(a), String(b)) * factor;
+  return collator.compare(String(a), String(b)) * factor;
 }
 
 /** What a column with an `accessor` and no `cell` prints: nothing for a blank. */
@@ -452,6 +524,31 @@ function RowButton({ onOpen, children }: { onOpen: () => void; children: ReactNo
   );
 }
 
+/**
+ * The mark of a sortable header: an arrow while the column is sorted, a quiet
+ * icon while it is not. The slot has one width for both, so sorting moves
+ * nothing. The header's `aria-sort` says the same to assistive technology.
+ */
+function SortMark({ direction }: { direction: DataTableSort['direction'] | undefined }) {
+  return (
+    // The zero-width space gives the slot a text baseline when it holds the icon.
+    // Before right-aligned text the slot sets the button's baseline, and the
+    // icon's own would make the header row taller than the arrow's does.
+    <span
+      aria-hidden
+      className="inline-flex w-[12px] shrink-0 items-center justify-center before:content-['\200B']"
+    >
+      {direction === undefined ? (
+        <IconGlyph name="sort" size={11} className="text-text-dim" />
+      ) : direction === 'asc' ? (
+        '↑'
+      ) : (
+        '↓'
+      )}
+    </span>
+  );
+}
+
 // Note: this is a generic component. The forwardRef helper loses the generic
 // type, so we keep it as a plain function and accept an optional ref via props.
 export function DataTable<T>(props: DataTableProps<T> & { ref?: Ref<HTMLTableElement> }) {
@@ -463,6 +560,7 @@ export function DataTable<T>(props: DataTableProps<T> & { ref?: Ref<HTMLTableEle
     defaultSort,
     onSortChange,
     sortSelect = false,
+    sortSensitivity = 'variant',
     selectable,
     selected: selectedProp,
     defaultSelected,
@@ -470,6 +568,8 @@ export function DataTable<T>(props: DataTableProps<T> & { ref?: Ref<HTMLTableEle
     emptyState,
     stickyHeader,
     caption,
+    size = 'md',
+    flush = false,
     className,
     overflow = 'visible',
     scrollerClassName,
@@ -504,10 +604,11 @@ export function DataTable<T>(props: DataTableProps<T> & { ref?: Ref<HTMLTableEle
     if (!sort) return [...data];
     const col = sortableMap.get(sort.key);
     if (!col || !col.accessor) return [...data];
+    const collator = sortSensitivity === 'base' ? baseTextCollator : textCollator;
     return [...data].sort((a, b) =>
-      compareSortValues(col.accessor!(a), col.accessor!(b), sort.direction),
+      compareSortValues(col.accessor!(a), col.accessor!(b), sort.direction, collator),
     );
-  }, [data, sort, sortableMap]);
+  }, [data, sort, sortableMap, sortSensitivity]);
 
   // The ids the select-all checkbox works over. While loading, the rows in
   // `data` are not on screen, so it works over none: it is unchecked, not
@@ -569,6 +670,20 @@ export function DataTable<T>(props: DataTableProps<T> & { ref?: Ref<HTMLTableEle
     }
   });
 
+  // With `flush`, the edge classes of each column's cells and of the selection
+  // cells. A selection cell is always the first, so it alone is flush there.
+  const flushEdges = columns.map((_, index) =>
+    flush
+      ? cn(
+          !selectable && flushClass('start', size, columns.slice(0, index)),
+          flushClass('end', size, columns.slice(index + 1)),
+        )
+      : undefined,
+  );
+  const selectFlushEdges = flush
+    ? cn(noPadding.start, flushClass('end', size, columns))
+    : undefined;
+
   const scrolls = overflow === 'scroll';
   const captionId = useId();
   // Without a scroller the hook's ref is attached to nothing, and it does nothing.
@@ -609,7 +724,7 @@ export function DataTable<T>(props: DataTableProps<T> & { ref?: Ref<HTMLTableEle
     <table
       ref={ref}
       aria-busy={loading || undefined}
-      className={cn('text-body-sm relative w-full border-collapse', className)}
+      className={cn(tableTextClass[size], 'relative w-full border-collapse', className)}
     >
       {caption && (
         <caption id={scrolls ? captionId : undefined} className="sr-only">
@@ -627,7 +742,14 @@ export function DataTable<T>(props: DataTableProps<T> & { ref?: Ref<HTMLTableEle
       >
         <tr>
           {selectable && (
-            <th scope="col" className="border-border w-8 border-b px-3 py-2 text-left">
+            <th
+              scope="col"
+              className={cn(
+                'border-border w-8 border-b text-left',
+                headerPadding[size],
+                selectFlushEdges,
+              )}
+            >
               <input
                 ref={headerCheckRef}
                 type="checkbox"
@@ -639,7 +761,7 @@ export function DataTable<T>(props: DataTableProps<T> & { ref?: Ref<HTMLTableEle
               />
             </th>
           )}
-          {columns.map((col) => {
+          {columns.map((col, index) => {
             const sortable = !!col.accessor;
             const isSorted = sort?.key === col.key;
             const ariaSort = !sortable
@@ -650,11 +772,7 @@ export function DataTable<T>(props: DataTableProps<T> & { ref?: Ref<HTMLTableEle
                   : 'descending'
                 : 'none';
             const align = col.align ?? 'left';
-            const indicator = sortable && isSorted && (
-              <span aria-hidden className="ml-1">
-                {sort?.direction === 'asc' ? '↑' : '↓'}
-              </span>
-            );
+            const mark = <SortMark direction={isSorted ? sort?.direction : undefined} />;
             return (
               <th
                 key={col.key}
@@ -662,7 +780,9 @@ export function DataTable<T>(props: DataTableProps<T> & { ref?: Ref<HTMLTableEle
                 aria-sort={ariaSort}
                 style={col.width != null ? { width: col.width } : undefined}
                 className={cn(
-                  'border-border text-eyebrow border-b px-3 py-2 font-mono font-medium tracking-[1.4px] uppercase select-none',
+                  'border-border text-eyebrow border-b font-mono font-medium tracking-[1.4px] uppercase select-none',
+                  headerPadding[size],
+                  flushEdges[index],
                   alignClass[align],
                   sortable && 'cursor-pointer',
                   isSorted ? 'text-accent-text' : 'text-text-dim',
@@ -675,8 +795,10 @@ export function DataTable<T>(props: DataTableProps<T> & { ref?: Ref<HTMLTableEle
                     onClick={() => toggleSort(col.key)}
                     className="focus-visible:ring-focus-ring text-eyebrow inline-flex cursor-pointer items-center gap-1 font-mono font-medium tracking-[1.4px] uppercase outline-none focus-visible:ring-[3px]"
                   >
+                    {/* Before right-aligned text, so the header ends where its numbers end. */}
+                    {align === 'right' && mark}
                     {col.header}
-                    {indicator}
+                    {align !== 'right' && mark}
                   </button>
                 ) : (
                   col.header
@@ -691,12 +813,12 @@ export function DataTable<T>(props: DataTableProps<T> & { ref?: Ref<HTMLTableEle
           Array.from({ length: loadingRows }, (_, rowIndex) => (
             <tr key={rowIndex} className="border-border border-b last:border-0">
               {selectable && (
-                <td className="px-3 py-[10px]">
+                <td className={cn(bodyPadding[size], selectFlushEdges)}>
                   {rowIndex === 0 && <VisuallyHidden>{loadingLabel}</VisuallyHidden>}
                 </td>
               )}
               {columns.map((col, colIndex) => (
-                <td key={col.key} className={bodyCellClass(col)}>
+                <td key={col.key} className={bodyCellClass(col, size, flushEdges[colIndex])}>
                   <Skeleton
                     shape="line"
                     width={PLACEHOLDER_WIDTHS[(rowIndex + colIndex) % PLACEHOLDER_WIDTHS.length]}
@@ -713,7 +835,11 @@ export function DataTable<T>(props: DataTableProps<T> & { ref?: Ref<HTMLTableEle
           <tr>
             <td
               colSpan={columns.length + (selectable ? 1 : 0)}
-              className="text-text-dim px-3 py-8 text-center"
+              className={cn(
+                'text-text-dim text-center',
+                emptyPadding[size],
+                flush && [noPadding.start, noPadding.end],
+              )}
             >
               {emptyState ?? 'No data'}
             </td>
@@ -744,7 +870,10 @@ export function DataTable<T>(props: DataTableProps<T> & { ref?: Ref<HTMLTableEle
                 )}
               >
                 {selectable && (
-                  <td data-row-select={rowControl ? '' : undefined} className="px-3 py-[10px]">
+                  <td
+                    data-row-select={rowControl ? '' : undefined}
+                    className={cn(bodyPadding[size], selectFlushEdges)}
+                  >
                     <input
                       type="checkbox"
                       aria-label={`Select row ${id}`}
@@ -757,7 +886,7 @@ export function DataTable<T>(props: DataTableProps<T> & { ref?: Ref<HTMLTableEle
                 {columns.map((col, index) => {
                   const content = contents[index];
                   return (
-                    <td key={col.key} className={bodyCellClass(col)}>
+                    <td key={col.key} className={bodyCellClass(col, size, flushEdges[index])}>
                       {opens && index === linkIndex ? (
                         href !== undefined ? (
                           <Anchor href={href} data-row-link="" className={rowLinkClass}>
