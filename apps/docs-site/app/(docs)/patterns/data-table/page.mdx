@@ -216,6 +216,42 @@ instead of leaving the page.
 
 <LivePreview example="data-table/row-links" />
 
+## Rows that open something
+
+For rows that open a drawer or a dialog in place, pass `onRowOpen`,
+which is called with the row. Use `rowHref` instead when the record has
+an address: a link can be opened in a new tab, copied and bookmarked,
+and a button cannot.
+
+`onRowOpen` works as `rowHref` does, with a real button in place of the
+link. The button holds the content of the same cell, chosen by
+`rowLinkColumn`, and looks like a row link. Keyboard and screen reader
+users reach it with Tab, and a mouse click anywhere else in the row
+presses it, with the same exceptions as for a link.
+
+```tsx
+<DataTable
+  data={services}
+  columns={columns}
+  rowKey={(r) => r.id}
+  onRowOpen={(service) => setOpened(service)}
+/>
+```
+
+Every row opens, except one whose button cell is blank, which would
+leave the button without a name. The column must not render a link or a
+button of its own.
+
+The row's button has focus when `onRowOpen` is called, so a `Drawer` or
+a `Dialog` opened there returns focus to it on closing, whichever cell
+was clicked.
+
+With both props, `rowHref` wins and `onRowOpen` is never called; the
+table warns about it once in development. The other development
+warnings of row links apply to the buttons too.
+
+<LivePreview example="data-table/row-open" />
+
 ## Loading
 
 Pass `loading` while the rows are on their way, on the first load or on

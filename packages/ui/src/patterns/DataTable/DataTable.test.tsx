@@ -1,12 +1,14 @@
 import { IconGlyph } from '@ship-it-ui/icons';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { createRef, forwardRef, type ReactNode } from 'react';
+import { createRef, forwardRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 
+import { Drawer } from '../../components/Dialog';
 import { Anchor, LinkProvider, type LinkComponentProps } from '../../components/LinkProvider';
+import { isQuietFocus } from '../../utils/quiet-focus';
 
 import { DataTable, type DataTableColumn, type DataTableProps } from './DataTable';
 import { DataTableSortSelect } from './DataTableSortSelect';
@@ -964,6 +966,345 @@ describe('DataTable', () => {
     it('has no a11y violations in a selectable table with row links', async () => {
       const { container } = renderLinked({ selectable: true, defaultSelected: ['2'] });
       expect(screen.getAllByRole('link')).toHaveLength(rows.length);
+      expect(await axe(container)).toHaveNoViolations();
+    });
+  });
+
+  describe('onRowOpen', () => {
+    afterEach(() => {
+      navigate.mockClear();
+      vi.restoreAllMocks();
+    });
+
+    /** Renders the services table with rows that open; returns the spy. */
+    function renderOpenable(props: Partial<DataTableProps<Row>> = {}) {
+      const onRowOpen = vi.fn<(row: Row) => void>();
+      const view = render(
+        <DataTable
+          data={rows}
+          columns={columns}
+          rowKey={(r) => r.id}
+          onRowOpen={onRowOpen}
+          {...props}
+        />,
+      );
+      return { onRowOpen, ...view };
+    }
+
+    it('puts a button in the first cell of each row, and nowhere else', () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      renderOpenable();
+      rows.forEach((row, index) => {
+        const [nameCell] = bodyCells(index);
+        expect(within(nameCell!).getByRole('button', { name: row.name })).toHaveAttribute(
+          'type',
+          'button',
+        );
+        expect(within(bodyRow(index)).getAllByRole('button')).toHaveLength(1);
+        expect(bodyRow(index)).toHaveClass('cursor-pointer');
+        expect(bodyRow(index)).not.toHaveAttribute('role');
+        expect(bodyRow(index)).not.toHaveAttribute('tabindex');
+      });
+      expect(screen.queryByRole('link')).toBeNull();
+      expect(warn).not.toHaveBeenCalled();
+    });
+
+    it('puts the button in the column rowLinkColumn names', () => {
+      renderOpenable({ rowLinkColumn: 'deploys' });
+      const [nameCell, , deploysCell] = bodyCells(0);
+      expect(within(nameCell!).queryByRole('button')).toBeNull();
+      expect(within(deploysCell!).getByRole('button', { name: '2.3' })).toBeInTheDocument();
+    });
+
+    it("looks like a row link and keeps the cell's alignment", () => {
+      renderOpenable();
+      // A button centres its own text unless told to take its parent's alignment.
+      expect(screen.getByRole('button', { name: 'ledger-core' })).toHaveClass(
+        'text-inherit',
+        'hover:underline',
+        'focus-visible:ring-[3px]',
+        '[text-align:inherit]',
+        'max-w-full',
+        'align-top',
+        'cursor-pointer',
+      );
+    });
+
+    it('calls onRowOpen once with the row when another cell is clicked', async () => {
+      const user = userEvent.setup();
+      const { onRowOpen } = renderOpenable();
+      await user.click(within(bodyRow(1)).getByText('Payments'));
+      expect(onRowOpen.mock.calls).toEqual([[rows[1]]]);
+    });
+
+    it('calls onRowOpen once, not twice, when the button itself is clicked', async () => {
+      const user = userEvent.setup();
+      const { onRowOpen } = renderOpenable();
+      await user.click(screen.getByRole('button', { name: 'ledger-core' }));
+      expect(onRowOpen.mock.calls).toEqual([[rows[1]]]);
+    });
+
+    it('calls onRowOpen once for Enter on the button', async () => {
+      const user = userEvent.setup();
+      const { onRowOpen } = renderOpenable();
+      screen.getByRole('button', { name: 'ledger-core' }).focus();
+      await user.keyboard('{Enter}');
+      expect(onRowOpen.mock.calls).toEqual([[rows[1]]]);
+    });
+
+    it('focuses the button quietly before it opens the row, without scrolling to it', async () => {
+      const user = userEvent.setup();
+      const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+      const seen: Array<Element | null> = [];
+      renderOpenable({ onRowOpen: () => seen.push(document.activeElement) });
+      const button = screen.getByRole('button', { name: 'ledger-core' });
+      const quiet: boolean[] = [];
+      button.addEventListener('focus', () => quiet.push(isQuietFocus(button)));
+      await user.click(within(bodyRow(1)).getByText('Payments'));
+      expect(seen).toEqual([button]);
+      expect(quiet).toEqual([true]);
+      expect(focus).toHaveBeenLastCalledWith({ preventScroll: true });
+    });
+
+    it.each<[string, () => HTMLElement]>([
+      ['another cell', () => within(bodyRow(1)).getByText('Payments')],
+      ['the button', () => screen.getByRole('button', { name: 'ledger-core' })],
+    ])(
+      "returns focus to the row's button when a drawer opened by a click on %s closes",
+      async (_, target) => {
+        const user = userEvent.setup();
+        function Openable() {
+          const [opened, setOpened] = useState<Row | null>(null);
+          return (
+            <>
+              <DataTable data={rows} columns={columns} rowKey={(r) => r.id} onRowOpen={setOpened} />
+              <Drawer
+                open={opened !== null}
+                onOpenChange={(open) => !open && setOpened(null)}
+                title="Service"
+              >
+                {opened?.name}
+              </Drawer>
+            </>
+          );
+        }
+        render(<Openable />);
+        await user.click(target());
+        expect(screen.getByRole('dialog', { name: 'Service' })).toHaveTextContent('ledger-core');
+        await user.keyboard('{Escape}');
+        expect(screen.queryByRole('dialog')).toBeNull();
+        await waitFor(() =>
+          expect(screen.getByRole('button', { name: 'ledger-core' })).toHaveFocus(),
+        );
+      },
+    );
+
+    it('gives a row whose cell is blank no button and no row click', async () => {
+      const user = userEvent.setup();
+      const onRowOpen = vi.fn();
+      const data = [
+        { id: 'row-0', value: 'alpha' },
+        { id: 'row-1', value: null },
+      ];
+      render(
+        <DataTable
+          data={data}
+          columns={valueColumns}
+          rowKey={(r) => r.id}
+          onRowOpen={onRowOpen}
+          rowLinkColumn="value"
+        />,
+      );
+      expect(within(bodyRow(0)).getByRole('button', { name: 'alpha' })).toBeInTheDocument();
+      expect(within(bodyRow(1)).queryByRole('button')).toBeNull();
+      expect(bodyRow(1)).not.toHaveClass('cursor-pointer');
+      await user.click(within(bodyRow(1)).getByText('row-1'));
+      expect(onRowOpen).not.toHaveBeenCalled();
+    });
+
+    describe('does not open the row', () => {
+      /** Fails when the row opened or its button took focus. */
+      function expectNotOpened(onRowOpen: ReturnType<typeof renderOpenable>['onRowOpen']) {
+        const button = within(bodyRow(0)).getByRole('button', { name: 'payment-webhook-v2' });
+        expect(onRowOpen).not.toHaveBeenCalled();
+        expect(button).not.toHaveFocus();
+      }
+
+      it('for a click on the selection checkbox or on the cell around it', async () => {
+        const user = userEvent.setup();
+        const onSelectionChange = vi.fn();
+        const { onRowOpen } = renderOpenable({ selectable: true, onSelectionChange });
+        const checkbox = screen.getByRole('checkbox', { name: 'Select row 1' });
+        await user.click(checkbox);
+        expect(onSelectionChange.mock.calls).toEqual([[new Set(['1'])]]);
+        await user.click(checkbox.closest('td')!);
+        expect(onSelectionChange).toHaveBeenCalledTimes(1);
+        expectNotOpened(onRowOpen);
+      });
+
+      it('for a click on a control in a cell', async () => {
+        const user = userEvent.setup();
+        const onRestart = vi.fn();
+        const { onRowOpen } = renderOpenable({
+          columns: [
+            ...columns,
+            {
+              key: 'actions',
+              header: 'Actions',
+              cell: (r) => (
+                <button type="button" onClick={() => onRestart(r.id)}>
+                  {`Restart ${r.name}`}
+                </button>
+              ),
+            },
+          ],
+        });
+        await user.click(screen.getByRole('button', { name: 'Restart payment-webhook-v2' }));
+        expect(onRestart.mock.calls).toEqual([['1']]);
+        expectNotOpened(onRowOpen);
+      });
+
+      it.each(['name', 'owner'])(
+        'for a click on an element portalled out of the %s cell',
+        async (key) => {
+          const user = userEvent.setup();
+          const { onRowOpen } = renderOpenable({
+            columns: columns.map((col) =>
+              col.key === key
+                ? {
+                    ...col,
+                    cell: (r: Row) => (
+                      <>
+                        {r.name}
+                        {createPortal(<div>{`Tip for ${r.name}`}</div>, document.body)}
+                      </>
+                    ),
+                  }
+                : col,
+            ),
+          });
+          await user.click(screen.getByText('Tip for payment-webhook-v2'));
+          expectNotOpened(onRowOpen);
+        },
+      );
+
+      it.each(['Meta', 'Control', 'Shift', 'Alt'])(
+        'for a click with the %s key held',
+        async (key) => {
+          const user = userEvent.setup();
+          const { onRowOpen } = renderOpenable();
+          await user.keyboard(`{${key}>}`);
+          await user.click(within(bodyRow(0)).getByText('Payments'));
+          await user.keyboard(`{/${key}}`);
+          expectNotOpened(onRowOpen);
+        },
+      );
+
+      it('for a click while text is selected', async () => {
+        const user = userEvent.setup();
+        const { onRowOpen } = renderOpenable();
+        vi.spyOn(window, 'getSelection').mockReturnValue({
+          toString: () => 'payment-webhook',
+        } as Selection);
+        await user.click(within(bodyRow(0)).getByText('Payments'));
+        expectNotOpened(onRowOpen);
+      });
+    });
+
+    describe('development warnings', () => {
+      function spyOnWarn() {
+        return vi.spyOn(console, 'warn').mockImplementation(() => {});
+      }
+
+      it('warns once when rowHref is passed too, and renders the links', async () => {
+        const user = userEvent.setup();
+        const warn = spyOnWarn();
+        const onRowOpen = vi.fn();
+        const table = (
+          <LinkProvider component={RecordingLink}>
+            <DataTable
+              data={rows}
+              columns={columns}
+              rowKey={(r) => r.id}
+              rowHref={(r) => (r.id === '2' ? undefined : `/services/${r.id}`)}
+              onRowOpen={onRowOpen}
+            />
+          </LinkProvider>
+        );
+        const { rerender } = render(table);
+        rerender(table);
+        expect(warn).toHaveBeenCalledTimes(1);
+        expect(warn.mock.calls[0]![0]).toMatch(/`rowHref` and `onRowOpen`/);
+        expect(within(bodyRow(0)).getByRole('link', { name: 'payment-webhook-v2' })).toBeVisible();
+        // A row without an address does not fall back to opening.
+        for (const index of [0, 1]) {
+          expect(within(bodyRow(index)).queryByRole('button')).toBeNull();
+          await user.click(within(bodyRow(index)).getByText('Payments'));
+        }
+        expect(navigate.mock.calls).toEqual([['/services/1']]);
+        expect(onRowOpen).not.toHaveBeenCalled();
+      });
+
+      it.each<[string, Partial<DataTableProps<Row>>, RegExp]>([
+        [
+          'every column has hideBelow',
+          { columns: columns.map((col) => ({ ...col, hideBelow: 'md' as const })) },
+          /hideBelow.*row buttons/,
+        ],
+        ['rowLinkColumn names no column', { rowLinkColumn: 'missing' }, /"missing".*row buttons/],
+        [
+          'rowLinkColumn names a column with hideBelow',
+          {
+            columns: [columns[0]!, { ...columns[1]!, hideBelow: 'md' }],
+            rowLinkColumn: 'owner',
+          },
+          /"owner".*row buttons/,
+        ],
+        [
+          'a row button shows no text',
+          {
+            columns: [
+              { key: 'icon', header: 'Icon', cell: () => <IconGlyph name="sort" /> },
+              ...columns,
+            ],
+          },
+          /row button shows no text/,
+        ],
+      ])('warns once, about buttons, when %s', (_, props, message) => {
+        const warn = spyOnWarn();
+        renderOpenable(props);
+        expect(warn).toHaveBeenCalledTimes(1);
+        expect(warn.mock.calls[0]![0]).toMatch(message);
+      });
+
+      it.each<[string, (row: Row) => ReactNode]>([
+        ['a link', (r) => <a href={`/owners/${r.owner}`}>{r.name}</a>],
+        ['a button', (r) => <button type="button">{r.name}</button>],
+      ])("warns once when the button column's cell renders %s of its own", (_, cell) => {
+        const warn = spyOnWarn();
+        // React reports the invalid nesting on console.error as well; this test checks the table's warning.
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        renderOpenable({ columns: [{ key: 'name', header: 'Name', cell }, ...columns.slice(1)] });
+        expect(warn).toHaveBeenCalledTimes(1);
+        expect(warn.mock.calls[0]![0]).toMatch(/row button contains a link or another button/);
+      });
+
+      it('does not warn about a button inside a row link', () => {
+        const warn = spyOnWarn();
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        renderLinked({
+          columns: [
+            { key: 'name', header: 'Name', cell: (r) => <button type="button">{r.name}</button> },
+            ...columns.slice(1),
+          ],
+        });
+        expect(warn).not.toHaveBeenCalled();
+      });
+    });
+
+    it('has no a11y violations in a selectable table', async () => {
+      const { container } = renderOpenable({ selectable: true, defaultSelected: ['2'] });
+      expect(screen.getByRole('button', { name: 'ledger-core' })).toBeInTheDocument();
       expect(await axe(container)).toHaveNoViolations();
     });
   });
