@@ -448,6 +448,8 @@ Tasks, all done: T1 `7e4d6c4`; T2 `b7d3e20`; T3 `24ebc06`; T4 `f056f83` and `914
 - Review: four rounds by independent reviewers, more than the usual two because the maintainer's rule changed the design after the first. The last found nothing that blocks. `023de4e`, which closes its smaller findings, was read and tested by the executor and not reviewed again; its two new cases are covered in jsdom, not in Chrome.
 - Left open: Enter that confirms IME text also picks an option; a Combobox disabled while its list is open can still pick; the highlight stays on the first option when options arrive late; a disabled named Combobox still submits its value; the Foundations layout page says the list uses `z-dropdown` where it uses `z-popover`.
 
+- 2026-12-29, the five items left open are closed: the four Combobox faults in `6277af4` (a disabled named Combobox now submits nothing, which existing apps will notice), the layout page in `d84c2c0`. Input methods were tried with simulated keys only. A list open in a `fieldset` that becomes disabled stays drawn until the next press, which picks nothing.
+
 ## Related
 
 - [overlays-that-return-focus-and-fit-the-window](overlays-that-return-focus-and-fit-the-window.md) — built after this one, on the same branch

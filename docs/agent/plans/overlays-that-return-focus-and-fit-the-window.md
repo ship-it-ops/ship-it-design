@@ -429,6 +429,8 @@ Tasks, all done: T1 `3e02e74`; T2 `7b35b43`; T3 `8186797`; T4 `e4e2c24`; T5 `0a1
 - Review: two rounds by independent reviewers. The first found four faults that block, the second none, and two smaller regressions. `0e9a3f6`, which fixes those, was read and tested by the executor and not reviewed again.
 - Left open: `closeLabel` and `actions` have no effect on a bottom drawer, which has no header buttons; `WizardDialog` does not return focus; `Sheet` has neither the focus return nor the F8 route; focus is lost when a button inside a drawer closes it and opens a dialog; F8 has no Chrome check; the wizard page says `goNext` on the last step fires `onComplete`, which it does not; a `SegmentedControl` probably keeps left-to-right order in a right-to-left page (read, not tested).
 
+- 2026-12-29, of the items left open these are closed: `WizardDialog` and `Sheet` return focus, as do `CommandPalette`, `Lightbox` and `ListingDetail`, and focus follows a chain of overlays that give way to each other; F8 reaches the toasts from a `Sheet` (`263a00f`, `fd6c2c8`); the wizard page (`d84c2c0`). Still open: `closeLabel` and `actions` on a bottom drawer; a Chrome check of F8; right-to-left order, confirmed in Chrome for `SegmentedControl`, with `Tabs`, `RadioGroup` and `Slider` given `dir="ltr"` by Radix in the same way. That last one needs one answer for the library.
+
 ## Related
 
 - [combobox-selection-select-lists-and-field-press](combobox-selection-select-lists-and-field-press.md) — built before this one, on the same branch

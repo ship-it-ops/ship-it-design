@@ -162,6 +162,8 @@ Approved by the maintainer on 2026-12-29 ("Okay yeah go ahead"). Linted only; no
 - Review: one independent reviewer, two rounds. The first found statements on the page that were not true, all from this plan's wording: the "Behaviour change:" marker is in no changelog from before this release, not every package names the others as peers, and the promise left out the exception the decision note allows. The maintainer approved correcting them, stating the exception, and removing "Tree-shakeable ESM" from the Principles page, which no card covered. The second round found that a corrected sentence promised unchanged behaviour; it now promises only the names. That last one-line fix was not reviewed again.
 - Left open: `docs/contributing.md`, `.changeset/README.md` and `.github/PIPELINES.md` still describe choosing patch, minor or major and do not mention the marker. The page says the changelog is in the npm package, which becomes true only when the release is published.
 
+- 2026-12-29: the three contributor pages now say that every changeset is a patch and name the marker (`07c9055`).
+
 ## Related
 
 - [prop-names-keep-working-until-1-0](../decisions/prop-names-keep-working-until-1-0.md) — the promise the page states
