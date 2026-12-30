@@ -174,7 +174,17 @@ export const RecordRow = forwardRef<HTMLDivElement, RecordRowProps>(function Rec
         {subtitle && <div className="text-text-muted text-body-sm truncate">{subtitle}</div>}
       </div>
       {status && <div className={wrap ? 'max-w-full min-w-0' : 'shrink-0'}>{status}</div>}
-      {meta && <div className="text-text-dim text-caption shrink-0">{meta}</div>}
+      {meta && (
+        <div
+          className={cn(
+            'text-text-dim text-caption shrink-0',
+            // Text wider than the whole row wraps inside it, and a long word breaks.
+            wrap && 'max-w-full break-words',
+          )}
+        >
+          {meta}
+        </div>
+      )}
       {actions && (
         <div className={wrap ? 'ms-auto flex max-w-full flex-wrap gap-1' : 'flex shrink-0 gap-1'}>
           {actions}
