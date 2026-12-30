@@ -170,6 +170,9 @@ one of four ways:
 - **Escape** never picks. It removes the typed text in the same way.
 - **Emptying the box** clears the selection: `onValueChange('')` fires.
 
+A Combobox that becomes `disabled` while in use closes its list and removes
+the typed text, as on Escape. It never picks an option.
+
 For this, an option's label is its `textValue`, its `label` when that is a
 string, or its `value` when it has no `label`. When the browser window loses
 focus the list closes, but the typed text stays.
@@ -233,8 +236,20 @@ highlighted. Otherwise ArrowUp opens it with its last option highlighted,
 and every other way of opening it highlights the first, wherever the
 highlight was when the list closed.
 
+When `options` change while the list is open, such as when a request
+answers, a highlight the user moved stays on the same option for as long as
+that option is in the list. Otherwise the highlight goes to the selected
+option while its label is shown, and to the first option while the user
+types.
+
+Keys pressed while an input method composes text, as for Japanese, Chinese
+or Korean, belong to the input method. The Enter that confirms the text does
+not pick an option.
+
 With `name`, a form receives the chosen option's value under that
-name, and an empty string when nothing is chosen.
+name, and an empty string when nothing is chosen. A disabled Combobox
+submits nothing, like any disabled form control, whether by its own
+`disabled` prop or by a disabled `fieldset` around it.
 
 ## In a Field, while options load
 

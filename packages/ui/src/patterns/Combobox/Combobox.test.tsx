@@ -7,7 +7,7 @@ import { axe } from 'vitest-axe';
 import { Dialog, Drawer } from '../../components/Dialog';
 import { Field } from '../../components/Field/Field';
 
-import { Combobox, type ComboboxProps } from './Combobox';
+import { Combobox, type ComboboxOption, type ComboboxProps } from './Combobox';
 
 const repos = ['repo:shipit-api', 'repo:shipit-web', 'repo:shipit-ingest', 'repo:shipit-graph'];
 
@@ -164,6 +164,43 @@ describe('Combobox', () => {
     });
     expect(escape.defaultPrevented).toBe(false);
     expect(screen.getByRole('listbox')).toBeInTheDocument();
+  });
+
+  // Dispatched by hand, as above. A browser makes no `keypress` for such a key,
+  // so it does not submit a form either; jsdom cannot show that.
+  describe.each([
+    ['while text is being composed', { isComposing: true }],
+    ['that ends a composition in Safari', { keyCode: 229 }],
+  ])('a key %s', (_, init) => {
+    const press = (key: string) =>
+      fireEvent.keyDown(screen.getByRole('combobox'), { key, ...init });
+
+    it('picks nothing on Enter, and keeps the list and the typed text', async () => {
+      const onValueChange = vi.fn();
+      render(<Combobox options={repos} aria-label="Repos" onValueChange={onValueChange} />);
+      const input = screen.getByRole('combobox');
+      await userEvent.type(input, 'graph');
+      press('Enter');
+      expect(onValueChange).not.toHaveBeenCalled();
+      expect(screen.getByRole('listbox')).toBeInTheDocument();
+      expect(input).toHaveValue('graph');
+
+      await userEvent.keyboard('{Enter}');
+      expect(onValueChange.mock.calls).toEqual([['repo:shipit-graph']]);
+    });
+
+    it('is left to the input method on an arrow key, with the list open and closed', async () => {
+      render(<Combobox options={repos} aria-label="Repos" />);
+      const input = screen.getByRole('combobox');
+      await userEvent.click(input);
+      const first = screen.getByRole('option', { name: 'repo:shipit-api' });
+      expect(press('ArrowDown')).toBe(true);
+      expect(input).toHaveAttribute('aria-activedescendant', first.id);
+
+      await userEvent.keyboard('{Escape}');
+      expect(press('ArrowDown')).toBe(true);
+      expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    });
   });
 
   // A press on an option as a pointer makes it: `pointerdown` first, which a
@@ -436,6 +473,98 @@ describe('Combobox', () => {
     it('submits an empty string when nothing is chosen', () => {
       const form = renderInForm();
       expect(new FormData(form).getAll('country')).toEqual(['']);
+    });
+
+    it('submits nothing while disabled, and its value once enabled again', () => {
+      const renderCountry = (disabled: boolean) => (
+        <form aria-label="Shipping">
+          <Combobox
+            options={countries}
+            aria-label="Country"
+            name="country"
+            defaultValue="jp"
+            disabled={disabled}
+          />
+        </form>
+      );
+      const { rerender } = render(renderCountry(true));
+      const form = screen.getByRole<HTMLFormElement>('form', { name: 'Shipping' });
+      expect(new FormData(form).has('country')).toBe(false);
+      rerender(renderCountry(false));
+      expect(new FormData(form).getAll('country')).toEqual(['jp']);
+    });
+
+    it('submits nothing in a disabled fieldset', () => {
+      render(
+        <form aria-label="Shipping">
+          <fieldset disabled>
+            <Combobox options={countries} aria-label="Country" name="country" defaultValue="jp" />
+          </fieldset>
+        </form>,
+      );
+      const form = screen.getByRole<HTMLFormElement>('form', { name: 'Shipping' });
+      expect(new FormData(form).has('country')).toBe(false);
+    });
+  });
+
+  describe('disabled while in use', () => {
+    it('closes the list, removes the typed text and picks nothing', async () => {
+      const onValueChange = vi.fn();
+      const onQueryChange = vi.fn();
+      const props = { options: repos, 'aria-label': 'Repos', onValueChange, onQueryChange };
+      const { rerender } = render(<Combobox {...props} defaultValue="repo:shipit-api" />);
+      const input = screen.getByRole<HTMLInputElement>('combobox');
+      await userEvent.type(input, 'repo:shipit-web', {
+        initialSelectionStart: 0,
+        initialSelectionEnd: input.value.length,
+      });
+      const option = screen.getByRole('option', { name: 'repo:shipit-web' });
+      onQueryChange.mockClear();
+
+      rerender(<Combobox {...props} defaultValue="repo:shipit-api" disabled />);
+      expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+      expect(input).toHaveAttribute('aria-expanded', 'false');
+      expect(input).toHaveValue('repo:shipit-api');
+      expect(onQueryChange.mock.calls).toEqual([['']]);
+
+      fireEvent.mouseDown(option);
+      fireEvent.pointerDown(document.body);
+      expect(onValueChange).not.toHaveBeenCalled();
+
+      rerender(<Combobox {...props} defaultValue="repo:shipit-api" />);
+      expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    });
+
+    it('picks nothing from a list that was open when its fieldset was disabled', async () => {
+      const onValueChange = vi.fn();
+      const renderIn = (disabled: boolean) => (
+        <fieldset disabled={disabled}>
+          <Combobox options={repos} aria-label="Repos" onValueChange={onValueChange} />
+        </fieldset>
+      );
+      const { rerender } = render(renderIn(false));
+      await userEvent.click(screen.getByRole('combobox'));
+      rerender(renderIn(true));
+      fireEvent.mouseDown(screen.getByRole('option', { name: 'repo:shipit-web' }));
+      expect(onValueChange).not.toHaveBeenCalled();
+      expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    });
+
+    it('picks no option its text names when the form is submitted', () => {
+      const onValueChange = vi.fn();
+      render(
+        <form aria-label="Edit" onSubmit={(event) => event.preventDefault()}>
+          <Combobox
+            options={repos}
+            aria-label="Repos"
+            defaultQuery="repo:shipit-web"
+            onValueChange={onValueChange}
+            disabled
+          />
+        </form>,
+      );
+      fireEvent.submit(screen.getByRole('form', { name: 'Edit' }));
+      expect(onValueChange).not.toHaveBeenCalled();
     });
   });
 
@@ -1969,6 +2098,83 @@ describe('Combobox', () => {
       render(<Combobox options={plans} aria-label="Plan" defaultValue="beta" />);
       await userEvent.clear(getInput());
       expectActive('Alpha plan');
+    });
+
+    describe('when the options change while the list is open', () => {
+      const [alpha, beta, unit, union] = plans as [
+        ComboboxOption,
+        ComboboxOption,
+        ComboboxOption,
+        ComboboxOption,
+      ];
+      const renderPlans = (options: ComboboxOption[], props?: Partial<ComboboxProps>) => {
+        const plan = (current: ComboboxOption[]) => (
+          <Combobox options={current} aria-label="Plan" {...props} />
+        );
+        const { rerender } = render(plan(options));
+        return (next: ComboboxOption[]) => rerender(plan(next));
+      };
+
+      it.each([
+        ['no options', []],
+        ['other options', [alpha]],
+      ])('highlights the selected option when it arrives after %s', async (_, before) => {
+        const arrive = renderPlans(before, { value: 'unit' });
+        await userEvent.click(getInput());
+        arrive(plans);
+        expectActive('Unit plan');
+      });
+
+      it('keeps the highlight the user moved on the same option', async () => {
+        const onValueChange = vi.fn();
+        const arrive = renderPlans([alpha, unit], { onValueChange });
+        await userEvent.click(getInput());
+        await userEvent.keyboard('{ArrowDown}');
+        expectActive('Unit plan');
+        arrive([alpha, beta, union, unit]);
+        expectActive('Unit plan');
+        arrive([unit]);
+        expectActive('Unit plan');
+        arrive([union, unit, alpha]);
+        expectActive('Unit plan');
+        await userEvent.keyboard('{Enter}');
+        expect(onValueChange.mock.calls).toEqual([['unit']]);
+      });
+
+      it('keeps the option under the pointer, not the selected one', async () => {
+        const arrive = renderPlans([alpha, beta], { defaultValue: 'alpha' });
+        await userEvent.click(getInput());
+        await userEvent.hover(screen.getByRole('option', { name: 'Beta plan' }));
+        arrive([union, unit, alpha, beta]);
+        expectActive('Beta plan');
+      });
+
+      it('keeps the last option that ArrowUp opened the list on', async () => {
+        const arrive = renderPlans([alpha, beta]);
+        await userEvent.click(getInput());
+        await userEvent.keyboard('{Escape}{ArrowUp}');
+        arrive([alpha, beta, unit]);
+        expectActive('Beta plan');
+      });
+
+      it('goes back to the first option when the highlighted one is gone', async () => {
+        const arrive = renderPlans([alpha, beta, unit]);
+        await userEvent.click(getInput());
+        await userEvent.keyboard('{ArrowDown}');
+        arrive([alpha, unit, union]);
+        expectActive('Alpha plan');
+      });
+
+      it('stays on the first match while the user types and has not moved it', async () => {
+        const arrive = renderPlans([unit], { defaultValue: 'alpha' });
+        await userEvent.type(getInput(), 'un', {
+          initialSelectionStart: 0,
+          initialSelectionEnd: getInput().value.length,
+        });
+        expectActive('Unit plan');
+        arrive([union, unit]);
+        expectActive('Union plan');
+      });
     });
 
     it('scrolls the list to keep the highlighted option in view', async () => {

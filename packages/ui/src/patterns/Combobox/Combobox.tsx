@@ -60,7 +60,14 @@ import { scrollTopToReveal } from '../../utils/reveal-in-scroller';
  * Keys reach the list only while it is open, and Enter then never submits an
  * enclosing form. On a closed list every key but ArrowDown and ArrowUp keeps its
  * native behaviour in the input (Home/End move the caret, Enter submits an
- * enclosing form).
+ * enclosing form). Keys pressed while an input method composes text are left to
+ * it.
+ *
+ * When `options` change while the list is open, a highlight the user moved stays
+ * on the same option. Otherwise the highlight is placed as when the list opens.
+ *
+ * A disabled Combobox submits nothing. One that is disabled while in use closes
+ * its list, removes typed text and picks nothing.
  *
  * The list is drawn in a layer of its own at the end of `body` (or of the shadow
  * root the box is in), so nothing around the box clips or covers it. It opens
@@ -134,7 +141,8 @@ export interface ComboboxProps {
    * Name under which the chosen option's value is submitted with a form. Typed
    * text is not submitted: it is settled first, unless the app calls
    * `form.submit()`, which fires no `submit` event. Use `form.requestSubmit()`,
-   * from an event handler and not from a React effect.
+   * from an event handler and not from a React effect. Nothing is submitted while
+   * the Combobox is disabled.
    */
   name?: string;
   id?: string;
@@ -344,6 +352,11 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
   };
 
   function commit(option: NormalizedOption) {
+    // Read from the element: a `fieldset` around the box may have disabled it.
+    if (wrapperRef.current?.querySelector('input:disabled')) {
+      endSearch();
+      return;
+    }
     setPicked({ value: option.value, text: option.text });
     endSearch();
     // Last: `onValueChange` may submit the form, which renders what is set so far.
@@ -366,6 +379,12 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
     if (named) commit(named);
     else endSearch();
   };
+
+  // A box that is disabled while in use closes its list and picks nothing, as on
+  // Escape. A layout effect, so that no frame shows the list of a disabled box.
+  useIsomorphicLayoutEffect(() => {
+    if (disabled && (open || searching)) endSearch();
+  });
 
   // The list is outside the wrapper, so a press on either is inside. The path
   // is read, not the target, which a shadow root retargets to its host. No
@@ -453,20 +472,46 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
     },
   });
 
-  // A new filter puts the highlight back on the first option. Reset during
-  // render: an effect would also run after mount, and undo the highlight of a
-  // list that opened because the input was focused as it mounted.
+  // The highlighted option as last rendered, and whether the user moved the
+  // highlight there. `cursor` is only an index, and `options` may change under it.
+  const [highlight, setHighlight] = useState<{ index: number; value?: string; moved: boolean }>({
+    index: 0,
+    moved: false,
+  });
+  const highlightAt = (index: number, moved = false) => {
+    setCursor(index);
+    setHighlight({ index, value: filtered[index]?.value, moved });
+  };
+  const indexOfValue = (wanted?: string) => filtered.findIndex((o) => o.value === wanted);
+
+  // A new filter puts the highlight back on the first option. When `options`
+  // change under an open list, a highlight the user moved stays on its option;
+  // any other, or one whose option has gone, is placed as when the list opens.
+  // Set during render: an effect would also run after mount, and undo the
+  // highlight of a list that opened because the input was focused as it mounted.
+  // Only strings are compared: a new `options` array alone sets nothing.
   const [prevFilterQuery, setPrevFilterQuery] = useState(filterQuery);
   if (filterQuery !== prevFilterQuery) {
     setPrevFilterQuery(filterQuery);
-    setCursor(0);
+    highlightAt(0);
+  } else if (open) {
+    const isInPlace = filtered[highlight.index]?.value === highlight.value;
+    if (isInPlace && cursor !== highlight.index) {
+      highlightAt(cursor, true);
+    } else if (!isInPlace || !highlight.moved) {
+      const kept = highlight.moved ? indexOfValue(highlight.value) : -1;
+      const index = kept >= 0 ? kept : Math.max(0, showsSelection ? indexOfValue(value) : -1);
+      if (!isInPlace || index !== highlight.index) highlightAt(index, kept >= 0);
+    }
   }
 
   // Every way of opening the list comes through here. It highlights the selected
   // option while its label is shown, and the option at `fallback` otherwise.
   const openList = (fallback = 0, labelShown = showsSelection) => {
-    const index = labelShown ? filtered.findIndex((o) => o.value === value) : -1;
-    setCursor(index >= 0 ? index : fallback);
+    const index = labelShown ? indexOfValue(value) : -1;
+    // ArrowUp chose the last option, so that highlight is the user's own.
+    if (index >= 0) highlightAt(index);
+    else highlightAt(fallback, fallback > 0);
     if (wrapperRef.current) setLayer(listLayerFor(wrapperRef.current));
     setOpen(true);
   };
@@ -489,10 +534,12 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
   }, [revealActiveOption, open, filterQuery]);
 
   const handleKey = (event: KeyboardEvent<HTMLInputElement>) => {
+    // The key belongs to the input method, such as the Enter that confirms its text.
+    if (isComposing(event.nativeEvent)) return;
     if (event.key === 'Escape') {
       // On an open list `useEscapeWithin` has ended the search and prevented the
       // default; a second call would report the emptied query twice.
-      if (!event.defaultPrevented && !isComposing(event.nativeEvent)) endSearch();
+      if (!event.defaultPrevented) endSearch();
       return;
     }
     if (!open) {
@@ -626,7 +673,9 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
           <span role="status" className="sr-only">
             {loading && open ? loadingAnnouncement : null}
           </span>
-          {name && <input type="hidden" name={name} value={value ?? ''} readOnly />}
+          {name && (
+            <input type="hidden" name={name} value={value ?? ''} disabled={disabled} readOnly />
+          )}
         </div>
       </Popper.Anchor>
       {open &&
