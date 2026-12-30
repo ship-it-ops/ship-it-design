@@ -1747,6 +1747,50 @@ describe('Board: what is announced, and the layout after a drop', () => {
     );
   });
 
+  it('says a card was not moved when canMove refuses its drop only since the drag began', () => {
+    stubRects(boardRect);
+    let allowed = true;
+    render(<Parent canMove={() => allowed} />);
+    advance(100);
+    startDrag(handle('Rotate the keys'), boardPoint(0, 0));
+    moveTo(boardPoint(1, 1));
+    allowed = false;
+    drop(boardPoint(1, 1));
+    advance(1);
+    expect(region()).toHaveTextContent(
+      'Rotate the keys was not moved. It is in To do, position 1 of 3.',
+    );
+  });
+
+  it('says a card was not moved when canMove refuses it only since the menu opened, and gives its handle focus', async () => {
+    const user = setupUser();
+    let allowed = true;
+    render(<Parent canMove={() => allowed} />);
+    advance(100);
+    await user.click(handle('Write docs'));
+    const item = menuItem('Move to the top of Doing');
+    allowed = false;
+    await user.click(item);
+    advance(1);
+    expect(region()).toHaveTextContent(
+      'Write docs was not moved. It is in To do, position 2 of 3.',
+    );
+    expect(handle('Write docs')).toHaveFocus();
+  });
+
+  it('says nothing when a card canMove keeps at its place comes back to its column in the same drag', () => {
+    stubRects(boardRect);
+    render(<Parent canMove={(_, column) => column !== 'todo'} />);
+    advance(100);
+    startDrag(handle('Rotate the keys'), boardPoint(0, 0));
+    moveTo(boardPoint(1, 1));
+    moveTo(boardPoint(0, 2));
+    drop(boardPoint(0, 2));
+    advance(1);
+    expect(cardsIn('To do')).toEqual(['T1', 'T2', 'T3']);
+    expect(region().textContent).toBe('');
+  });
+
   it('says it again for a second refused menu move in a row, with the region empty in between', async () => {
     const user = setupUser();
     render(<Parent answer={() => false} />);

@@ -117,9 +117,9 @@ export interface BoardProps<T> extends Omit<HTMLAttributes<HTMLElement>, 'childr
   /**
    * Whether a card may move to the column with the id `toColumn`; for the column the card is in,
    * whether it may change its place there. The card's menu and its "Move to…" dialog leave out
-   * what this refuses, a dragged card passes over a column it refuses, and a drop it refuses
-   * moves nothing. It can only refuse: a column with `acceptsDrop: false` or
-   * `reorderable: false` stays so whatever this returns. Called while a card's menu or dialog is
+   * what this refuses, a dragged card passes over a column it refuses, and a move it refuses only
+   * as it is made is announced as not moved. It can only refuse: a column with
+   * `acceptsDrop: false` or `reorderable: false` stays so whatever this returns. Called while a card's menu or dialog is
    * open, when a drag starts and just before a move is made, so keep it quick and free of side
    * effects.
    */
@@ -567,12 +567,25 @@ export function Board<T>(props: BoardProps<T> & { ref?: Ref<HTMLElement> }) {
     return moves.reorder ? [own, ...moves.columns] : moves.columns;
   }
 
-  /** Every completed move, from a drag or the menu, goes through here. */
-  function commit(move: BoardMove, result: readonly ColumnIds[], source: PendingMove['source']) {
+  /**
+   * Every completed move, from a drag or the menu, goes through here: `offered` are the columns
+   * the user chose the place in. `canMove` is asked again, as its answer may have changed since:
+   * a move it refuses only now is not reported, and is announced as one `onMove` refused.
+   */
+  function commit(
+    id: string,
+    to: Place,
+    source: PendingMove['source'],
+    offered: readonly ColumnIds[],
+  ) {
+    const allowed = moveCard(screenColumnsFor(id), id, to);
+    const made = allowed ?? moveCard(offered, id, to);
+    if (!made) return;
+    const { move, columns: result } = made;
     const from = placeOf(screenColumns, move.id);
     const fromIds = screenColumns.find((column) => column.id === from?.column)?.ids;
     if (!from || !fromIds) return;
-    const answer = onMove(move);
+    const answer = allowed ? onMove(move) : false;
     const around = neighbours(fromIds, from.index);
     drops.settle(
       {
@@ -593,10 +606,8 @@ export function Board<T>(props: BoardProps<T> & { ref?: Ref<HTMLElement> }) {
 
   /** Moves the card to `to` in the columns on screen, as the menu and its dialog do. */
   function moveTo(id: string, to: Place) {
-    // Asked again here: the answer may have changed since the menu or the dialog opened.
-    const result = moveCard(screenColumnsFor(id), id, to);
     // A menu move waits for the data: the columns on screen do not change until it shows it.
-    if (result) commit(result.move, result.columns, 'menu');
+    commit(id, to, 'menu', screenColumns);
   }
 
   function moveWithin(id: string, kind: MenuMove) {
@@ -688,11 +699,8 @@ export function Board<T>(props: BoardProps<T> & { ref?: Ref<HTMLElement> }) {
     const overIndex = column.ids.indexOf(String(over.id));
     const wanted = String(over.id) !== id && overIndex >= 0 ? overIndex : place.index;
     const last = placesIn(screenColumns, id, column.id) - 1;
-    const result = moveCard(screenColumnsFor(id), id, {
-      column: column.id,
-      index: Math.max(0, Math.min(wanted, last)),
-    });
-    if (result) commit(result.move, result.columns, 'drag');
+    const to = { column: column.id, index: Math.max(0, Math.min(wanted, last)) };
+    commit(id, to, 'drag', dragColumns ?? screenColumns);
   }
 
   const shared = useMemo<CardShared>(
