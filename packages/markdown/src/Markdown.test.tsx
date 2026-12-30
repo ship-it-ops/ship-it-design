@@ -582,7 +582,8 @@ describe('Markdown: headings, footnotes and the rest', () => {
     render(<Markdown>{'| a |\n| - |\n| 1 |\n\n```ts\nlet a;\n```'}</Markdown>);
     const table = screen.getByRole('group', { name: 'Table' });
     expect(table).toHaveAttribute('tabindex', '0');
-    expect(table).toHaveClass('overflow-x-auto', 'focus-visible:outline-hidden');
+    // `relative` keeps a hidden label inside it from widening the page.
+    expect(table).toHaveClass('overflow-x-auto', 'relative', 'focus-visible:outline-hidden');
     expect(table).toContainElement(screen.getByRole('table'));
     const code = screen.getByRole('group', { name: 'Code' });
     expect(code).toHaveAttribute('tabindex', '0');

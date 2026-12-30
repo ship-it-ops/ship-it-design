@@ -1700,6 +1700,27 @@ describe('DataTable', () => {
       ]);
     });
 
+    it('sorts again when it changes', () => {
+      const table = (sortSensitivity: 'variant' | 'base') => (
+        <DataTable
+          data={valueData}
+          columns={valueColumns}
+          rowKey={(r) => r.id}
+          defaultSort={{ key: 'value', direction: 'asc' }}
+          sortSensitivity={sortSensitivity}
+        />
+      );
+      // The same array each time, so that only the prop changes.
+      const valueData = [
+        { id: 'a', value: 'Émile' },
+        { id: 'b', value: 'emile' },
+      ];
+      const { rerender } = render(table('variant'));
+      expect(getValueTexts()).toEqual(['emile', 'Émile']);
+      rerender(table('base'));
+      expect(getValueTexts()).toEqual(['Émile', 'emile']);
+    });
+
     it('still compares runs of digits as numbers with "base"', async () => {
       expect(await sortedNames(['unit 10', 'Unit 9'], { sortSensitivity: 'base' })).toEqual([
         'Unit 9',

@@ -35,6 +35,9 @@ export default function Example() {
               <Button size="sm" variant="ghost">
                 Send back
               </Button>
+              <Button size="sm" variant="ghost">
+                Assign owner
+              </Button>
             </>
           }
         />

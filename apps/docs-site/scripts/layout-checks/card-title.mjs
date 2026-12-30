@@ -81,7 +81,7 @@ export async function run(page, { open, fail }) {
     );
   }
 
-  const actions = ['Mark as done', 'Send back'];
+  const actions = ['Mark as done', 'Send back', 'Assign owner'];
   const crowded = await measure(page, 'card-280', 'Release checklist', actions);
   problems.push(...wrapped('Release checklist', crowded));
   for (const [index, label] of actions.entries()) {

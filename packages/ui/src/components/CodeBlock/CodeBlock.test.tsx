@@ -63,6 +63,11 @@ describe('CodeBlock', () => {
     expect(header?.closest('[dir]')).toHaveAttribute('dir', 'rtl');
   });
 
+  it('positions the code area, so that a hidden label inside it cannot widen the page', () => {
+    render(<CodeBlock code="x" />);
+    expect(screen.getByRole('group', { name: 'Code' })).toHaveClass('overflow-auto', 'relative');
+  });
+
   it('is named by codeLabel when there is no title', () => {
     render(<CodeBlock code={command} codeLabel="Install command" />);
     expect(screen.getByRole('group')).toHaveAccessibleName('Install command');

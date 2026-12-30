@@ -102,6 +102,8 @@ export async function run(page, { open, fail, settle }) {
   const y = first.y + first.height / 2;
   await page.mouse.move(first.x + 5, y);
   await page.mouse.move(first.x + first.width - 5, y, { steps: 5 });
+  // What a tooltip trigger wrapped around the tab writes while the pointer is over it.
+  await tabs.first().evaluate((tab) => tab.setAttribute('data-state', 'delayed-open'));
   await page.waitForTimeout(300);
   const { scrollLeft } = await measure(page);
   if (scrollLeft !== 0) {

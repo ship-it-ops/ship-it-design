@@ -42,6 +42,16 @@ describe('MoreFilters', () => {
     expect(screen.queryByRole('button', { name: 'More filters' })).toBeNull();
   });
 
+  it('positions the scrolling panel, so that a hidden label inside it cannot widen the page', () => {
+    render(
+      <MoreFilters defaultOpen>
+        <input aria-label="Owner" />
+      </MoreFilters>,
+    );
+    const panel = screen.getByRole('textbox', { name: 'Owner' }).parentElement;
+    expect(panel).toHaveClass('overflow-y-auto', 'relative');
+  });
+
   describe('count', () => {
     it('shows the number, hidden from assistive technology, and speaks it as words', () => {
       render(<MoreFilters count={2} />);

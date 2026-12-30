@@ -325,7 +325,8 @@ describe('Board: structure', () => {
   it('sizes each column from the board, not the screen, and scrolls the board sideways only', () => {
     render(board(makeColumns()));
     const section = screen.getByRole('region', { name: 'Sprint board' });
-    expect(section).toHaveClass('overflow-x-auto', 'overflow-y-hidden');
+    // `relative` keeps a hidden label inside it from widening the page.
+    expect(section).toHaveClass('overflow-x-auto', 'overflow-y-hidden', 'relative');
     for (const title of ['To do', 'Doing', 'Done']) {
       const column = list(title).parentElement;
       expect(column).toHaveClass('basis-[85%]', 'shrink-0', 'md:flex-1');
