@@ -382,6 +382,7 @@ function HorizontalDropdown({ item, active, activeId, onActivate }: HorizontalDr
           </span>
         )}
         <span>{item.label}</span>
+        <ItemBadge active={active}>{item.badge}</ItemBadge>
         <span
           aria-hidden
           className="ml-1 text-[10px] opacity-70 transition-transform group-data-[state=open]:rotate-180"

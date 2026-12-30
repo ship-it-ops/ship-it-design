@@ -233,6 +233,15 @@ describe('NavBar badges', () => {
       },
     ],
     [
+      'a horizontal item with children',
+      async (badge) => {
+        const children = [{ id: 'unread', label: 'Unread' }];
+        const items = [{ id: 'inbox', label: 'Inbox', badge, children }];
+        render(<NavBar items={items} responsive={false} />);
+        return screen.getByRole('button', { name: /Inbox/ });
+      },
+    ],
+    [
       'a dropdown item',
       async (badge) => {
         const children = [{ id: 'inbox', label: 'Inbox', badge }];
