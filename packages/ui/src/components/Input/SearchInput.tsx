@@ -3,15 +3,23 @@
 import { forwardRef, type InputHTMLAttributes } from 'react';
 
 import { cn } from '../../utils/cn';
+import { FIELD_SIZE_CLASSES, type FieldSize } from '../../utils/field-size';
 import { useFieldControl } from '../Field';
 
 import { focusInputOnBoxPress } from './Input';
 
-export interface SearchInputProps extends InputHTMLAttributes<HTMLInputElement> {
+export interface SearchInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'size'> {
   /** Optional keyboard shortcut hint (e.g., `⌘K`) shown on the right edge. */
   shortcut?: string;
   /** Pixel width or any CSS length. Defaults to `360px`. */
   width?: number | string;
+  /**
+   * The field's height, side padding, text size and corners: those of a `Select`
+   * or an `Input` of the same `size`. Without it the field has the sizes of a
+   * search field, 36px high at comfortable density. The native `size` attribute,
+   * a number, is not available; use `width`.
+   */
+  size?: FieldSize;
   /**
    * Sets `data-density` on the wrapper. Without it the field's sizes follow the
    * nearest `data-density` scope. `'touch'` also makes the field full width and
@@ -30,6 +38,7 @@ export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(functi
   {
     shortcut,
     width,
+    size,
     density,
     className,
     style,
@@ -72,7 +81,9 @@ export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(functi
     <div
       className={cn(
         'flex items-center gap-2 font-sans',
-        'h-[var(--search-h)] rounded-[var(--search-radius)] px-[var(--search-px)]',
+        size
+          ? [FIELD_SIZE_CLASSES[size], 'rounded-[var(--field-radius)]']
+          : 'h-[var(--search-h)] rounded-[var(--search-radius)] px-[var(--search-px)]',
         'bg-panel-2 border focus-within:ring-[3px] focus-within:outline-hidden',
         invalid
           ? 'border-err focus-within:border-err focus-within:ring-err/30'
@@ -95,7 +106,8 @@ export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(functi
         aria-label={defaultLabel}
         className={cn(
           'text-text placeholder:text-text-dim min-w-0 flex-1 self-stretch border-none bg-transparent outline-none forced-colors:!outline-none',
-          'text-[length:var(--search-text)]',
+          // With a `size` the input inherits the text size of the box.
+          !size && 'text-[length:var(--search-text)]',
         )}
         {...props}
         {...controlProps}

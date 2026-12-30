@@ -88,6 +88,16 @@ opens under it, or above it when there is no room below. It takes the theme,
 density and direction of the nearest `data-theme`, `data-density` and `dir`
 around the box when it opens. Styles that reached the list through an ancestor selector no longer do.
 
+## Size and classes
+
+Without `size` the box keeps its own padding, and at touch density it is at
+least 52px high with larger text. Pass `size` (`'sm'`, `'md'` or `'lg'`) to make
+it as high as a `Select` or an `Input` of the same `size` beside it, at either
+density. Options are at least 44px high at touch density, with or without a
+`size`. `className` goes on the outermost element, the one `width` sizes, for
+example to add a margin or to place the Combobox in a grid. `width` is an inline
+style, so set the width there and not with a class.
+
 ## Rich options
 
 When you need a secondary description line, a disabled state, or a

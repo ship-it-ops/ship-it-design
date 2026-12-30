@@ -6,6 +6,7 @@ import { axe } from 'vitest-axe';
 
 import { Dialog, Drawer } from '../../components/Dialog';
 import { Field } from '../../components/Field/Field';
+import { Select } from '../../components/Select';
 
 import { Combobox, type ComboboxOption, type ComboboxProps } from './Combobox';
 
@@ -15,6 +16,10 @@ const repos = ['repo:shipit-api', 'repo:shipit-web', 'repo:shipit-ingest', 'repo
 // `region` rule judges whether a page puts its content in landmarks; that is
 // the page's job, not a component's.
 const bodyRules = { rules: { region: { enabled: false } } };
+
+/** The class that sets an element's height, such as `h-[var(--field-h-md)]`. */
+const heightClassOf = (element: HTMLElement) =>
+  Array.from(element.classList).filter((name) => name.startsWith('h-'));
 
 describe('Combobox', () => {
   it('opens the listbox on focus and shows all options', async () => {
@@ -2201,6 +2206,93 @@ describe('Combobox', () => {
         spies.forEach((spy) => spy.mockRestore());
       }
     });
+
+    it('reveals the last option by the arrow keys when options are 44px high', async () => {
+      // jsdom has no layout: 44px options, as at touch density, in a list that shows 100px.
+      const spies = [
+        vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockImplementation(function (
+          this: HTMLElement,
+        ) {
+          return Array.from(this.parentElement?.children ?? []).indexOf(this) * 44;
+        }),
+        vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(44),
+        vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(100),
+      ];
+      try {
+        render(<Combobox options={repos} aria-label="Repos" />);
+        await userEvent.click(screen.getByRole('combobox', { name: 'Repos' }));
+        const listbox = screen.getByRole('listbox');
+        expect(listbox.scrollTop).toBe(0);
+        await userEvent.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}');
+        expect(screen.getByRole('option', { name: 'repo:shipit-graph' })).toHaveAttribute(
+          'aria-selected',
+          'true',
+        );
+        // The four options are 176px high, of which the list shows the last 100.
+        expect(listbox.scrollTop).toBe(76);
+      } finally {
+        spies.forEach((spy) => spy.mockRestore());
+      }
+    });
+  });
+
+  // jsdom has no layout and loads no Tailwind CSS, so the classes are asserted.
+  describe('size', () => {
+    it.each(['sm', 'md', 'lg'] as const)('is as high as a Select at size %s', (size) => {
+      render(
+        <>
+          <Select aria-label="Env" options={['A', 'B']} size={size} />
+          <Combobox aria-label="Repos" options={repos} size={size} />
+        </>,
+      );
+      const input = screen.getByRole('combobox', { name: 'Repos' });
+      const height = heightClassOf(screen.getByRole('combobox', { name: 'Env' }));
+      expect(height).toEqual([`h-[var(--field-h-${size})]`]);
+      expect(heightClassOf(input)).toEqual(height);
+      expect(input).toHaveClass(
+        `px-[var(--field-px-${size})]`,
+        `text-[length:var(--field-text-${size})]`,
+        'rounded-[var(--field-radius)]',
+        'pe-[32px]',
+      );
+      expect(input).not.toHaveClass('py-2');
+      expect(input).not.toHaveClass('rounded-md');
+      expect(input).not.toHaveClass('min-h-[var(--picker-min-h)]');
+    });
+
+    it('keeps its padding and takes a minimum height from the density without one', () => {
+      render(<Combobox aria-label="Repos" options={repos} />);
+      const input = screen.getByRole('combobox', { name: 'Repos' });
+      expect(input).toHaveClass(
+        'min-h-[var(--picker-min-h)]',
+        'text-[length:var(--field-text-md)]',
+        'rounded-md',
+        'py-2',
+        'ps-3',
+        'pe-[32px]',
+      );
+      expect(heightClassOf(input)).toEqual([]);
+    });
+  });
+
+  it('puts className on its outermost element, beside width', () => {
+    const { container } = render(
+      <Combobox aria-label="Repos" options={repos} className="static mt-4" width={300} />,
+    );
+    expect(container.firstElementChild).toHaveClass('static', 'mt-4');
+    expect(container.firstElementChild).not.toHaveClass('relative');
+    expect(container.firstElementChild).toHaveStyle({ width: '300px' });
+  });
+
+  it('gives an option the smallest tap height, its text centred in it', async () => {
+    render(<Combobox aria-label="Repos" options={repos} />);
+    await userEvent.click(screen.getByRole('combobox', { name: 'Repos' }));
+    expect(screen.getByRole('option', { name: 'repo:shipit-web' })).toHaveClass(
+      'min-h-[var(--tap-min)]',
+      'flex',
+      'flex-col',
+      'justify-center',
+    );
   });
 
   it('draws an arrow beside the input, hidden from assistive technology', async () => {

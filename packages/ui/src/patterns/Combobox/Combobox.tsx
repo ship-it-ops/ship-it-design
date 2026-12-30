@@ -25,6 +25,7 @@ import { isComposing, useEscapeWithin } from '../../hooks/useEscapeWithin';
 import { useIsomorphicLayoutEffect } from '../../hooks/useIsomorphicLayoutEffect';
 import { useKeyboardList } from '../../hooks/useKeyboardList';
 import { cn } from '../../utils/cn';
+import { FIELD_SIZE_CLASSES, type FieldSize } from '../../utils/field-size';
 import { isQuietFocus } from '../../utils/quiet-focus';
 import { scrollTopToReveal } from '../../utils/reveal-in-scroller';
 
@@ -136,6 +137,17 @@ export interface ComboboxProps {
   emptyState?: ReactNode;
   /** Pixel or CSS width of the wrapper. Default 260. */
   width?: number | string;
+  /**
+   * Classes for the outermost element, which `width` sizes. `width` is an inline
+   * style, so it wins over a width class.
+   */
+  className?: string;
+  /**
+   * The box's height, side padding, text size and corners: those of a `Select`
+   * or an `Input` of the same `size`. Without it the box keeps its own padding,
+   * and is at least 52px high at touch density.
+   */
+  size?: FieldSize;
   disabled?: boolean;
   /**
    * Name under which the chosen option's value is submitted with a form. Typed
@@ -264,6 +276,8 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
     filter = defaultFilter,
     emptyState,
     width = 260,
+    className,
+    size,
     disabled,
     name,
     id,
@@ -608,7 +622,7 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
   return (
     <Popper.Root>
       <Popper.Anchor asChild>
-        <div ref={wrapperRef} className="relative" style={{ width }}>
+        <div ref={wrapperRef} className={cn('relative', className)} style={{ width }}>
           <input
             ref={ref}
             {...controlProps}
@@ -649,7 +663,12 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
             onBlur={handleBlur}
             onKeyDown={handleKey}
             className={cn(
-              'peer bg-panel text-text text-body block w-full rounded-md border py-2 ps-3 pe-[32px] outline-none',
+              'peer bg-panel text-text block w-full border outline-none',
+              size
+                ? [FIELD_SIZE_CLASSES[size], 'rounded-[var(--field-radius)]']
+                : 'min-h-[var(--picker-min-h)] rounded-md py-2 ps-3 text-[length:var(--field-text-md)]',
+              // Room for the arrow. After the size, whose side padding would replace it.
+              'pe-[32px]',
               'transition-[border,box-shadow] duration-(--duration-micro)',
               'placeholder:text-text-dim',
               'focus-visible:ring-[3px]',
@@ -738,7 +757,7 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
                         if (!option.disabled) commit(option);
                       }}
                       className={cn(
-                        'text-text text-body-sm cursor-pointer rounded-sm px-[10px] py-2',
+                        'text-text text-body-sm flex min-h-[var(--tap-min)] cursor-pointer flex-col justify-center rounded-sm px-[10px] py-2',
                         // The background alone is too faint to see, so a ring in the
                         // focus colour, drawn inside the option, marks it too. Forced
                         // colours drop both; there `outline-hidden` draws an outline

@@ -4,9 +4,14 @@ import { describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 
 import { Field } from '../../components/Field';
+import { Select } from '../../components/Select';
 
 import { Calendar } from './Calendar';
 import { DatePicker } from './DatePicker';
+
+/** The class that sets an element's height, such as `h-[var(--field-h-md)]`. */
+const heightClassOf = (element: HTMLElement) =>
+  Array.from(element.classList).filter((name) => name.startsWith('h-'));
 
 describe('Calendar', () => {
   it('renders the visible month', () => {
@@ -189,5 +194,43 @@ describe('DatePicker in a Field', () => {
     expect(
       await axe(document.body, { rules: { region: { enabled: false } } }),
     ).toHaveNoViolations();
+  });
+});
+
+// jsdom has no layout and loads no Tailwind CSS, so the classes are asserted.
+describe('DatePicker size', () => {
+  it.each(['sm', 'md', 'lg'] as const)('is as high as a Select at size %s', (size) => {
+    render(
+      <>
+        <Select aria-label="Env" options={['A', 'B']} size={size} />
+        <DatePicker aria-label="Start date" size={size} />
+      </>,
+    );
+    const trigger = screen.getByRole('button', { name: 'Start date' });
+    const height = heightClassOf(screen.getByRole('combobox', { name: 'Env' }));
+    expect(height).toEqual([`h-[var(--field-h-${size})]`]);
+    expect(heightClassOf(trigger)).toEqual(height);
+    expect(trigger).toHaveClass(
+      `px-[var(--field-px-${size})]`,
+      `text-[length:var(--field-text-${size})]`,
+      'rounded-[var(--field-radius)]',
+    );
+    expect(trigger).not.toHaveClass('px-3');
+    expect(trigger).not.toHaveClass('py-2');
+    expect(trigger).not.toHaveClass('rounded-md');
+    expect(trigger).not.toHaveClass('min-h-[var(--picker-min-h)]');
+  });
+
+  it('keeps its padding and takes a minimum height from the density without one', () => {
+    render(<DatePicker aria-label="Start date" />);
+    const trigger = screen.getByRole('button', { name: 'Start date' });
+    expect(trigger).toHaveClass(
+      'min-h-[var(--picker-min-h)]',
+      'text-[length:var(--field-text-md)]',
+      'rounded-md',
+      'px-3',
+      'py-2',
+    );
+    expect(heightClassOf(trigger)).toEqual([]);
   });
 });

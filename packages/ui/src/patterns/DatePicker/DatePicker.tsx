@@ -6,6 +6,7 @@ import { forwardRef, useId, useState, type AriaAttributes, type ReactNode } from
 import { useFieldControl } from '../../components/Field';
 import { useControllableState } from '../../hooks/useControllableState';
 import { cn } from '../../utils/cn';
+import { FIELD_SIZE_CLASSES, type FieldSize } from '../../utils/field-size';
 import { withStickyTriggerFocus } from '../../utils/sticky-focus';
 
 import { Calendar } from './Calendar';
@@ -30,6 +31,12 @@ export interface DatePickerProps {
   isDateDisabled?: (date: Date) => boolean;
   /** Pixel width of the trigger button. Default 200. */
   width?: number | string;
+  /**
+   * The trigger's height, side padding, text size and corners: those of a `Select`
+   * or an `Input` of the same `size`. Without it the trigger keeps its own padding,
+   * and is at least 52px high at touch density.
+   */
+  size?: FieldSize;
   disabled?: boolean;
   /** Content for the trigger when no date is selected. Defaults to `placeholder`. */
   emptyLabel?: ReactNode;
@@ -56,6 +63,7 @@ export const DatePicker = forwardRef<HTMLButtonElement, DatePickerProps>(functio
     format = defaultFormat,
     isDateDisabled,
     width = 200,
+    size,
     disabled,
     emptyLabel,
     'aria-label': ariaLabel,
@@ -101,7 +109,10 @@ export const DatePicker = forwardRef<HTMLButtonElement, DatePickerProps>(functio
           aria-label={label}
           aria-labelledby={labelledBy}
           className={cn(
-            'bg-panel text-text text-body flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-left outline-none',
+            'bg-panel text-text flex cursor-pointer items-center gap-2 border text-left outline-none',
+            size
+              ? [FIELD_SIZE_CLASSES[size], 'rounded-[var(--field-radius)]']
+              : 'min-h-[var(--picker-min-h)] rounded-md px-3 py-2 text-[length:var(--field-text-md)]',
             'transition-[border,box-shadow] duration-(--duration-micro)',
             'hover:bg-panel-2',
             'focus-visible:ring-[3px]',

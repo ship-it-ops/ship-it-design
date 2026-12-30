@@ -5,6 +5,7 @@ import { axe } from 'vitest-axe';
 
 import { Card } from '../Card';
 import { Field } from '../Field';
+import { Select } from '../Select';
 
 import { SearchInput } from './SearchInput';
 
@@ -14,6 +15,10 @@ function wrapperOf(input: HTMLElement): HTMLElement {
   if (!wrapper) throw new Error('The input has no wrapper.');
   return wrapper;
 }
+
+/** The class that sets an element's height, such as `h-[var(--field-h-md)]`. */
+const heightClassOf = (element: HTMLElement) =>
+  Array.from(element.classList).filter((name) => name.startsWith('h-'));
 
 describe('SearchInput', () => {
   it('renders a search input with the default placeholder', () => {
@@ -57,6 +62,45 @@ describe('SearchInput', () => {
     const input = screen.getByRole('searchbox', { name: 'Search docs' });
     expect(wrapperOf(input)).toHaveClass('focus-within:ring-[3px]', 'focus-within:outline-hidden');
     expect(input).toHaveClass('forced-colors:!outline-none');
+  });
+
+  // jsdom has no layout and loads no Tailwind CSS, so the classes are asserted.
+  describe('size', () => {
+    it.each(['sm', 'md', 'lg'] as const)('is as high as a Select at size %s', (size) => {
+      render(
+        <>
+          <Select aria-label="Env" options={['A', 'B']} size={size} />
+          <SearchInput aria-label="Search docs" size={size} />
+        </>,
+      );
+      const input = screen.getByRole('searchbox', { name: 'Search docs' });
+      const box = wrapperOf(input);
+      const height = heightClassOf(screen.getByRole('combobox', { name: 'Env' }));
+      expect(height).toEqual([`h-[var(--field-h-${size})]`]);
+      expect(heightClassOf(box)).toEqual(height);
+      expect(box).toHaveClass(`px-[var(--field-px-${size})]`, 'rounded-[var(--field-radius)]');
+      expect(box).not.toHaveClass('px-[var(--search-px)]');
+      expect(box).not.toHaveClass('rounded-[var(--search-radius)]');
+      // The input inherits the text size of the box, as in `Input`.
+      expect(box).toHaveClass(`text-[length:var(--field-text-${size})]`);
+      expect(input).not.toHaveClass('text-[length:var(--search-text)]');
+    });
+
+    it('puts no size attribute on the input', () => {
+      render(<SearchInput aria-label="Search docs" size="lg" />);
+      expect(screen.getByRole('searchbox', { name: 'Search docs' })).not.toHaveAttribute('size');
+    });
+
+    it('reads the search tokens without one', () => {
+      render(<SearchInput aria-label="Search docs" />);
+      const input = screen.getByRole('searchbox', { name: 'Search docs' });
+      expect(wrapperOf(input)).toHaveClass(
+        'h-[var(--search-h)]',
+        'rounded-[var(--search-radius)]',
+        'px-[var(--search-px)]',
+      );
+      expect(input).toHaveClass('text-[length:var(--search-text)]');
+    });
   });
 
   describe('a press on the box', () => {
