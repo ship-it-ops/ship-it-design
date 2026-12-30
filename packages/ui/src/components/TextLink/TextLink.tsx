@@ -18,6 +18,7 @@ const textLinkStyles = cva(
         default: 'text-accent-text underline underline-offset-[3px] hover:brightness-110',
         muted: 'text-text-muted no-underline hover:text-text hover:underline',
         plain: 'text-inherit no-underline hover:underline',
+        underlined: 'text-inherit underline underline-offset-[3px] hover:decoration-2',
       },
     },
     defaultVariants: { variant: 'default' },
@@ -31,14 +32,16 @@ export interface TextLinkProps extends AnchorHTMLAttributes<HTMLAnchorElement> {
    * How the link looks. `default` is accent-coloured and underlined, for a
    * link in running text; `muted` is quiet until hovered, for secondary links;
    * `plain` takes the colour of the text around it and is underlined on hover,
-   * for a link that should look like its surroundings, such as a title.
-   * `muted` and `plain` are not underlined until hovered, so inside a sentence
-   * they are told from the text around them by colour alone or not at all: use
-   * `default` for a link in running text, and `muted` or `plain` for a link
-   * that stands alone (a title, a table cell, a row of navigation). Defaults to
-   * `'default'`.
+   * for a link that should look like its surroundings, such as a title;
+   * `underlined` takes the colour of the text around it and is always
+   * underlined, for a link in running text that should not draw the eye, since
+   * it does not rely on colour. `muted` and `plain` are not underlined until
+   * hovered, so inside a sentence they are told from the text around them by
+   * colour alone or not at all: use `default` or `underlined` for a link in
+   * running text, and `muted` or `plain` for a link that stands alone (a title,
+   * a table cell, a row of navigation). Defaults to `'default'`.
    */
-  variant?: 'default' | 'muted' | 'plain';
+  variant?: 'default' | 'muted' | 'plain' | 'underlined';
   /**
    * Marks a link to another site: it opens in a new tab with
    * `rel="noopener noreferrer"` and shows an external-link mark after its

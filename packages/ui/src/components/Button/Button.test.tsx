@@ -214,3 +214,105 @@ describe('Button', () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 });
+
+describe('Button wrap', () => {
+  const WRAP_CLASSES = ['h-auto', 'min-w-0', 'max-w-full', 'whitespace-normal', 'text-center'];
+
+  it.each([
+    ['sm', 'h-[var(--control-h-sm)]', 'min-h-[var(--control-h-sm)]', 'py-[2px]'],
+    ['md', 'h-[var(--control-h-md)]', 'min-h-[var(--control-h-md)]', 'py-[4px]'],
+    ['lg', 'h-[var(--control-h-lg)]', 'min-h-[var(--control-h-lg)]', 'py-[4px]'],
+  ] as const)('turns the height of size %s into a minimum', (size, height, minHeight, padding) => {
+    render(
+      <Button wrap size={size}>
+        Restart
+      </Button>,
+    );
+    const button = screen.getByRole('button', { name: 'Restart' });
+    expect(button).toHaveClass(...WRAP_CLASSES, minHeight, padding);
+    expect(button).not.toHaveClass(height);
+    expect(button).not.toHaveClass('whitespace-nowrap');
+    expect(button).not.toHaveAttribute('wrap');
+  });
+
+  it('uses the minimum of the default size when it is given no size', () => {
+    render(<Button wrap>Restart</Button>);
+    expect(screen.getByRole('button', { name: 'Restart' })).toHaveClass(
+      'min-h-[var(--control-h-md)]',
+    );
+  });
+
+  it.each(['primary', 'secondary', 'ghost', 'outline', 'destructive', 'success', 'link'] as const)(
+    'wraps the %s variant and keeps its look',
+    (variant) => {
+      render(
+        <Button wrap variant={variant}>
+          Restart
+        </Button>,
+      );
+      const button = screen.getByRole('button', { name: 'Restart' });
+      const kept = buttonStyles({ variant })
+        .split(' ')
+        .filter((name) => name !== 'whitespace-nowrap' && name !== 'h-[var(--control-h-md)]');
+      expect(button).toHaveClass(...kept, ...WRAP_CLASSES, 'py-[4px]');
+    },
+  );
+
+  it('lets the classes of the caller win', () => {
+    render(
+      <Button wrap className="max-w-[200px] text-start">
+        Restart
+      </Button>,
+    );
+    const button = screen.getByRole('button', { name: 'Restart' });
+    expect(button).toHaveClass('max-w-[200px]', 'text-start');
+    expect(button).not.toHaveClass('max-w-full');
+    expect(button).not.toHaveClass('text-center');
+  });
+
+  it('keeps the icon and the trailing slot at their size', () => {
+    render(
+      <Button wrap icon={<svg data-testid="icon" />} trailing={<svg data-testid="trailing" />}>
+        Restart
+      </Button>,
+    );
+    expect(screen.getByTestId('icon').parentElement).toHaveClass('shrink-0');
+    expect(screen.getByTestId('trailing').parentElement).toHaveClass('shrink-0');
+  });
+
+  it('wraps the child when asChild is set, with its icon and trailing slot at their size', () => {
+    render(
+      <Button
+        asChild
+        wrap
+        icon={<svg data-testid="icon" />}
+        trailing={<svg data-testid="trailing" />}
+      >
+        <a href="/services">Services</a>
+      </Button>,
+    );
+    const link = screen.getByRole('link', { name: 'Services' });
+    expect(link).toHaveClass(...WRAP_CLASSES, 'min-h-[var(--control-h-md)]', 'py-[4px]');
+    expect(link).not.toHaveClass('whitespace-nowrap');
+    expect(link).not.toHaveAttribute('wrap');
+    expect(screen.getByTestId('icon').parentElement).toHaveClass('shrink-0');
+    expect(screen.getByTestId('trailing').parentElement).toHaveClass('shrink-0');
+  });
+
+  it('leaves the classes as they were without wrap', () => {
+    render(
+      <Button icon={<svg data-testid="icon" />} trailing={<svg data-testid="trailing" />}>
+        Restart
+      </Button>,
+    );
+    expect(screen.getByRole('button', { name: 'Restart' })).toHaveAttribute(
+      'class',
+      buttonStyles({}),
+    );
+    expect(screen.getByTestId('icon').parentElement).toHaveAttribute('class', 'inline-flex');
+    expect(screen.getByTestId('trailing').parentElement).toHaveAttribute(
+      'class',
+      'inline-flex opacity-60',
+    );
+  });
+});

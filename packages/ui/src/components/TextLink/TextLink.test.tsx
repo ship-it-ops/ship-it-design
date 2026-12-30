@@ -63,6 +63,24 @@ describe('TextLink', () => {
     expect(link).not.toHaveClass('text-accent-text');
   });
 
+  it('underlines the underlined variant without hover, in the colour of the text around it', () => {
+    render(
+      <TextLink href="/terms" variant="underlined">
+        Terms
+      </TextLink>,
+    );
+    const link = screen.getByRole('link', { name: 'Terms' });
+    expect(link).toHaveAttribute('href', '/terms');
+    expect(link).toHaveClass(
+      'text-inherit',
+      'underline',
+      'underline-offset-[3px]',
+      'hover:decoration-2',
+    );
+    expect(link).not.toHaveClass('text-accent-text');
+    expect(link).not.toHaveClass('no-underline');
+  });
+
   it('gives the muted variant its hover colour and underline', () => {
     render(
       <TextLink href="/settings" variant="muted">
