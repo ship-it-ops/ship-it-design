@@ -1,0 +1,10 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    "test": {
+      // Unlike elsewhere, one Markdown file is tested: THIRD-PARTY-NOTICES.md.
+      "inputs": ["$TURBO_DEFAULT$", "!README.md", "!CHANGELOG.md", "!**/*.stories.tsx"]
+    }
+  }
+}
