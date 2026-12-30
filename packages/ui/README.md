@@ -43,8 +43,8 @@ src/
 `dist` has the same shape: one ES module per source file, with its `'use client'` where the
 source has one, behind a generated `index.js` that names every export and the file it comes from.
 A bundler can then leave out the components an app does not import. The CommonJS build is one file
-per entry. Import from `@ship-it-ui/ui` (or `@ship-it-ui/ui/theme`, `@ship-it-ui/ui/test-setup`) only: the files inside `dist`
-are not part of the API and can move in any release.
+per entry. Import from `@ship-it-ui/ui` (or `@ship-it-ui/ui/theme`, `@ship-it-ui/ui/test-setup`)
+only: the files inside `dist` are not part of the API and can move in any release.
 
 `Accordion`, `SegmentedControl`, `ListingCard`, `ListingDetail`, `ComparisonTable` and `IconGlyph`
 look icons up by name. An app that uses one of them, or `ThemeModeControl`, which is built on
@@ -166,7 +166,11 @@ module.exports = {
 };
 ```
 
-It has no dependencies, and adds each of these only where it is missing:
+List it after a setup file of your own that adds one of these with an `if (!window.matchMedia)` or the
+like, or yours finds the stub and does nothing.
+
+It has no dependencies, and adds each of these only where it is missing. In a test that runs without
+a `window`, such as one of server rendering, it adds nothing:
 
 - `ResizeObserver` and `IntersectionObserver`, which never report anything.
 - `window.matchMedia`, which matches no query.

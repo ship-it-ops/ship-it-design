@@ -4,6 +4,7 @@
  * nothing itself: a test runner loads it before the app's own packages.
  *
  * A feature that is already there is left alone, so an app's own stubs win when they come first.
+ * Without a `window` it does nothing: a server has none of these, and a test of one must see that.
  */
 
 function noop() {}
@@ -62,12 +63,11 @@ function stopFalseWindowBlur(event: FocusEvent) {
   }
 }
 
-addMissing(globalThis, {
-  ResizeObserver: ResizeObserverStub,
-  IntersectionObserver: IntersectionObserverStub,
-});
-
 if (typeof window !== 'undefined') {
+  addMissing(globalThis, {
+    ResizeObserver: ResizeObserverStub,
+    IntersectionObserver: IntersectionObserverStub,
+  });
   addMissing(window, { matchMedia: matchNothing });
   addMissing(Element.prototype, {
     scrollIntoView: noop,
