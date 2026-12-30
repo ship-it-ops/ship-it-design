@@ -31,6 +31,7 @@
 - [sandboxed-mermaid-renderer](plans/sandboxed-mermaid-renderer.md) — Draw Mermaid diagrams in a hidden sandboxed frame by default, so the browser blocks every request diagram text makes while it is drawn; the frame is two static files the package builds with Mermaid bundled from its modu… *(approved, completed)*
 - [size-tokens-and-density-scope](plans/size-tokens-and-density-scope.md) — Make sizes reachable from config and density a setting: four new type-scale steps and every component text size on the scale, control sizes as tokens with a comfortable and a touch value switched by `data-density` on an… *(approved, completed)*
 - [tabs-tables-rows-and-the-app-shell](plans/tabs-tables-rows-and-the-app-shell.md) — Tabs and tables that scroll in their own box and stay reachable by keyboard; a sort select the table places itself; rows that open something without a link; table size, flush edges and quiet sort marks; Badge truncate;… *(approved, completed)*
+- [touch-sizes-for-every-control](plans/touch-sizes-for-every-control.md) — Touch sizes for the controls that ignore touch density (tabs, navigation, menus, pickers, segments, close and dismiss buttons, table sort buttons and checkboxes) through five density tokens and an invisible tap area; a… *(approved)*
 
 ## Decisions
 
