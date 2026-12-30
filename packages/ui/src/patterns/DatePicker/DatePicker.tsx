@@ -49,10 +49,26 @@ export interface DatePickerProps {
    */
   'aria-invalid'?: AriaAttributes['aria-invalid'];
   id?: string;
+  /**
+   * Submits the chosen day with a form under this name, as `2026-04-15`: what a
+   * native date input gives. The value is empty when no date is chosen.
+   */
   name?: string;
 }
 
 const defaultFormat = (d: Date) => d.toLocaleDateString();
+
+/**
+ * The day a date falls on in local time, as `2026-04-15`, or `''` for an invalid
+ * date. `toISOString()` gives the day in UTC, which can be the day before or after.
+ */
+function toLocalIsoDay(date: Date) {
+  if (Number.isNaN(date.getTime())) return '';
+  const year = String(date.getFullYear()).padStart(4, '0');
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
 
 export const DatePicker = forwardRef<HTMLButtonElement, DatePickerProps>(function DatePicker(
   {
@@ -155,7 +171,13 @@ export const DatePicker = forwardRef<HTMLButtonElement, DatePickerProps>(functio
         </RadixPopover.Content>
       </RadixPopover.Portal>
       {name && (
-        <input type="hidden" name={name} value={value ? value.toISOString() : ''} readOnly />
+        <input
+          type="hidden"
+          name={name}
+          value={value ? toLocalIsoDay(value) : ''}
+          disabled={disabled}
+          readOnly
+        />
       )}
     </RadixPopover.Root>
   );

@@ -1,13 +1,13 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 
 import { Field } from '../../components/Field';
 import { Select } from '../../components/Select';
 
 import { Calendar } from './Calendar';
-import { DatePicker } from './DatePicker';
+import { DatePicker, type DatePickerProps } from './DatePicker';
 
 /** The class that sets an element's height, such as `h-[var(--field-h-md)]`. */
 const heightClassOf = (element: HTMLElement) =>
@@ -194,6 +194,64 @@ describe('DatePicker in a Field', () => {
     expect(
       await axe(document.body, { rules: { region: { enabled: false } } }),
     ).toHaveNoViolations();
+  });
+});
+
+describe('DatePicker in a form', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  const renderInForm = (props: DatePickerProps) => {
+    render(
+      <form aria-label="Invoice">
+        <DatePicker name="start" {...props} />
+      </form>,
+    );
+    return screen.getByRole<HTMLFormElement>('form', { name: 'Invoice' });
+  };
+
+  const submitted = (form: HTMLFormElement) => new FormData(form).get('start');
+
+  describe.each([
+    { zone: 'Asia/Dubai', offset: -240 },
+    { zone: 'America/Los_Angeles', offset: 420 },
+  ])('in $zone', ({ zone, offset }) => {
+    it.each([
+      { time: 'midnight', hours: 0, minutes: 0 },
+      { time: '23:59', hours: 23, minutes: 59 },
+    ])('submits the local day of a date at $time', ({ hours, minutes }) => {
+      vi.stubEnv('TZ', zone);
+      const date = new Date(2026, 3, 15, hours, minutes);
+      // Shows that the stubbed time zone is the one in use.
+      expect(date.getTimezoneOffset()).toBe(offset);
+      expect(submitted(renderInForm({ defaultValue: date }))).toBe('2026-04-15');
+    });
+
+    it('submits the day pressed in the calendar', async () => {
+      vi.stubEnv('TZ', zone);
+      const form = renderInForm({ defaultValue: new Date(2026, 3, 1) });
+      await userEvent.click(screen.getByRole('button'));
+      await userEvent.click(await screen.findByRole('button', { name: /Apr 15 2026/ }));
+      expect(submitted(form)).toBe('2026-04-15');
+    });
+  });
+
+  it('submits an empty value when nothing is chosen', () => {
+    expect(submitted(renderInForm({}))).toBe('');
+  });
+
+  it('submits an empty value for an invalid date', () => {
+    expect(submitted(renderInForm({ defaultValue: new Date(NaN) }))).toBe('');
+  });
+
+  it('writes the year in four digits', () => {
+    expect(submitted(renderInForm({ defaultValue: new Date(987, 0, 2) }))).toBe('0987-01-02');
+  });
+
+  it('submits nothing when disabled', () => {
+    const form = renderInForm({ defaultValue: new Date(2026, 3, 15), disabled: true });
+    expect(new FormData(form).has('start')).toBe(false);
   });
 });
 
