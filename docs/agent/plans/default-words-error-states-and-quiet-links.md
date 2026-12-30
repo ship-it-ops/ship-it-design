@@ -1,6 +1,6 @@
 ---
 type: plan
-status: active
+status: completed
 approval: approved
 created: 2026-12-30
 updated: 2026-12-30
@@ -300,13 +300,32 @@ None open. The maintainer settled these on 2026-12-30:
 
 ## Audit
 
+**The code, 2026-12-30.** An independent reviewer read the six commits, tried them in Chrome and found no fault. Seven pieces of behaviour of this plan and of earlier fixes were taken out one at a time, and each made a test fail. AC-3 holds: a server page renders the default words.
+
+Two things differ from the cards. A small `Button` with `wrap` has 2px of vertical padding, not 4px, so that a label that fits on one line keeps the button's height. `EmptyState` with `title={null}` draws no heading; it drew an empty one.
+
+**The plan.**
+
 An independent reader read this on 2026-12-30 and ran T6 on the real components in Chrome: a click focuses the control and draws no ring, a selection made by dragging stays, and one existing test needs its expected options changed, which T6 now says. What the cards needed from other sections is in them. `??` in T1 would have shown the default title for `title={null}`, which shows nothing today: T1 now lets only `undefined` fall through. The linter's three warnings were read and do not apply. Not covered: `wrap` in a browser, Firefox and Safari, the server build (AC-3).
 
 ## Status
 
 Approved by the maintainer on 2026-12-30, together with the four other plans that were left, to be built on `consumer-requests-2026-12` and pushed there as each part passes. No pull request and no release. An independent reader checks the plan before its build starts.
 
-Unconfirmed: A-1 and A-2. The focus option and the wrapping rules were tried by the planner on plain pages, not on the package.
+**Built on 2026-12-30**, all six tasks, pushed to the branch.
+
+Still to be shown, by a person: Safari and Firefox (the click that focuses, A-1), a touch device and a screen reader.
+
+| Task                                          | Commit     |
+| --------------------------------------------- | ---------- |
+| T1 The provider, and the words of controls    | `b492a0b`  |
+| T2 The words of states and of the sort select | `d593e3e2` |
+| T3 Error and empty states                     | `ee24a96c` |
+| T4 Buttons that wrap and underlined links     | `c64a2c0e` |
+| T5 Icon elements in segments and accordions   | `284ea99`  |
+| T6 A click focuses the control it activates   | `9f9c2fd9` |
+
+Checks at `9f9c2fd9`: build, tests, types and lint of `ui` (3,706 tests) and the docs build pass; `layout-check.mjs` (17, `click-focuses` and `button-wrap` among them) and `overlay-check.mjs` (14) print `ok`.
 
 ## Related
 

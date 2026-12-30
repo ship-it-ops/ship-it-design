@@ -322,7 +322,9 @@ None open. The maintainer settled these on 2026-12-30:
 
 ## Audit
 
-**The code, 2026-12-30.** An independent reviewer read the eight tasks and tried them. One fault blocked: Mermaid and its parser are published with nine packages already merged into their own files (`js-yaml`, `fastdom`, `langium`, `chevrotain-allstar` and five of the `vscode-*` ones), so the list of T7, the audit and the notices missed them. `49d71409` reads them from the comments in Mermaid's files, keeps their licences in `scripts/inlined-licences/`, and fails the build for one that has none there. With them on the list the audit finds no advisory. The same commit lets every step of the weekly audit run when an earlier one fails, and says that a Gantt chart's labels are smaller than 10px under `fit`. `a21a6454` announces a move that `canMove` refuses only as it is made. These fixes went to the reviewer of the words plan.
+**The code, 2026-12-30.** An independent reviewer read the eight tasks and tried them. One fault blocked: Mermaid and its parser are published with nine packages already merged into their own files (`js-yaml`, `fastdom`, `langium`, `chevrotain-allstar` and five of the `vscode-*` ones), so the list of T7, the audit and the notices missed them. `49d71409` reads them from the comments in Mermaid's files, keeps their licences in `scripts/inlined-licences/`, and fails the build for one that has none there. With them on the list the audit finds no advisory. The same commit lets every step of the weekly audit run when an earlier one fails, and says that a Gantt chart's labels are smaller than 10px under `fit`. `a21a6454` announces a move that `canMove` refuses only as it is made.
+
+A second reviewer read those fixes and found the list still short: packages can be merged in with no comment that names them. Eleven more were found, by looking for dependencies that a bundled package declares and never imports, and by reading the files that are one merged bundle: `heap`, `lodash`, `fmin`, `path-browserify`, `delaunator`, `robust-predicates`, a second `internmap` and the four dependencies of `roughjs`. `0e4b54ba` records them by the version of the package that holds them, and the build fails when that version changes or a declared dependency is never imported and not explained. Versions come from the lock files of those releases or from comparing the code; that of `robust-predicates` is inferred. One gap is left and written in the script: a package new to the frame that merged a development dependency. The same reviewer found that `a21a6454` dropped an earlier move still being saved, and spoke about a move nobody refused; `dc711e99` corrects both. No independent reader has seen these last two commits.
 
 One smaller finding stays: on `ListingCard` and `ListingDetail`, `classNames.flag` with other corners does not reach the opaque layer under the flag, so the photo shows faintly through the corners outside that layer. The words of the flag stay on the opaque part. Every way tried of putting both layers on one element broke a flag given its own background.
 
@@ -338,19 +340,19 @@ Approved by the maintainer on 2026-12-30, together with the four other plans tha
 
 Still to be shown, by a person: the audit workflow on GitHub, whose schedule runs only once it is on `main`; dragging by touch and in Safari; a screen reader; the two hosting set-ups on a real host.
 
-| Task                                          | Commits                |
-| --------------------------------------------- | ---------------------- |
-| T1 The move rules, in the menu and the dialog | `cf93e61`, `bca1c1c`   |
-| T2 The move rules while dragging              | `60f3907`, `7d731d2`   |
-| T3 The sandbox's load limit                   | `903287c`, `91dd396`   |
-| T4 One place for Markdown defaults            | `2dfe24b`              |
-| T5 A larger size of Markdown                  | `6ac5ef3`              |
-| T6 Mermaid fences and diagrams that fit       | `59f6a0e`, `c854501`   |
-| T7 What the frame bundles, and its check      | `5a5d274`              |
-| T8 The weekly audit                           | `5eacbee`              |
-| Fixes after the review                        | `49d71409`, `a21a6454` |
+| Task                                          | Commits                                        |
+| --------------------------------------------- | ---------------------------------------------- |
+| T1 The move rules, in the menu and the dialog | `cf93e61`, `bca1c1c`                           |
+| T2 The move rules while dragging              | `60f3907`, `7d731d2`                           |
+| T3 The sandbox's load limit                   | `903287c`, `91dd396`                           |
+| T4 One place for Markdown defaults            | `2dfe24b`                                      |
+| T5 A larger size of Markdown                  | `6ac5ef3`                                      |
+| T6 Mermaid fences and diagrams that fit       | `59f6a0e`, `c854501`                           |
+| T7 What the frame bundles, and its check      | `5a5d274`                                      |
+| T8 The weekly audit                           | `5eacbee`                                      |
+| Fixes after the reviews                       | `49d71409`, `a21a6454`, `0e4b54ba`, `dc711e99` |
 
-Checks at `a21a6454`: 323 tests of `boards`, build, types, lint and the docs build pass. At `9f9c2fd9`: `layout-check.mjs`, `overlay-check.mjs` and `mermaid-frame-check.mjs` pass, and `audit-frame.mjs` reports no advisory for the 68 packages it checks; a planted old `dompurify` made it fail. All 912 tests of `markdown` pass in one run; earlier that day two runs timed out, in different tests, while the computer was short of memory.
+Checks at `0e4b54ba`: build, tests, types and lint of `boards` (325 tests) and `markdown` (914) pass, and `audit-frame.mjs` reports no advisory for the 78 names it checks (84 packages with their versions); a planted old `dompurify` made it fail. At `9f9c2fd9`: `layout-check.mjs`, `overlay-check.mjs` and `mermaid-frame-check.mjs` pass.
 
 ## Related
 
