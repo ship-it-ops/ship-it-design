@@ -19,6 +19,7 @@ import { useScrollTabStop } from '../../hooks/useScrollTabStop';
 import { cn } from '../../utils/cn';
 import { forwardClickToControl } from '../../utils/forward-click';
 import { focusQuietly } from '../../utils/quiet-focus';
+import { TAP_AREA } from '../../utils/tap-area';
 
 import { DataTableSortSelect } from './DataTableSortSelect';
 
@@ -252,6 +253,22 @@ const tableTextClass = { md: 'text-body-sm', lg: 'text-body' } as const;
 const headerPadding = { md: 'px-3 py-2', lg: 'px-4 py-2' } as const;
 const bodyPadding = { md: 'px-3 py-[10px]', lg: 'px-4 py-[14px]' } as const;
 const emptyPadding = { md: 'px-3 py-8', lg: 'px-4 py-8' } as const;
+
+/**
+ * The least height of a header cell, and of a body cell beside a checkbox: a
+ * cell's `height` is a minimum and includes its padding. It is `auto` at
+ * comfortable density.
+ */
+const TAP_HEIGHT = 'h-[var(--tap-min)]';
+
+/**
+ * The label around a selection checkbox, which takes the taps near it. It has
+ * no text, so the checkbox is named by its `aria-label`.
+ */
+const checkLabelClass = cn('relative inline-flex cursor-pointer items-center', TAP_AREA);
+
+/** The classes of both kinds of selection checkbox. */
+const checkboxClass = 'size-[var(--table-check-size)] cursor-pointer accent-[var(--color-primary)]';
 
 /** The classes that take the padding off one side of a cell. */
 const noPadding = { start: 'ps-0', end: 'pe-0' } as const;
@@ -684,6 +701,8 @@ export function DataTable<T>(props: DataTableProps<T> & { ref?: Ref<HTMLTableEle
     ? cn(noPadding.start, flushClass('end', size, columns))
     : undefined;
 
+  const tapHeight = selectable && TAP_HEIGHT;
+
   const scrolls = overflow === 'scroll';
   const captionId = useId();
   // Without a scroller the hook's ref is attached to nothing, and it does nothing.
@@ -746,19 +765,23 @@ export function DataTable<T>(props: DataTableProps<T> & { ref?: Ref<HTMLTableEle
               scope="col"
               className={cn(
                 'border-border w-8 border-b text-left',
+                TAP_HEIGHT,
                 headerPadding[size],
                 selectFlushEdges,
               )}
             >
-              <input
-                ref={headerCheckRef}
-                type="checkbox"
-                aria-label="Select all rows"
-                checked={allSelected}
-                disabled={loading}
-                onChange={toggleAll}
-                className="cursor-pointer accent-[var(--color-primary)] disabled:cursor-not-allowed"
-              />
+              {/* The label's tap area lies over the checkbox, so it sets the cursor too. */}
+              <label className={cn(checkLabelClass, loading && 'cursor-not-allowed')}>
+                <input
+                  ref={headerCheckRef}
+                  type="checkbox"
+                  aria-label="Select all rows"
+                  checked={allSelected}
+                  disabled={loading}
+                  onChange={toggleAll}
+                  className={cn(checkboxClass, 'disabled:cursor-not-allowed')}
+                />
+              </label>
             </th>
           )}
           {columns.map((col, index) => {
@@ -781,6 +804,7 @@ export function DataTable<T>(props: DataTableProps<T> & { ref?: Ref<HTMLTableEle
                 style={col.width != null ? { width: col.width } : undefined}
                 className={cn(
                   'border-border text-eyebrow border-b font-mono font-medium tracking-[1.4px] uppercase select-none',
+                  TAP_HEIGHT,
                   headerPadding[size],
                   flushEdges[index],
                   alignClass[align],
@@ -793,7 +817,10 @@ export function DataTable<T>(props: DataTableProps<T> & { ref?: Ref<HTMLTableEle
                   <button
                     type="button"
                     onClick={() => toggleSort(col.key)}
-                    className="focus-visible:ring-focus-ring text-eyebrow inline-flex cursor-pointer items-center gap-1 font-mono font-medium tracking-[1.4px] uppercase outline-none focus-visible:ring-[3px]"
+                    className={cn(
+                      'focus-visible:ring-focus-ring text-eyebrow relative inline-flex cursor-pointer items-center gap-1 font-mono font-medium tracking-[1.4px] uppercase outline-none focus-visible:ring-[3px]',
+                      TAP_AREA,
+                    )}
                   >
                     {/* Before right-aligned text, so the header ends where its numbers end. */}
                     {align === 'right' && mark}
@@ -813,12 +840,15 @@ export function DataTable<T>(props: DataTableProps<T> & { ref?: Ref<HTMLTableEle
           Array.from({ length: loadingRows }, (_, rowIndex) => (
             <tr key={rowIndex} className="border-border border-b last:border-0">
               {selectable && (
-                <td className={cn(bodyPadding[size], selectFlushEdges)}>
+                <td className={cn(TAP_HEIGHT, bodyPadding[size], selectFlushEdges)}>
                   {rowIndex === 0 && <VisuallyHidden>{loadingLabel}</VisuallyHidden>}
                 </td>
               )}
               {columns.map((col, colIndex) => (
-                <td key={col.key} className={bodyCellClass(col, size, flushEdges[colIndex])}>
+                <td
+                  key={col.key}
+                  className={cn(tapHeight, bodyCellClass(col, size, flushEdges[colIndex]))}
+                >
                   <Skeleton
                     shape="line"
                     width={PLACEHOLDER_WIDTHS[(rowIndex + colIndex) % PLACEHOLDER_WIDTHS.length]}
@@ -837,6 +867,7 @@ export function DataTable<T>(props: DataTableProps<T> & { ref?: Ref<HTMLTableEle
               colSpan={columns.length + (selectable ? 1 : 0)}
               className={cn(
                 'text-text-dim text-center',
+                tapHeight,
                 emptyPadding[size],
                 flush && [noPadding.start, noPadding.end],
               )}
@@ -872,21 +903,26 @@ export function DataTable<T>(props: DataTableProps<T> & { ref?: Ref<HTMLTableEle
                 {selectable && (
                   <td
                     data-row-select={rowControl ? '' : undefined}
-                    className={cn(bodyPadding[size], selectFlushEdges)}
+                    className={cn(TAP_HEIGHT, bodyPadding[size], selectFlushEdges)}
                   >
-                    <input
-                      type="checkbox"
-                      aria-label={`Select row ${id}`}
-                      checked={isSelected}
-                      onChange={() => toggleRow(id)}
-                      className="cursor-pointer accent-[var(--color-primary)]"
-                    />
+                    <label className={checkLabelClass}>
+                      <input
+                        type="checkbox"
+                        aria-label={`Select row ${id}`}
+                        checked={isSelected}
+                        onChange={() => toggleRow(id)}
+                        className={checkboxClass}
+                      />
+                    </label>
                   </td>
                 )}
                 {columns.map((col, index) => {
                   const content = contents[index];
                   return (
-                    <td key={col.key} className={bodyCellClass(col, size, flushEdges[index])}>
+                    <td
+                      key={col.key}
+                      className={cn(tapHeight, bodyCellClass(col, size, flushEdges[index]))}
+                    >
                       {opens && index === linkIndex ? (
                         href !== undefined ? (
                           <Anchor href={href} data-row-link="" className={rowLinkClass}>
@@ -928,7 +964,7 @@ export function DataTable<T>(props: DataTableProps<T> & { ref?: Ref<HTMLTableEle
             // the box would cut off. Not the end: a negative margin there widens the
             // page when the table reaches the window's edge.
             'relative -my-[3px] -ms-[3px] overflow-x-auto py-[3px] ps-[3px]',
-            stickyHeader && 'scroll-pt-[40px]',
+            stickyHeader && 'scroll-pt-[52px]',
             tabStop.className,
             scrollerClassName,
           )}

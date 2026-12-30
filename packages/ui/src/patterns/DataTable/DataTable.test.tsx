@@ -9,6 +9,7 @@ import { axe } from 'vitest-axe';
 import { Drawer } from '../../components/Dialog';
 import { Anchor, LinkProvider, type LinkComponentProps } from '../../components/LinkProvider';
 import { isQuietFocus } from '../../utils/quiet-focus';
+import { TAP_AREA } from '../../utils/tap-area';
 
 import { DataTable, type DataTableColumn, type DataTableProps } from './DataTable';
 import { DataTableSortSelect } from './DataTableSortSelect';
@@ -465,11 +466,11 @@ describe('DataTable', () => {
 
     it('scrolls a focused row link clear of a sticky header', () => {
       const { rerender } = renderScrolling({ stickyHeader: true });
-      expect(scrollerOf(screen.getByRole('table'))).toHaveClass('scroll-pt-[40px]');
+      expect(scrollerOf(screen.getByRole('table'))).toHaveClass('scroll-pt-[52px]');
       rerender(
         <DataTable data={rows} columns={plainColumns} rowKey={(r) => r.id} overflow="scroll" />,
       );
-      expect(scrollerOf(screen.getByRole('table'))).not.toHaveClass('scroll-pt-[40px]');
+      expect(scrollerOf(screen.getByRole('table'))).not.toHaveClass('scroll-pt-[52px]');
     });
 
     it("sticks the header to the scroller's edge, over the room for the focus ring", () => {
@@ -781,6 +782,14 @@ describe('DataTable', () => {
         const user = userEvent.setup();
         const onSelectionChange = renderSelectable();
         await user.click(screen.getByRole('checkbox', { name: 'Select row 1' }));
+        expect(navigate).not.toHaveBeenCalled();
+        expect(onSelectionChange.mock.calls).toEqual([[new Set(['1'])]]);
+      });
+
+      it("for a click on the checkbox's label, which selects only that row", async () => {
+        const user = userEvent.setup();
+        const onSelectionChange = renderSelectable();
+        await user.click(screen.getByRole('checkbox', { name: 'Select row 1' }).closest('label')!);
         expect(navigate).not.toHaveBeenCalled();
         expect(onSelectionChange.mock.calls).toEqual([[new Set(['1'])]]);
       });
@@ -1139,6 +1148,15 @@ describe('DataTable', () => {
         expect(onSelectionChange.mock.calls).toEqual([[new Set(['1'])]]);
         await user.click(checkbox.closest('td')!);
         expect(onSelectionChange).toHaveBeenCalledTimes(1);
+        expectNotOpened(onRowOpen);
+      });
+
+      it("for a click on the checkbox's label, which selects the row", async () => {
+        const user = userEvent.setup();
+        const onSelectionChange = vi.fn();
+        const { onRowOpen } = renderOpenable({ selectable: true, onSelectionChange });
+        await user.click(screen.getByRole('checkbox', { name: 'Select row 1' }).closest('label')!);
+        expect(onSelectionChange.mock.calls).toEqual([[new Set(['1'])]]);
         expectNotOpened(onRowOpen);
       });
 
@@ -1564,6 +1582,56 @@ describe('DataTable', () => {
       const empty = screen.getByRole('cell', { name: 'No data' });
       expect(empty).toHaveClass('px-4');
       expect(empty).not.toHaveClass('px-3');
+    });
+  });
+
+  describe('touch sizes', () => {
+    const props = { data: rows, columns, rowKey: (r: Row) => r.id };
+    const TAP_HEIGHT = 'h-[var(--tap-min)]';
+
+    it('gives every header cell the least height of a tap, and body cells only when selectable', () => {
+      const { rerender } = render(<DataTable {...props} />);
+      for (const cell of screen.getAllByRole('columnheader')) expect(cell).toHaveClass(TAP_HEIGHT);
+      for (const cell of screen.getAllByRole('cell')) expect(cell).not.toHaveClass(TAP_HEIGHT);
+
+      rerender(<DataTable {...props} selectable />);
+      expect(screen.getAllByRole('columnheader')).toHaveLength(4);
+      for (const cell of screen.getAllByRole('columnheader')) expect(cell).toHaveClass(TAP_HEIGHT);
+      for (const cell of screen.getAllByRole('cell')) expect(cell).toHaveClass(TAP_HEIGHT);
+    });
+
+    it('gives placeholder rows the height of the rows they stand for', () => {
+      render(<DataTable {...props} selectable loading loadingRows={1} />);
+      expect(bodyCells(0)).toHaveLength(4);
+      for (const cell of bodyCells(0)) expect(cell).toHaveClass(TAP_HEIGHT);
+    });
+
+    it('puts a tap area around each sort button', () => {
+      render(<DataTable {...props} />);
+      for (const button of screen.getAllByRole('button')) {
+        expect(button).toHaveClass('relative', ...TAP_AREA.split(' '));
+      }
+    });
+
+    it('puts a tap area around each checkbox, which keeps its name', async () => {
+      const { container } = render(<DataTable {...props} selectable />);
+      const names = ['Select all rows', 'Select row 1', 'Select row 2', 'Select row 3'];
+      for (const name of names) {
+        const checkbox = screen.getByRole('checkbox', { name });
+        expect(checkbox).toHaveClass('size-[var(--table-check-size)]');
+        expect(checkbox.closest('label')).toHaveClass('relative', ...TAP_AREA.split(' '));
+      }
+      expect(await axe(container)).toHaveNoViolations();
+    });
+
+    it('shows that select-all is disabled over its whole tap area while loading', () => {
+      const { rerender } = render(<DataTable {...props} selectable loading />);
+      const label = () =>
+        screen.getByRole('checkbox', { name: 'Select all rows' }).closest('label');
+      expect(label()).toHaveClass('cursor-not-allowed');
+      expect(label()).not.toHaveClass('cursor-pointer');
+      rerender(<DataTable {...props} selectable />);
+      expect(label()).toHaveClass('cursor-pointer');
     });
   });
 
