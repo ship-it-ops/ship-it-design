@@ -556,6 +556,35 @@ describe('Card', () => {
   });
 });
 
+describe('the header of a narrow card', () => {
+  // jsdom has no layout: the `card-title` check of the docs site measures the
+  // header in Chrome, and these tests hold the classes it depends on.
+  it.each([
+    ['a plain title', undefined],
+    ['a title with titleAs', 'h3'],
+  ] as const)('%s keeps a minimum width, and breaks a long word', (_, titleAs) => {
+    render(<Card title="Deploys" titleAs={titleAs} actions={<button>Edit</button>} />);
+    const title = screen.getByText('Deploys');
+    expect(title).toHaveClass('min-w-0', 'grow', 'basis-[min(8rem,50%)]', 'wrap-break-word');
+    expect(title).not.toHaveClass('flex-1');
+    expect(title.parentElement).toHaveClass('flex', 'flex-wrap');
+  });
+
+  it('wraps its actions, no wider than the card', () => {
+    render(<Card title="Deploys" actions={<button>Edit</button>} />);
+    const actions = screen.getByRole('button', { name: 'Edit' }).parentElement;
+    expect(actions).toHaveClass('flex', 'max-w-full', 'flex-wrap');
+  });
+
+  it.each([
+    ['a plain title', undefined],
+    ['a title with titleAs', 'h3'],
+  ] as const)('%s of a CardLink breaks a long word', (_, titleAs) => {
+    render(<CardLink href="/x" title="Deploys" titleAs={titleAs} />);
+    expect(screen.getByText('Deploys')).toHaveClass('min-w-0', 'wrap-break-word');
+  });
+});
+
 describe('CardLink titleAs', () => {
   it('renders the title as a heading of that level inside the link', () => {
     render(<CardLink href="/x" title="Docs" titleAs="h3" />);

@@ -47,6 +47,11 @@ and in boxes 200px, 160px and 280px wide.
 
 <LivePreview example="card/narrow" />
 
+The header wraps. The `actions` drop below the title when they would leave it less than 8rem, or less
+than half of a narrow card, even when the title is shorter than that. Actions that do not fit on one
+line wrap onto more. In a `Card` and in a `CardLink`, a title breaks a word that is too long for the
+card.
+
 ## Props
 
 <PropsTable component="Card" />

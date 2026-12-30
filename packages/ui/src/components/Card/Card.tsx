@@ -55,10 +55,11 @@ export interface CardProps
   /** Description shown under the title (or above children when no title). */
   description?: ReactNode;
   /**
-   * Action slot rendered to the right of the title. On a clickable card with
-   * no `title` and no `aria-label` or `aria-labelledby`, the card is named by
-   * all of its text, which includes the text of these actions: give such a
-   * card a `title` or an `aria-label`.
+   * Action slot rendered to the right of the title, or below it when the card
+   * is too narrow for both. On a clickable card with no `title` and no
+   * `aria-label` or `aria-labelledby`, the card is named by all of its text,
+   * which includes the text of these actions: give such a card a `title` or an
+   * `aria-label`.
    */
   actions?: ReactNode;
   /** Footer slot rendered with a top divider beneath children. */
@@ -286,22 +287,30 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
         />
       )}
       {(title || actions) && (
-        <div className={cn('flex items-start gap-3', (description || children) && 'mb-[10px]')}>
+        <div
+          className={cn(
+            'flex flex-wrap items-start gap-3',
+            (description || children) && 'mb-[10px]',
+          )}
+        >
           {title &&
             (titleAs ? (
               <Heading
                 as={titleAs}
                 id={titleId}
-                className="font-heading text-title-sm m-0 flex-1 font-medium"
+                className="font-heading text-title-sm m-0 min-w-0 grow basis-[min(8rem,50%)] font-medium wrap-break-word"
               >
                 {title}
               </Heading>
             ) : (
-              <div id={titleId} className="font-heading text-title-sm flex-1 font-medium">
+              <div
+                id={titleId}
+                className="font-heading text-title-sm min-w-0 grow basis-[min(8rem,50%)] font-medium wrap-break-word"
+              >
                 {title}
               </div>
             ))}
-          {actions && <div className="flex gap-1">{actions}</div>}
+          {actions && <div className="flex max-w-full flex-wrap gap-1">{actions}</div>}
         </div>
       )}
       {description && (
@@ -375,11 +384,16 @@ export const CardLink = forwardRef<HTMLAnchorElement, CardLinkProps>(function Ca
       {title && (
         <div className={cn('flex items-start', (description || children) && 'mb-[10px]')}>
           {titleAs ? (
-            <Heading as={titleAs} className="font-heading text-title-sm m-0 flex-1 font-medium">
+            <Heading
+              as={titleAs}
+              className="font-heading text-title-sm m-0 min-w-0 flex-1 font-medium wrap-break-word"
+            >
               {title}
             </Heading>
           ) : (
-            <div className="font-heading text-title-sm flex-1 font-medium">{title}</div>
+            <div className="font-heading text-title-sm min-w-0 flex-1 font-medium wrap-break-word">
+              {title}
+            </div>
           )}
         </div>
       )}
