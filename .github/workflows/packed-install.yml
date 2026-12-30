@@ -11,6 +11,7 @@ on:
     paths:
       - 'packages/**'
       - 'fixtures/packed-app/**'
+      - 'apps/docs-site/app/(docs)/get-started/first-app/page.mdx'
       - 'pnpm-lock.yaml'
       - '.github/actions/setup/**'
       - '.github/workflows/packed-install.yml'

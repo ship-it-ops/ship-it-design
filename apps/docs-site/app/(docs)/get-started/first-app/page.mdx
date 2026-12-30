@@ -1,0 +1,375 @@
+# Your first app
+
+From an empty folder to a tested page: a small app with Vite and React, two pages, your brand
+colour, client-side links, and a light, dark and system theme. You need Node.js 22.22.2 or later
+in version 22, 24.15 or later in version 24, or 26.
+
+A code block that starts with a file's path is that whole file, as it is at the end. The files use
+each other, so run the app once you have them all, at [Run it](#run-it).
+
+## Create the folder
+
+```bash
+mkdir my-app
+cd my-app
+mkdir src
+```
+
+Every path below is relative to `my-app`. Start with `package.json`. The install adds the
+dependencies to it:
+
+```json
+{
+  "name": "my-app",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "shipit build-tokens && vite",
+    "build": "shipit build-tokens && vite build",
+    "preview": "vite preview",
+    "test": "vitest run"
+  }
+}
+```
+
+`shipit build-tokens` compiles [your brand](#the-brand), so `dev` and `build` run it first. If you
+use Git, add a `.gitignore` with what the install and the scripts write:
+
+```text
+node_modules
+dist
+.ship-it
+```
+
+```json
+// tsconfig.json
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "jsx": "react-jsx",
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": false
+  },
+  "include": ["src"]
+}
+```
+
+```html
+<!-- index.html -->
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Packed app</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
+```
+
+Change the title to your app's, and add these two lines under the `charset` one:
+
+```html
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="icon" href="data:," />
+```
+
+The first fits the page to a phone's screen. The second says that the app has no icon yet, so that
+the browser does not report a missing one. Point it at your icon when you have one.
+
+## Install
+
+With pnpm:
+
+```bash
+pnpm add @ship-it-ui/ui @ship-it-ui/tokens @ship-it-ui/icons react react-dom react-router
+pnpm add -D tailwindcss @tailwindcss/vite vite @vitejs/plugin-react typescript @types/react @types/react-dom
+pnpm add -D vitest jsdom @testing-library/react @testing-library/dom @testing-library/user-event
+```
+
+With npm:
+
+```bash
+npm install @ship-it-ui/ui @ship-it-ui/tokens @ship-it-ui/icons react react-dom react-router
+npm install -D tailwindcss @tailwindcss/vite vite @vitejs/plugin-react typescript @types/react @types/react-dom
+npm install -D vitest jsdom @testing-library/react @testing-library/dom @testing-library/user-event
+```
+
+The first line is what the app uses in the browser, the second what builds it, and the third what
+tests it. The components are drawn with Tailwind CSS, which `@tailwindcss/vite` runs.
+
+## The stylesheet
+
+```css
+/* src/app.css */
+@import '@ship-it-ui/ui/styles/globals.css';
+@import '../.ship-it/tokens.css';
+```
+
+The first line brings the fonts, the tokens and the classes the components use. The second is your
+brand, which comes after it so that it wins. The file it names is written by `shipit build-tokens`.
+Import it here and not from a script, because Tailwind reads the line heights of type steps only
+here.
+
+## The first page
+
+The app has two pages. Everything they draw comes from the package:
+
+```tsx
+// src/App.tsx
+import {
+  Alert,
+  Button,
+  Field,
+  LinkProvider,
+  PageContainer,
+  PageHeader,
+  Select,
+  TextLink,
+  ThemeModeControl,
+} from '@ship-it-ui/ui';
+import { useState } from 'react';
+import { Route, Routes } from 'react-router';
+
+import { AppLink } from './link';
+
+const regions = ['Europe', 'North America', 'Asia Pacific'];
+
+function HomePage() {
+  const [region, setRegion] = useState('Europe');
+  const [saved, setSaved] = useState('');
+
+  return (
+    <PageContainer width="narrow">
+      <PageHeader title="Home" description="Choose where your project runs." />
+      <Field label="Region">
+        <Select options={regions} value={region} onValueChange={setRegion} />
+      </Field>
+      <div>
+        <Button onClick={() => setSaved(region)}>Save</Button>
+      </div>
+      {saved && <Alert title={`Saved: ${saved}`} />}
+      <TextLink href="/settings">Settings</TextLink>
+    </PageContainer>
+  );
+}
+
+function SettingsPage() {
+  return (
+    <PageContainer width="narrow">
+      <PageHeader title="Settings" description="Choose how the app looks." />
+      <ThemeModeControl />
+      <TextLink href="/">Home</TextLink>
+    </PageContainer>
+  );
+}
+
+export function App() {
+  return (
+    <LinkProvider component={AppLink}>
+      <main>
+        <Routes>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/settings" element={<SettingsPage />} />
+        </Routes>
+      </main>
+    </LinkProvider>
+  );
+}
+```
+
+## The brand
+
+```ts
+// ship-it.config.ts
+import { defineConfig } from '@ship-it-ui/tokens/config';
+
+export default defineConfig({
+  color: {
+    dark: { primary: '#7c3aed', onPrimary: '#ffffff' },
+    light: { primary: '#6d28d9', onPrimary: '#ffffff' },
+  },
+});
+```
+
+`primary` is the fill of the main button and `onPrimary` the text on it, for each theme. Links and
+small marks use the accent, which this file leaves as it is. To change that and the rest, see
+[Theming](/get-started/theming/). `npx shipit build-tokens --check` measures the contrast of your
+colours.
+
+## The router
+
+Components that draw links draw a plain `<a>`, which reloads the page, until `LinkProvider` in
+`src/App.tsx` hands them your router's link. React Router's link takes `to` where the components
+pass `href`, so a small adapter renames it:
+
+```tsx
+// src/link.tsx
+import type { LinkComponentProps } from '@ship-it-ui/ui';
+import { forwardRef } from 'react';
+import { Link } from 'react-router';
+
+export const AppLink = forwardRef<HTMLAnchorElement, LinkComponentProps>(
+  ({ href, ...rest }, ref) => <Link ref={ref} to={href} {...rest} />,
+);
+AppLink.displayName = 'AppLink';
+```
+
+This guide uses React Router. [Routing](/get-started/routing/) has the adapter for other routers.
+
+## The theme
+
+One file holds the theme's options:
+
+```ts
+// src/theme.config.ts
+import type { ThemeControllerOptions } from '@ship-it-ui/ui/theme';
+
+export const theme = {
+  storageKey: 'my-app-theme',
+  defaultMode: 'system',
+} as const satisfies ThemeControllerOptions;
+```
+
+The Vite config puts a small script in `index.html`, which sets the theme before the first paint.
+It also sets up Tailwind and the test:
+
+```ts
+// vite.config.ts
+import { themeScript } from '@ship-it-ui/ui/theme';
+import tailwindcss from '@tailwindcss/vite';
+import react from '@vitejs/plugin-react';
+import type { Plugin } from 'vite';
+import { defineConfig } from 'vitest/config';
+
+import { theme } from './src/theme.config';
+
+const themeScriptPlugin: Plugin = {
+  name: 'ship-it-theme-script',
+  transformIndexHtml: () => [
+    { tag: 'script', children: themeScript(theme), injectTo: 'head-prepend' },
+  ],
+};
+
+export default defineConfig({
+  plugins: [react(), tailwindcss(), themeScriptPlugin],
+  test: {
+    environment: 'jsdom',
+    setupFiles: ['@ship-it-ui/ui/test-setup'],
+  },
+});
+```
+
+Vite may print a note that this file imports `./src/theme.config` without a file extension. The app
+works all the same.
+
+The entry file starts the theme controller before React renders, and wraps the app in the router:
+
+```tsx
+// src/main.tsx
+/// <reference types="vite/client" />
+import { createThemeController } from '@ship-it-ui/ui/theme';
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import { BrowserRouter } from 'react-router';
+
+import { App } from './App';
+import { theme } from './theme.config';
+
+import './app.css';
+
+createThemeController(theme).start();
+
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <BrowserRouter>
+      <App />
+    </BrowserRouter>
+  </StrictMode>,
+);
+```
+
+`ThemeModeControl`, on the settings page, lets people choose the mode.
+[Theme modes](/get-started/theme-modes/) explains each part.
+
+## Run it
+
+```bash
+npm run dev
+```
+
+Open the address it prints. The Save button has your brand colour, the link opens the settings
+without a page reload, and the control there changes the theme. The choice is still there after a
+reload.
+
+For production, `npm run build` writes the app to `dist`, and `npm run preview` serves that folder
+so you can look at it. The server you publish it on has to answer `/settings` with `index.html`
+too, because only the browser knows the app's pages.
+
+The build warns that a chunk is larger than 500 kB. Much of it is icons: `ThemeModeControl` ships
+every icon, about 180 kB gzipped. [Installation](/get-started/installation/#size) lists the
+components that do.
+
+After a change to `ship-it.config.ts`, run `npx shipit build-tokens`, or start `dev` again.
+
+## Test it
+
+```tsx
+// src/App.test.tsx
+import { cleanup, render, screen } from '@testing-library/react';
+import { userEvent } from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router';
+import { afterEach, expect, it } from 'vitest';
+
+import { App } from './App';
+
+afterEach(cleanup);
+
+it('saves the chosen region, then opens the settings', async () => {
+  const user = userEvent.setup();
+  render(
+    <MemoryRouter>
+      <App />
+    </MemoryRouter>,
+  );
+
+  await user.click(screen.getByRole('combobox', { name: 'Region' }));
+  await user.click(await screen.findByRole('option', { name: 'Asia Pacific' }));
+  await user.click(screen.getByRole('button', { name: 'Save' }));
+  expect(screen.getByText('Saved: Asia Pacific')).toBeTruthy();
+
+  await user.click(screen.getByRole('link', { name: 'Settings' }));
+  expect(await screen.findByRole('heading', { name: 'Settings' })).toBeTruthy();
+});
+```
+
+```bash
+npm test
+```
+
+The test opens the select, chooses an option, saves it and follows the link. jsdom, the browser that
+the test runs in, lacks features that components such as `Select` call.
+`@ship-it-ui/ui/test-setup`, named in `vite.config.ts`, adds them.
+
+To check the types, run `npx tsc --noEmit`.
+
+## Where to read more
+
+- The stylesheet, other packages and size: [Installation](/get-started/installation/)
+- Colours, fonts, radii and shadows: [Theming](/get-started/theming/)
+- The theme script and controller: [Theme modes](/get-started/theme-modes/)
+- Links and other routers: [Routing](/get-started/routing/)
+- An app with Next.js: [Next.js](/get-started/next/)
+- The components on these pages: [Button](/components/button/), [Field](/components/field/),
+  [Select](/components/select/), [ThemeModeControl](/components/theme-mode-control/),
+  [Alert](/patterns/alert/), [PageContainer](/patterns/page-container/) and
+  [PageHeader](/patterns/page-header/)
+- New releases: [Upgrading and stability](/get-started/upgrading/)
+
+<EditOnGithub source="apps/docs-site/app/(docs)/get-started/first-app/page.mdx" />

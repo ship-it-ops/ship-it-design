@@ -29,7 +29,7 @@ const APP_SOURCE = fileURLToPath(new URL('./app', import.meta.url));
 const CHECKS_DIR = new URL('./checks/', import.meta.url);
 
 /** What an install or a build run by hand in `app/` leaves there. */
-const NOT_COPIED = new Set(['node_modules', 'dist', 'tarballs']);
+const NOT_COPIED = new Set(['node_modules', 'dist', 'tarballs', '.ship-it']);
 
 function run(command, args, cwd) {
   execFileSync(command, args, { cwd, stdio: 'inherit' });
@@ -135,6 +135,8 @@ try {
     ['install', '--ignore-workspace', '--no-frozen-lockfile', '--ignore-scripts'],
     appDir,
   );
+  // The app's stylesheet imports what this writes.
+  run('pnpm', ['exec', 'shipit', 'build-tokens'], appDir);
 
   for (const fileName of checks) {
     const passed = await runCheck(fileName, { appDir, packages, repoRoot: REPO_ROOT });

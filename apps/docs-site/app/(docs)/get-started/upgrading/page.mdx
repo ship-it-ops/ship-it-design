@@ -29,9 +29,37 @@ in full.
 
 1. Upgrade every `@ship-it-ui/*` package you use at the same time. A
    package that builds on another names the exact version it was built with.
+   With pnpm, one command takes the latest of all of them:
+
+   ```bash
+   pnpm update --latest "@ship-it-ui/*"
+   ```
+
+   With npm, name each one you use. `npm update` does not move a `0.0.x`
+   version:
+
+   ```bash
+   npm install @ship-it-ui/ui@latest @ship-it-ui/tokens@latest @ship-it-ui/icons@latest
+   ```
+
 2. Read `CHANGELOG.md` in each package (it is inside the npm package), and
    search it for "Behaviour change:". Read in full the entries from before the
    first release that includes the file, because they do not carry that marker.
 3. Run your tests.
+
+## A fix in a dependency
+
+The packages accept newer patch and minor releases of the packages they depend
+on (only patch releases of one that is still at `0.x`). When a security advisory
+has a fix inside that range, your app takes it by updating its lock file,
+without waiting for a release here.
+
+When the fix is outside the range, set the fixed version with your package
+manager's `overrides` until the next release, and
+[report it](https://github.com/ship-it-ops/ship-it-design/issues).
+
+The diagram frame of `@ship-it-ui/markdown` is different. It is a finished
+bundle with its own copies of what it uses, so neither your lock file nor an
+override reaches them, and a fix there needs a release of the package.
 
 <EditOnGithub source="apps/docs-site/app/(docs)/get-started/upgrading/page.mdx" />
