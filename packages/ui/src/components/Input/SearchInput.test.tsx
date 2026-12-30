@@ -86,9 +86,13 @@ describe('SearchInput', () => {
       expect(input).not.toHaveClass('text-[length:var(--search-text)]');
     });
 
-    it('puts no size attribute on the input', () => {
-      render(<SearchInput aria-label="Search docs" size="lg" />);
-      expect(screen.getByRole('searchbox', { name: 'Search docs' })).not.toHaveAttribute('size');
+    it('ignores a native size from untyped code, and keeps the look of a search field', () => {
+      const untyped = { size: 20 } as unknown as { size?: 'sm' };
+      render(<SearchInput aria-label="Search docs" {...untyped} />);
+      const input = screen.getByRole('searchbox', { name: 'Search docs' });
+      expect(input).not.toHaveAttribute('size');
+      expect(input).toHaveClass('text-[length:var(--search-text)]');
+      expect(wrapperOf(input)).toHaveClass('h-[var(--search-h)]', 'px-[var(--search-px)]');
     });
 
     it('reads the search tokens without one', () => {

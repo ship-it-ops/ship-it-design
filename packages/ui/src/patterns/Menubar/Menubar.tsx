@@ -24,7 +24,10 @@ export const Menubar = forwardRef<HTMLDivElement, RadixMenubar.MenubarProps>(fun
     <RadixMenubar.Root
       ref={ref}
       className={cn(
-        'border-border bg-panel flex h-[30px] min-h-fit items-center gap-[2px] border-b px-3',
+        // At touch density the bar holds its 44px triggers and its border. At the
+        // comfortable density the token is `auto`, which makes this `auto` as well.
+        'min-h-[calc(var(--tap-min)+1px)]',
+        'border-border bg-panel flex h-[30px] items-center gap-[2px] border-b px-3',
         className,
       )}
       {...props}

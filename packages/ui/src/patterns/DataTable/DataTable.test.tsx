@@ -1609,25 +1609,29 @@ describe('DataTable', () => {
     it('puts a tap area around each sort button', () => {
       render(<DataTable {...props} />);
       for (const button of screen.getAllByRole('button')) {
-        expect(button).toHaveClass('relative', ...TAP_AREA.split(' '));
+        // Behind the header's text, so what the header holds still gets the pointer.
+        expect(button).toHaveClass('relative', 'isolate', 'after:-z-1', ...TAP_AREA.split(' '));
       }
     });
 
-    it('keeps the tap area of a right-aligned last sort button inside a flush table', () => {
-      const numbers: DataTableColumn<Row>[] = [
-        { key: 'name', header: 'Name', accessor: (r) => r.name, align: 'right' },
-        { key: 'id', header: '#', accessor: (r) => r.id, align: 'right' },
-      ];
-      const inside = ['after:right-0', 'after:left-auto', 'after:translate-x-0'];
-      const { rerender } = render(<DataTable {...props} columns={numbers} flush />);
-      const [first, last] = screen.getAllByRole('button');
-      expect(last).toHaveClass(...inside);
-      expect(last).not.toHaveClass('after:left-1/2');
-      expect(first).toHaveClass('after:left-1/2');
+    it.each(['left', 'center', 'right'] as const)(
+      'keeps the tap area of a %s-aligned last sort button inside a flush table',
+      (align) => {
+        const short: DataTableColumn<Row>[] = [
+          { key: 'name', header: 'Name', accessor: (r) => r.name, align },
+          { key: 'id', header: '#', accessor: (r) => r.id, align },
+        ];
+        const { rerender } = render(<DataTable {...props} columns={short} flush />);
+        const [first, last] = screen.getAllByRole('button');
+        expect(last).toHaveClass('after:right-0', 'after:left-auto', 'after:translate-x-0');
+        expect(last).toHaveClass('rtl:after:right-auto', 'rtl:after:left-0');
+        expect(last).not.toHaveClass('after:left-1/2');
+        expect(first).toHaveClass('after:left-1/2');
 
-      rerender(<DataTable {...props} columns={numbers} />);
-      expect(last).toHaveClass('after:left-1/2');
-    });
+        rerender(<DataTable {...props} columns={short} />);
+        expect(last).toHaveClass('after:left-1/2');
+      },
+    );
 
     it('puts a tap area around each checkbox, which keeps its name', async () => {
       const { container } = render(<DataTable {...props} selectable />);

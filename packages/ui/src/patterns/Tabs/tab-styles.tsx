@@ -12,7 +12,6 @@
 import { cva } from 'class-variance-authority';
 
 import { cn } from '../../utils/cn';
-import { TAP_AREA } from '../../utils/tap-area';
 
 export type TabsVariant = 'underline' | 'pill';
 export type TabsBreakpoint = 'sm' | 'md' | 'lg';
@@ -34,9 +33,8 @@ export const tabsListStyles = cva('', {
 
 export const tabsTriggerStyles = cva(
   cn(
-    // The tap area makes a short tab wide enough for a finger, without drawing it wider.
-    'relative min-h-[var(--tap-min)]',
-    TAP_AREA,
+    // `TabTapArea` measures from the tab, and `isolate` keeps it above the tab's background.
+    'relative isolate min-h-[var(--tap-min)]',
     'cursor-pointer outline-none transition-colors duration-(--duration-micro) focus-visible:ring-[3px] focus-visible:ring-focus-ring',
   ),
   {
@@ -58,6 +56,22 @@ export const tabsTriggerStyles = cva(
     },
   },
 );
+
+/**
+ * Makes a short tab wide enough for a finger without drawing it wider. An
+ * element of its own, because the tab's `::after` belongs to the caller, who may
+ * draw an underline with it; behind the label, because the label may hold a
+ * tooltip or another target for the pointer.
+ */
+export function TabTapArea() {
+  return (
+    <span
+      aria-hidden
+      data-tap-area=""
+      className="absolute top-1/2 left-1/2 -z-1 h-[max(100%,var(--tap-area))] w-[max(100%,var(--tap-area))] -translate-x-1/2 -translate-y-1/2"
+    />
+  );
+}
 
 /*
  * What the vertical layout adds to each part, written once with the

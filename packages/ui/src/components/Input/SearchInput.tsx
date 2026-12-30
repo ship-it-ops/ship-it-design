@@ -69,6 +69,8 @@ export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(functi
   const namedElsewhere = labelled || controlProps['aria-labelledby'] !== undefined;
   const placeholderLabel = typeof placeholder === 'string' ? placeholder : 'Search';
   const defaultLabel = namedElsewhere ? undefined : placeholderLabel;
+  // Untyped code may still pass the native `size`, a number: it has no classes.
+  const sizeClasses = size && FIELD_SIZE_CLASSES[size];
   const isTouch = density === 'touch';
   // Desktop defaults: 360px width, ⌘K shortcut hint.
   // Touch defaults: full width, no kbd hint (irrelevant without a hardware keyboard).
@@ -81,8 +83,8 @@ export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(functi
     <div
       className={cn(
         'flex items-center gap-2 font-sans',
-        size
-          ? [FIELD_SIZE_CLASSES[size], 'rounded-[var(--field-radius)]']
+        sizeClasses
+          ? [sizeClasses, 'rounded-[var(--field-radius)]']
           : 'h-[var(--search-h)] rounded-[var(--search-radius)] px-[var(--search-px)]',
         'bg-panel-2 border focus-within:ring-[3px] focus-within:outline-hidden',
         invalid
@@ -107,7 +109,7 @@ export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(functi
         className={cn(
           'text-text placeholder:text-text-dim min-w-0 flex-1 self-stretch border-none bg-transparent outline-none forced-colors:!outline-none',
           // With a `size` the input inherits the text size of the box.
-          !size && 'text-[length:var(--search-text)]',
+          !sizeClasses && 'text-[length:var(--search-text)]',
         )}
         {...props}
         {...controlProps}

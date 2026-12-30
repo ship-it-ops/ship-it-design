@@ -17,6 +17,7 @@ import {
   isFoldable,
   tabsListStyles,
   tabsTriggerStyles,
+  TabTapArea,
   verticalListClasses,
   verticalPanelClasses,
   verticalRootClasses,
@@ -226,11 +227,17 @@ export const Tab = forwardRef<HTMLButtonElement, TabProps>(function Tab(
       {...props}
       data-tabs-layout={layout}
     >
-      {/* Without a badge the children pass through alone, as `asChild` needs a single child. */}
-      {!showBadge ? (
+      {/* With `asChild` the children pass through alone, as Radix's Slot needs a single child. */}
+      {props.asChild ? (
         children
+      ) : !showBadge ? (
+        <>
+          <TabTapArea />
+          {children}
+        </>
       ) : (
         <>
+          <TabTapArea />
           {/* The space keeps the badge a separate word in the tab's name; the flex trigger never draws it. */}
           {children}{' '}
           <span className="bg-panel-2 text-text-muted text-eyebrow ms-[6px] rounded-full px-[6px] py-px font-mono">

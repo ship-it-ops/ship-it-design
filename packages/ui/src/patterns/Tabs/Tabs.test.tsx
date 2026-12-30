@@ -4,8 +4,6 @@ import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 
-import { TAP_AREA } from '../../utils/tap-area';
-
 import { Tab, Tabs, TabsContent, TabsList, type TabsProps } from './Tabs';
 
 function Sample({ variant }: { variant?: 'underline' | 'pill' }) {
@@ -437,8 +435,9 @@ describe('Tab badge', () => {
       </Tabs>,
     );
     const tab = screen.getByRole('tab', { name: 'Drafts' });
-    expect(tab.childElementCount).toBe(0);
-    expect(tab.innerHTML).toBe('Drafts');
+    // The tap area is the only element beside the label.
+    expect(tab.querySelectorAll(':scope > :not([data-tap-area])')).toHaveLength(0);
+    expect(tab.textContent).toBe('Drafts');
   });
 
   it('leaves the badge out with asChild, so the single child stays the tab', () => {
@@ -477,8 +476,9 @@ describe('Tab badge', () => {
   it('renders no extra element in a tab without a badge', () => {
     render(<IssuesSample />);
     const tab = screen.getByRole('tab', { name: 'All' });
-    expect(tab.childElementCount).toBe(0);
-    expect(tab.innerHTML).toBe('All');
+    // The tap area is the only element beside the label.
+    expect(tab.querySelectorAll(':scope > :not([data-tap-area])')).toHaveLength(0);
+    expect(tab.textContent).toBe('All');
   });
 });
 
@@ -851,12 +851,15 @@ describe('Tabs at touch density', () => {
     (variant) => {
       render(<Sample variant={variant} />);
       for (const tab of screen.getAllByRole('tab')) {
-        expect(tab).toHaveClass(
-          'min-h-[var(--tap-min)]',
-          'items-center',
-          'relative',
-          ...TAP_AREA.split(' '),
+        expect(tab).toHaveClass('min-h-[var(--tap-min)]', 'items-center', 'relative', 'isolate');
+        // Behind the label, so what the label holds still gets the pointer.
+        expect(tab.querySelector('[data-tap-area]')).toHaveClass(
+          'absolute',
+          '-z-1',
+          'w-[max(100%,var(--tap-area))]',
         );
+        // The caller may draw with it.
+        expect(tab.className).not.toContain('after:');
         // A tab stretched by its caller keeps its label at the start.
         expect(tab).not.toHaveClass('min-w-[var(--tap-min)]');
         expect(tab).not.toHaveClass('justify-center');

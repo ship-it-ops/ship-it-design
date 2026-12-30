@@ -180,8 +180,9 @@ describe('SectionNav', () => {
   ])('renders no badge element for $name', ({ badge }) => {
     renderNav({ items: [{ id: 'drafts', label: 'Drafts', href: '/d', badge }] });
     const link = screen.getByRole('link', { name: 'Drafts' });
-    expect(link.childElementCount).toBe(0);
-    expect(link.innerHTML).toBe('Drafts');
+    // The tap area is the only element beside the label.
+    expect(link.querySelectorAll(':scope > :not([data-tap-area])')).toHaveLength(0);
+    expect(link.textContent).toBe('Drafts');
   });
 
   it('points the ref at the nav and merges className', () => {

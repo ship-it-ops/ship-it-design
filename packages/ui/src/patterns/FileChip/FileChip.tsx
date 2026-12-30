@@ -124,6 +124,8 @@ export const FileChip = forwardRef<HTMLDivElement, FileChipProps>(function FileC
             'text-text-dim relative cursor-pointer border-0 bg-transparent p-0 text-[14px] leading-none',
             'hover:text-text focus-visible:ring-focus-ring rounded-xs outline-none focus-visible:ring-[3px]',
             TAP_AREA,
+            // At touch density, room for the area beside the name, which is a button too.
+            onRename && 'ms-[max(0px,calc(var(--tap-area)/2-13px))]',
           )}
         >
           ×
