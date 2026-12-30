@@ -240,6 +240,26 @@ describe.each(cases)('$name', (bundleCase) => {
   });
 });
 
+describe('inputClassName', () => {
+  it('TextField puts it on the input only', () => {
+    const { container } = render(<TextField label="Colour" inputClassName="font-mono" />);
+    const input = screen.getByRole('textbox', { name: 'Colour' });
+    expect(input).toHaveClass('font-mono');
+    expect(input).not.toHaveClass('font-sans');
+    expect(container.querySelectorAll('.font-mono')).toHaveLength(1);
+  });
+
+  it('PasswordField puts it on the input only', () => {
+    const ref = createRef<HTMLInputElement>();
+    const { container } = render(
+      <PasswordField label="Password" inputClassName="font-mono" ref={ref} />,
+    );
+    expect(ref.current).toHaveClass('font-mono');
+    expect(ref.current).not.toHaveClass('font-sans');
+    expect(container.querySelectorAll('.font-mono')).toHaveLength(1);
+  });
+});
+
 describe('refs', () => {
   it('TextField forwards its ref to the input', () => {
     const ref = createRef<HTMLInputElement>();

@@ -107,6 +107,16 @@ describe('PasswordInput', () => {
     expect(screen.getByRole('button', { name: 'Show password' })).toBeDisabled();
   });
 
+  it('puts inputClassName on the input only', () => {
+    const { container } = render(
+      <PasswordInput aria-label="Password" data-testid={INPUT} inputClassName="font-mono" />,
+    );
+    const input = screen.getByTestId(INPUT);
+    expect(input).toHaveClass('font-mono');
+    expect(input).not.toHaveClass('font-sans');
+    expect(container.querySelectorAll('.font-mono')).toHaveLength(1);
+  });
+
   it('forwards the ref to the <input>', () => {
     const ref = createRef<HTMLInputElement>();
     render(<PasswordInput aria-label="Password" data-testid={INPUT} ref={ref} />);

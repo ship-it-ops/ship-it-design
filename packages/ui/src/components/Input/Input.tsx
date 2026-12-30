@@ -38,7 +38,11 @@ export interface InputProps
   extends
     Omit<InputHTMLAttributes<HTMLInputElement>, 'size'>,
     VariantProps<typeof inputWrapperStyles> {
-  /** Element rendered to the left of the input (an `IconGlyph`, `@`, etc.). */
+  /**
+   * Element rendered to the left of the input (an `IconGlyph`, `@`, etc.). An
+   * `IconGlyph` without a `label` is hidden from screen readers. Text is not:
+   * wrap a decorative character in `<span aria-hidden>`.
+   */
   icon?: ReactNode;
   /** Element rendered to the right (a unit suffix, kbd hint, clear button). */
   trailing?: ReactNode;
@@ -50,6 +54,8 @@ export interface InputProps
   error?: boolean;
   /** Pixel width override; otherwise the wrapper grows to fill its container. */
   width?: number | string;
+  /** Classes for the `<input>` itself, such as `font-mono`; `className` does not reach it. */
+  inputClassName?: string;
 }
 
 /**
@@ -78,6 +84,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
     error,
     width,
     className,
+    inputClassName,
     style,
     disabled,
     id,
@@ -118,6 +125,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
           'text-text min-w-0 flex-1 self-stretch border-none bg-transparent font-sans outline-none forced-colors:!outline-none',
           'placeholder:text-text-dim',
           'disabled:cursor-not-allowed',
+          inputClassName,
         )}
         {...props}
         {...controlProps}

@@ -53,6 +53,16 @@ describe('Input', () => {
     expect(screen.getByTestId('trail')).toBeInTheDocument();
   });
 
+  it('puts inputClassName on the input, over its own classes, and className on the box', () => {
+    render(<Input aria-label="Colour" className="w-40" inputClassName="font-mono" />);
+    const input = screen.getByRole('textbox', { name: 'Colour' });
+    expect(input).toHaveClass('font-mono');
+    expect(input).not.toHaveClass('font-sans');
+    expect(input).not.toHaveClass('w-40');
+    expect(wrapperOf(input)).toHaveClass('w-40', 'font-sans');
+    expect(wrapperOf(input)).not.toHaveClass('font-mono');
+  });
+
   it('blocks typing when disabled', async () => {
     render(<Input placeholder="x" disabled />);
     const input = screen.getByPlaceholderText('x');
