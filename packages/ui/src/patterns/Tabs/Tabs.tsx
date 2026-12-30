@@ -26,6 +26,7 @@ import {
   type TabsVariant,
 } from './tab-styles';
 import { useMediaQuery } from './useMediaQuery';
+import { useRevealActiveTab } from './useRevealInStrip';
 
 /**
  * Tabs — two visual styles built on Radix Tabs.
@@ -42,15 +43,22 @@ import { useMediaQuery } from './useMediaQuery';
  * drawn by CSS alone: each part carries `data-tabs-layout` and styles itself
  * with the `tabs-vertical:` variant, so the first paint is right before any
  * script runs.
+ *
+ * `overflow="scroll"` lets a horizontal list that does not fit scroll sideways
+ * in the same strip. In both strips the active tab is scrolled into view when
+ * the list mounts, when another tab is selected, when tabs are added or removed
+ * and when the strip's width changes.
  */
 
 interface TabsContextValue {
   variant: TabsVariant;
   /** Absent for a horizontal Tabs, which renders as it did before layouts existed. */
   layout?: TabsLayout;
+  /** The list sits in a strip that scrolls sideways, at every width or below a breakpoint. */
+  scrolls: boolean;
 }
 
-const TabsContext = createContext<TabsContextValue>({ variant: 'underline' });
+const TabsContext = createContext<TabsContextValue>({ variant: 'underline', scrolls: false });
 
 /** The queries for Tailwind's `sm`, `md` and `lg` widths, which the `tabs-vertical:` variant uses too. */
 const breakpointQuery: Record<TabsBreakpoint, string> = {
@@ -70,10 +78,18 @@ export interface TabsProps extends RadixTabs.TabsProps {
    * vertical.
    */
   collapseBelow?: TabsBreakpoint;
+  /**
+   * What a horizontal list does with more tabs than fit. `'visible'` (default)
+   * lets them run past the end of the list. `'scroll'` scrolls the list
+   * sideways in its own box and keeps the active tab in view; inside a flex or
+   * grid parent, that parent must be allowed to shrink too. Ignored when the
+   * Tabs is vertical, where `collapseBelow` gives a strip that scrolls.
+   */
+  overflow?: 'visible' | 'scroll';
 }
 
 export const Tabs = forwardRef<HTMLDivElement, TabsProps>(function Tabs(
-  { variant = 'underline', orientation, collapseBelow, className, ...props },
+  { variant = 'underline', orientation, collapseBelow, overflow = 'visible', className, ...props },
   ref,
 ) {
   const vertical = orientation === 'vertical';
@@ -83,13 +99,14 @@ export const Tabs = forwardRef<HTMLDivElement, TabsProps>(function Tabs(
     : foldBelow
       ? `vertical-${foldBelow}`
       : 'vertical';
+  const scrolls = vertical ? isFoldable(layout) : overflow === 'scroll';
   // Called on every render; a null query never touches `matchMedia`.
   const wideEnough = useMediaQuery(foldBelow ? breakpointQuery[foldBelow] : null);
   // Match what is drawn, so `aria-orientation` and the arrow keys agree with it.
   const drawnOrientation = vertical && (!foldBelow || wideEnough) ? 'vertical' : 'horizontal';
 
   return (
-    <TabsContext.Provider value={{ variant, layout }}>
+    <TabsContext.Provider value={{ variant, layout, scrolls }}>
       <RadixTabs.Root
         ref={ref}
         className={cn(
@@ -97,8 +114,8 @@ export const Tabs = forwardRef<HTMLDivElement, TabsProps>(function Tabs(
           variant === 'underline' && 'gap-3',
           layout && verticalRootClasses,
           // A flex or grid item is at least as wide as its content by default, so the root
-          // would grow to the width of all its tabs and the folded strip overflow, not scroll.
-          isFoldable(layout) && 'min-w-0',
+          // would grow to the width of all its tabs and the strip overflow, not scroll.
+          scrolls && 'min-w-0',
           className,
         )}
         {...props}
@@ -125,8 +142,8 @@ export const TabsList = forwardRef<HTMLDivElement, TabsListProps>(function TabsL
   { actions, className, ...props },
   ref,
 ) {
-  const { variant, layout } = useContext(TabsContext);
-  const foldable = isFoldable(layout);
+  const { variant, layout, scrolls } = useContext(TabsContext);
+  const scrollerRef = useRevealActiveTab();
   const hasActions = Boolean(actions);
   const list = (
     <RadixTabs.List
@@ -134,7 +151,7 @@ export const TabsList = forwardRef<HTMLDivElement, TabsListProps>(function TabsL
       className={cn(
         tabsListStyles({ variant }),
         layout && verticalListClasses[variant],
-        foldable && foldableListClasses[variant],
+        scrolls && foldableListClasses[variant],
         hasActions && variant === 'underline' && 'border-b-0',
         className,
       )}
@@ -142,8 +159,9 @@ export const TabsList = forwardRef<HTMLDivElement, TabsListProps>(function TabsL
       data-tabs-layout={layout}
     />
   );
-  const scrollable = foldable ? (
+  const scrollable = scrolls ? (
     <div
+      ref={scrollerRef}
       className={cn(foldableScrollerClasses, hasActions && actionsScrollerClasses)}
       data-tabs-layout={layout}
     >
@@ -184,7 +202,7 @@ export const Tab = forwardRef<HTMLButtonElement, TabProps>(function Tab(
   { badge, children, className, ...props },
   ref,
 ) {
-  const { variant, layout } = useContext(TabsContext);
+  const { variant, layout, scrolls } = useContext(TabsContext);
   // With `asChild` the children must stay a single element for Radix's Slot, so the badge is left out.
   const showBadge = !props.asChild && badge != null && badge !== false && badge !== '';
   return (
@@ -193,7 +211,7 @@ export const Tab = forwardRef<HTMLButtonElement, TabProps>(function Tab(
       className={cn(
         tabsTriggerStyles({ variant }),
         layout && verticalTabClasses[variant],
-        isFoldable(layout) && foldableTabClasses,
+        scrolls && foldableTabClasses,
         className,
       )}
       {...props}

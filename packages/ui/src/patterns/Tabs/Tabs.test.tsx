@@ -1,4 +1,4 @@
-import { act, render, screen, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -42,7 +42,7 @@ describe('Tabs', () => {
   });
 });
 
-type LayoutSampleProps = Pick<TabsProps, 'variant' | 'orientation' | 'collapseBelow'>;
+type LayoutSampleProps = Pick<TabsProps, 'variant' | 'orientation' | 'collapseBelow' | 'overflow'>;
 
 function LayoutSample(props: LayoutSampleProps) {
   return (
@@ -587,5 +587,221 @@ describe('TabsList actions', () => {
   ])('has no a11y violations with badges and actions ($name)', async ({ props }) => {
     const { container } = render(<IssuesSample {...props} />);
     expect(await axe(container)).toHaveNoViolations();
+  });
+});
+
+describe('Tabs overflow="scroll"', () => {
+  it.each([{ variant: 'underline' as const }, { variant: 'pill' as const }])(
+    'puts the $variant list in one scroller under a root that can shrink',
+    ({ variant }) => {
+      const { container } = render(<LayoutSample overflow="scroll" variant={variant} />);
+      const { root, list, tabs } = parts(container);
+      const scroller = list.parentElement as HTMLElement;
+      expect(scroller).not.toBe(root);
+      expect(scroller.parentElement).toBe(root);
+      expect(container.querySelectorAll('.overflow-x-auto')).toHaveLength(1);
+      expect(scroller).toHaveClass('overflow-x-auto', 'relative');
+      expect(root).toHaveClass('min-w-0');
+      for (const tab of tabs) expect(tab).toHaveClass('shrink-0', 'whitespace-nowrap');
+      expect(container.querySelector('[data-tabs-layout]')).toBeNull();
+    },
+  );
+
+  it('runs the underline under every tab', () => {
+    const { container } = render(<LayoutSample overflow="scroll" />);
+    expect(parts(container).list).toHaveClass('w-max', 'min-w-full', 'border-b');
+  });
+
+  it('puts the scroller beside the actions, which do not scroll', () => {
+    const { container } = render(<IssuesSample overflow="scroll" />);
+    const { list } = parts(container);
+    const { actions, row } = actionParts(container);
+    const scroller = list.parentElement as HTMLElement;
+    expect(scroller).toHaveClass('overflow-x-auto', 'min-w-0', 'flex-1');
+    expect(scroller).not.toContainElement(actions);
+    expect(scroller.parentElement).toBe(row);
+  });
+
+  it('renders the same markup for overflow="visible" as without it, and no scroller', () => {
+    // Radix numbers its ids per render, so they are left out of the comparison.
+    const markup = (container: HTMLElement) =>
+      container.innerHTML.replace(/ (id|aria-controls|aria-labelledby)="[^"]*"/g, '');
+    const plain = render(<LayoutSample />).container;
+    const visible = render(<LayoutSample overflow="visible" />).container;
+    expect(markup(visible)).toBe(markup(plain));
+    expect(visible.querySelector('.overflow-x-auto')).toBeNull();
+  });
+
+  it('has no effect on a vertical Tabs', () => {
+    const { container } = render(<LayoutSample orientation="vertical" overflow="scroll" />);
+    const { root, list, tabs } = parts(container);
+    expect(list.parentElement).toBe(root);
+    expect(root).not.toHaveClass('min-w-0');
+    expect(tabs[0]).not.toHaveClass('shrink-0');
+  });
+
+  it('has no a11y violations with badges and actions', async () => {
+    const { container } = render(<IssuesSample overflow="scroll" />);
+    expect(await axe(container)).toHaveNoViolations();
+  });
+});
+
+describe('Tabs bringing the active tab into view', () => {
+  /*
+   * jsdom lays nothing out: every tab is 80px wide and starts 100px after the
+   * one before it, in a strip `stripWidth` wide.
+   */
+  const names = ['One', 'Two', 'Three', 'Four', 'Five', 'Six'];
+  let stripWidth = 200;
+
+  /** The callbacks of the live resize observers. `resize()` stands for a change of size. */
+  const resizeCallbacks = new Set<() => void>();
+  const resize = () => act(() => resizeCallbacks.forEach((callback) => callback()));
+
+  class ResizeObserverStub {
+    constructor(private callback: () => void) {}
+    observe() {
+      resizeCallbacks.add(this.callback);
+    }
+    unobserve() {}
+    disconnect() {
+      resizeCallbacks.delete(this.callback);
+    }
+  }
+
+  const tabIndexOf = (element: HTMLElement) =>
+    Array.from(element.closest('[role="tablist"]')?.querySelectorAll('[role="tab"]') ?? []).indexOf(
+      element,
+    );
+
+  beforeEach(() => {
+    stripWidth = 200;
+    vi.stubGlobal('ResizeObserver', ResizeObserverStub);
+    vi.spyOn(Element.prototype, 'clientWidth', 'get').mockImplementation(() => stripWidth);
+    vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockReturnValue(600);
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(80);
+    vi.spyOn(HTMLElement.prototype, 'offsetLeft', 'get').mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      return Math.max(tabIndexOf(this), 0) * 100;
+    });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+    resizeCallbacks.clear();
+  });
+
+  type StripProps = Omit<TabsProps, 'children'> & { tabs?: string[]; badge?: number };
+
+  function Strip({ tabs = names, badge, ...props }: StripProps) {
+    return (
+      <Tabs overflow="scroll" {...props}>
+        <TabsList aria-label="Sections">
+          {tabs.map((name) => (
+            <Tab key={name} value={name} badge={badge}>
+              {name}
+            </Tab>
+          ))}
+        </TabsList>
+        {tabs.map((name) => (
+          <TabsContent key={name} value={name}>
+            {name} panel
+          </TabsContent>
+        ))}
+      </Tabs>
+    );
+  }
+
+  const strip = () => screen.getByRole('tablist').parentElement as HTMLElement;
+  /** Lets the mutation observers, which run in a microtask, answer what just changed. */
+  const observed = () => act(async () => {});
+
+  it.each([
+    { name: 'a horizontal Tabs', props: {} },
+    {
+      name: 'the folded strip of a vertical one',
+      props: { orientation: 'vertical' as const, collapseBelow: 'md' as const },
+    },
+  ])('centres the active tab of $name on mount, without scrollIntoView', ({ props }) => {
+    const scrollIntoView = vi.spyOn(HTMLElement.prototype, 'scrollIntoView');
+    render(<Strip defaultValue="Four" {...props} />);
+    // The tab runs from 300 to 380, so its middle, 340, goes to the middle of 200.
+    expect(strip().scrollLeft).toBe(240);
+    expect(scrollIntoView).not.toHaveBeenCalled();
+  });
+
+  it('moves the strip when an uncontrolled tab is chosen', async () => {
+    render(<Strip defaultValue="One" />);
+    expect(strip().scrollLeft).toBe(0);
+    await userEvent.click(screen.getByRole('tab', { name: 'Four' }));
+    await waitFor(() => expect(strip().scrollLeft).toBe(240));
+  });
+
+  it('moves the strip when the value of a controlled Tabs changes', async () => {
+    const { rerender } = render(<Strip value="One" />);
+    rerender(<Strip value="Six" />);
+    // Clamped to the end of the strip.
+    await waitFor(() => expect(strip().scrollLeft).toBe(400));
+  });
+
+  it('stays where the user scrolled it when only a data-state changes', async () => {
+    render(<Strip defaultValue="Four" />);
+    strip().scrollLeft = 0;
+    // As a tooltip trigger wrapped around a tab does on hover.
+    screen.getByRole('tab', { name: 'One' }).setAttribute('data-state', 'delayed-open');
+    screen.getByRole('tab', { name: 'Four' }).setAttribute('data-state', 'delayed-open');
+    await observed();
+    expect(strip().scrollLeft).toBe(0);
+  });
+
+  it('brings the active tab back into view when a tab is added or removed', async () => {
+    const { rerender } = render(<Strip defaultValue="Four" />);
+    strip().scrollLeft = 0;
+    rerender(<Strip defaultValue="Four" tabs={['Zero', ...names]} />);
+    await waitFor(() => expect(strip().scrollLeft).toBe(340));
+    strip().scrollLeft = 0;
+    rerender(<Strip defaultValue="Four" />);
+    await waitFor(() => expect(strip().scrollLeft).toBe(240));
+  });
+
+  it('stays where the user scrolled it when a tab only gets a badge', async () => {
+    const { rerender } = render(<Strip defaultValue="Four" />);
+    strip().scrollLeft = 0;
+    rerender(<Strip defaultValue="Four" badge={3} />);
+    await observed();
+    expect(screen.getByRole('tab', { name: 'Four 3' })).toBeInTheDocument();
+    expect(strip().scrollLeft).toBe(0);
+  });
+
+  it('brings the active tab into view when the strip changes width, and only then', () => {
+    stripWidth = 600;
+    render(<Strip defaultValue="Four" />);
+    expect(strip().scrollLeft).toBe(0);
+    stripWidth = 200;
+    resize();
+    expect(strip().scrollLeft).toBe(240);
+    strip().scrollLeft = 0;
+    resize();
+    expect(strip().scrollLeft).toBe(0);
+  });
+
+  it('works where there is no ResizeObserver', () => {
+    vi.stubGlobal('ResizeObserver', undefined);
+    render(<Strip defaultValue="Four" />);
+    expect(strip().scrollLeft).toBe(240);
+  });
+
+  it('stops watching when it unmounts', () => {
+    const { unmount } = render(<Strip defaultValue="Four" />);
+    expect(resizeCallbacks.size).toBeGreaterThan(0);
+    unmount();
+    expect(resizeCallbacks.size).toBe(0);
+  });
+
+  it('watches nothing without a strip that scrolls', () => {
+    render(<Strip overflow="visible" defaultValue="Four" />);
+    expect(resizeCallbacks.size).toBe(0);
   });
 });

@@ -17,12 +17,13 @@ and ↑/↓ move between them. It works with both variants: the underline
 indicator moves to the column's inline-end edge.
 
 A column of tabs takes room a phone does not have. Add `collapseBelow`
-(`'sm'`, `'md'` or `'lg'`) and below that breakpoint the column folds to
-the ordinary horizontal strip, which scrolls sideways when the tabs do
-not fit; ←/→ then move between them. `collapseBelow` watches the
-window's width, not the width of the container the Tabs sits in, so a
-narrow column on a wide screen stays vertical. Without
-`orientation="vertical"`, `collapseBelow` does nothing.
+(`'sm'`, `'md'` or `'lg'`) and below that breakpoint the column folds
+to the ordinary horizontal strip, which scrolls sideways when the tabs
+do not fit and keeps the active tab in view; ←/→ then move between
+them. `collapseBelow` watches the window's width, not the width of the
+container the Tabs sits in, so a narrow column on a wide screen stays
+vertical. Without `orientation="vertical"`, `collapseBelow` does
+nothing.
 
 The layout is drawn by CSS alone, so the first paint is right at any
 width. The server cannot know the window's width, so a Tabs with
@@ -32,6 +33,27 @@ follow what is drawn. Narrow the browser window below the `md`
 breakpoint to see this example fold.
 
 <LivePreview example="tabs/vertical" />
+
+## More tabs than fit
+
+By default, tabs that do not fit run past the end of the list. Add
+`overflow="scroll"` and the list scrolls sideways in its own box
+instead. It works with both variants and beside `actions`, which stay in
+place. The active tab is brought into view when the list first renders,
+when another tab is selected, when tabs are added or removed and when
+the list's width changes. Only the list scrolls, never the window. On a
+right-to-left page the list still scrolls, but the active tab is not
+guaranteed to be brought into view.
+
+The Tabs must be allowed to be narrower than its tabs. Its own root is,
+but a flex or grid item around it is as wide as its content by default:
+give that item `min-w-0`, or the page grows instead of the list
+scrolling.
+
+A vertical Tabs ignores `overflow`; `collapseBelow` gives it a strip
+that scrolls.
+
+<LivePreview example="tabs/scrolling" />
 
 ## Badges and actions
 

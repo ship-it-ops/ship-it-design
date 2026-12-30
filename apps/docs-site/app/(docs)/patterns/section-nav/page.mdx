@@ -69,10 +69,11 @@ A vertical nav can also sit in a column of a grid, here one 192px wide beside th
 ## A long row
 
 A row that does not fit its container scrolls sideways, as a folded column does. The current link is
-brought into view when the nav first renders, when `value` changes and when the list of sections
-changes, so the section you are on is not hidden off the edge. Only the row scrolls, never the
-window. On a right-to-left page the row still scrolls, but the current link is not guaranteed to be
-brought into view.
+brought into view when the nav first renders, when `value` changes, when the list of sections
+changes and when the row's width changes, as it does when a phone is rotated or a column folds, so
+the section you are on is not hidden off the edge. Only the row scrolls, never the window. On a
+right-to-left page the row still scrolls, but the current link is not guaranteed to be brought into
+view.
 
 ## Props
 

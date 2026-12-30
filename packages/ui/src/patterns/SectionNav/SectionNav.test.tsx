@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createRef, forwardRef } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -71,6 +71,7 @@ beforeEach(() => navigate.mockReset());
 
 afterEach(() => {
   for (const undo of cleanups.splice(0).reverse()) undo();
+  vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
 
@@ -320,17 +321,19 @@ describe('SectionNav scrolling the current link into view', () => {
   /**
    * jsdom lays nothing out, so the sizes the effect reads are stubbed on
    * `HTMLElement.prototype` and restored after the test: every element is a
-   * 200px window on `scrollWidth` pixels of content, and the current link sits
-   * at `left` and is `width` wide.
+   * window of `clientWidth()`, 200px by default, on `scrollWidth` pixels of
+   * content, and the current link sits at `left` and is `width` wide.
    */
   function stubLayout({
     left,
     width = 80,
     scrollWidth = 600,
+    clientWidth = () => 200,
   }: {
     left: number;
     width?: number;
     scrollWidth?: number;
+    clientWidth?: () => number;
   }) {
     const stub = (name: string, get: (this: HTMLElement) => number) => {
       const original = Object.getOwnPropertyDescriptor(HTMLElement.prototype, name);
@@ -341,7 +344,7 @@ describe('SectionNav scrolling the current link into view', () => {
       });
     };
     stub('scrollWidth', () => scrollWidth);
-    stub('clientWidth', () => 200);
+    stub('clientWidth', clientWidth);
     stub('offsetLeft', function () {
       return this.hasAttribute('aria-current') ? left : 0;
     });
@@ -411,6 +414,43 @@ describe('SectionNav scrolling the current link into view', () => {
       value: 'billing',
       items: [...sections, { id: 'audit', label: 'Audit log', href: '/settings/audit' }],
     });
+    expect(scroller().scrollLeft).toBe(390);
+  });
+
+  it('scrolls again when the strip changes width, and only then', () => {
+    const callbacks = new Set<() => void>();
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(private callback: () => void) {}
+        observe() {
+          callbacks.add(this.callback);
+        }
+        unobserve() {}
+        disconnect() {
+          callbacks.delete(this.callback);
+        }
+      },
+    );
+    const resize = () => act(() => callbacks.forEach((callback) => callback()));
+    let clientWidth = 600;
+    stubLayout({ left: 450, clientWidth: () => clientWidth });
+    const { unmount } = renderNav({ value: 'billing' });
+    expect(scroller().scrollLeft).toBe(0);
+    clientWidth = 200;
+    resize();
+    expect(scroller().scrollLeft).toBe(390);
+    scroller().scrollLeft = 0;
+    resize();
+    expect(scroller().scrollLeft).toBe(0);
+    unmount();
+    expect(callbacks.size).toBe(0);
+  });
+
+  it('works where there is no ResizeObserver', () => {
+    vi.stubGlobal('ResizeObserver', undefined);
+    stubLayout({ left: 450 });
+    renderNav({ value: 'billing' });
     expect(scroller().scrollLeft).toBe(390);
   });
 });

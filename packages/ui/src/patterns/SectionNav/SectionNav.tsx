@@ -1,13 +1,6 @@
 'use client';
 
-import {
-  forwardRef,
-  useEffect,
-  useRef,
-  type HTMLAttributes,
-  type MouseEvent,
-  type ReactNode,
-} from 'react';
+import { forwardRef, type HTMLAttributes, type MouseEvent, type ReactNode } from 'react';
 
 import { Anchor } from '../../components/LinkProvider';
 import { cn } from '../../utils/cn';
@@ -23,6 +16,7 @@ import {
   type TabsBreakpoint,
   type TabsLayout,
 } from '../Tabs/tab-styles';
+import { useRevealInStrip } from '../Tabs/useRevealInStrip';
 
 /**
  * SectionNav — a row, or a column, of links to the sections of an area such
@@ -37,7 +31,8 @@ import {
  * The layout is drawn by CSS alone, as `Tabs` draws its own: each part carries
  * `data-tabs-layout` and styles itself with the `tabs-vertical:` variant. A row
  * that does not fit scrolls sideways, and the current link is scrolled into
- * view when the nav mounts, when `value` changes and when the items change.
+ * view when the nav mounts, when `value` changes, when the items change and
+ * when the row's width changes.
  */
 
 export interface SectionNavItem {
@@ -116,26 +111,9 @@ export const SectionNav = forwardRef<HTMLElement, SectionNavProps>(function Sect
         : 'vertical';
   // A row always scrolls sideways when it overflows, and a folded column folds into such a row.
   const scrolls = layout !== 'vertical';
-  const scrollerRef = useRef<HTMLDivElement>(null);
-  // A new array holding the same items must not snap the strip back.
-  const itemIds = items.map((item) => item.id).join('\n');
-
-  useEffect(() => {
-    const scroller = scrollerRef.current;
-    if (!scroller || scroller.scrollWidth <= scroller.clientWidth) return;
-    const current = scroller.querySelector<HTMLElement>('[aria-current]');
-    if (!current) return;
-    // The scroller is `relative`, so it is the link's offsetParent and
-    // `offsetLeft` is measured from it, not from the page. Right-to-left pages
-    // are out of scope: their `scrollLeft` runs from 0 to negative.
-    const { scrollLeft, clientWidth, scrollWidth } = scroller;
-    const start = current.offsetLeft;
-    const end = start + current.offsetWidth;
-    if (start >= scrollLeft && end <= scrollLeft + clientWidth) return;
-    const centred = start + current.offsetWidth / 2 - clientWidth / 2;
-    // Not `scrollIntoView`, which can scroll the window too.
-    scroller.scrollLeft = Math.min(Math.max(centred, 0), scrollWidth - clientWidth);
-  }, [value, itemIds]);
+  // A string, so that a new array holding the same items does not snap the strip back.
+  const changeKey = JSON.stringify([value, ...items.map((item) => item.id)]);
+  const { ref: scrollerRef } = useRevealInStrip('[aria-current]', changeKey);
 
   const list = (
     <ul
@@ -198,11 +176,7 @@ export const SectionNav = forwardRef<HTMLElement, SectionNavProps>(function Sect
       data-tabs-layout={layout}
     >
       {scrolls ? (
-        <div
-          ref={scrollerRef}
-          className={cn(foldableScrollerClasses, 'relative')}
-          data-tabs-layout={layout}
-        >
+        <div ref={scrollerRef} className={foldableScrollerClasses} data-tabs-layout={layout}>
           {list}
         </div>
       ) : (
