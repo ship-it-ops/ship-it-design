@@ -1,5 +1,11 @@
 # @ship-it-ui/graph-tokens
 
+## 0.0.5
+
+### Patch Changes
+
+- fe52b16: The package now includes its `CHANGELOG.md`. Every release before 1.0 is a patch, so the changelog, not the version number, says when behaviour changes. The docs page "Upgrading and stability" says how those entries are marked.
+
 ## 0.0.4
 
 ### Patch Changes

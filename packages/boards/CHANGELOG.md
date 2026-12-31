@@ -1,5 +1,85 @@
 # @ship-it-ui/boards
 
+## 0.0.2
+
+### Patch Changes
+
+- fe52b16: `Board` takes `canMove(item, toColumn)`, which refuses moves card by card. A column it refuses is closed to that card: a drag passes over it, and the card's menu and its "Move to…" dialog leave it out. A move it refuses only as it is made, since the answer changed, is announced as not moved. For the column the card is in, `false` keeps the card at its place there; it can still leave.
+
+  `BoardColumn` takes `reorderable`. With `reorderable: false`, the column's cards keep their order, by dragging and from the menu, and nothing moves aside while one is dragged over the others. They can still leave the column, and a card from another column enters where it is dropped.
+
+  A board that uses neither works as before.
+
+- fe52b16: The package now includes its `CHANGELOG.md`. Every release before 1.0 is a patch, so the changelog, not the version number, says when behaviour changes. The docs page "Upgrading and stability" says how those entries are marked.
+- fe52b16: The components import the icons they draw one by one, from `@ship-it-ui/icons/glyphs`, where they used to look each one up by name among all the icons. They look the same as before.
+
+  `Accordion`, `SegmentedControl`, `ListingCard`, `ListingDetail` and `ComparisonTable` can draw an icon that the app names, so they still look that one up, which needs all the icons.
+
+- fe52b16: Behaviour change: a visually hidden label inside a scroll box no longer makes the page around the box scroll sideways. This covers the thumbnail strip of `Carousel`, the code area of `CodeBlock`, the panel of `MoreFilters`, a table in `Markdown`, and `Board`.
+
+  These boxes are now positioned (`relative`). An absolutely positioned element of yours inside one, with no positioned parent of its own, is now placed from the box and scrolls with it.
+
+  In a scroll box of your own, make a hidden label a `VisuallyHidden`, and give the box the class `relative`.
+
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+  - @ship-it-ui/ui@0.0.23
+  - @ship-it-ui/icons@0.0.17
+
 ## 0.0.1
 
 ### Patch Changes

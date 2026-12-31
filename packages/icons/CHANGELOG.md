@@ -1,5 +1,15 @@
 # @ship-it-ui/icons
 
+## 0.0.17
+
+### Patch Changes
+
+- fe52b16: The package now includes its `CHANGELOG.md`. Every release before 1.0 is a patch, so the changelog, not the version number, says when behaviour changes. The docs page "Upgrading and stability" says how those entries are marked.
+- fe52b16: The package now includes `THIRD-PARTY-NOTICES.md`, with the author and the licence of each set its icons come from: Lucide, Phosphor, Solar and Simple Icons. It also lists the logos that have a licence of their own and those whose licence is not recorded. If your app ships the icons, pass these notices on. No icon changed.
+- fe52b16: Each icon can now be imported by itself, so an app ships only the icons it uses. `@ship-it-ui/icons/glyphs` and `@ship-it-ui/icons/logos` have one export per icon, named as in the manifest, and the new `Glyph` component from `@ship-it-ui/icons/glyph` draws one: `<Glyph icon={caretDown} size={14} />`. It takes the same `size`, `label` and `<svg>` attributes as `IconGlyph` and draws the same SVG. The icon `package` is a reserved word in JavaScript, so import it as `package as packageIcon`.
+
+  `IconGlyph` works as before. Use it when the name comes from data: it can be asked for any name, so it ships all the icons, about 180 kB gzipped.
+
 ## 0.0.16
 
 ### Patch Changes
