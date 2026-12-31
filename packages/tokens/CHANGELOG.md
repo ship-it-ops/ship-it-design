@@ -1,5 +1,32 @@
 # @ship-it-ui/tokens
 
+## 0.0.12
+
+### Patch Changes
+
+- fe52b16: The package now includes its `CHANGELOG.md`. Every release before 1.0 is a patch, so the changelog, not the version number, says when behaviour changes. The docs page "Upgrading and stability" says how those entries are marked.
+- fe52b16: `shipit build-tokens --check` now also reports status and accent text on the tints that badges, banners and listing cards draw. It prints a line starting with `~` for each pair below 4.5:1, and a `tints:` summary before the `contrast:` line. These lines do not change its exit code.
+
+  The new flag `--strict-tints`, used with `--check`, makes them count: the command then exits with 1 when text on a tint is below 4.5:1, or when a colour cannot be read and `--allow-unverified` is not given.
+
+- fe52b16: Behaviour change: in the light theme `okText`, `warnText` and `errText` are darker, so that words in them reach 4.5:1 on the tints of badges, banners and listing cards.
+
+  - `okText`: `oklch(0.5 0.17 150)` is now `oklch(0.44 0.17 150)`.
+  - `warnText`: `oklch(0.5 0.17 75)` is now `oklch(0.47 0.17 75)`.
+  - `errText`: `oklch(0.5 0.19 25)` is now `oklch(0.49 0.19 25)`.
+
+  A config that sets these roles is not affected.
+
+- fe52b16: Behaviour change: `Switch`, `Checkbox` and `Radio` take a press just outside what is drawn. At every density, a press up to 12px from the middle of the control now toggles it; at touch density, up to 22px. What is drawn is the same size as before. A control at the very edge of a box that scrolls and has no padding can make that box scroll by 4px. Padding on the box prevents it, and so does `--density-comfortable-toggle-tap-area: 0px`. `Checkbox` and `Radio` are positioned now, as `Switch` was: give your own sticky header a `z-index`, so that they scroll under it.
+
+  Behaviour change: at touch density a `Switch` with its label is 44px high, as `Checkbox` and `Radio` already are, so a tap just below one switch no longer toggles the next.
+
+  The tokens package has five new density tokens: `tapMin`, `tapArea`, `toggleTapArea`, `pickerMinH` and `tableCheckSize`.
+
+- fe52b16: `typography.lineHeight` in `ship-it.config.ts` now also takes the type steps, for example `lineHeight: { body: 1.6, h2: 1.2 }`. The `text-*` class of each step you set then uses that line height, and a `leading-*` class on the same element still wins. Nothing changes until you set a step.
+
+  When you set a step, import the generated file from the stylesheet that imports `globals.css`, not from a script: Tailwind reads the line heights only there. Components that use the class of that step take the line height too, so rows and controls without a fixed height can grow.
+
 ## 0.0.11
 
 ### Patch Changes

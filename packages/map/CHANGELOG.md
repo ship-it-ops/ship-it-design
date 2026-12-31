@@ -1,5 +1,69 @@
 # @ship-it-ui/map
 
+## 0.0.17
+
+### Patch Changes
+
+- fe52b16: The package now includes its `CHANGELOG.md`. Every release before 1.0 is a patch, so the changelog, not the version number, says when behaviour changes. The docs page "Upgrading and stability" says how those entries are marked.
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+  - @ship-it-ui/ui@0.0.23
+  - @ship-it-ui/icons@0.0.17
+
 ## 0.0.16
 
 ### Patch Changes

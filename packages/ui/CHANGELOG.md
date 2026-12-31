@@ -1,5 +1,290 @@
 # @ship-it-ui/ui
 
+## 0.0.23
+
+### Patch Changes
+
+- fe52b16: An app now ships only the components it imports, where it used to ship the whole library. The exception is the icons: `Accordion`, `SegmentedControl`, `ListingCard`, `ListingDetail`, `ComparisonTable` and `IconGlyph` look icons up by name, so an app that uses one of them, or `ThemeModeControl`, which is built on `SegmentedControl`, still ships every icon.
+
+  Behaviour change: the files inside `dist` are arranged differently. The import paths are the same: import from `@ship-it-ui/ui` and `@ship-it-ui/ui/theme` as before. Rollup, and Vite without `@vitejs/plugin-react`, print more warnings that `use client` was ignored, one for each file. They are harmless.
+
+- fe52b16: An app that loads its own fonts can now leave out the 20 font files of the package: import `@ship-it-ui/ui/styles/globals.no-fonts.css` in place of `@ship-it-ui/ui/styles/globals.css`. The rest of the stylesheet is the same. Name your fonts with `typography.fontFamily` in `ship-it.config.ts`. `font-mono` and the three display families have no font file either then, so each falls to the next family in its stack unless your app loads one.
+
+  `globals.css` and `globals.base.css` give the same CSS as before.
+
+- fe52b16: `AppShell` takes three new props. `collapseBelow` (`'sm'`, `'md'` or `'lg'`, default `'md'`) sets the width below which the bar and the drawer replace the rail. `mainClassName` adds classes to `<main>`. `currentPath` takes the address of the current page and closes the phone drawer when it changes, for a navigation that did not start from a link in the drawer. If you give the document a `scroll-padding-top` for the bar, use the same width there as in `collapseBelow`.
+
+  Behaviour change: the phone drawer of `AppShell` closes when the window grows past the breakpoint, where it used to stay open over the rail, and focus moves to the rail. With a controlled `navOpen`, `onNavOpenChange(false)` is called once when this happens. A drawer opened on a window that is already that wide stays open.
+
+  The scrolling list of the rail is now positioned, so a visually hidden label inside it cannot widen the page.
+
+- fe52b16: `Badge` takes `truncate`, which cuts a label that does not fit with an ellipsis instead of letting the badge run past its container. The container has to limit the width; in a table cell, give the badge a `max-w-*` class.
+
+  `RecordRow` and `RecordCard` take `wrap`. In a narrow row or card, the status, the meta text of a row and the actions then drop to another line, the last one first, so the title keeps a readable width. The actions stay at the end of their line.
+
+- fe52b16: `Button` takes `wrap`, which lets a long label take several lines instead of making the button wider than its container. The button grows in height, and a label that fits on one line keeps the height of its size. It works with every variant and with `asChild`.
+
+  `TextLink` takes `variant="underlined"`, which has the colour of the text around it and is always underlined. Use it for a link in running text that should not draw the eye, since it does not rely on colour.
+
+- fe52b16: Behaviour change: the header of `Card` wraps. The `actions` drop below the title when they would leave it less than 8rem, or less than half of a narrow card, also when the title is shorter than that. Actions that do not fit on one line wrap onto more, so they stay inside the card.
+
+  Behaviour change: in the title of `Card` and `CardLink`, a word too long for the card breaks onto the next line, where it used to run out of the card.
+
+- fe52b16: The package now includes its `CHANGELOG.md`. Every release before 1.0 is a patch, so the changelog, not the version number, says when behaviour changes. The docs page "Upgrading and stability" says how those entries are marked.
+- fe52b16: Behaviour change: a mouse click or a tap on a clickable `Card`, a clickable `RecordCard` or `RecordRow`, or a `DataTable` row that opens something now focuses its button or link, without drawing a ring, so a dialog opened that way returns focus there and Enter or Space afterwards acts on that control. A click on a `DataTable` row with `onRowOpen` no longer draws a ring around its button. A handler that moves focus itself still wins, because it runs after.
+- fe52b16: Behaviour change: a Combobox shows a down arrow at its end edge, and its text has more end padding so that it does not run under the arrow.
+- fe52b16: Behaviour change: a disabled Combobox with a `name` submits nothing with its form, like any disabled form control. It submitted its value. An app that needs the value sends it in a hidden input of its own.
+
+  A Combobox that becomes `disabled` while its list is open closes the list, removes typed text that was not picked and picks nothing. In a `fieldset` that becomes disabled, a press on an option picks nothing and closes the list.
+
+  Keys pressed while an input method composes text, as for Japanese, Chinese or Korean, no longer reach a Combobox's list, so the Enter that confirms the text does not pick an option.
+
+  Behaviour change: when `options` change while a Combobox's list is open, a highlight the user moved stays on the same option, where it stayed at the same place in the list. Otherwise the selected option is highlighted when it arrives, or the first option while the user types or when nothing is selected.
+
+- fe52b16: Behaviour change: a Combobox shows the label of its selected option. An app that already passes `value` now sees that label in the box, and the box follows `value` when it changes.
+
+  The label stays when `options` no longer hold the selected option. An option whose `label` is not a string can give the text to show as `textValue`.
+
+  Behaviour change: while a Combobox has a selection and the user is not typing, the box ignores a controlled `query`, and the list is not filtered by it.
+
+  Behaviour change: when a Combobox has both `defaultValue` and `defaultQuery`, the box starts with the label of `defaultValue`, where it started with `defaultQuery`.
+
+  Behaviour change: typing in a Combobox no longer clears its selection, and no longer calls `onValueChange('')`. Emptying the box does both.
+
+  Behaviour change: after a pick a Combobox's `query` is `''`, where it was the picked label. `onQueryChange('')` fires when a search ends.
+
+  Behaviour change: when a search ends in a pick, a Combobox calls `onQueryChange` before `onValueChange`, where it called `onValueChange` first.
+
+  Behaviour change: typed text that was not picked no longer stays in a Combobox's box. When the user leaves the box, presses outside it or submits its form, text that is the label of exactly one enabled option, ignoring case and spaces around it, picks that option and calls `onValueChange`. Any other text is removed: the selected option's label comes back, or the box is empty when nothing is selected. An app that kept free text in the box will see it removed. On a touch screen a tap outside does this, and a swipe that scrolls the page only closes the list.
+
+  Behaviour change: Escape in a Combobox removes typed text that was not picked. The selected option's label comes back, or the box is empty when nothing is selected.
+
+  Behaviour change: a selection with no label to show as text shows its raw `value` in the box, where the box was empty or kept the typed text. That is an option with a JSX `label` and no `textValue`, or a `value` whose option was never in `options`.
+
+  Behaviour change: an app that passes a saved id as `value` before its options arrive shows that id in the box until they do. To avoid this, include the saved option, with its label, in `options` from the start.
+
+  Behaviour change: a form submitted while the user types in a named Combobox submits what the box shows once the typed text is settled: the option the text names, else the current selection. It submitted an empty string. This holds for every Combobox in the form. `form.submit()` fires no `submit` event, so it submits the current selection and leaves the typed text; use `form.requestSubmit()`.
+
+  Behaviour change: a form submitted with `form.requestSubmit()` in the handler that changes a Combobox's selection, such as `onValueChange`, submits the new value, where it submitted the old one. Set your own state before the call. A `value` that is applied later, from a timer, a transition or a request, is not waited for: the form submits the value it had.
+
+  Behaviour change: a form that submits itself on every change event settles a Combobox's typed text at each keystroke, so the user cannot type a search. Submit from `onValueChange` instead.
+
+  Behaviour change: calling `form.requestSubmit()` inside a React effect, in a form with a Combobox, makes React log an error about `flushSync` in development. Typed text is then settled just after the form is sent, so the form carries the earlier value. Call it from an event handler.
+
+- fe52b16: A Combobox draws its list in a layer above the page, so a scrolling popover, drawer or dialog no longer cuts it off. The list takes the theme, density and direction of the nearest `data-theme`, `data-density` and `dir` around the box.
+
+  A Combobox now works inside `MoreFilters`.
+
+  Behaviour change: a Combobox's list opens above the box when there is no room below, where it always opened below.
+
+  Behaviour change: a Combobox's list is drawn above dialogs and drawers, where it was drawn below them.
+
+  Behaviour change: a Combobox's list is no longer a descendant of the Combobox's wrapper. It is drawn at the end of `body`, or of the shadow root the Combobox is in, so styles and queries that reached it through an ancestor no longer do.
+
+- fe52b16: Behaviour change: a click on a Combobox's box opens its list when it is closed, for example after a pick or Escape. The click also selects the shown label, so typing replaces it. A click inside a highlighted part of the label selects all of it.
+
+  Behaviour change: with a selection shown, a Combobox's list opens on every option, with the selected one highlighted and scrolled into view. The highlighted option stays in view as the arrow keys move it.
+
+  Behaviour change: Enter with a Combobox's list open and nothing to choose no longer submits an enclosing form.
+
+- fe52b16: The components import the icons they draw one by one, from `@ship-it-ui/icons/glyphs`, where they used to look each one up by name among all the icons. They look the same as before.
+
+  `Accordion`, `SegmentedControl`, `ListingCard`, `ListingDetail` and `ComparisonTable` can draw an icon that the app names, so they still look that one up, which needs all the icons.
+
+- fe52b16: Behaviour change: `DatePicker` and `DateField` with `name` now submit the chosen day, such as `2026-04-15`, not a UTC time such as `2026-04-14T20:00:00.000Z`, which could be the day before. The value is still empty when no date is chosen, and `onValueChange` still gives a `Date`. If you read the submitted value, read its three parts: `new Date('2026-04-15')` is midnight UTC, which is the day before in the Americas.
+
+  Behaviour change: a disabled `DatePicker` or `DateField` no longer submits its value.
+
+- fe52b16: The new `LabelsProvider` sets the default words of the components under it in one place, for an app with its own voice or in another language. Its `labels` prop takes any of thirteen words: the loading, loaded and empty texts, the title, reference word and retry button of an error, the names of close and dismiss buttons, the note on a link that opens in a new tab, and the four words of a table's sort select. A component's own prop still wins over the provider, and a word you do not set stays as it is.
+
+  Put the provider in the root layout, outside `ToastProvider`, so that toasts take its words too. It works in a server component.
+
+  The names of the direction button of `DataTableSortSelect`, "Sort ascending" and "Sort descending", can now be changed, through the provider.
+
+- fe52b16: Behaviour change: a `Dialog`, `AlertDialog` or `WizardDialog` taller than the window is now capped at the window's height less 40px, and what is between its title and its footer scrolls. In a `WizardDialog` that is the description, the progress list and the step, and each step opens at its top, unless it focuses a field or scrolls as it mounts. The title and footer stay in view.
+
+  Behaviour change: in `Dialog`, `AlertDialog` and `WizardDialog`, something in the content that is positioned to overhang it, such as a badge on a corner, is now cut off at the edge of the scrolling element.
+
+  Behaviour change: in `Dialog`, `AlertDialog`, `WizardDialog`, `Drawer` and `FormDrawer`, an absolutely positioned element in the content that has no positioned parent of its own is now placed from the scrolling element, where it used to be placed from the panel. It scrolls with the content, so focus on a visually hidden control brings it into view.
+
+  Behaviour change: in `Dialog`, `AlertDialog` and `WizardDialog`, the outer margins of the first and last element of the content no longer collapse with the space around them, so content with such margins takes more height.
+
+  Behaviour change: in `Dialog` and `AlertDialog`, a child that renders nothing (a component that returns `null`) counts as content, and now adds the space a body would have.
+
+  The hidden native input that a `SegmentedControl`, `Switch`, `Checkbox` or `Radio` has in a form now stays within the control. It used to stick out to its left, which in a right-to-left page could make the element around it scroll sideways into empty space.
+
+  Otherwise a dialog that fits the window looks as before.
+
+- fe52b16: `Dropzone` binds to the `Field` around it: its file input is named by the field's label followed by the drop area's title, and takes the field's hint, error and required mark. The drop area has a red border when the field has an error, or when you set `aria-invalid`.
+
+  Behaviour change: a dropped file that `accept` refuses, and every file after the first when `multiple` is false, no longer reach `onFiles`, which is not called when none is left. The new `onReject` gets them, so that an app can say why. `accept` goes by a file's name and by the type the browser reports, which can be empty, so list extensions beside MIME types.
+
+  Behaviour change: `aria-label`, `aria-labelledby`, `aria-describedby`, `aria-invalid` and `aria-required` on a `Dropzone` now go to its file input, not to the drop area. `id` still goes to the drop area.
+
+- fe52b16: `ErrorState` and `EmptyState` can stand for a whole page. `titleRef` gives you the heading, so that you can move focus to it when the state appears; pass `live="off"` when you do, or the title is read twice. `plain` leaves out the border, the background, the radius and the padding.
+
+  The retry button of `ErrorState` takes its look from `retryVariant` and its size from `retrySize`. Without them it stays small and secondary.
+
+  `DataState` takes `errorTitle`, `errorDescription`, `errorReference` and `errorTitleAs` for its default error state, so changing its words no longer needs a custom `errorState`. A custom `errorState` ignores them.
+
+  Behaviour change: `EmptyState` and `ErrorState` draw no heading when `title` is `null`. They used to draw an empty one, which a screen reader announced and which took up a gap above the description.
+
+- fe52b16: `FormDrawer` takes `actions`, controls in its header between the title and the close button; `bodyClassName`, the classes of the element around its fields; and `submitVariant`, the variant of its submit button, such as `destructive` for a form that deletes.
+
+  Behaviour change: the direct children of a `FormDrawer` are now 16px apart, where they used to touch. A form already wrapped in one element is unchanged, and `bodyClassName="space-y-0"` removes the space.
+
+- fe52b16: The `icon` of a `SegmentedControl` option and the `leadingIcon` of an `AccordionTrigger` also take an element, for an icon that `@ship-it-ui/icons` has no name for. The element is hidden from screen readers, so it adds nothing to the name of the control, and it keeps its own size: 12px matches the named icons in a `sm` segmented control, 14px in a `md` one, and 16px in an accordion. A string is still looked up as an icon name.
+- fe52b16: `Input`, `PasswordInput`, `TextField` and `PasswordField` take `inputClassName`, classes for the input itself, such as `font-mono`. `className` still goes where it did.
+- fe52b16: The flag of `ListingCard` and `ListingDetail`, and the "Verified host" badge of `ListingCard`, now lie on an opaque surface instead of letting the photo behind them show through, so their words read the same on every photo.
+- fe52b16: Behaviour change: in `Dialog`, `AlertDialog`, `WizardDialog`, `Drawer` and `FormDrawer`, Tab now stops on the scrolling part while it overflows and holds nothing else that takes focus, so that text longer than the window can be scrolled by keyboard. It is then a `group` named by the overlay's title, or "Content" in a `Dialog` without a title, and shows a focus ring. When the content fits, or holds a control that takes focus, nothing is added.
+
+  Behaviour change: an overlay with such text opens with focus on the text when the text comes before its first button: a `Dialog` or a `WizardDialog`, and a `Drawer` or `FormDrawer` with no button in its header (`side="bottom"`, no title, or `dismissible={false}` without `actions`). It used to open on the first button. An `AlertDialog` still opens on its `AlertDialogCancel`, and a `Drawer` with a close button in its header still opens on that. `onOpenAutoFocus`, where the overlay has it, still chooses another element.
+
+- fe52b16: Behaviour change: a horizontal `NavBar` draws the `badge` of an item that has `children`, between its label and its arrow. The badge used to be left out there, while a vertical `NavBar` and the phone drawer showed it.
+- fe52b16: Behaviour change: `NavItem` and `NavBar` draw no badge for `false` and `''`, where they used to draw an empty pill, and `NavItem` no longer reads out its `badgeLabel` for them. So `badge={count > 0 && count}` shows no badge for a count of zero. A badge of `0` still shows "0".
+
+  Behaviour change: the icon slot of a `NavItem`, and of a group in a vertical `NavBar`, is at least 14px wide and grows with its icon, where it used to be 14px wide whatever the icon. A larger icon no longer runs into the label, and moves the label along by its extra width. Use one icon size in a list so that the labels line up.
+
+  The scrolling list of a vertical `NavBar` is now positioned, so a visually hidden label inside it cannot widen the page.
+
+- fe52b16: Behaviour change: at touch density, these controls are at least 44px high, so a finger reaches them: the tabs of `Tabs`, the links of `SectionNav`, `NavItem`, the toggle of a collapsible `NavSection`, the links, dropdown buttons, dropdown links and groups of `NavBar`, the segments of `SegmentedControl`, the items of `DropdownMenu`, `ContextMenu` and `Menubar`, the triggers of `Menubar`, the options of `Select`, and `BackLink`. Segments and `BackLink` are at least 44px wide too. A tab or section link narrower than that keeps its width, and a tap just beside it still reaches it. At comfortable density their sizes stay as they were.
+
+  Behaviour change: the tabs of `Tabs` and the links of `SectionNav` are positioned now, at every density: give your own sticky header a `z-index`, so that they scroll under it. They also hold one more element, empty and last, for that tap area; a selector such as `[&>*]` or `:last-child` in your own classes finds it. A `Tab` with `asChild` has the height at touch density, but not the tap area beside it.
+
+  Behaviour change: at touch density, the box of a `SegmentedControl` and the bar of a `Menubar` grow to hold their taller contents. If you gave a `SegmentedControl` a height for touch density, you can drop it.
+
+- fe52b16: `AlertDialog` takes `dismissible`: when it is `false`, Escape does not close the dialog. `Dialog`, `DialogContent`, `Drawer` and `FormDrawer` take `closeLabel`, the accessible name of their close button, which stays "Close" by default.
+
+  Behaviour change: the footers of `Dialog`, `AlertDialog`, `Drawer` and `WizardDialog` wrap onto a second line when their buttons do not fit, where they used to overflow.
+
+- fe52b16: Closing something that was opened from a sticky header no longer scrolls the page. Focus returned to the button in the header, and the browser scrolled towards the place the header has without `position: sticky`. This covers the phone drawer of `AppShell`, every dialog, drawer and sheet, `Popover`, `MoreFilters`, `DatePicker`, `DateRangePicker`, `DropdownMenu` and `Menubar`. A menu item, link or button that scrolls the page itself as it closes one of these now gets there; the return of focus used to send the page elsewhere. For a button that is not in a sticky box nothing changes: the page still scrolls to it when it is out of view.
+
+  Toasts can be reached with F8 from an open `Sheet`, as from the other modal overlays.
+
+- fe52b16: `Dialog`, `AlertDialog`, `Drawer` and `FormDrawer` take `onOpenAutoFocus`, to choose which element has focus when they open: call `event.preventDefault()` in it and focus the element.
+
+  Behaviour change: a `FormDrawer` opens with focus in the first field of its body, where it used to open on the Close button. When that field is a group of radios, focus is on the checked one, or on the first when none is checked. On a phone this opens the keyboard.
+
+  Behaviour change: an `AlertDialog` that holds no `AlertDialogCancel` opens with focus on its panel, where focus used to stay on the page behind it.
+
+- fe52b16: `Dialog` and `AlertDialog` take `onCloseAutoFocus`, as `Drawer` and `FormDrawer` do, to send focus somewhere of your choice when they close.
+
+  Behaviour change: `Dialog`, `AlertDialog`, `Drawer`, `FormDrawer`, `Sheet`, `WizardDialog`, `CommandPalette`, `Lightbox` and `ListingDetail` opened through `open` now return focus, when they close, to the element that had focus when they opened (for a menu item, the menu's button), where focus used to fall to the page. The drawers of `NavBar` do too. A tooltip on that element shows when focus returns. An `onCloseAutoFocus` that prevents the default still decides where focus goes, and focus is left alone when something else already has it. A `Dialog` or `Drawer` with `modal={false}` that is closed by a press outside it also leaves focus alone, so the page does not scroll back.
+
+  When a button in a dialog or drawer closes it and opens another one, focus returns in the end to what opened the first.
+
+- fe52b16: Behaviour change: at touch density the box of `Combobox` and the triggers of `DatePicker` and `DateRangePicker` are now at least 52px high, with 15px text, and the options of a `Combobox` are at least 44px high. At comfortable density they look as before.
+
+  `Combobox`, `DatePicker`, `DateRangePicker` and `SearchInput` take `size`: `'sm'`, `'md'` or `'lg'`. It gives them the height, side padding, text size and corners of a `Select` or an `Input` of the same `size`, so that they line up in a row. Without it `SearchInput` is unchanged.
+
+  `Combobox` takes `className`, which goes on its outermost element, beside `width`.
+
+  Behaviour change: `SearchInput` no longer passes the native `size` attribute, a number of characters, to its input. Use `width` to set how wide it is.
+
+- fe52b16: In a `RecordRow` with `wrap`, a `meta` text wider than the row wraps inside it, and a word too long for the row breaks, where the text would run out of the row.
+- fe52b16: Behaviour change: a visually hidden label inside a scroll box no longer makes the page around the box scroll sideways. This covers the thumbnail strip of `Carousel`, the code area of `CodeBlock`, the panel of `MoreFilters`, a table in `Markdown`, and `Board`.
+
+  These boxes are now positioned (`relative`). An absolutely positioned element of yours inside one, with no positioned parent of its own, is now placed from the box and scrolls with it.
+
+  In a scroll box of your own, make a hidden label a `VisuallyHidden`, and give the box the class `relative`.
+
+- fe52b16: Behaviour change: a `Select`'s arrow is now an icon from the icon set, larger than the text character it replaces, and `SelectTrigger` draws the same one. A value too long for a `Select` is cut with an ellipsis and no longer wraps onto a second line. A `Select` in a row that cannot wrap can now shrink where it used to overflow the row.
+- fe52b16: An option in a `Select`'s `options` can be `disabled`, which shows it dimmed and stops it being chosen, and `options` takes `{ label, options }` groups, each shown under its heading. The group type is exported as `SelectOptionGroup`. `SelectSeparator`, a line between items in a composed list, is now exported.
+
+  Behaviour change: an entry of the `SelectProps['options']` type can now be a group, which has no `value`. TypeScript code that reads `.value` from each entry of that type must first check that the entry is not a group, for example with `'options' in entry`.
+
+  Behaviour change: `SelectLabel` now has default text and padding classes, where it had none. A `className` you pass is merged over them.
+
+- fe52b16: Behaviour change: a `Select` list taller than the space available now stays inside the window and scrolls, with an arrow at an end that has more options. A list that fits looks as it did before.
+- fe52b16: Behaviour change: at touch density, a tap up to 22px from the middle of a small button now reaches it, although the button is drawn at the same size as before. This covers the Close button of `Dialog`, `Drawer` and `ListingDetail`, the dismiss button of `Alert`, `Banner` and toasts, the button of `PasswordInput` that shows the value, the remove button of `FileChip`, the menu and collapse buttons of `AppShell`, and the phone menu button of `NavBar`. At comfortable density their size and look do not change. At every density, the buttons of `Alert`, `Banner`, `FileChip` and `PasswordInput` are positioned now: give your own sticky header a `z-index`, so that they scroll under it.
+
+  At touch density, the area around one of these buttons can reach past the component it is in. If you put a `FileChip` or an `Alert` at the very edge of a box that scrolls, give the box some padding so that the area does not make it scroll; 16px is enough.
+
+- fe52b16: The CSS variable `--strip-space` sets the space under the list of a horizontal `Tabs` and under a row of `SectionNav`. Set it once on `:root`, or on a wrapper, to space every strip alike. Without it the space is as before: 12px for underline `Tabs`, and none for pill `Tabs` and `SectionNav`. A `gap-*` class on a `Tabs`, or a `pb-*` class on a `SectionNav`, still wins.
+
+  `PageContainer` takes `align`. `align="start"` puts a capped page at the start edge, so it lines up with a full-width one. The default, `"center"`, is unchanged.
+
+  Behaviour change: a vertical `SectionNav` now fills the width of its parent, with its line at the end of that width, where it used to be as wide as its longest link. Give the parent a width if the line should stay beside the links. As an item of a flex row it stays as wide as its longest link.
+
+- fe52b16: `DataTable` takes `onRowOpen`, for rows that open a drawer or a dialog. It is called with the row for a click anywhere in it, or for the button that the row's main cell becomes, which keyboard and screen reader users reach with Tab. `rowLinkColumn` chooses that cell, as it does for `rowHref`. A click on the selection cell or on a control in a cell does not open the row. An overlay opened this way returns focus to the row's button when it closes.
+
+  Use `rowHref` when the record has an address. With both, `rowHref` wins and the table warns in development. A table without `onRowOpen` is unchanged.
+
+- fe52b16: Behaviour change: every sortable `DataTable` header that is not sorted shows a quiet sort mark, which makes it a little wider. A sorted header shows its arrow in the same place, so sorting no longer moves the header's text or its neighbours. In a right-aligned column the mark goes before the text, so the header still ends where its numbers end. The mark is hidden from assistive technology.
+
+  `DataTable` takes three new props:
+
+  - `size="lg"` gives the table larger text and more padding. The default, `"md"`, is the look it has today. It does not change touch sizes, which come from `data-density`.
+  - `flush` takes the outer padding off the first and last cell of each row, so the table's text lines up with a heading above it. It follows `hideBelow`: when the first or last column is hidden, the next one that shows is flush instead.
+  - `sortSensitivity="base"` ignores case and accents when sorting text. The default, `"variant"`, keeps today's order.
+
+- fe52b16: Behaviour change: at touch density, a `DataTable`'s sort buttons and checkboxes take a tap in 44px. The header row is at least 44px high, and so is each row of a `selectable` table, whose checkboxes are drawn at 22px. At the comfortable density they are drawn as before.
+
+  Behaviour change: with `overflow="scroll"` and a `stickyHeader`, a focused row link scrolls to 52px below the top of the box, where it was 40px, so that the taller header does not cover it. This is so at both densities.
+
+- fe52b16: `DataTable` takes `sortSelect`, which shows a sort control above the table while a sortable column is hidden by its `hideBelow`, so the table can still be sorted by it on a small screen. It uses the table's own sort state, controlled or not, and is not rendered when no sortable column has `hideBelow`.
+
+  A column takes two new fields for that control and for a `DataTableSortSelect` you place yourself. `label` names a column whose `header` is not a string. `sortLabels`, such as `{ asc: 'Oldest first', desc: 'Newest first' }`, lists the column as two options, one per direction.
+
+  Without the new prop and fields, a table and a `DataTableSortSelect` look and work as before.
+
+- fe52b16: `DataTable` takes `overflow="scroll"`, which puts the table in a box that scrolls sideways, so a table wider than its place no longer widens the page. `scrollerClassName` gives the box classes, such as a `max-h-*` for a table with a `stickyHeader`. `ref` and `className` stay on the `<table>`; give it a `min-w-*` class so that its cells keep their width.
+
+  While the box overflows and holds nothing that takes focus, Tab stops on it, so that the table can be scrolled by keyboard. It is then a `group` named by the table's `caption`, or "Table" without one.
+
+  Without `overflow="scroll"` a table is unchanged.
+
+- fe52b16: `Tabs` takes `overflow="scroll"`: a horizontal list with more tabs than fit scrolls sideways in its own box, and the active tab is brought into view when the list first renders, when another tab is selected, when tabs are added or removed and when the list's width changes. It works with both variants and beside `actions`. Inside a flex or grid parent, let the item that holds the `Tabs` shrink with `min-w-0`. Without the option nothing changes.
+
+  Behaviour change: the folded strip of a vertical `Tabs` with `collapseBelow` brings its active tab into view at the same moments, where it used to stay at its start. A row of `SectionNav`, and a column folded to one, now also brings its current link into view when the row's width changes, for example when a phone is rotated.
+
+  The folded strip of a vertical `Tabs`, and of a `SectionNav`, keeps its height in a box of limited height, where it could shrink until its tabs were gone.
+
+- fe52b16: Behaviour change: Tailwind CSS 4.1 or later is now a declared peer dependency. The package's stylesheet has always imported it; a package manager now reports it when it is missing or too old.
+- fe52b16: Tests of an app that uses these components no longer need their own stubs for jsdom. Add `@ship-it-ui/ui/test-setup` to `setupFiles` in vitest or jest. It adds `ResizeObserver`, `IntersectionObserver`, `matchMedia`, and the scroll and pointer capture methods of elements, each only where it is missing, and none in a test without a `window`. It also stops the false `blur` of the window that jsdom 30.1.0 sends, which closes menus and lists. List it after a setup file of your own that adds one of these only when it is missing. It has no dependencies, does not clean up after a test, and adds no matchers.
+- fe52b16: A press anywhere in the box of `Input`, `SearchInput` or `PasswordInput` puts focus in the input, so under touch density the whole box is the tap target.
+
+  Behaviour change: a press on the box's padding or icon now moves focus to the input, and a clickable card or row around a field no longer also acts on that press.
+
+- fe52b16: Behaviour change: while a dialog, an alert dialog or a drawer is open, F8 now moves focus out of it to the toasts, so their buttons can be used from the keyboard. The dialog used to pull focus back at once.
+
+  Behaviour change: Escape pressed in the toasts then moves focus back into the dialog and leaves it open, where it would otherwise close it.
+
+- fe52b16: Behaviour change: a toast that was showing when a dialog or drawer opened now takes clicks, and a click on it leaves the dialog open. Its action and dismiss buttons did nothing until the dialog closed.
+
+  `ToastProvider` takes `durations`, how long a toast of each variant stays when it gives no `duration` of its own, and `label`, `viewportLabel` and `dismissLabel`, which replace the text it gives to screen readers.
+
+  Behaviour change: a toast with `duration: 0` now stays until it is dismissed. It used to close after 5 seconds.
+
+- fe52b16: `Checkbox` and `Switch` bind to the `Field` around them. One without a name of its own takes the field's label, and pressing the label toggles it. One with its own words, from `label`, `aria-label` or `aria-labelledby`, keeps its own id, so a field can hold several; for a set, use `<Field group>`. `useFieldControl` takes the kind `'choice'` for a control of your own that works this way.
+
+  Behaviour change: a `Checkbox` or `Switch` in a `Field` is now announced with the field's label, hint, error and required mark, and has a red border when the field has an error, also when it shares the field with another control. An `id` of its own that is not the field's keeps it out.
+
+  Behaviour change: a `Checkbox` or `Switch` in a `Field` whose words are in a `<label>` wrapped around it takes the field's id, which an `Input` beside it had before. Give it the `label` prop or an `id` of its own.
+
+  Behaviour change: `aria-invalid` on a `Checkbox` or `Switch` draws the red border, inside a `Field` or not.
+
+- fe52b16: Behaviour change: `Switch`, `Checkbox` and `Radio` take a press just outside what is drawn. At every density, a press up to 12px from the middle of the control now toggles it; at touch density, up to 22px. What is drawn is the same size as before. A control at the very edge of a box that scrolls and has no padding can make that box scroll by 4px. Padding on the box prevents it, and so does `--density-comfortable-toggle-tap-area: 0px`. `Checkbox` and `Radio` are positioned now, as `Switch` was: give your own sticky header a `z-index`, so that they scroll under it.
+
+  Behaviour change: at touch density a `Switch` with its label is 44px high, as `Checkbox` and `Radio` already are, so a tap just below one switch no longer toggles the next.
+
+  The tokens package has five new density tokens: `tapMin`, `tapArea`, `toggleTapArea`, `pickerMinH` and `tableCheckSize`.
+
+- fe52b16: `Tree` moves the focus with the arrow keys in a test DOM that lacks `CSS.escape`, such as jsdom 29 and the one jest brings, where it threw before.
+- fe52b16: `useEscapeWithin(ref, handler, enabled)` is exported. It calls `handler` on an Escape pressed inside the element `ref` points to. Use it instead of `useEscape` inside a dialog, a drawer or a popover, for something that should close before the overlay does, such as a list or an inline editor: the first Escape closes that and the overlay stays open, and the next one closes the overlay. When such things lie inside each other, each Escape closes the innermost one. An Escape that only cancels text being composed with an input method is left alone.
+
+  Pass as `enabled` whether the thing Escape closes is shown. The element is looked up when `enabled` turns true.
+
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+  - @ship-it-ui/icons@0.0.17
+  - @ship-it-ui/tokens@0.0.12
+
 ## 0.0.22
 
 ### Patch Changes

@@ -1,5 +1,90 @@
 # @ship-it-ui/markdown
 
+## 0.0.2
+
+### Patch Changes
+
+- fe52b16: The package now includes its `CHANGELOG.md`. Every release before 1.0 is a patch, so the changelog, not the version number, says when behaviour changes. The docs page "Upgrading and stability" says how those entries are marked.
+- fe52b16: The components import the icons they draw one by one, from `@ship-it-ui/icons/glyphs`, where they used to look each one up by name among all the icons. They look the same as before.
+
+  `Accordion`, `SegmentedControl`, `ListingCard`, `ListingDetail` and `ComparisonTable` can draw an icon that the app names, so they still look that one up, which needs all the icons.
+
+- fe52b16: `MarkdownProvider` sets defaults for every `Markdown` under it, and for the preview of every `MarkdownField`: `headingLevel`, `size`, `images`, `transformUrl`, `fences` and `labels`. A prop on a `Markdown` wins over the provider, and labels are merged one by one. Providers nest: a setting the inner one leaves out comes from the outer one, and an inner `fences` replaces the outer one whole. If your app shows text written by others, set `images={false}` in the provider, so that no `Markdown` can forget it.
+- fe52b16: `Markdown` takes `size="lg"`, for a page that is mostly text, such as an article or a guide. The text, the headings and the footnotes are each one step larger; inline code and code blocks keep their size. `MarkdownProvider` takes it too. The sizes `'sm'` and `'md'` look as they did.
+- fe52b16: `createMermaidFence(options)` makes a renderer for `Markdown`'s `fences` that gives every Mermaid diagram the same props, such as `labels` or `fit`. Call it once, outside any component. The options apply to every fence in the text, so pass `loadMermaid` or `allowImages` only when all the text is trusted. `mermaidFence` works as before.
+
+  `MermaidDiagram` takes `fit`: a diagram wider than its box shrinks to the box, down to 0.625 of its natural size, and scrolls sideways in a box narrower than that. It is never enlarged. Without `fit`, a diagram keeps its natural size, as before.
+
+- fe52b16: The shipped `mermaid-frame/build.json` lists every package bundled into the Mermaid frame, with its versions, under `packages`, including those that Mermaid and its dependencies were published with already merged into their own files, such as `js-yaml` and `lodash`. `THIRD-PARTY-NOTICES.txt` now holds the licences of those too, and Mermaid's own notices. Read it to check the frame against security advisories: your own lockfile does not show which versions the frame carries.
+- fe52b16: `MermaidSandbox` takes `loadTimeoutMs`: how long, in milliseconds, a new frame may take to say it is ready before the diagrams waiting for it fail with `'load'`. The default is still 60 seconds. Changing it makes a new frame.
+
+  The README now says how to serve the frame's folder on a site that forbids framing (`frame-ancestors 'none'` or `X-Frame-Options: DENY`), and on one whose static files need a session.
+
+- fe52b16: Behaviour change: a visually hidden label inside a scroll box no longer makes the page around the box scroll sideways. This covers the thumbnail strip of `Carousel`, the code area of `CodeBlock`, the panel of `MoreFilters`, a table in `Markdown`, and `Board`.
+
+  These boxes are now positioned (`relative`). An absolutely positioned element of yours inside one, with no positioned parent of its own, is now placed from the box and scrolls with it.
+
+  In a scroll box of your own, make a hidden label a `VisuallyHidden`, and give the box the class `relative`.
+
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+- Updated dependencies [fe52b16]
+  - @ship-it-ui/ui@0.0.23
+  - @ship-it-ui/icons@0.0.17
+
 ## 0.0.1
 
 ### Patch Changes
