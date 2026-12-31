@@ -64,6 +64,26 @@ describe('forwardClickToControl', () => {
     expect(controlClicks).toHaveBeenCalledTimes(1);
   });
 
+  it('focuses the control without a ring or a scroll, before it clicks it', async () => {
+    const user = userEvent.setup();
+    const { text, control } = setup();
+    const focus = vi.spyOn(control, 'focus');
+    const focusedOnClick: Array<Element | null> = [];
+    control.addEventListener('click', () => focusedOnClick.push(document.activeElement));
+    await user.click(text);
+    expect(focusedOnClick).toEqual([control]);
+    expect(focus.mock.calls).toEqual([[{ preventScroll: true, focusVisible: false }]]);
+  });
+
+  it('leaves focus where a click handler of the control moves it', async () => {
+    const user = userEvent.setup();
+    const { container, text, control } = setup('<input data-field />');
+    const field = container.querySelector<HTMLElement>('[data-field]')!;
+    control.addEventListener('click', () => field.focus());
+    await user.click(text);
+    expect(field).toHaveFocus();
+  });
+
   it('does not click the control again for a click on the control itself', async () => {
     const user = userEvent.setup();
     const { control, controlClicks } = setup();
@@ -80,16 +100,18 @@ describe('forwardClickToControl', () => {
     await user.click(other);
     expect(onRestart).toHaveBeenCalledTimes(1);
     expect(controlClicks).not.toHaveBeenCalled();
+    expect(other).toHaveFocus();
   });
 
   it('does not click the control for a click inside an element matching skip', async () => {
     const user = userEvent.setup();
-    const { container, text, controlClicks } = setup(
+    const { container, text, control, controlClicks } = setup(
       '<div data-skip><span data-skipped>Beside the checkbox</span></div>',
       { skip: '[data-skip]' },
     );
     await user.click(container.querySelector<HTMLElement>('[data-skipped]')!);
     expect(controlClicks).not.toHaveBeenCalled();
+    expect(control).not.toHaveFocus();
     // The same container still follows a click outside the skipped element.
     await user.click(text);
     expect(controlClicks).toHaveBeenCalledTimes(1);
@@ -97,7 +119,7 @@ describe('forwardClickToControl', () => {
 
   it('does not click the control for a click inside a nested element carrying data-interactive', async () => {
     const user = userEvent.setup();
-    const { container, text, controlClicks } = setup(
+    const { container, text, control, controlClicks } = setup(
       '<div data-interactive=""><span data-nested>Nested record</span></div>',
     );
     // The container carries the attribute too, as a record with a control
@@ -105,6 +127,7 @@ describe('forwardClickToControl', () => {
     container.setAttribute('data-interactive', '');
     await user.click(container.querySelector<HTMLElement>('[data-nested]')!);
     expect(controlClicks).not.toHaveBeenCalled();
+    expect(control).not.toHaveFocus();
     await user.click(text);
     expect(controlClicks).toHaveBeenCalledTimes(1);
   });
@@ -113,20 +136,22 @@ describe('forwardClickToControl', () => {
     'does not click the control for a click with the %s key held',
     async (key) => {
       const user = userEvent.setup();
-      const { text, controlClicks } = setup();
+      const { text, control, controlClicks } = setup();
       await user.keyboard(`{${key}>}`);
       await user.click(text);
       await user.keyboard(`{/${key}}`);
       expect(controlClicks).not.toHaveBeenCalled();
+      expect(control).not.toHaveFocus();
     },
   );
 
   it('does not click the control for a click with a button other than the primary one', () => {
-    const { text, controlClicks } = setup();
+    const { text, control, controlClicks } = setup();
     // `userEvent` sends `auxclick`, not `click`, for a middle-button press, as
     // browsers do, so a `click` with `button: 1` is dispatched by hand.
     text.dispatchEvent(new MouseEvent('click', { bubbles: true, button: 1 }));
     expect(controlClicks).not.toHaveBeenCalled();
+    expect(control).not.toHaveFocus();
     // The same click with the primary button does reach the control.
     text.dispatchEvent(new MouseEvent('click', { bubbles: true, button: 0 }));
     expect(controlClicks).toHaveBeenCalledTimes(1);
@@ -134,12 +159,13 @@ describe('forwardClickToControl', () => {
 
   it('does not click the control for a click while text is selected', async () => {
     const user = userEvent.setup();
-    const { text, controlClicks } = setup();
+    const { text, control, controlClicks } = setup();
     vi.spyOn(window, 'getSelection').mockReturnValue({
       toString: () => 'Payments',
     } as Selection);
     await user.click(text);
     expect(controlClicks).not.toHaveBeenCalled();
+    expect(control).not.toHaveFocus();
   });
 
   it('does nothing, and does not throw, for a container with no matching control', () => {

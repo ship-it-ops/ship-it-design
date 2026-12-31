@@ -1,22 +1,10 @@
-import { forwardRef, type CSSProperties, type Ref, type SVGAttributes } from 'react';
+import { forwardRef, type CSSProperties, type Ref } from 'react';
 
+import { Glyph, type GlyphProps } from './glyph';
 import { iconData, type IconData } from './icon-data';
 import type { GlyphName, LogoName } from './icon-manifest';
 
-interface IconGlyphBaseProps extends Omit<SVGAttributes<SVGSVGElement>, 'children'> {
-  /**
-   * Pixel size for both `width` and `height`. Accepts a number (rendered as px)
-   * or any CSS length string. Defaults to `1em` so the icon follows the
-   * surrounding text size when unset.
-   */
-  size?: number | string;
-  /**
-   * Accessible label. If provided, the icon becomes a labelled image to
-   * assistive tech (`role="img"`, `aria-label={label}`, plus an embedded
-   * `<title>`). If omitted, the icon is `aria-hidden` — use that for
-   * decorative usage next to text that already conveys the meaning.
-   */
-  label?: string;
+interface IconGlyphBaseProps extends Omit<GlyphProps, 'icon'> {
   /**
    * `default` (semantic glyph) or `logo` (brand-mark logos). `connector` is a
    * `@deprecated` alias for `logo` — it still resolves but new code should use
@@ -57,20 +45,18 @@ function lookupIcon(name: string, kind: 'default' | 'logo' | 'connector'): IconD
 }
 
 function renderGlyph(
-  {
-    name,
-    size = '1em',
-    label,
-    kind = 'default',
-    style,
-    ...rest
-  }: IconGlyphBaseProps & { name: string },
+  { name, kind = 'default', ...props }: IconGlyphBaseProps & { name: string },
   ref: Ref<SVGSVGElement>,
 ) {
+  const icon = lookupIcon(name, kind);
+  if (icon) return <Glyph {...props} ref={ref} icon={icon} />;
+
+  // Unknown name — only reachable via `<DynamicIconGlyph>`. Render the literal
+  // string as centered SVG text so the ref type stays `SVGSVGElement` and the
+  // caller still gets something square-shaped to lay out against. The
+  // attributes of the `<svg>` match those of `<Glyph>`.
+  const { size = '1em', label, style, ...rest } = props;
   const dimension = typeof size === 'number' ? `${size}px` : size;
-  // No inline `color`: it would beat a colour class on the icon. `color` is
-  // inherited anyway, so `fill="currentColor"` follows the surrounding text
-  // unless a class or the caller's `style` sets one.
   const composedStyle: CSSProperties = {
     display: 'inline-block',
     verticalAlign: 'middle',
@@ -81,28 +67,6 @@ function renderGlyph(
     ? ({ role: 'img', 'aria-label': label } as const)
     : ({ 'aria-hidden': true } as const);
 
-  const icon = lookupIcon(name, kind);
-  if (icon) {
-    return (
-      <svg
-        ref={ref}
-        width={dimension}
-        height={dimension}
-        viewBox={icon.viewBox}
-        fill="currentColor"
-        style={composedStyle}
-        {...ariaProps}
-        {...rest}
-      >
-        {label ? <title>{label}</title> : null}
-        <g dangerouslySetInnerHTML={{ __html: icon.body }} />
-      </svg>
-    );
-  }
-
-  // Unknown name — only reachable via `<DynamicIconGlyph>`. Render the literal
-  // string as centered SVG text so the ref type stays `SVGSVGElement` and the
-  // caller still gets something square-shaped to lay out against.
   return (
     <svg
       ref={ref}
@@ -133,7 +97,7 @@ function renderGlyph(
  * Renders a Ship-It icon as inline SVG. `name` is statically typed against the
  * manifest in `icon-manifest.ts` — typos are caught at compile time. The SVG
  * body is sourced from `src/icon-data.ts` (auto-generated from the manifest);
- * rendered with `fill="currentColor"` so it follows surrounding text color.
+ * `<Glyph>` renders it with `fill="currentColor"` so it follows surrounding text color.
  *
  * Usage:
  *   <IconGlyph name="ask" size={14} />                       // decorative
@@ -142,6 +106,9 @@ function renderGlyph(
  *
  * For runtime-dynamic names use `<DynamicIconGlyph>`, which accepts any string
  * and falls back to a centered `<text>` glyph for unregistered names.
+ *
+ * Any name can be asked for, so this component brings every icon into the
+ * bundle. For an icon known in advance, `<Glyph>` brings only that one.
  */
 export const IconGlyph = forwardRef<SVGSVGElement, IconGlyphProps>(function IconGlyph(props, ref) {
   return renderGlyph(props, ref);

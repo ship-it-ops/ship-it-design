@@ -57,6 +57,35 @@ const allowList: StatusTextAllowList = {
   },
 };
 
+/** Each tint that carries its own text role, as `<fill> <percent>`. */
+const textTints = [
+  'accent 18',
+  'err 15',
+  'err 18',
+  'info 15',
+  'info 18',
+  'ok 15',
+  'ok 18',
+  'ok 25',
+  'warn 15',
+  'warn 18',
+  'warn 25',
+];
+
+const TINT = /bg-\[color-mix\(in_oklab,var\(--color-([a-z]+)\),transparent_(\d+)%\)\]/g;
+
+/** The tints of the class strings that also hold the text role of the same fill. */
+const tintsWithText = (source: string): string[] =>
+  // Without the quotes of `content-['']`, splitting at quotes keeps each class string whole.
+  source
+    .replace(/-\[(['"]).*?\1\]/g, '-[]')
+    .split(/['"`]/)
+    .flatMap((classes) =>
+      [...classes.matchAll(TINT)]
+        .filter(([, fill]) => classes.split(/\s+/).includes(`text-${fill}-text`))
+        .map(([, fill, transparent]) => `${fill} ${100 - Number(transparent)}`),
+    );
+
 describe('status-coloured text', () => {
   it('finds source files to scan', () => {
     expect(sourceFiles(srcDir, kinds).length).toBeGreaterThan(10);
@@ -64,6 +93,14 @@ describe('status-coloured text', () => {
 
   it('every source file uses the base status roles exactly as its allow-list entry says', () => {
     expect(statusTextMismatches(readSources(srcDir, kinds), allowList)).toEqual([]);
+  });
+
+  it('sits only on the tints that the contrast check measures', () => {
+    const found = Object.values(readSources(srcDir, kinds)).flatMap(tintsWithText);
+    expect(
+      [...new Set(found)].sort(),
+      'The tints under status text changed: change `TEXT_ON_TINT` in `packages/tokens/src/check.ts` and the list in its test as well as this list.',
+    ).toEqual(textTints);
   });
 
   it('each text role reads its own colour token', async () => {

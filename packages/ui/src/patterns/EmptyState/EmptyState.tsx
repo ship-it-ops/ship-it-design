@@ -1,7 +1,7 @@
 'use client';
 
 import { cva, type VariantProps } from 'class-variance-authority';
-import { forwardRef, type HTMLAttributes, type Key, type ReactNode } from 'react';
+import { forwardRef, type HTMLAttributes, type Key, type ReactNode, type Ref } from 'react';
 
 import { cn } from '../../utils/cn';
 import { Heading, type HeadingLevel } from '../../utils/Heading';
@@ -36,7 +36,7 @@ type PlateVariantProps = VariantProps<typeof plateStyles>;
 export interface EmptyStateProps extends Omit<HTMLAttributes<HTMLDivElement>, 'title'> {
   /** Glyph or icon node shown in the rounded plate. */
   icon?: ReactNode;
-  /** Title heading. */
+  /** Title heading. `null` draws no heading. */
   title: ReactNode;
   /**
    * Heading level for the title. Default `'h3'` — EmptyState typically lives
@@ -44,6 +44,13 @@ export interface EmptyStateProps extends Omit<HTMLAttributes<HTMLDivElement>, 't
    * "nothing here" states.
    */
   titleAs?: HeadingLevel;
+  /**
+   * Ref to the title's heading, to move focus to it from script when the state
+   * takes the place of a page. With it the heading is `tabIndex={-1}`, so it
+   * takes focus but is not in the Tab order, and it draws no focus outline. Pass
+   * `live="off"` when you move focus, or the title is read twice.
+   */
+  titleRef?: Ref<HTMLHeadingElement>;
   /** Body description. */
   description?: ReactNode;
   /** Optional primary action (e.g., a Button) below the description. */
@@ -66,6 +73,12 @@ export interface EmptyStateProps extends Omit<HTMLAttributes<HTMLDivElement>, 't
    */
   live?: 'off' | 'polite' | 'assertive';
   /**
+   * Leaves out the box: no radius, border, background or padding. The column,
+   * its gap and its centring stay. For a state that is the whole page, or sits
+   * in a surface of its own. Default `false`.
+   */
+  plain?: boolean;
+  /**
    * Change it to announce the title and description again: only the live
    * region mounts anew; the icon, chips and action keep their elements, and
    * focus. With `live` `'assertive'` (`role="alert"`, read when inserted) the
@@ -80,12 +93,14 @@ export const EmptyState = forwardRef<HTMLDivElement, EmptyStateProps>(function E
     icon,
     title,
     titleAs = 'h3',
+    titleRef,
     description,
     action,
     chips,
     tone,
     live = 'off',
     announceKey,
+    plain = false,
     className,
     ...props
   },
@@ -93,9 +108,17 @@ export const EmptyState = forwardRef<HTMLDivElement, EmptyStateProps>(function E
 ) {
   const text = (
     <>
-      <Heading as={titleAs} className="text-title-sm font-medium">
-        {title}
-      </Heading>
+      {title != null && (
+        <Heading
+          ref={titleRef}
+          as={titleAs}
+          // Focus reaches the heading from script alone, so it needs no ring.
+          tabIndex={titleRef ? -1 : undefined}
+          className={cn('text-title-sm font-medium', titleRef && 'outline-none')}
+        >
+          {title}
+        </Heading>
+      )}
       {description && (
         <div className="text-text-muted text-body-sm max-w-[260px] leading-[1.5]">
           {description}
@@ -107,7 +130,8 @@ export const EmptyState = forwardRef<HTMLDivElement, EmptyStateProps>(function E
     <div
       ref={ref}
       className={cn(
-        'rounded-base border-border bg-panel flex flex-col items-center gap-[10px] border border-dashed p-6 text-center',
+        'flex flex-col items-center gap-[10px] text-center',
+        !plain && 'rounded-base border-border bg-panel border border-dashed p-6',
         className,
       )}
       {...props}

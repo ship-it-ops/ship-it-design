@@ -182,6 +182,54 @@ describe('shipit build-tokens', () => {
       const result = await runBuildTokens({ cwd: dir });
       expect(result.code).toBe(0);
       expect(result.check).toBeUndefined();
+      expect(result.tints).toBeUndefined();
+    });
+
+    describe('text on tints', () => {
+      // Written out, so that these results do not depend on the default text colours.
+      const failingTints = `{ color: { light: {
+        okText: 'oklch(0.5 0.17 150)',
+        warnText: 'oklch(0.5 0.17 75)',
+        errText: 'oklch(0.5 0.19 25)',
+      } } }`;
+      const unreadableFill = `{ color: { light: {
+        ok: 'lab(50% 0 0)',
+        okText: '#000000',
+        warnText: '#000000',
+        errText: '#000000',
+      } } }`;
+
+      it('reports failing tints without failing the check', async () => {
+        writeConfig(failingTints);
+        const result = await runBuildTokens({ cwd: dir, check: true });
+        expect(result.code).toBe(0);
+        const { out, err } = report(result);
+        expect(err).toEqual([]);
+        expect(out.filter((line) => line.startsWith('~ '))).toHaveLength(14);
+        expect(out).toContain('~ light: okText on 15% ok over bg 4.28:1 (below 4.5:1)');
+        expect(out.slice(-2)).toEqual([
+          'tints: 66 pairs, 14 below 4.5:1, 0 unverified',
+          'contrast: 108 pairs, 0 failing, 0 unverified',
+        ]);
+      });
+
+      it('returns code 1 for failing tints with strictTints', async () => {
+        writeConfig(failingTints);
+        const result = await runBuildTokens({ cwd: dir, check: true, strictTints: true });
+        expect(result.code).toBe(1);
+        expect(result.check!.every((pair) => pair.status === 'pass')).toBe(true);
+      });
+
+      it('lets an unreadable fill pass strictTints only with allowUnverified', async () => {
+        writeConfig(unreadableFill);
+        const options = { cwd: dir, check: true, strictTints: true };
+        const strict = await runBuildTokens(options);
+        expect(strict.code).toBe(1);
+        expect(strict.tints!.filter((pair) => pair.status === 'unverified')).toHaveLength(9);
+        expect(strict.tints!.some((pair) => pair.status === 'fail')).toBe(false);
+        const lenient = await runBuildTokens({ ...options, allowUnverified: true });
+        expect(lenient.code).toBe(0);
+      });
     });
   });
 });
@@ -191,6 +239,7 @@ describe('parseArgs', () => {
     expect(parseArgs(['build-tokens'])).toEqual({
       check: false,
       allowUnverified: false,
+      strictTints: false,
       watch: false,
       cwd: process.cwd(),
     });
@@ -198,10 +247,19 @@ describe('parseArgs', () => {
 
   it('accepts each flag', () => {
     expect(
-      parseArgs(['build-tokens', '--check', '--allow-unverified', '--watch', '--cwd', 'some/dir']),
+      parseArgs([
+        'build-tokens',
+        '--strict-tints',
+        '--check',
+        '--allow-unverified',
+        '--watch',
+        '--cwd',
+        'some/dir',
+      ]),
     ).toEqual({
       check: true,
       allowUnverified: true,
+      strictTints: true,
       watch: true,
       cwd: resolve('some/dir'),
     });
@@ -214,6 +272,12 @@ describe('parseArgs', () => {
     ['--cwd without a directory', ['build-tokens', '--cwd']],
   ])('returns an error for %s', (_label, argv) => {
     expect(parseArgs(argv)).toEqual({ error: expect.any(String) });
+  });
+
+  it('returns an error for --strict-tints without --check', () => {
+    expect(parseArgs(['build-tokens', '--strict-tints'])).toEqual({
+      error: '--strict-tints needs --check.',
+    });
   });
 });
 
@@ -317,6 +381,31 @@ describe('report', () => {
       '· ship-it.config.ts sets nothing that needs CSS — nothing written',
       '? dark: text on bg cannot read "lab(90% 0 0)"',
       'contrast: 1 pairs, 0 failing, 1 unverified',
+    ]);
+  });
+
+  it('prints the tints and their summary before the contrast pairs', () => {
+    const result = built({
+      code: 1,
+      tints: [
+        pair({ pair: 'infoText on 15% info over bg' }),
+        pair({ pair: 'okText on 15% ok over bg', ratio: 4.279, status: 'fail' }),
+        pair({
+          pair: 'errText on 18% err over bg',
+          ratio: null,
+          status: 'unverified',
+          value: 'lab(50% 0 0)',
+        }),
+      ],
+      check: [pair({ pair: 'onPrimary on primary', ratio: 1.234, status: 'fail' })],
+    });
+    expect(report(result).out).toEqual([
+      '· ship-it.config.ts sets nothing that needs CSS — nothing written',
+      '~ light: okText on 15% ok over bg 4.28:1 (below 4.5:1)',
+      '? light: errText on 18% err over bg cannot read "lab(50% 0 0)"',
+      'tints: 3 pairs, 1 below 4.5:1, 1 unverified',
+      '✗ light: onPrimary on primary 1.23:1 (needs 4.5:1)',
+      'contrast: 1 pairs, 1 failing, 0 unverified',
     ]);
   });
 });

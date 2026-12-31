@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useRef, useState, type ReactElement, type RefObject } from 'react';
 import { renderToString } from 'react-dom/server';
@@ -1115,6 +1115,42 @@ describe('DataState', () => {
         );
         expect(screen.getByRole('alert')).toBeInTheDocument();
       });
+    });
+  });
+
+  describe('the words of the default error state', () => {
+    const words = {
+      errorTitle: "We couldn't load your services.",
+      errorDescription: 'The service catalogue did not answer.',
+      errorReference: 'req_123',
+      errorTitleAs: 'h2',
+    } as const;
+
+    it('shows the title, the description and the reference in its alert, at the given level', () => {
+      render(<DataState error={failure} {...words} />);
+      const alert = screen.getByRole('alert');
+      expect(
+        within(alert).getByRole('heading', { level: 2, name: words.errorTitle }),
+      ).toBeInTheDocument();
+      expect(alert).toHaveTextContent(words.errorDescription);
+      expect(alert).toHaveTextContent('Reference: req_123');
+    });
+
+    it('left out, keeps the default title and level, with no description or reference', () => {
+      render(<DataState error={failure} errorTitle={undefined} />);
+      const alert = screen.getByRole('alert');
+      expect(
+        within(alert).getByRole('heading', { level: 3, name: 'We lost the thread.' }),
+      ).toBeInTheDocument();
+      expect(alert).toHaveTextContent(/^We lost the thread\.$/);
+    });
+
+    it('does nothing with a custom errorState', () => {
+      render(<DataState error={failure} errorState={customError} {...words} />);
+      expect(screen.getByTestId('custom-error')).toBeInTheDocument();
+      expect(screen.queryByRole('heading')).toBeNull();
+      expect(screen.queryByText(words.errorDescription)).toBeNull();
+      expect(screen.queryByText(words.errorReference)).toBeNull();
     });
   });
 

@@ -1,9 +1,11 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 
+import { Card } from '../Card';
 import { Field } from '../Field';
+import { Select } from '../Select';
 
 import { SearchInput } from './SearchInput';
 
@@ -13,6 +15,10 @@ function wrapperOf(input: HTMLElement): HTMLElement {
   if (!wrapper) throw new Error('The input has no wrapper.');
   return wrapper;
 }
+
+/** The class that sets an element's height, such as `h-[var(--field-h-md)]`. */
+const heightClassOf = (element: HTMLElement) =>
+  Array.from(element.classList).filter((name) => name.startsWith('h-'));
 
 describe('SearchInput', () => {
   it('renders a search input with the default placeholder', () => {
@@ -56,6 +62,113 @@ describe('SearchInput', () => {
     const input = screen.getByRole('searchbox', { name: 'Search docs' });
     expect(wrapperOf(input)).toHaveClass('focus-within:ring-[3px]', 'focus-within:outline-hidden');
     expect(input).toHaveClass('forced-colors:!outline-none');
+  });
+
+  // jsdom has no layout and loads no Tailwind CSS, so the classes are asserted.
+  describe('size', () => {
+    it.each(['sm', 'md', 'lg'] as const)('is as high as a Select at size %s', (size) => {
+      render(
+        <>
+          <Select aria-label="Env" options={['A', 'B']} size={size} />
+          <SearchInput aria-label="Search docs" size={size} />
+        </>,
+      );
+      const input = screen.getByRole('searchbox', { name: 'Search docs' });
+      const box = wrapperOf(input);
+      const height = heightClassOf(screen.getByRole('combobox', { name: 'Env' }));
+      expect(height).toEqual([`h-[var(--field-h-${size})]`]);
+      expect(heightClassOf(box)).toEqual(height);
+      expect(box).toHaveClass(`px-[var(--field-px-${size})]`, 'rounded-[var(--field-radius)]');
+      expect(box).not.toHaveClass('px-[var(--search-px)]');
+      expect(box).not.toHaveClass('rounded-[var(--search-radius)]');
+      // The input inherits the text size of the box, as in `Input`.
+      expect(box).toHaveClass(`text-[length:var(--field-text-${size})]`);
+      expect(input).not.toHaveClass('text-[length:var(--search-text)]');
+    });
+
+    it('ignores a native size from untyped code, and keeps the look of a search field', () => {
+      const untyped = { size: 20 } as unknown as { size?: 'sm' };
+      render(<SearchInput aria-label="Search docs" {...untyped} />);
+      const input = screen.getByRole('searchbox', { name: 'Search docs' });
+      expect(input).not.toHaveAttribute('size');
+      expect(input).toHaveClass('text-[length:var(--search-text)]');
+      expect(wrapperOf(input)).toHaveClass('h-[var(--search-h)]', 'px-[var(--search-px)]');
+    });
+
+    it('reads the search tokens without one', () => {
+      render(<SearchInput aria-label="Search docs" />);
+      const input = screen.getByRole('searchbox', { name: 'Search docs' });
+      expect(wrapperOf(input)).toHaveClass(
+        'h-[var(--search-h)]',
+        'rounded-[var(--search-radius)]',
+        'px-[var(--search-px)]',
+      );
+      expect(input).toHaveClass('text-[length:var(--search-text)]');
+    });
+  });
+
+  describe('a press on the box', () => {
+    it('focuses the input and prevents the default, so a focused input does not blur', () => {
+      render(<SearchInput aria-label="Email" />);
+      const input = screen.getByRole('searchbox', { name: 'Email' });
+      expect(fireEvent.mouseDown(wrapperOf(input))).toBe(false);
+      expect(input).toHaveFocus();
+    });
+
+    it('focuses the input on a press on its glyph', () => {
+      render(<SearchInput aria-label="Email" />);
+      expect(fireEvent.mouseDown(screen.getByText('⌕'))).toBe(false);
+      expect(screen.getByRole('searchbox', { name: 'Email' })).toHaveFocus();
+    });
+
+    it('does nothing with another mouse button', () => {
+      render(<SearchInput aria-label="Email" />);
+      const input = screen.getByRole('searchbox', { name: 'Email' });
+      expect(fireEvent.mouseDown(wrapperOf(input), { button: 2 })).toBe(true);
+      expect(input).not.toHaveFocus();
+    });
+
+    it('leaves a press on the input itself to the browser', () => {
+      render(<SearchInput aria-label="Email" />);
+      expect(fireEvent.mouseDown(screen.getByRole('searchbox', { name: 'Email' }))).toBe(true);
+    });
+
+    it('does nothing when disabled', () => {
+      render(<SearchInput aria-label="Email" disabled />);
+      const input = screen.getByRole('searchbox', { name: 'Email' });
+      expect(fireEvent.mouseDown(wrapperOf(input))).toBe(true);
+      expect(input).not.toHaveFocus();
+    });
+
+    it('does nothing in a disabled fieldset', () => {
+      render(
+        <fieldset disabled>
+          <SearchInput aria-label="Email" />
+        </fieldset>,
+      );
+      expect(fireEvent.mouseDown(wrapperOf(screen.getByRole('searchbox', { name: 'Email' })))).toBe(
+        true,
+      );
+    });
+
+    it('stretches the input to the height of the box', () => {
+      render(<SearchInput aria-label="Email" />);
+      expect(screen.getByRole('searchbox', { name: 'Email' })).toHaveClass('self-stretch');
+    });
+
+    it('does not fire a clickable card around the field', async () => {
+      const user = userEvent.setup();
+      const onCardClick = vi.fn();
+      render(
+        <Card onClick={onCardClick}>
+          <SearchInput aria-label="Email" />
+        </Card>,
+      );
+      const wrapper = wrapperOf(screen.getByRole('searchbox', { name: 'Email' }));
+      expect(wrapper).toHaveAttribute('data-interactive');
+      await user.click(wrapper);
+      expect(onCardClick).not.toHaveBeenCalled();
+    });
   });
 
   describe('in a Field', () => {

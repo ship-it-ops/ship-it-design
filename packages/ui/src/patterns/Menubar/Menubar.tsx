@@ -5,6 +5,7 @@ import { forwardRef, useId, type FC, type ReactNode } from 'react';
 
 import { cn } from '../../utils/cn';
 import { labelText, MENU_ITEM_STATES } from '../../utils/menu-item';
+import { withStickyTriggerFocus } from '../../utils/sticky-focus';
 
 /**
  * Menubar — desktop-style horizontal menu strip (File, Edit, View, …) built on
@@ -23,6 +24,9 @@ export const Menubar = forwardRef<HTMLDivElement, RadixMenubar.MenubarProps>(fun
     <RadixMenubar.Root
       ref={ref}
       className={cn(
+        // At touch density the bar holds its 44px triggers and its border. At the
+        // comfortable density the token is `auto`, which makes this `auto` as well.
+        'min-h-[calc(var(--tap-min)+1px)]',
         'border-border bg-panel flex h-[30px] items-center gap-[2px] border-b px-3',
         className,
       )}
@@ -41,7 +45,7 @@ export const MenubarTrigger = forwardRef<HTMLButtonElement, RadixMenubar.Menubar
       <RadixMenubar.Trigger
         ref={ref}
         className={cn(
-          'text-text text-body-sm cursor-pointer rounded-xs border-0 bg-transparent px-[10px] py-1 outline-none',
+          'text-text text-body-sm min-h-[var(--tap-min)] cursor-pointer rounded-xs border-0 bg-transparent px-[10px] py-1 outline-none',
           'transition-colors duration-(--duration-micro)',
           'data-[state=open]:bg-panel-2 hover:bg-panel-2',
           'focus-visible:ring-focus-ring focus-visible:ring-[3px]',
@@ -56,11 +60,15 @@ export const MenubarTrigger = forwardRef<HTMLButtonElement, RadixMenubar.Menubar
 MenubarTrigger.displayName = 'MenubarTrigger';
 
 export const MenubarContent = forwardRef<HTMLDivElement, RadixMenubar.MenubarContentProps>(
-  function MenubarContent({ className, sideOffset = 6, align = 'start', ...props }, ref) {
+  function MenubarContent(
+    { className, sideOffset = 6, align = 'start', onCloseAutoFocus, ...props },
+    ref,
+  ) {
     return (
       <RadixMenubar.Portal>
         <RadixMenubar.Content
           ref={ref}
+          onCloseAutoFocus={withStickyTriggerFocus(onCloseAutoFocus)}
           sideOffset={sideOffset}
           align={align}
           className={cn(
@@ -81,7 +89,7 @@ MenubarContent.displayName = 'MenubarContent';
 // rendered `rounded-sm` before the padding: the shared list would reorder its
 // class attribute.
 const itemBase = cn(
-  'flex items-center gap-2 rounded-sm px-[10px] py-[6px] text-body-sm cursor-pointer outline-none',
+  'flex min-h-[var(--tap-min)] items-center gap-2 rounded-sm px-[10px] py-[6px] text-body-sm cursor-pointer outline-none',
   MENU_ITEM_STATES,
 );
 

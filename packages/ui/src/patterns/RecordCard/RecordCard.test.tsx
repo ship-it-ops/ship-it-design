@@ -170,6 +170,39 @@ describe('RecordCard', () => {
     });
   });
 
+  describe('wrap', () => {
+    const parts = {
+      title: 'payment-webhook-v2',
+      media: <span>PW</span>,
+      status: <span>Healthy</span>,
+      actions: <button type="button">Restart</button>,
+    };
+
+    it('lets the status and the actions drop to another line, with the actions kept at the end', () => {
+      const { container } = render(<RecordCard {...parts} wrap />);
+      const head = headerRow(container);
+      const [media, text, status, actions] = Array.from(head.children);
+      expect(head).toHaveClass('flex', 'flex-wrap');
+      expect(root(container)).not.toHaveClass('flex-wrap');
+      expect(media).toHaveClass('shrink-0');
+      expect(text).toHaveClass('min-w-0', 'grow', 'basis-[8rem]');
+      expect(text).not.toHaveClass('flex-1');
+      expect(status).toHaveClass('min-w-0', 'max-w-full');
+      expect(status).not.toHaveClass('shrink-0');
+      expect(actions).toHaveClass('ms-auto', 'max-w-full', 'flex-wrap');
+    });
+
+    it('keeps the header on one line without it', () => {
+      const { container } = render(<RecordCard {...parts} />);
+      const head = headerRow(container);
+      const [, text, status, actions] = Array.from(head.children);
+      expect(head).toHaveAttribute('class', 'flex items-start gap-3');
+      expect(text).toHaveAttribute('class', 'min-w-0 flex-1');
+      expect(status).toHaveAttribute('class', 'shrink-0');
+      expect(actions).toHaveAttribute('class', 'flex shrink-0 gap-1');
+    });
+  });
+
   describe('with href', () => {
     function renderLinked(onRestart = vi.fn()) {
       render(
@@ -202,6 +235,13 @@ describe('RecordCard', () => {
       renderLinked();
       await user.click(screen.getByText('Receives payment events.'));
       expect(navigate.mock.calls).toEqual([['/s/1']]);
+    });
+
+    it('focuses the link when the description is clicked', async () => {
+      const user = userEvent.setup();
+      renderLinked();
+      await user.click(screen.getByText('Receives payment events.'));
+      expect(screen.getByRole('link', { name: 'payment-webhook-v2' })).toHaveFocus();
     });
 
     it('follows the link once, not twice, when the title is clicked', async () => {
@@ -289,12 +329,24 @@ describe('RecordCard', () => {
       expect(onOpen).toHaveBeenCalledTimes(1);
     });
 
+    it('has focus on its button when onClick runs, for a click on the description', async () => {
+      const user = userEvent.setup();
+      const { onOpen } = renderClickable();
+      const button = screen.getByRole('button', { name: 'payment-webhook-v2' });
+      const focusedOnClick: Array<Element | null> = [];
+      onOpen.mockImplementation(() => focusedOnClick.push(document.activeElement));
+      await user.click(screen.getByText('Receives payment events.'));
+      expect(focusedOnClick).toEqual([button]);
+      expect(button).toHaveFocus();
+    });
+
     it('does not call onClick when an action is clicked', async () => {
       const user = userEvent.setup();
       const { onOpen, onRestart } = renderClickable();
       await user.click(screen.getByRole('button', { name: 'Restart' }));
       expect(onRestart).toHaveBeenCalledTimes(1);
       expect(onOpen).not.toHaveBeenCalled();
+      expect(screen.getByRole('button', { name: 'Restart' })).toHaveFocus();
     });
 
     it('leaves a click on a link in the body to that link', async () => {

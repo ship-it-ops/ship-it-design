@@ -7,7 +7,8 @@ import { withDerivedAccent } from './emit-sparse.js';
  * The contrast gate behind `shipit build-tokens --check`: resolve each theme
  * from the defaults and a config, then measure the role pairs that carry text
  * and the fills and rings that must stand out from a surface (WCAG 1.4.3 and
- * 1.4.11).
+ * 1.4.11). Text on the tints that components draw is measured apart, by
+ * `checkTints`.
  */
 
 type Theme = 'dark' | 'light';
@@ -31,7 +32,7 @@ export type CheckOptions = {
   hue?: number;
 };
 
-const TEXT_MIN = 4.5;
+export const TEXT_MIN = 4.5;
 const NON_TEXT_MIN = 3;
 
 const SURFACES = ['bg', 'panel', 'panel-2'] as const;
@@ -59,6 +60,25 @@ const TEXT_ON_FILL = [
   ['errFg', 'err'],
   ['infoFg', 'info'],
 ] as const;
+/**
+ * Text on a tint: a fill at this percentage of its own alpha, laid over a
+ * surface, as in `bg-ok/15`. `check.test.ts` holds a copy of this list, and
+ * `packages/ui/src/styles/status-text.test.ts` a copy that it compares with the
+ * tints that the components draw: change all three together.
+ */
+export const TEXT_ON_TINT = [
+  ['okText', 'ok', 15],
+  ['warnText', 'warn', 15],
+  ['errText', 'err', 15],
+  ['infoText', 'info', 15],
+  ['okText', 'ok', 18],
+  ['warnText', 'warn', 18],
+  ['errText', 'err', 18],
+  ['infoText', 'info', 18],
+  ['accentText', 'accent', 18],
+  ['okText', 'ok', 25],
+  ['warnText', 'warn', 25],
+] as const;
 /** Fills and rings that must reach 3:1 against each surface. `accent` is deliberately left out. */
 const NON_TEXT = ['primary', 'focusRing', 'ok', 'warn', 'err', 'info'] as const;
 
@@ -72,7 +92,8 @@ const themeMap = (theme: Theme, config: ShipItConfig): Record<string, string> =>
   ...withDerivedAccent(theme, config.color?.[theme] ?? {}),
 });
 
-const measureTheme = (theme: Theme, config: ShipItConfig, hue: number): PairResult[] => {
+/** Reads the colours of one resolved theme and measures pairs of them. */
+const themeMeasurer = (theme: Theme, config: ShipItConfig, hue: number) => {
   const tokens = themeMap(theme, config);
 
   /** Resolve and parse a token; throws for a bad alias, returns Unreadable for an unknown form. */
@@ -81,11 +102,15 @@ const measureTheme = (theme: Theme, config: ShipItConfig, hue: number): PairResu
     return parseColor(value) ?? new Unreadable(value);
   };
 
-  /** An opaque backdrop: a surface, or a fill or plate composited over one. */
-  const backdrop = (name: string, under?: Rgb): Rgb | Unreadable => {
+  /**
+   * An opaque backdrop: a surface, or a fill or plate composited over one, at
+   * `percent` of its own alpha. `color-mix(in oklab, X, transparent N%)` only
+   * lowers the alpha of X, so this is the colour a browser draws for a tint.
+   */
+  const backdrop = (name: string, under?: Rgb, percent = 100): Rgb | Unreadable => {
     const color = read(name);
     if (color instanceof Unreadable) return color;
-    if (under) return composite(color, under);
+    if (under) return composite({ ...color, alpha: (color.alpha * percent) / 100 }, under);
     // A surface must be opaque: there is nothing known beneath it.
     return color.alpha < 1 ? new Unreadable(tokens[name]!) : color.rgb;
   };
@@ -113,6 +138,11 @@ const measureTheme = (theme: Theme, config: ShipItConfig, hue: number): PairResu
     return { theme, pair, kind, min, ratio, status: ratio >= min ? 'pass' : 'fail' };
   };
 
+  return { backdrop, result };
+};
+
+const measureTheme = (theme: Theme, config: ShipItConfig, hue: number): PairResult[] => {
+  const { backdrop, result } = themeMeasurer(theme, config, hue);
   const results: PairResult[] = [];
   for (const surface of SURFACES) {
     const base = backdrop(surface);
@@ -129,6 +159,20 @@ const measureTheme = (theme: Theme, config: ShipItConfig, hue: number): PairResu
   return results;
 };
 
+const measureTints = (theme: Theme, config: ShipItConfig, hue: number): PairResult[] => {
+  const { backdrop, result } = themeMeasurer(theme, config, hue);
+  return SURFACES.flatMap((surface) => {
+    const base = backdrop(surface);
+    return TEXT_ON_TINT.map(([fg, fill, percent]) => {
+      const tint = base instanceof Unreadable ? base : backdrop(fill, base, percent);
+      return result(`${fg} on ${percent}% ${fill} over ${surface}`, 'text', fg, tint);
+    });
+  });
+};
+
+const hueOf = (config: ShipItConfig, options: CheckOptions): number =>
+  options.hue ?? config.accentH ?? accentH;
+
 /**
  * Measure every role pair in both themes. Each theme starts from its defaults
  * with only its own overrides on top (dark overrides never reach light), with
@@ -136,6 +180,15 @@ const measureTheme = (theme: Theme, config: ShipItConfig, hue: number): PairResu
  * names no token and for an alias cycle.
  */
 export const checkConfig = (config: ShipItConfig, options: CheckOptions = {}): PairResult[] => {
-  const hue = options.hue ?? config.accentH ?? accentH;
+  const hue = hueOf(config, options);
   return [...measureTheme('dark', config, hue), ...measureTheme('light', config, hue)];
+};
+
+/**
+ * Measure status and accent text on the tints of `TEXT_ON_TINT`, in both
+ * themes, with the themes resolved and errors thrown as in `checkConfig`.
+ */
+export const checkTints = (config: ShipItConfig, options: CheckOptions = {}): PairResult[] => {
+  const hue = hueOf(config, options);
+  return [...measureTints('dark', config, hue), ...measureTints('light', config, hue)];
 };

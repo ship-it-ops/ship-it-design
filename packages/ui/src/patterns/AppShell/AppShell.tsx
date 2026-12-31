@@ -1,8 +1,10 @@
 'use client';
 
-import { IconGlyph } from '@ship-it-ui/icons';
+import { Glyph } from '@ship-it-ui/icons/glyph';
+import { menu as menuGlyph, panelLeft as panelLeftGlyph } from '@ship-it-ui/icons/glyphs';
 import {
   forwardRef,
+  useEffect,
   useRef,
   type HTMLAttributes,
   type MouseEvent as ReactMouseEvent,
@@ -13,6 +15,7 @@ import { Drawer } from '../../components/Dialog/Drawer';
 import { TooltipProvider } from '../../components/Tooltip';
 import { useControllableState } from '../../hooks/useControllableState';
 import { cn } from '../../utils/cn';
+import { TAP_AREA } from '../../utils/tap-area';
 import { NavRailProvider } from '../Sidebar/rail-context';
 import { SkipLink } from '../SkipLink';
 
@@ -36,6 +39,39 @@ const DEFAULT_LABELS: AppShellLabels = {
   expand: 'Expand sidebar',
   openNav: 'Open navigation',
   navTitle: 'Navigation',
+};
+
+type AppShellBreakpoint = 'sm' | 'md' | 'lg';
+
+/**
+ * Everything that changes at the breakpoint. The classes are written out in
+ * full, because Tailwind generates only the class names it finds in the source.
+ */
+const BREAKPOINTS: Record<
+  AppShellBreakpoint,
+  { query: string; root: string; bar: string; rail: string; main: string }
+> = {
+  sm: {
+    query: '(min-width: 40rem)',
+    root: 'sm:flex-row',
+    bar: 'sm:hidden',
+    rail: 'sm:flex',
+    main: 'sm:scroll-mt-0',
+  },
+  md: {
+    query: '(min-width: 48rem)',
+    root: 'md:flex-row',
+    bar: 'md:hidden',
+    rail: 'md:flex',
+    main: 'md:scroll-mt-0',
+  },
+  lg: {
+    query: '(min-width: 64rem)',
+    root: 'lg:flex-row',
+    bar: 'lg:hidden',
+    rail: 'lg:flex',
+    main: 'lg:scroll-mt-0',
+  },
 };
 
 export interface AppShellProps extends Omit<HTMLAttributes<HTMLDivElement>, 'children'> {
@@ -73,14 +109,30 @@ export interface AppShellProps extends Omit<HTMLAttributes<HTMLDivElement>, 'chi
   onCollapsedChange?: (collapsed: boolean) => void;
   /** Shows the button at the rail's foot that collapses and expands it. Default `true`. */
   collapsible?: boolean;
+  /**
+   * The breakpoint of the window's width that switches the layout: below it
+   * the bar and the drawer, from it up the rail. `sm` is 40rem (640px), `md`
+   * 48rem (768px) and `lg` 64rem (1024px). Default `'md'`.
+   */
+  collapseBelow?: 'sm' | 'md' | 'lg';
   /** Controlled: the phone drawer is open. */
   navOpen?: boolean;
   /** Uncontrolled: whether the phone drawer starts open. Default `false`. */
   defaultNavOpen?: boolean;
   /** Called with the new state when the phone drawer opens or closes. */
   onNavOpenChange?: (open: boolean) => void;
+  /**
+   * The address of the current page, such as the router's path. The phone
+   * drawer closes when it changes, which covers a navigation that was not a
+   * click on a link in the drawer, such as the browser's Back button. It does
+   * not mark the current item in the navigation: set `active` on the
+   * `NavItem` for that.
+   */
+  currentPath?: string;
   /** The id of `<main>`, which the skip link points at. Default `'main-content'`. */
   mainId?: string;
+  /** Classes merged onto `<main>`. `className` goes on the shell's root. */
+  mainClassName?: string;
   /** Replaces any of the shell's words. See `AppShellLabels` for the defaults. */
   labels?: Partial<AppShellLabels>;
   /** The page, rendered in `<main>`. */
@@ -88,25 +140,26 @@ export interface AppShellProps extends Omit<HTMLAttributes<HTMLDivElement>, 'chi
 }
 
 const ICON_BUTTON_CLASS =
-  'text-text-muted hover:text-text inline-grid place-items-center rounded-md outline-none focus-visible:ring-[3px] focus-visible:ring-focus-ring focus-visible:outline-hidden';
+  'text-text-muted hover:text-text relative inline-grid place-items-center rounded-md outline-none focus-visible:ring-[3px] focus-visible:ring-focus-ring focus-visible:outline-hidden';
 
 /**
  * AppShell — an application's frame: a skip link, a navigation rail that can
  * be dark and can collapse to icons, an account slot, a bar and a drawer for
  * the navigation on a phone, and the `<main>` landmark around the page.
  *
- * Both layouts are in the page, and `md:` classes choose between them: below
- * `md` the bar with a menu button and the brand, from `md` up the rail. CSS
- * draws the first paint, and no media query runs in script. So a drawer left
- * open while the window widens past `md` stays open and covers the rail; it
- * does not sit beside it. Closing it then leaves focus on the page, since the
- * menu button it would return focus to is hidden at that width.
+ * Both layouts are in the page, and responsive classes choose between them:
+ * below `collapseBelow` (`md` unless given) the bar with a menu button and the
+ * brand, from it up the rail. So CSS alone draws the first paint. Script
+ * watches the width only while the drawer is open, and closes the drawer when
+ * the window widens past the breakpoint. The menu button is hidden then, so
+ * focus moves to the rail.
  *
- * Below `md` the bar is sticky and 52px tall. The document scrolls, not the
- * shell, so the shell cannot keep the browser from scrolling a focused
+ * Below the breakpoint the bar is sticky and 52px tall. The document scrolls,
+ * not the shell, so the shell cannot keep the browser from scrolling a focused
  * element under the bar, as it may when a keyboard user tabs backwards up a
  * long page. Give the document a scroll padding the height of the bar below
- * `md` (48rem), so focused elements stay in view:
+ * the same width as `collapseBelow` (`sm` 40rem, `md` 48rem, `lg` 64rem), so
+ * focused elements stay in view. For `md`:
  *
  * ```css
  * @media (width < 48rem) {
@@ -138,10 +191,13 @@ export const AppShell = forwardRef<HTMLDivElement, AppShellProps>(function AppSh
     defaultCollapsed = false,
     onCollapsedChange,
     collapsible = true,
+    collapseBelow = 'md',
     navOpen: navOpenProp,
     defaultNavOpen = false,
     onNavOpenChange,
+    currentPath,
     mainId = 'main-content',
+    mainClassName,
     labels: labelsProp,
     className,
     children,
@@ -160,17 +216,50 @@ export const AppShell = forwardRef<HTMLDivElement, AppShellProps>(function AppSh
     defaultValue: defaultNavOpen,
     onChange: onNavOpenChange,
   });
+  const breakpoint = BREAKPOINTS[collapseBelow];
   const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const railRef = useRef<HTMLElement>(null);
   const hasBrand = brand != null && typeof brand !== 'boolean';
   const hasAccount = account != null && typeof account !== 'boolean';
+
+  // Closes the drawer as the window widens past the breakpoint. It listens for
+  // the crossing only: a drawer opened while the query already matches, such as
+  // one that starts open on a wide window, is left open.
+  const { query } = breakpoint;
+  useEffect(() => {
+    if (!navOpen || typeof window.matchMedia !== 'function') return;
+    const list = window.matchMedia(query);
+    const closeOnMatch = (event: MediaQueryListEvent) => {
+      if (event.matches) setNavOpen(false);
+    };
+    list.addEventListener('change', closeOnMatch);
+    return () => list.removeEventListener('change', closeOnMatch);
+  }, [navOpen, query, setNavOpen]);
+
+  // In an effect, not while rendering: closing calls the application's
+  // `onNavOpenChange`, and React warns when that sets state during a render.
+  const previousPathRef = useRef(currentPath);
+  useEffect(() => {
+    // A router may give no path during a navigation: compare with the last one it gave.
+    if (currentPath === undefined) return;
+    const previousPath = previousPathRef.current;
+    previousPathRef.current = currentPath;
+    if (previousPath !== undefined && currentPath !== previousPath) setNavOpen(false);
+  }, [currentPath, setNavOpen]);
 
   // Radix would return focus to a trigger of its own; the drawer has none, so
   // without this focus would fall to the page body. Focusing the button in
   // `onOpenChange` would not do: the drawer's focus trap is still active then
   // and would pull focus back.
-  const returnFocusToMenuButton = (event: Event) => {
+  //
+  // Once the window has widened the button is hidden and cannot take focus, so
+  // focus goes to the rail that has taken the drawer's place.
+  const returnFocusToPage = (event: Event) => {
     event.preventDefault();
-    menuButtonRef.current?.focus();
+    const menuButton = menuButtonRef.current;
+    // Both are in sticky boxes, always in view: focus must not scroll the page to them.
+    menuButton?.focus({ preventScroll: true });
+    if (document.activeElement !== menuButton) railRef.current?.focus({ preventScroll: true });
   };
 
   const closeOnNavigation = (event: ReactMouseEvent<HTMLDivElement>) => {
@@ -197,7 +286,7 @@ export const AppShell = forwardRef<HTMLDivElement, AppShellProps>(function AppSh
   };
 
   return (
-    <div ref={ref} className={cn('flex min-h-svh flex-col md:flex-row', className)} {...props}>
+    <div ref={ref} className={cn('flex min-h-svh flex-col', breakpoint.root, className)} {...props}>
       <SkipLink href={`#${mainId}`}>{labels.skipLink}</SkipLink>
       {/* The tooltips of a collapsed rail's items need this provider. It ends
           before <main>, so the page's tooltips keep the application's own
@@ -207,7 +296,10 @@ export const AppShell = forwardRef<HTMLDivElement, AppShellProps>(function AppSh
             page's own header sits inside <main> and is not a second banner. */}
         <header
           data-theme={railTheme}
-          className="bg-panel border-border text-text z-sticky sticky top-0 flex h-[52px] items-center gap-3 border-b px-3 md:hidden"
+          className={cn(
+            'bg-panel border-border text-text z-sticky sticky top-0 flex h-[52px] items-center gap-3 border-b px-3',
+            breakpoint.bar,
+          )}
         >
           <button
             ref={menuButtonRef}
@@ -216,30 +308,38 @@ export const AppShell = forwardRef<HTMLDivElement, AppShellProps>(function AppSh
             aria-expanded={navOpen}
             aria-haspopup="dialog"
             onClick={() => setNavOpen(true)}
-            className={cn(ICON_BUTTON_CLASS, 'h-[36px] w-[36px]')}
+            className={cn(ICON_BUTTON_CLASS, TAP_AREA, 'h-[36px] w-[36px]')}
           >
-            <IconGlyph name="menu" size={20} />
+            <Glyph icon={menuGlyph} size={20} />
           </button>
           {hasBrand && <div className="min-w-0 flex-1">{brand}</div>}
         </header>
 
         {/* The rail is the navigation landmark, so the brand, the account slot
             and the collapse button are inside it: outside any landmark they
-            would fail a whole-page accessibility scan. */}
+            would fail a whole-page accessibility scan. It is no Tab
+            stop: script focuses it when the drawer closes and the menu button
+            is hidden. */}
         <nav
+          ref={railRef}
+          tabIndex={-1}
           aria-label={navLabel}
           data-theme={railTheme}
           data-collapsed={collapsed || undefined}
           className={cn(
-            'bg-panel border-border text-text sticky top-0 hidden h-svh shrink-0 flex-col border-e md:flex',
+            'bg-panel border-border text-text sticky top-0 hidden h-svh shrink-0 flex-col border-e focus:outline-none',
+            breakpoint.rail,
             collapsed ? 'w-[56px]' : 'w-[240px]',
           )}
         >
           <NavRailProvider value={{ collapsed, inDrawer: false }}>
             {hasBrand && <div className="px-[14px] pt-[14px] pb-2">{brand}</div>}
             {/* The padding leaves room for the items' focus rings, which a
-                scrolling element would otherwise clip. */}
-            <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-[10px]">{nav}</div>
+                scrolling element would otherwise clip. It is positioned so
+                that a visually hidden label in it cannot widen the page. */}
+            <div className="relative flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-[10px]">
+              {nav}
+            </div>
             {hasAccount && <div className="border-border border-t p-[10px]">{account}</div>}
             {collapsible && (
               <div className={cn('flex p-[10px]', collapsed ? 'justify-center' : 'justify-end')}>
@@ -250,9 +350,9 @@ export const AppShell = forwardRef<HTMLDivElement, AppShellProps>(function AppSh
                   type="button"
                   aria-label={collapsed ? labels.expand : labels.collapse}
                   onClick={() => setCollapsed(!collapsed)}
-                  className={cn(ICON_BUTTON_CLASS, 'h-[32px] w-[32px]')}
+                  className={cn(ICON_BUTTON_CLASS, TAP_AREA, 'h-[32px] w-[32px]')}
                 >
-                  <IconGlyph name="panelLeft" size={16} />
+                  <Glyph icon={panelLeftGlyph} size={16} />
                 </button>
               </div>
             )}
@@ -268,7 +368,7 @@ export const AppShell = forwardRef<HTMLDivElement, AppShellProps>(function AppSh
           title={labels.navTitle}
           theme={railTheme}
           width={280}
-          onCloseAutoFocus={returnFocusToMenuButton}
+          onCloseAutoFocus={returnFocusToPage}
         >
           <NavRailProvider value={{ collapsed: false, inDrawer: true }}>
             {/* Not a control: it only hears the clicks of the links inside,
@@ -291,7 +391,11 @@ export const AppShell = forwardRef<HTMLDivElement, AppShellProps>(function AppSh
           when the skip link focuses it. */}
       <main
         id={mainId}
-        className="min-w-0 flex-1 scroll-mt-[52px] focus:outline-none md:scroll-mt-0"
+        className={cn(
+          'min-w-0 flex-1 scroll-mt-[52px] focus:outline-none',
+          breakpoint.main,
+          mainClassName,
+        )}
       >
         {children}
       </main>

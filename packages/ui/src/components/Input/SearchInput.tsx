@@ -3,13 +3,27 @@
 import { forwardRef, type InputHTMLAttributes } from 'react';
 
 import { cn } from '../../utils/cn';
+import { FIELD_SIZE_CLASSES, type FieldSize } from '../../utils/field-size';
 import { useFieldControl } from '../Field';
 
-export interface SearchInputProps extends InputHTMLAttributes<HTMLInputElement> {
-  /** Optional keyboard shortcut hint (e.g., `⌘K`) shown on the right edge. */
+import { focusInputOnBoxPress } from './Input';
+
+export interface SearchInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'size'> {
+  /**
+   * Keyboard shortcut hint shown on the right edge. Defaults to `⌘K`, or to none
+   * with `density="touch"`; `''` hides it. It is only a hint: the field does not
+   * listen for the key.
+   */
   shortcut?: string;
   /** Pixel width or any CSS length. Defaults to `360px`. */
   width?: number | string;
+  /**
+   * The field's height, side padding, text size and corners: those of a `Select`
+   * or an `Input` of the same `size`. Without it the field has the sizes of a
+   * search field, 36px high at comfortable density. The native `size` attribute,
+   * a number, is not available; use `width`.
+   */
+  size?: FieldSize;
   /**
    * Sets `data-density` on the wrapper. Without it the field's sizes follow the
    * nearest `data-density` scope. `'touch'` also makes the field full width and
@@ -28,6 +42,7 @@ export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(functi
   {
     shortcut,
     width,
+    size,
     density,
     className,
     style,
@@ -58,16 +73,23 @@ export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(functi
   const namedElsewhere = labelled || controlProps['aria-labelledby'] !== undefined;
   const placeholderLabel = typeof placeholder === 'string' ? placeholder : 'Search';
   const defaultLabel = namedElsewhere ? undefined : placeholderLabel;
+  // Untyped code may still pass the native `size`, a number: it has no classes.
+  const sizeClasses = size && FIELD_SIZE_CLASSES[size];
   const isTouch = density === 'touch';
   // Desktop defaults: 360px width, ⌘K shortcut hint.
   // Touch defaults: full width, no kbd hint (irrelevant without a hardware keyboard).
   const resolvedWidth = width ?? (isTouch ? '100%' : 360);
   const resolvedShortcut = shortcut ?? (isTouch ? undefined : '⌘K');
   return (
+    // Keyboard and assistive-technology users reach the input itself; the box
+    // only passes a pointer press elsewhere in it to the input.
+    // eslint-disable-next-line jsx-a11y/no-static-element-interactions
     <div
       className={cn(
         'flex items-center gap-2 font-sans',
-        'h-[var(--search-h)] rounded-[var(--search-radius)] px-[var(--search-px)]',
+        sizeClasses
+          ? [sizeClasses, 'rounded-[var(--field-radius)]']
+          : 'h-[var(--search-h)] rounded-[var(--search-radius)] px-[var(--search-px)]',
         'bg-panel-2 border focus-within:ring-[3px] focus-within:outline-hidden',
         invalid
           ? 'border-err focus-within:border-err focus-within:ring-err/30'
@@ -77,6 +99,8 @@ export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(functi
       )}
       style={{ width: resolvedWidth, ...style }}
       data-density={density}
+      data-interactive=""
+      onMouseDown={focusInputOnBoxPress}
     >
       <span className="text-text-dim text-[length:var(--search-glyph)] leading-none" aria-hidden>
         ⌕
@@ -87,8 +111,9 @@ export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(functi
         placeholder={placeholder}
         aria-label={defaultLabel}
         className={cn(
-          'text-text placeholder:text-text-dim min-w-0 flex-1 border-none bg-transparent outline-none forced-colors:!outline-none',
-          'text-[length:var(--search-text)]',
+          'text-text placeholder:text-text-dim min-w-0 flex-1 self-stretch border-none bg-transparent outline-none forced-colors:!outline-none',
+          // With a `size` the input inherits the text size of the box.
+          !sizeClasses && 'text-[length:var(--search-text)]',
         )}
         {...props}
         {...controlProps}

@@ -10,6 +10,9 @@
  *   - `lucide`        — stroke-based UI primitives (default)
  *   - `ph`            — Phosphor: softer variants when Lucide's hairlines feel wrong
  *   - `simple-icons`  — brand logos and infra-specific glyphs
+ *   - `solar`         — Solar: rocket variants and the car suspension
+ *
+ * `scripts/build-notices.ts` holds the licence notice of each one.
  */
 
 /** [collection, icon-name] tuple for an Iconify icon. */

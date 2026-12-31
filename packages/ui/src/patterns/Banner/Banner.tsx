@@ -1,10 +1,20 @@
 'use client';
 
-import { IconGlyph, type GlyphName } from '@ship-it-ui/icons';
+import type { IconData } from '@ship-it-ui/icons';
+import { Glyph } from '@ship-it-ui/icons/glyph';
+import {
+  circleCheck as circleCheckGlyph,
+  circleX as circleXGlyph,
+  close as closeGlyph,
+  info as infoGlyph,
+  warn as warnGlyph,
+} from '@ship-it-ui/icons/glyphs';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { forwardRef, type HTMLAttributes, type ReactNode } from 'react';
 
+import { useDefaultLabels } from '../../components/LabelsProvider/LabelsProvider';
 import { cn } from '../../utils/cn';
+import { TAP_AREA } from '../../utils/tap-area';
 
 /**
  * Banner — top-of-page notice. Spans the full width of its container, uses a
@@ -35,11 +45,11 @@ const bannerStyles = cva(
 );
 
 /** The status tones' glyphs; `accent` shows the `✦` brand mark instead. */
-const defaultGlyph: Record<Exclude<BannerTone, 'accent'>, GlyphName> = {
-  info: 'info',
-  ok: 'circleCheck',
-  warn: 'warn',
-  err: 'circleX',
+const defaultGlyph: Record<Exclude<BannerTone, 'accent'>, IconData> = {
+  info: infoGlyph,
+  ok: circleCheckGlyph,
+  warn: warnGlyph,
+  err: circleXGlyph,
 };
 
 export interface BannerProps
@@ -57,7 +67,10 @@ export interface BannerProps
    * the tree in this handler.
    */
   onDismiss?: () => void;
-  /** Accessible name of the dismiss button. Default `'Dismiss'`. */
+  /**
+   * Accessible name of the dismiss button. Defaults to the `dismiss` word of
+   * the nearest `LabelsProvider`, else `'Dismiss'`.
+   */
   dismissLabel?: string;
   /**
    * Aria-live behavior for the banner. Default `'polite'`.
@@ -78,7 +91,7 @@ export const Banner = forwardRef<HTMLDivElement, BannerProps>(function Banner(
     icon,
     action,
     onDismiss,
-    dismissLabel = 'Dismiss',
+    dismissLabel,
     live = 'polite',
     className,
     children,
@@ -86,6 +99,8 @@ export const Banner = forwardRef<HTMLDivElement, BannerProps>(function Banner(
   },
   ref,
 ) {
+  const labels = useDefaultLabels();
+  const label = dismissLabel === undefined ? labels.dismiss : dismissLabel;
   const t = (tone ?? 'accent') as BannerTone;
   return (
     <div
@@ -99,18 +114,21 @@ export const Banner = forwardRef<HTMLDivElement, BannerProps>(function Banner(
       {...props}
     >
       <span aria-hidden className="leading-none">
-        {icon ?? (t === 'accent' ? '✦' : <IconGlyph name={defaultGlyph[t]} size={14} />)}
+        {icon ?? (t === 'accent' ? '✦' : <Glyph icon={defaultGlyph[t]} size={14} />)}
       </span>
       <div className="min-w-0 flex-1">{children}</div>
       {action && <div className="ml-auto">{action}</div>}
       {onDismiss && (
         <button
           type="button"
-          aria-label={dismissLabel}
+          aria-label={label}
           onClick={() => onDismiss()}
-          className="text-text-dim hover:text-text focus-visible:ring-focus-ring grid h-[24px] w-[24px] shrink-0 place-items-center rounded-sm outline-none focus-visible:ring-[3px]"
+          className={cn(
+            'text-text-dim hover:text-text focus-visible:ring-focus-ring relative grid h-[24px] w-[24px] shrink-0 place-items-center rounded-sm outline-none focus-visible:ring-[3px]',
+            TAP_AREA,
+          )}
         >
-          <IconGlyph name="close" size={14} />
+          <Glyph icon={closeGlyph} size={14} />
         </button>
       )}
     </div>

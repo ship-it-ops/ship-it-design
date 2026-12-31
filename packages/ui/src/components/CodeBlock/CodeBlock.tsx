@@ -130,7 +130,7 @@ export const CodeBlock = forwardRef<HTMLDivElement, CodeBlockProps>(function Cod
         style={maxHeight === undefined ? undefined : { maxHeight }}
         // The ring and the forced-colours outline sit inside the code area,
         // where the root, which hides its overflow, cannot cut them off.
-        className="focus-visible:ring-focus-ring overflow-auto outline-none focus-visible:ring-[3px] focus-visible:outline-hidden focus-visible:-outline-offset-2 focus-visible:ring-inset"
+        className="focus-visible:ring-focus-ring relative overflow-auto outline-none focus-visible:ring-[3px] focus-visible:outline-hidden focus-visible:-outline-offset-2 focus-visible:ring-inset"
       >
         <pre
           className={cn(

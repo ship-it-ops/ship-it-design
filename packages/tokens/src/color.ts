@@ -173,10 +173,11 @@ export const colorSemanticLight = {
   errFg: '#ffffff',
 
   // Text-on-bg foregrounds for light theme. Drop L further so the text reads as text
-  // (≥4.5:1 against `#fbfbfa`), not as a status pill.
-  okText: 'oklch(0.5 0.17 150)',
-  warnText: 'oklch(0.5 0.17 75)',
-  errText: 'oklch(0.5 0.19 25)',
+  // (≥4.5:1 against `#fbfbfa`), not as a status pill. These are the lightest that also
+  // reach 4.5:1 on a tint of their fill: 25% for `ok` and `warn`, 18% for `err`.
+  okText: 'oklch(0.44 0.17 150)',
+  warnText: 'oklch(0.47 0.17 75)',
+  errText: 'oklch(0.49 0.19 25)',
 
   // Marketing surfaces (CTAStrip). Light-theme equivalents look right on a brighter bg.
   ctaFrom: 'oklch(0.96 0.02 260)',

@@ -4,7 +4,7 @@ A `Field` puts a label above a control and a hint and an error below it, and tie
 
 ## With Label
 
-The control is a plain child of the field. `Input`, `Textarea`, `SearchInput`, `NumberInput`, `PasswordInput`, `Select`, `Combobox`, `DatePicker`, `DateRangePicker` and `PhoneInput` take the field's label, hint, error and required mark by themselves.
+The control is a plain child of the field. `Input`, `Textarea`, `SearchInput`, `NumberInput`, `PasswordInput`, `Select`, `Combobox`, `DatePicker`, `DateRangePicker`, `PhoneInput`, `Dropzone`, `Checkbox` and `Switch` take the field's label, hint, error and required mark by themselves.
 
 <LivePreview example="field/with-label" />
 
@@ -30,7 +30,15 @@ Each control below is a plain child of its own `Field`. Turn on "Show errors" to
 
 <LivePreview example="field/controls" />
 
-One `Field` holds one control. A second control inside the same field would take the field's id, label and messages too, so give it an `id` of its own, or its own `Field`. The binding crosses portals, so a control rendered in a popup inside a field binds to that field as well: give it its own `id`.
+One `Field` holds one control, except that it can hold several toggles with words of their own (see [Checkboxes and switches](#checkboxes-and-switches)). A second control inside the same field would take the field's id, label and messages too, so give it an `id` of its own, or its own `Field`. The binding crosses portals, so a control rendered in a popup inside a field binds to that field as well: give it its own `id`.
+
+## Checkboxes and switches
+
+A `Checkbox` or a `Switch` without a name of its own takes the field's label, and pressing the label toggles it. One with its own words, from `label`, `aria-label` or `aria-labelledby`, keeps its own id, so a field can hold several, or one beside another control. A toggle with a `label` is named by the field's label followed by its own words. For a set of toggles, use `<Field group>`.
+
+<LivePreview example="field/toggles" />
+
+To give a toggle with its own words the field's `controlId`, pass the same `id` to the toggle. A toggle whose words are in a `<label>` you wrap around it counts as one without a name and takes the field's id, so use the `label` prop or give it an `id` of its own.
 
 ## A group
 
@@ -46,7 +54,7 @@ Seven bundles write the commonest fields as one element: `TextField`, `TextareaF
 
 ## The render prop
 
-A control that does not bind by itself, such as `Checkbox`, `Switch` or a native element, needs the render prop: give `Field` a function as its child, and spread the `id`, `aria-describedby` and `aria-invalid` it receives onto the control.
+A control that does not bind by itself, such as a native element, needs the render prop: give `Field` a function as its child, and spread the `id`, `aria-describedby` and `aria-invalid` it receives onto the control.
 
 <LivePreview example="field/render-prop" />
 
@@ -69,6 +77,8 @@ A control that is a button, or a group, passes `'button'` or `'group'` as the se
 ```tsx
 <div role="group" {...controlProps} aria-required={undefined} />
 ```
+
+A control with words of its own beside it, of which a field may hold several, passes `'choice'`. It takes no id from the field, so give it one of its own. The hook sets its `aria-labelledby` to the label's id; append the id of the control's own words, as `Checkbox` does. It is given `aria-required` only in a required field without `group`.
 
 ## Naming a second part of a control
 

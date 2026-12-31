@@ -2,7 +2,8 @@
 type: decision
 status: active
 created: 2026-05-21
-updated: 2026-05-21
+updated: 2026-12-30
+summary: Client directives survive the build; ui ships one ES file per module behind a generated client root that names every export (2026-12-30); hydration and first-paint rules for themes.
 author: claude-opus-4-7
 tags: [ssr, rsc, next-js, build, tsup]
 importance: core
@@ -31,6 +32,13 @@ App Router Server Components. Hydration mismatches in `useTheme` and
   `treeshake` — Rollup's tree-shake otherwise strips the re-injected
   directives. The reason is annotated in the config comment; don't
   re-enable treeshake without re-verifying.
+
+- Updated 2026-12-30: the ES build of `ui` is one file per source file, each with
+  the directive its source has, behind a root that `packages/ui/scripts/build-root.mjs`
+  writes: `'use client'` and one named export per name. It names them because
+  Next.js with webpack refuses `export *` in a client file, and Turbopack then
+  trims nothing. What a Server Component may import is unchanged. The CommonJS
+  build is still one file per entry and still uses the plugin.
 
 ### Hydration safety
 
@@ -63,7 +71,12 @@ App Router Server Components. Hydration mismatches in `useTheme` and
 
 - **Per-component split entries** (`entry: ['src/components/**/*.tsx']`):
   rejected — explodes published file count; preserve-directives plugin is
-  simpler and well-maintained.
+  simpler and well-maintained. **Reversed for `ui` on 2026-12-30**, on
+  measurements: one file kept every component, since a bundler cannot prove a
+  `forwardRef()` or a `displayName` harmless. A page with one `Button` went from
+  388 to 77 kB gzipped with Vite, and in Next.js 16 it adds 10 kB to a bare page.
+  Marking the calls pure met the target in Vite only. The paths under `dist`
+  are still not public.
 - **`useSyncExternalStore` for `useTheme`**: not adopted (simpler
   `useEffect` path is enough today), but viable if the theme store grows.
 - **No SSR support, document client-only**: rejected — Next.js App Router

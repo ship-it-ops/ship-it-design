@@ -2,15 +2,24 @@
 
 import * as RadixDialog from '@radix-ui/react-dialog';
 import { IconGlyph, type GlyphName } from '@ship-it-ui/icons';
+import { Glyph } from '@ship-it-ui/icons/glyph';
+import {
+  close as closeGlyph,
+  maximize as maximizeGlyph,
+  star as starGlyph,
+  verified as verifiedGlyph,
+} from '@ship-it-ui/icons/glyphs';
 import { forwardRef, useState, type ReactNode } from 'react';
 
 import { Avatar } from '../../components/Avatar';
 import { Badge } from '../../components/Badge';
 import { Button } from '../../components/Button';
+import { useOpenerFocus } from '../../components/Dialog/useOpenerFocus';
 import { Anchor } from '../../components/LinkProvider';
 import { Rating } from '../../components/Rating';
 import { cn } from '../../utils/cn';
 import { JsonLd } from '../../utils/JsonLd';
+import { TAP_AREA } from '../../utils/tap-area';
 import { Carousel } from '../Carousel';
 import { Lightbox } from '../Lightbox';
 import type { ListingCardCta, ListingCardFlag, ListingCardSpec } from '../ListingCard';
@@ -276,6 +285,7 @@ export const ListingDetail = forwardRef<HTMLDivElement, ListingDetailProps>(func
   },
   ref,
 ) {
+  const { returnFocus } = useOpenerFocus(open);
   const [galleryIndex, setGalleryIndex] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const isSpec = variant === 'spec';
@@ -314,6 +324,7 @@ export const ListingDetail = forwardRef<HTMLDivElement, ListingDetailProps>(func
         />
         <RadixDialog.Content
           ref={ref}
+          onCloseAutoFocus={returnFocus}
           // Match `Dialog.tsx` precedent: only opt out of the
           // aria-describedby link when no description is provided, so the
           // dialog gets a real accessible description when one exists.
@@ -358,11 +369,12 @@ export const ListingDetail = forwardRef<HTMLDivElement, ListingDetailProps>(func
                   }
                 />
 
+                {/* The flag is a tint: an opaque surface keeps the photo from showing through. */}
                 {isSpec && flag ? (
-                  <div className="pointer-events-none absolute top-3 left-3 z-10">
+                  <div className="bg-panel pointer-events-none absolute top-3 left-3 z-10 flex rounded-full">
                     <span
                       className={cn(
-                        'text-caption inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-medium backdrop-blur',
+                        'text-caption inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-medium',
                         flagToneClass[flag.tone ?? 'accent'],
                         cls.flag,
                       )}
@@ -382,7 +394,7 @@ export const ListingDetail = forwardRef<HTMLDivElement, ListingDetailProps>(func
                     isSpec ? 'right-3 bottom-3' : 'top-3 left-3',
                   )}
                 >
-                  <IconGlyph name="maximize" size={14} />
+                  <Glyph icon={maximizeGlyph} size={14} />
                 </button>
 
                 {isSpec && !hidePhotoCounter && photos.length > 1 && (
@@ -451,7 +463,7 @@ export const ListingDetail = forwardRef<HTMLDivElement, ListingDetailProps>(func
                 )}
                 {rating !== undefined && (
                   <div className="text-text-muted text-body mt-1 flex items-center gap-2">
-                    <IconGlyph name="star" size={13} className="text-rating" />
+                    <Glyph icon={starGlyph} size={13} className="text-rating" />
                     <span className="text-text font-medium">{rating.toFixed(2)}</span>
                     {reviewCount !== undefined && <span>({reviewCount} reviews)</span>}
                     <Rating
@@ -505,7 +517,7 @@ export const ListingDetail = forwardRef<HTMLDivElement, ListingDetailProps>(func
                       <span>Hosted by {host.name}</span>
                       {host.verified && (
                         <Badge variant="ok" size="sm">
-                          <IconGlyph name="verified" size={11} /> Verified
+                          <Glyph icon={verifiedGlyph} size={11} /> Verified
                         </Badge>
                       )}
                     </div>
@@ -598,10 +610,11 @@ export const ListingDetail = forwardRef<HTMLDivElement, ListingDetailProps>(func
               aria-label="Close listing details"
               className={cn(
                 'bg-panel-2 hover:bg-panel-2/80 text-text-muted hover:text-text border-border focus-visible:ring-focus-ring absolute top-3 right-3 inline-grid h-9 w-9 cursor-pointer place-items-center rounded-full border outline-none focus-visible:ring-[3px]',
+                TAP_AREA,
                 cls.close,
               )}
             >
-              <IconGlyph name="close" size={16} />
+              <Glyph icon={closeGlyph} size={16} />
             </button>
           </RadixDialog.Close>
         </RadixDialog.Content>

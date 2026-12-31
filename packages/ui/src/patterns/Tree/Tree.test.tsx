@@ -1,6 +1,6 @@
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 
 import { Tree, type TreeItem } from './Tree';
@@ -32,6 +32,10 @@ const items: TreeItem[] = [
 ];
 
 describe('Tree', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   it('renders top-level nodes', () => {
     render(<Tree items={items} />);
     expect(screen.getByText('src')).toBeInTheDocument();
@@ -98,6 +102,19 @@ describe('Tree', () => {
 
     await userEvent.keyboard('{ArrowUp}');
     expect(screen.getByRole('treeitem', { name: /components/ })).toHaveFocus();
+  });
+
+  it('moves focus without `CSS.escape`, to an id that a selector would have to escape', async () => {
+    // jest-dom, which these tests load, brings `CSS.escape`. An app's tests may not.
+    vi.stubGlobal('CSS', undefined);
+    const quoted = [
+      { id: 'a', label: 'A' },
+      { id: 'b"]\\', label: 'B' },
+    ];
+    render(<Tree items={quoted} aria-label="files" />);
+    await userEvent.tab();
+    await userEvent.keyboard('{ArrowDown}');
+    expect(screen.getByRole('treeitem', { name: 'B' })).toHaveFocus();
   });
 
   it('ArrowRight on an expanded parent moves focus to the first child', async () => {

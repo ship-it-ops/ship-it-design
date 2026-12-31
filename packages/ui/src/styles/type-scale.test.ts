@@ -2,7 +2,7 @@
 import { fontSize } from '@ship-it-ui/tokens';
 import { beforeAll, describe, expect, it } from 'vitest';
 
-import { compileClasses } from '../test/compile-styles';
+import { compileClasses, styleCompiler } from '../test/compile-styles';
 
 /**
  * These tests compile the real stylesheet with Tailwind, because a class that
@@ -46,5 +46,41 @@ describe('type scale', () => {
       titleSm: '14px',
       title: '16px',
     });
+  });
+});
+
+describe('a line height set for one type step', () => {
+  // What `shipit build-tokens` writes for `lineHeight: { body: 1.6 }`.
+  const generated = `
+:root {
+  --line-height-body: 1.6;
+}
+
+@theme inline {
+  --text-body--line-height: var(--line-height-body);
+}
+`;
+  const lineHeight = 'line-height: var(--tw-leading, var(--line-height-body))';
+  let css = '';
+
+  beforeAll(async () => {
+    const compiler = await styleCompiler(generated);
+    css = compiler.build(['text-body', 'md:text-body', 'text-h1', 'leading-tight']);
+  });
+
+  it('is used by the class of that step, with and without a breakpoint', () => {
+    expect(css).toContain('--line-height-body: 1.6;');
+    expect(ruleFor(css, 'text-body')).toContain('font-size: var(--font-size-body)');
+    expect(ruleFor(css, 'text-body')).toContain(lineHeight);
+    expect(ruleFor(css, 'md:text-body')).toContain(lineHeight);
+  });
+
+  it('leaves the other steps without a line height', () => {
+    expect(ruleFor(css, 'text-h1')).toContain('font-size: var(--font-size-h1)');
+    expect(ruleFor(css, 'text-h1')).not.toContain('line-height');
+  });
+
+  it('gives way to a `leading-*` class, which sets `--tw-leading`', () => {
+    expect(ruleFor(css, 'leading-tight')).toMatch(/--tw-leading: \S+;/);
   });
 });

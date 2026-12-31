@@ -26,7 +26,11 @@ export type ShipItConfig = {
     fontFamily?: { sans?: string; mono?: string; heading?: string };
     fontSize?: Partial<Record<FontSizeToken, string>>;
     fontWeight?: Partial<Record<FontWeightToken, number>>;
-    lineHeight?: Partial<Record<LineHeightToken, number>>;
+    /**
+     * The named line heights, and a line height for each type step. A step's
+     * own line height is used by its `text-*` class; unset, it changes nothing.
+     */
+    lineHeight?: Partial<Record<LineHeightToken | FontSizeToken, number>>;
     tracking?: Partial<Record<TrackingToken, string>>;
   };
   /**

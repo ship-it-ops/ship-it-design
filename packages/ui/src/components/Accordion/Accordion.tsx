@@ -1,8 +1,10 @@
 'use client';
 
 import * as RadixAccordion from '@radix-ui/react-accordion';
-import { DynamicIconGlyph, IconGlyph } from '@ship-it-ui/icons';
-import { forwardRef, type ReactNode } from 'react';
+import { DynamicIconGlyph } from '@ship-it-ui/icons';
+import { Glyph } from '@ship-it-ui/icons/glyph';
+import { caretDown as caretDownGlyph } from '@ship-it-ui/icons/glyphs';
+import { forwardRef, type ReactElement, type ReactNode } from 'react';
 
 import { cn } from '../../utils/cn';
 
@@ -46,8 +48,12 @@ export interface AccordionTriggerProps extends Omit<
   RadixAccordion.AccordionTriggerProps,
   'asChild'
 > {
-  /** Optional icon name rendered to the left of the trigger label. */
-  leadingIcon?: string;
+  /**
+   * Optional icon before the trigger label: a name from `@ship-it-ui/icons`, or an
+   * element of your own. An element keeps its own size and is hidden from screen
+   * readers. Names are drawn at 16px, so give an element the same.
+   */
+  leadingIcon?: string | ReactElement;
 }
 
 export const AccordionTrigger = forwardRef<HTMLButtonElement, AccordionTriggerProps>(
@@ -64,12 +70,18 @@ export const AccordionTrigger = forwardRef<HTMLButtonElement, AccordionTriggerPr
           )}
           {...props}
         >
-          {leadingIcon && (
-            <DynamicIconGlyph name={leadingIcon} size={16} className="text-text-dim shrink-0" />
-          )}
+          {typeof leadingIcon === 'string'
+            ? leadingIcon && (
+                <DynamicIconGlyph name={leadingIcon} size={16} className="text-text-dim shrink-0" />
+              )
+            : leadingIcon && (
+                <span aria-hidden className="text-text-dim inline-flex shrink-0">
+                  {leadingIcon}
+                </span>
+              )}
           <span className="flex-1">{children}</span>
-          <IconGlyph
-            name="caretDown"
+          <Glyph
+            icon={caretDownGlyph}
             size={16}
             className="text-text-dim shrink-0 transition-transform duration-(--duration-micro) group-data-[state=open]:rotate-180"
           />

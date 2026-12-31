@@ -2,10 +2,11 @@
 
 import { forwardRef, type FormEvent, type FormHTMLAttributes, type ReactNode } from 'react';
 
-import { Button } from '../../components/Button';
+import { Button, type ButtonProps } from '../../components/Button';
 import { Drawer, type DrawerProps } from '../../components/Dialog';
 import { StatusRegion } from '../../components/StatusRegion';
 import { useControllableState } from '../../hooks/useControllableState';
+import { focusQuietly } from '../../utils/quiet-focus';
 import { FocusKeepingButton } from '../FocusKeepingButton';
 
 /**
@@ -37,6 +38,11 @@ export interface FormDrawerProps {
   title: ReactNode;
   /** Supporting text under the title, announced as the drawer's accessible description. */
   description?: ReactNode;
+  /**
+   * Controls in the header, between the title and the close button. The drawer
+   * does not disable them while `submitting`.
+   */
+  actions?: ReactNode;
   /** Side the drawer slides in from. Defaults to `right`. */
   side?: DrawerProps['side'];
   /**
@@ -53,10 +59,18 @@ export interface FormDrawerProps {
    */
   theme?: DrawerProps['theme'];
   /**
-   * Called when the drawer has closed and focus is about to move. The drawer
-   * renders no trigger of its own, so without this focus falls to the page
-   * body: call `event.preventDefault()` and focus the button that opened the
-   * drawer.
+   * Called when the overlay has opened and focus is about to move into it. By
+   * default focus goes to the first field in the body, and in a group of radios
+   * to the checked one. Call `event.preventDefault()` and focus an element
+   * yourself to choose where it goes. Not called when an element inside has
+   * `autoFocus`: that element keeps focus.
+   */
+  onOpenAutoFocus?: DrawerProps['onOpenAutoFocus'];
+  /**
+   * Called when the overlay has closed and focus is about to move. By default
+   * focus returns to the element that had focus when it opened; for a menu
+   * item, to the menu's button. Call `event.preventDefault()` to send focus
+   * somewhere else yourself.
    */
   onCloseAutoFocus?: DrawerProps['onCloseAutoFocus'];
   /**
@@ -69,8 +83,18 @@ export interface FormDrawerProps {
   onSubmit?: (event: FormEvent<HTMLFormElement>) => void;
   /** Label of the submit button. Defaults to `'Save'`. */
   submitLabel?: ReactNode;
+  /**
+   * Variant of the submit button, such as `'destructive'` for a form that
+   * deletes. Default `'primary'`.
+   */
+  submitVariant?: ButtonProps['variant'];
   /** Label of the Cancel button. Defaults to `'Cancel'`. */
   cancelLabel?: ReactNode;
+  /**
+   * Accessible name of the close button. Defaults to the `close` word of
+   * the nearest `LabelsProvider`, else `'Close'`.
+   */
+  closeLabel?: string;
   /**
    * The form is being submitted. The submit button shows a spinner, is
    * `aria-disabled` and `aria-busy`, and keeps its focus; a screen reader hears
@@ -98,8 +122,52 @@ export interface FormDrawerProps {
     FormHTMLAttributes<HTMLFormElement>,
     'onSubmit' | 'onSubmitCapture' | 'action' | 'method' | 'encType' | 'target'
   >;
+  /**
+   * Classes for the element around the fields. Default `space-y-4`, which puts
+   * 16px between them; a value given here replaces it, for example
+   * `grid grid-cols-2 gap-4`.
+   */
+  bodyClassName?: string;
   /** The fields. */
   children?: ReactNode;
+}
+
+const FIELD_SELECTOR = 'input:not([type="hidden"]), select, textarea, button, [tabindex]';
+const SKIPPED_FIELD_SELECTOR = ':disabled, [tabindex="-1"]';
+const HIDDEN_SELECTOR = '[hidden], [inert], [aria-hidden="true"]';
+
+const canBeFocused = (element: HTMLElement) =>
+  !element.matches(SKIPPED_FIELD_SELECTOR) && !element.closest(HIDDEN_SELECTOR);
+
+/** The checked radio of the group a native radio is in, which is where Tab would go, or `field`. */
+function findCheckedRadio(field: HTMLElement, body: Element): HTMLElement {
+  if (!(field instanceof HTMLInputElement) || field.type !== 'radio' || !field.name) return field;
+  const checked = Array.from(
+    body.querySelectorAll<HTMLInputElement>('input[type="radio"]:checked'),
+  ).find((radio) => radio.name === field.name && radio.form === field.form);
+  return checked && canBeFocused(checked) ? checked : field;
+}
+
+/**
+ * Focuses the first control in the drawer's body that takes focus, and returns
+ * whether one did. `focus()` fails silently, on an element that is not
+ * displayed for example, so each candidate is checked after it. A `RadioGroup`
+ * or `SegmentedControl` passes the focus on to one of its items.
+ */
+function focusFirstField(drawer: HTMLElement): boolean {
+  const body = drawer.querySelector('[data-drawer-body]');
+  if (!body) return false;
+  for (const candidate of body.querySelectorAll<HTMLElement>(FIELD_SELECTOR)) {
+    if (!canBeFocused(candidate)) continue;
+    // The candidate itself too, for a checked radio that does not take focus.
+    for (const field of [findCheckedRadio(candidate, body), candidate]) {
+      // Quietly, so a Combobox stays closed; without scrolling, because the
+      // drawer is still sliding in.
+      focusQuietly(field, { preventScroll: true });
+      if (field.contains(document.activeElement)) return true;
+    }
+  }
+  return false;
 }
 
 export const FormDrawer = forwardRef<HTMLDivElement, FormDrawerProps>(function FormDrawer(
@@ -109,19 +177,24 @@ export const FormDrawer = forwardRef<HTMLDivElement, FormDrawerProps>(function F
     onOpenChange,
     title,
     description,
+    actions,
     side,
     size,
     width,
     theme,
+    onOpenAutoFocus,
     onCloseAutoFocus,
     onSubmit,
     submitLabel = 'Save',
+    submitVariant = 'primary',
     cancelLabel = 'Cancel',
+    closeLabel,
     submitting = false,
     submittingLabel = 'Saving your changes.',
     submitDisabled = false,
     footerStart,
     formProps,
+    bodyClassName = 'space-y-4',
     children,
   },
   ref,
@@ -144,6 +217,16 @@ export const FormDrawer = forwardRef<HTMLDivElement, FormDrawerProps>(function F
     else requestClose();
   };
 
+  const handleOpenAutoFocus = (event: Event) => {
+    onOpenAutoFocus?.(event);
+    if (event.defaultPrevented) return;
+    // Prevent Radix's own focus only once a field has it: with nothing
+    // focused, focus would stay on the page behind the drawer.
+    if (event.target instanceof HTMLElement && focusFirstField(event.target)) {
+      event.preventDefault();
+    }
+  };
+
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     // A native submit would navigate away from the page the drawer is on.
     event.preventDefault();
@@ -161,12 +244,15 @@ export const FormDrawer = forwardRef<HTMLDivElement, FormDrawerProps>(function F
       onOpenChange={handleOpenChange}
       title={title}
       description={description}
+      actions={actions}
       side={side}
       size={size}
       width={width}
       theme={theme}
+      onOpenAutoFocus={handleOpenAutoFocus}
       onCloseAutoFocus={onCloseAutoFocus}
       dismissible={!submitting}
+      closeLabel={closeLabel}
       form={{ ...formProps, onSubmit: handleSubmit }}
       footer={
         <>
@@ -176,6 +262,7 @@ export const FormDrawer = forwardRef<HTMLDivElement, FormDrawerProps>(function F
           </Button>
           <FocusKeepingButton
             type="submit"
+            variant={submitVariant}
             disabled={submitDisabled}
             // A submit from it while `submitting` is ignored by `handleSubmit`.
             busy={submitting}
@@ -187,7 +274,7 @@ export const FormDrawer = forwardRef<HTMLDivElement, FormDrawerProps>(function F
         </>
       }
     >
-      {children}
+      <div className={bodyClassName}>{children}</div>
     </Drawer>
   );
 });

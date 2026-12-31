@@ -1,6 +1,7 @@
 'use client';
 
-import { IconGlyph } from '@ship-it-ui/icons';
+import { Glyph } from '@ship-it-ui/icons/glyph';
+import { prev as prevGlyph } from '@ship-it-ui/icons/glyphs';
 import { forwardRef, type ReactNode } from 'react';
 
 import { cn } from '../../utils/cn';
@@ -23,14 +24,17 @@ export interface BackLinkProps extends Omit<
  * link is named by them alone.
  */
 export const BackLink = forwardRef<HTMLAnchorElement, BackLinkProps>(function BackLink(
-  { icon = <IconGlyph name="prev" />, className, children, ...props },
+  { icon = <Glyph icon={prevGlyph} />, className, children, ...props },
   ref,
 ) {
   return (
     <TextLink
       ref={ref}
       variant="muted"
-      className={cn('text-body-sm inline-flex items-center gap-1', className)}
+      className={cn(
+        'text-body-sm inline-flex min-h-[var(--tap-min)] min-w-[var(--tap-min)] items-center gap-1',
+        className,
+      )}
       {...props}
     >
       <span aria-hidden="true" className="inline-flex shrink-0">

@@ -1,10 +1,20 @@
 'use client';
 
-import { IconGlyph, type GlyphName } from '@ship-it-ui/icons';
+import type { IconData } from '@ship-it-ui/icons';
+import { Glyph } from '@ship-it-ui/icons/glyph';
+import {
+  circleCheck as circleCheckGlyph,
+  circleX as circleXGlyph,
+  close as closeGlyph,
+  info as infoGlyph,
+  warn as warnGlyph,
+} from '@ship-it-ui/icons/glyphs';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { forwardRef, type HTMLAttributes, type ReactNode } from 'react';
 
+import { useDefaultLabels } from '../../components/LabelsProvider/LabelsProvider';
 import { cn } from '../../utils/cn';
+import { TAP_AREA } from '../../utils/tap-area';
 
 /**
  * Alert — inline messaging block. Five tones (accent / info / ok / warn / err) with a
@@ -41,12 +51,12 @@ const iconColorClass: Record<AlertTone, string> = {
   err: 'text-err',
 };
 
-const defaultGlyph: Record<AlertTone, GlyphName> = {
-  accent: 'info',
-  info: 'info',
-  ok: 'circleCheck',
-  warn: 'warn',
-  err: 'circleX',
+const defaultGlyph: Record<AlertTone, IconData> = {
+  accent: infoGlyph,
+  info: infoGlyph,
+  ok: circleCheckGlyph,
+  warn: warnGlyph,
+  err: circleXGlyph,
 };
 
 export interface AlertProps
@@ -68,7 +78,10 @@ export interface AlertProps
    * the tree in this handler.
    */
   onDismiss?: () => void;
-  /** Accessible name of the dismiss button. Default `'Dismiss'`. */
+  /**
+   * Accessible name of the dismiss button. Defaults to the `dismiss` word of
+   * the nearest `LabelsProvider`, else `'Dismiss'`.
+   */
   dismissLabel?: string;
   /**
    * Aria-live behavior for the alert. Default `'polite'`.
@@ -90,7 +103,7 @@ export const Alert = forwardRef<HTMLDivElement, AlertProps>(function Alert(
     icon,
     action,
     onDismiss,
-    dismissLabel = 'Dismiss',
+    dismissLabel,
     live = 'polite',
     className,
     children,
@@ -98,6 +111,8 @@ export const Alert = forwardRef<HTMLDivElement, AlertProps>(function Alert(
   },
   ref,
 ) {
+  const labels = useDefaultLabels();
+  const label = dismissLabel === undefined ? labels.dismiss : dismissLabel;
   const t = (tone ?? 'accent') as AlertTone;
   return (
     <div
@@ -111,7 +126,7 @@ export const Alert = forwardRef<HTMLDivElement, AlertProps>(function Alert(
       {...props}
     >
       <span aria-hidden className={cn('mt-[1px] text-[14px] leading-none', iconColorClass[t])}>
-        {icon ?? <IconGlyph name={defaultGlyph[t]} size={14} />}
+        {icon ?? <Glyph icon={defaultGlyph[t]} size={14} />}
       </span>
       <div className="min-w-0 flex-1">
         {title && <div className="font-medium">{title}</div>}
@@ -122,11 +137,14 @@ export const Alert = forwardRef<HTMLDivElement, AlertProps>(function Alert(
       {onDismiss && (
         <button
           type="button"
-          aria-label={dismissLabel}
+          aria-label={label}
           onClick={() => onDismiss()}
-          className="text-text-dim hover:text-text focus-visible:ring-focus-ring grid h-[24px] w-[24px] shrink-0 place-items-center rounded-sm outline-none focus-visible:ring-[3px]"
+          className={cn(
+            'text-text-dim hover:text-text focus-visible:ring-focus-ring relative grid h-[24px] w-[24px] shrink-0 place-items-center rounded-sm outline-none focus-visible:ring-[3px]',
+            TAP_AREA,
+          )}
         >
-          <IconGlyph name="close" size={14} />
+          <Glyph icon={closeGlyph} size={14} />
         </button>
       )}
     </div>

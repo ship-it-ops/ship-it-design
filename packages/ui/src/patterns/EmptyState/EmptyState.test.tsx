@@ -1,5 +1,6 @@
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { createRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 
@@ -123,5 +124,50 @@ describe('EmptyState announceKey', () => {
     rerender(renderKeyed(1));
 
     expect(screen.getByRole('alert')).toBe(alertBefore);
+  });
+});
+
+describe('EmptyState titleRef', () => {
+  it('gives the heading to the ref, and the heading takes focus from script', () => {
+    const titleRef = createRef<HTMLHeadingElement>();
+    render(<EmptyState title="No services yet" titleRef={titleRef} />);
+    const heading = screen.getByRole('heading', { name: 'No services yet' });
+    expect(titleRef.current).toBe(heading);
+    act(() => titleRef.current!.focus());
+    expect(heading).toHaveFocus();
+    expect(heading).toHaveAttribute('tabindex', '-1');
+    expect(heading).toHaveClass('outline-none', 'text-title-sm');
+  });
+
+  it('without titleRef the heading takes no focus', () => {
+    render(<EmptyState title="No services yet" />);
+    const heading = screen.getByRole('heading', { name: 'No services yet' });
+    expect(heading).not.toHaveAttribute('tabindex');
+    expect(heading).not.toHaveClass('outline-none');
+  });
+});
+
+describe('EmptyState title of null', () => {
+  it.each(['off', 'assertive'] as const)('draws no heading with live="%s"', (live) => {
+    render(<EmptyState live={live} title={null} description="Connect a code source to start." />);
+    expect(screen.queryByRole('heading')).toBeNull();
+    expect(screen.getByText('Connect a code source to start.')).toBeInTheDocument();
+  });
+});
+
+describe('EmptyState plain', () => {
+  const box = ['rounded-base', 'border', 'border-dashed', 'border-border', 'bg-panel', 'p-6'];
+  const column = ['flex', 'flex-col', 'items-center', 'gap-[10px]', 'text-center'];
+
+  it('has no border, background, radius or padding, and keeps the centred column', () => {
+    const { container } = render(<EmptyState plain title="No services yet" className="py-4" />);
+    const root = container.firstElementChild!;
+    for (const name of box) expect(root).not.toHaveClass(name);
+    expect(root).toHaveClass(...column, 'py-4');
+  });
+
+  it('without plain draws the box around the column', () => {
+    const { container } = render(<EmptyState title="No services yet" />);
+    expect(container.firstElementChild).toHaveClass(...box, ...column);
   });
 });

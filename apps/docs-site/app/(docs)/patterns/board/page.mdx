@@ -46,10 +46,39 @@ focus returns to the card's handle.
 
 A column with `acceptsDrop: false` takes no card from another column, by
 dragging or from the menu: a dragged card passes over it, and its menu does
-not offer it. Its own cards can still move within it, leave it, and come
-back to it in the same drag.
+not offer it. Its own cards can still leave it and come back to it in the
+same drag, and move within it unless one of the rules below keeps their
+order.
 
 <LivePreview example="board/closed-column" />
+
+## Refusing a move
+
+Two more rules refuse moves. Like `acceptsDrop: false`, they hold for a
+drag, the menu and the "Move to…" dialog alike.
+
+- **`canMove(item, toColumn)`** decides card by card. Return `false` and the
+  column is closed to that card: a drag passes over it, and the menu and the
+  dialog leave it out. For the column the card is in, `false` means the card
+  keeps its place there; it can still leave, and come back to that place in
+  the same drag.
+- **`reorderable: false`** on a column keeps the order of its cards, such as
+  one sorted by date. Nothing moves aside while one of them is dragged over
+  the others, and its menu leaves out the four moves within the column. Its
+  cards can still leave, and a card from another column enters where it is
+  dropped.
+
+Both can only refuse: `canMove` does not open a column with
+`acceptsDrop: false`, or let the cards of one with `reorderable: false`
+change places. A card that may never move is better given no `handle`: leave
+it out in `renderCard`, so nobody finds a handle that does nothing.
+
+Here only cards marked as tested may join "In review", and "Done" is sorted
+by date, newest first. `onMove` applies the move and sorts "Done" at once, so
+a card dropped there goes to its place by date. In a column with
+`reorderable: false`, the board announces the place the card is given.
+
+<LivePreview example="board/move-rules" />
 
 ## Saving a move
 
@@ -135,15 +164,16 @@ with `useCallback`, so the board can skip the cards that did not change.
 
 Each entry of `columns` is a `BoardColumn`:
 
-| Field         | What it is                                                                                                 |
-| ------------- | ---------------------------------------------------------------------------------------------------------- |
-| `id`          | Unique on the board, and different from every card's id.                                                   |
-| `title`       | The column's heading, also read aloud in announcements and shown in the move menu.                         |
-| `items`       | The column's cards, in the order to show them.                                                             |
-| `header`      | Optional. Shown beside the heading, such as a count.                                                       |
-| `lead`        | Optional. Shown between the heading and the cards.                                                         |
-| `footer`      | Optional. Shown below the cards, such as an "Add card" button.                                             |
-| `empty`       | Optional. Shown in the column's list when it has no cards.                                                 |
-| `acceptsDrop` | Optional. `false`: the column takes no card from another column. Its own cards still move. Default `true`. |
+| Field         | What it is                                                                                                                                            |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`          | Unique on the board, and different from every card's id.                                                                                              |
+| `title`       | The column's heading, also read aloud in announcements and shown in the move menu.                                                                    |
+| `items`       | The column's cards, in the order to show them.                                                                                                        |
+| `header`      | Optional. Shown beside the heading, such as a count.                                                                                                  |
+| `lead`        | Optional. Shown between the heading and the cards.                                                                                                    |
+| `footer`      | Optional. Shown below the cards, such as an "Add card" button.                                                                                        |
+| `empty`       | Optional. Shown in the column's list when it has no cards.                                                                                            |
+| `acceptsDrop` | Optional. `false`: the column takes no card from another column. Its own cards still move. Default `true`.                                            |
+| `reorderable` | Optional. `false`: the column's cards cannot change their order in it. They can still leave, and others enter where they are dropped. Default `true`. |
 
 <EditOnGithub source="apps/docs-site/app/(docs)/patterns/board/page.mdx" />

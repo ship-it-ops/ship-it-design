@@ -84,10 +84,64 @@ describe('SegmentedControl', () => {
     );
   });
 
+  // Radix shifts the native input it renders in a form by its own width, which puts it
+  // outside the control. jsdom has no layout: the Chrome check `rtl-controls-fit` measures this.
+  it('does not shift the hidden input it renders in a form', () => {
+    const { container } = render(
+      <form>
+        <SegmentedControl options={[...options]} aria-label="Rate period" />
+      </form>,
+    );
+    expect(container.querySelector('input')!.parentElement).toHaveClass(
+      '[&>input]:transform-none!',
+    );
+  });
+
   it('has no a11y violations', async () => {
     const { container } = render(
       <SegmentedControl options={[...options]} defaultValue="day" aria-label="Rate period" />,
     );
+    expect(await axe(container)).toHaveNoViolations();
+  });
+});
+
+describe('SegmentedControl option icons', () => {
+  it('looks a string up as an icon name', () => {
+    render(
+      <SegmentedControl
+        options={[{ value: 'list', label: 'List', icon: 'list' }]}
+        aria-label="View"
+      />,
+    );
+    const option = screen.getByRole('radio', { name: 'List' });
+    // The glyph is a direct child of the option, with no wrapper around it.
+    const glyph = option.querySelector(':scope > svg');
+    expect(glyph).toHaveAttribute('aria-hidden', 'true');
+    expect(glyph).toHaveAttribute('width', '14px');
+  });
+
+  it('draws an element, hidden from screen readers and out of the name', async () => {
+    const { container } = render(
+      <SegmentedControl
+        options={[
+          {
+            value: 'map',
+            label: 'Map',
+            icon: (
+              <svg data-testid="own-icon" role="img" width={14} height={14}>
+                <title>Folded paper</title>
+              </svg>
+            ),
+          },
+        ]}
+        aria-label="View"
+      />,
+    );
+    expect(screen.getByRole('radio')).toHaveAccessibleName('Map');
+    const wrapper = screen.getByTestId('own-icon').parentElement;
+    expect(wrapper).toHaveAttribute('aria-hidden', 'true');
+    expect(wrapper).toHaveClass('inline-flex', 'shrink-0');
+    expect(screen.queryByRole('img')).not.toBeInTheDocument();
     expect(await axe(container)).toHaveNoViolations();
   });
 });
@@ -208,5 +262,29 @@ describe('SegmentedControl in a Field', () => {
       </Field>,
     );
     expect(await axe(container)).toHaveNoViolations();
+  });
+});
+
+describe('SegmentedControl at touch density', () => {
+  it.each([
+    ['sm', 'h-7'],
+    ['md', 'h-9'],
+  ] as const)('gives the segments the minimum size and lets the %s box grow', (size, height) => {
+    render(<SegmentedControl options={[...options]} size={size} aria-label="Rate period" />);
+    // The height stays a height, so a taller neighbour in a row does not stretch the box.
+    expect(screen.getByRole('radiogroup')).toHaveClass(height, 'min-h-fit');
+    for (const segment of screen.getAllByRole('radio')) {
+      expect(segment).toHaveClass(
+        'min-h-[var(--tap-min)]',
+        'min-w-[var(--tap-min)]',
+        'justify-center',
+      );
+    }
+  });
+
+  it('keeps a height the caller gives', () => {
+    render(<SegmentedControl options={[...options]} className="h-12" aria-label="Rate period" />);
+    expect(screen.getByRole('radiogroup')).toHaveClass('h-12', 'min-h-fit');
+    expect(screen.getByRole('radiogroup')).not.toHaveClass('h-9');
   });
 });

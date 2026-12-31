@@ -464,6 +464,33 @@ describe('NavItem badgeLabel', () => {
   });
 });
 
+describe('NavItem with an empty badge', () => {
+  it.each([
+    ['false', false],
+    ['an empty string', ''],
+  ])('draws no pill and says no badgeLabel words for %s', (_name, badge) => {
+    render(<NavItem label="Inbox" badge={badge} badgeLabel="0 unread" />);
+    const item = screen.getByRole('button');
+    expect(item).toHaveAccessibleName('Inbox');
+    expect(item.querySelector('.font-mono')).toBeNull();
+  });
+
+  it('draws 0 and says its badgeLabel words', () => {
+    render(<NavItem label="Inbox" badge={0} badgeLabel="0 unread" />);
+    expect(screen.getByText('0')).toHaveClass('font-mono');
+    expect(screen.getByRole('button')).toHaveAccessibleName('Inbox, 0 unread');
+  });
+});
+
+describe('NavItem icon slot', () => {
+  it('grows with its icon and does not shrink', () => {
+    render(<NavItem icon="⌂" label="Home" />);
+    const slot = screen.getByText('⌂');
+    expect(slot).toHaveClass('min-w-[14px]', 'shrink-0');
+    expect(slot).not.toHaveClass('w-[14px]');
+  });
+});
+
 describe('NavItem in a collapsed rail', () => {
   beforeEach(() => navigate.mockReset());
   afterEach(() => vi.restoreAllMocks());
@@ -876,5 +903,27 @@ describe('a collapsed rail', () => {
     expect(
       await axe(document.body, { rules: { region: { enabled: false } } }),
     ).toHaveNoViolations();
+  });
+});
+
+describe('the sidebar at touch density', () => {
+  it('gives a NavItem the minimum height, as a link and as a button', () => {
+    render(
+      <>
+        <NavItem label="Home" href="/home" />
+        <NavItem label="Search" />
+      </>,
+    );
+    expect(screen.getByRole('link', { name: 'Home' })).toHaveClass('min-h-[var(--tap-min)]');
+    expect(screen.getByRole('button', { name: 'Search' })).toHaveClass('min-h-[var(--tap-min)]');
+  });
+
+  it('gives the toggle of a collapsible NavSection the minimum height', () => {
+    render(
+      <NavSection label="Workspace" collapsible>
+        <NavItem label="Home" href="/home" />
+      </NavSection>,
+    );
+    expect(screen.getByRole('button', { name: 'Workspace' })).toHaveClass('min-h-[var(--tap-min)]');
   });
 });

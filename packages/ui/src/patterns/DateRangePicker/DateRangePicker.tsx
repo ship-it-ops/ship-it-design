@@ -1,12 +1,15 @@
 'use client';
 
 import * as RadixPopover from '@radix-ui/react-popover';
-import { IconGlyph } from '@ship-it-ui/icons';
+import { Glyph } from '@ship-it-ui/icons/glyph';
+import { calendar as calendarGlyph } from '@ship-it-ui/icons/glyphs';
 import { forwardRef, useId, useState, type AriaAttributes, type ReactNode } from 'react';
 
 import { useFieldControl } from '../../components/Field';
 import { useControllableState } from '../../hooks/useControllableState';
 import { cn } from '../../utils/cn';
+import { FIELD_SIZE_CLASSES, type FieldSize } from '../../utils/field-size';
+import { withStickyTriggerFocus } from '../../utils/sticky-focus';
 import { Calendar, type DateRange } from '../DatePicker/Calendar';
 
 /**
@@ -31,6 +34,12 @@ export interface DateRangePickerProps {
   format?: (d: Date) => string;
   /** Pixel width of the trigger. */
   width?: number | string;
+  /**
+   * The trigger's height, side padding, text size and corners: those of a `Select`
+   * or an `Input` of the same `size`. Without it the trigger keeps its own padding,
+   * and is at least 52px high at touch density.
+   */
+  size?: FieldSize;
   disabled?: boolean;
   /** Optional disable predicate forwarded to each Calendar. */
   isDateDisabled?: (date: Date) => boolean;
@@ -62,6 +71,7 @@ export const DateRangePicker = forwardRef<HTMLButtonElement, DateRangePickerProp
       placeholder = 'Pickup → Return',
       format = defaultFormat,
       width = 320,
+      size,
       disabled,
       isDateDisabled,
       'aria-label': ariaLabel,
@@ -118,7 +128,10 @@ export const DateRangePicker = forwardRef<HTMLButtonElement, DateRangePickerProp
             aria-label={label}
             aria-labelledby={labelledBy}
             className={cn(
-              'bg-panel text-text text-body flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-left outline-none',
+              'bg-panel text-text flex cursor-pointer items-center gap-2 border text-left outline-none',
+              size
+                ? [FIELD_SIZE_CLASSES[size], 'rounded-[var(--field-radius)]']
+                : 'min-h-[var(--picker-min-h)] rounded-md px-3 py-2 text-[length:var(--field-text-md)]',
               'transition-[border,box-shadow] duration-(--duration-micro)',
               'hover:bg-panel-2',
               'focus-visible:ring-[3px]',
@@ -129,8 +142,8 @@ export const DateRangePicker = forwardRef<HTMLButtonElement, DateRangePickerProp
             )}
             style={{ width }}
           >
-            <IconGlyph
-              name="calendar"
+            <Glyph
+              icon={calendarGlyph}
               size={14}
               className={cn(value?.from ? 'text-accent-text' : 'text-text-dim', 'shrink-0')}
             />
@@ -141,6 +154,7 @@ export const DateRangePicker = forwardRef<HTMLButtonElement, DateRangePickerProp
         </RadixPopover.Trigger>
         <RadixPopover.Portal>
           <RadixPopover.Content
+            onCloseAutoFocus={withStickyTriggerFocus()}
             // Radix renders the popover as a dialog, which needs a name: the
             // field's label, or else the trigger's own name.
             aria-labelledby={fieldLabelId}

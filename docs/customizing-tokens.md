@@ -55,7 +55,7 @@ The Ship-It DS ships with sensible defaults for color and typography. Consumer a
    import './.ship-it/tokens.css'; // your overrides
    ```
 
-   CSS variables on `:root` cascade by source order, so the override import wins.
+   CSS variables on `:root` cascade by source order, so the override import wins. If the config sets a line height for a type step, import the file from your stylesheet instead: see [Line heights](#line-heights).
 
 5. **Commit both `ship-it.config.ts` and `.ship-it/tokens.css`.** The generated file is small and auditable; committing it means a fresh `git clone && pnpm build` works without running the CLI first.
 
@@ -64,7 +64,7 @@ The Ship-It DS ships with sensible defaults for color and typography. Consumer a
 **Color** — every semantic role in `colorSemanticDark` and `colorSemanticLight`:
 `bg`, `panel`, `panel-2`, `border`, `borderStrong`, `text`, `textMuted`, `textDim`, `accent`, `accentText`, `accentDim`, `accentGlow`, `accentSoft`, `accentSoftText`, `onAccent`, `focusRing`, `primary`, `onPrimary`, `ok`, `warn`, `err`, `info`, `purple`, `pink`, plus on-color foregrounds (`okFg`, `warnFg`, `errFg`, `infoFg`), CTA gradient stops, marketplace semantics (`rating`, `verified`, `sale`), and `accentH`. `okText`, `warnText`, `errText` and `infoText` are not on-color foregrounds: they are the roles for status-coloured words on a surface. Set a status colour and its text role together, `ok` with `okText`, `warn` with `warnText` and `err` with `errText`; the CLI warns when a status colour is overridden without its text role. Colours are set per theme, under `color.dark` and `color.light`; a dark value never applies to the light theme.
 
-**Typography** — `fontFamily.sans` / `.mono` / `.heading`, `fontSize.*`, `fontWeight.*`, `lineHeight.*`, `tracking.*`. `heading` is the family titles use (`font-heading`); it falls back to the sans stack when not set. Most text inside the components reads the type scale, so `fontSize.*` changes component text too. Icon glyphs drawn as characters, and text at a size the scale has no step for, keep pixel sizes, such as the 20px `OTP` digits or the 26px `StatCard` metric; a `fontSize.*` override does not reach them.
+**Typography** — `fontFamily.sans` / `.mono` / `.heading`, `fontSize.*`, `fontWeight.*`, `lineHeight.*`, `tracking.*`. `heading` is the family titles use (`font-heading`); it falls back to the sans stack when not set. Most text inside the components reads the type scale, so `fontSize.*` changes component text too. Icon glyphs drawn as characters, and text at a size the scale has no step for, keep pixel sizes, such as the 20px `OTP` digits or the 26px `StatCard` metric; a `fontSize.*` override does not reach them. `lineHeight.*` also takes the type steps: see [Line heights](#line-heights).
 
 **Density** — `density.comfortable` and `density.touch`, each a partial map of the density tokens, written as `--density-comfortable-<key>` and `--density-touch-<key>` on `:root`. A value is a length. See [Density](#density).
 
@@ -73,6 +73,33 @@ The Ship-It DS ships with sensible defaults for color and typography. Consumer a
 **Shadow** — `shadow.dark` and `shadow.light`, each with `sm`, `base` and `lg`, written as `--shadow-sm`, `--shadow` and `--shadow-lg` for that theme.
 
 The TS schema enforces the closed key set — typos are compile errors. An unknown top-level key is ignored with a warning. To add a brand-new semantic role (e.g., `tier-gold`), fork the tokens package rather than working around the config.
+
+### Line heights
+
+`lineHeight` takes the same step names as `fontSize`, so a step can carry its own line height:
+
+```ts
+typography: {
+  fontSize: { body: '15px' },
+  lineHeight: { body: 1.6 },
+},
+```
+
+`text-body` then sets both. A step you do not set changes nothing: its class sets only the font size.
+
+Import the generated file from the stylesheet that imports `globals.css`, after it. The path is relative to that stylesheet:
+
+```css
+@import '@ship-it-ui/ui/styles/globals.css';
+@import './.ship-it/tokens.css';
+```
+
+Tailwind reads the line heights of the steps from there. An import from a script sets every other override, but not these.
+
+- A `leading-*` class on the element wins over the step's line height. In `cn(...)` it must come after the size, as in `cn('text-body', 'leading-[1.3]')`: a size that comes later removes it.
+- Components that use the class of the step take the line height too, so rows and controls without a fixed height can grow.
+- `lineHeight.tight`, `.snug`, `.normal` and `.relaxed` are variables, such as `var(--line-height-tight)`. No `leading-*` class reads them: `leading-tight` is Tailwind's own value.
+- The mobile steps (`text-m-*`) and text sized by a density token are not covered.
 
 ## Roles
 
@@ -119,21 +146,76 @@ npx shipit build-tokens --check
 - every text role (`text`, `textMuted`, `textDim`, `accentText`, `okText`, `warnText`, `errText`, `infoText`) on `bg`, `panel` and `panel-2`;
 - `accentText` on `accentDim` and `accentSoftText` on `accentSoft`, each laid over every surface;
 - text on each solid fill: `onPrimary` on `primary`, `onAccent` on `accent`, `okFg` on `ok`, `warnFg` on `warn`, `errFg` on `err`, `infoFg` on `info`;
-- `primary`, `focusRing`, `ok`, `warn`, `err` and `info` against `bg`, `panel` and `panel-2`.
+- `primary`, `focusRing`, `ok`, `warn`, `err` and `info` against `bg`, `panel` and `panel-2`;
+- text on the tints that components draw, reported apart: see [Text on tints](#text-on-tints).
 
 Text must reach **4.5:1** (WCAG 1.4.3); fills and the focus ring must reach **3:1** (WCAG 1.4.11). `accent` against a surface is not measured, because `accent` is for marks rather than text or controls; if a mark in your app must stand out on its own, check it yourself.
 
 The check reads hex, the fourteen basic colour keywords the config accepts (such as `black`, `white`, `red`), `rgb()`/`rgba()`, `hsl()`/`hsla()`, `hwb()`, `oklch()`, `transparent`, `color-mix(in oklab | oklch | srgb, <colour> P%, transparent)`, and `var(--color-<name>)` aliases to another role. It cannot read other forms, such as `lab()`, `lch()` or `color()`. A pair it cannot read is printed with `?` and fails the check, unless you pass `--allow-unverified`.
 
-It prints each failing pair (`✗`) and each unreadable pair (`?`), then a summary line:
+It prints each failing pair (`✗`) and each unreadable pair (`?`), then a summary line, which is the last line of the report:
 
 ```
 contrast: 108 pairs, 0 failing, 0 unverified
 ```
 
-and exits 1 when any pair fails or cannot be read. The check runs even when there is no config file, and after each rebuild under `--watch`.
+and exits 1 when any of these pairs fails or cannot be read. The check runs even when there is no config file, and after each rebuild under `--watch`.
 
-`--check` and the `primary`, `onPrimary`, `info`, `infoFg`, `infoText`, `radius`, `shadow` and `typography.fontFamily.heading` keys need the release of `@ship-it-ui/tokens` that follows 0.0.10. An older CLI rejects `--check` as an unknown argument, and an older config type rejects the new keys. **A run that does not print a `contrast:` summary line checked nothing.**
+`--check`, `--strict-tints`, the step names under `typography.lineHeight`, and the `primary`, `onPrimary`, `info`, `infoFg`, `infoText`, `radius`, `shadow` and `typography.fontFamily.heading` keys need the release of `@ship-it-ui/tokens` that follows 0.0.10. An older CLI rejects `--check` or `--strict-tints` as an unknown argument, and an older config type rejects the new keys. **A run that does not print a `contrast:` summary line checked nothing.**
+
+### Text on tints
+
+Badges, banners and listing cards put status text on a tint: the status colour at a low opacity over the surface behind it. `--check` measures these over `bg`, `panel` and `panel-2` in both themes:
+
+- **15%**, as in badges: `okText`, `warnText`, `errText` and `infoText`, each on its own colour;
+- **18%**, as in banners: the same four, and `accentText` on `accent`;
+- **25%**, as in listing cards: `okText` and `warnText`.
+
+It prints a line starting with `~` for each pair below 4.5:1 and a `?` line for each it cannot read, then a `tints:` summary, all before the lines above:
+
+```
+~ light: okText on 25% ok over panel-2 4.37:1 (below 4.5:1)
+tints: 66 pairs, 1 below 4.5:1, 0 unverified
+```
+
+These lines do not change the exit code. To make them count, add `--strict-tints`:
+
+```bash
+npx shipit build-tokens --check --strict-tints
+```
+
+The command then also exits 1 when text on a tint is below 4.5:1, or cannot be read and `--allow-unverified` is not given. `--strict-tints` without `--check` is an error.
+
+## Names shared with Tailwind
+
+Some of our steps have the name of a Tailwind step and another value. The class compiles either way, so the difference shows only on the page.
+
+**Spacing**, for every class that takes a step (`p-`, `m-`, `gap-`, `h-`, `w-`, `leading-` and the rest):
+
+| Step             | Here                       | Tailwind's |
+| ---------------- | -------------------------- | ---------- |
+| `1` to `4`       | 4px, 8px, 12px, 16px       | the same   |
+| `5`              | 22px                       | 20px       |
+| `6`              | 28px                       | 24px       |
+| `8`              | 40px                       | 32px       |
+| any other number | Tailwind's multiple of 4px | the same   |
+
+So `7` (28px) equals `6`, and `9` (36px) is smaller than `8`. Where you need Tailwind's value, write it out: `p-[20px]`. Spacing is not part of the config.
+
+**Letter-spacing**:
+
+| Class              | Here    | Tailwind's |
+| ------------------ | ------- | ---------- |
+| `tracking-xtight`  | -0.9px  | none       |
+| `tracking-tighter` | -0.05em | the same   |
+| `tracking-tight`   | -0.3px  | -0.025em   |
+| `tracking-normal`  | 0       | the same   |
+| `tracking-wide`    | 1.4px   | 0.025em    |
+| `tracking-wider`   | 0.05em  | the same   |
+| `tracking-widest`  | 0.1em   | the same   |
+| `tracking-xwide`   | 1.8px   | none       |
+
+Ours are lengths in px, so they do not grow with the text. `tracking.*` in the config changes them.
 
 ## Theme scopes
 
@@ -213,6 +295,8 @@ The prop is intentionally a distinct name (rather than overloading `variant`) so
 The same caveat applies to `--accent-h`: rotating the hue keeps the accent ramp internally consistent, but the accent-derived light/dark contrasts can drift at extreme hues.
 
 **Overriding `fontFamily.sans` or `fontFamily.heading` does not load the font.** The DS self-hosts Geist via `@fontsource-variable`. When you swap to a different font, you're responsible for loading it (`next/font`, `@fontsource`, CDN, custom `@font-face`). The CLI does not check for a matching `@font-face`: a font that is not loaded silently falls back to the next family in the stack.
+
+**`globals.css` still ships the DS fonts when you use your own.** Import `@ship-it-ui/ui/styles/globals.no-fonts.css` in its place to leave them out, and name your fonts with `typography.fontFamily`. `font-mono` and the three display families (`font-display-tech`, `font-display-bold`, `font-display-serif`) then have no file either, so each falls to the next family in its stack unless your app loads one.
 
 ## Reference
 

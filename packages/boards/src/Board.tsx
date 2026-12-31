@@ -10,7 +10,12 @@ import {
   type DragOverEvent,
   type DragStartEvent,
 } from '@dnd-kit/core';
-import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
+import {
+  SortableContext,
+  useSortable,
+  verticalListSortingStrategy,
+  type SortingStrategy,
+} from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { cn, Heading, StatusRegion, type HeadingLevel } from '@ship-it-ui/ui';
 import {
@@ -41,6 +46,7 @@ import {
 import type { PendingMove } from './feedback';
 import { defaultSortableLabels, withDefaultLabels, type SortableLabels } from './labels';
 import {
+  columnsFor,
   menuMoves,
   moveCard,
   neighbours,
@@ -74,6 +80,12 @@ export interface BoardColumn<T> {
    * cards can still leave it and move within it. Default `true`.
    */
   acceptsDrop?: boolean;
+  /**
+   * `false`: the column's cards cannot change their order in it, by dragging or from the menu.
+   * They can still leave it, and a card from another column enters where it is dropped, unless
+   * `acceptsDrop` is `false`. Default `true`.
+   */
+  reorderable?: boolean;
 }
 
 /** What `renderCard` is told about the card it renders, besides the item. */
@@ -103,6 +115,16 @@ export interface BoardProps<T> extends Omit<HTMLAttributes<HTMLElement>, 'childr
    */
   onMove: (move: BoardMove) => void | false;
   /**
+   * Whether a card may move to the column with the id `toColumn`; for the column the card is in,
+   * whether it may change its place there. The card's menu and its "Move to…" dialog leave out
+   * what this refuses, a dragged card passes over a column it refuses, and a move it refuses only
+   * as it is made is announced as not moved. It can only refuse: a column with
+   * `acceptsDrop: false` or `reorderable: false` stays so whatever this returns. Called while a card's menu or dialog is
+   * open, when a drag starts and just before a move is made, so keep it quick and free of side
+   * effects.
+   */
+  canMove?: (item: T, toColumn: string) => boolean;
+  /**
    * Called with each sentence the board announces to screen readers, never an empty one: for a
    * page that also shows it (a status line, a toast).
    */
@@ -122,11 +144,13 @@ type RenderCard = (item: unknown, state: BoardCardState) => ReactNode;
 /** What the card whose menu is open needs. Worked out for that card only. */
 interface OpenMenu {
   enabled: Readonly<Record<MenuMove, boolean>>;
+  /** Whether the card's column can be reordered: without it, the menu leaves the four moves out. */
+  reorder: boolean;
   columnTargets: readonly { id: string; title: string }[];
   onMove: (id: string, move: MenuMove) => void;
   onMoveToColumn: (column: string) => void;
-  /** Opens the card's "Move to…" dialog. */
-  onMoveTo: (theme: string | undefined) => void;
+  /** Opens the card's "Move to…" dialog. Left out when the dialog would have no column to offer. */
+  onMoveTo?: (theme: string | undefined) => void;
 }
 
 /** What every card on the board is given: one object, equal across renders that change none of it. */
@@ -148,6 +172,9 @@ const NO_MOVE = () => undefined;
 const READ_ONLY: BoardCardState = { handle: null, dragging: false };
 
 const NO_IDS: readonly string[] = [];
+
+/** Moves no card aside: for the dragged card's own column when its order is kept. */
+const keepOrder: SortingStrategy = () => null;
 
 /**
  * The columns of `data`, each with its ids taken from `local` (the layout of a drag under way,
@@ -177,20 +204,24 @@ function shownFrom(
 /**
  * `layout` with the card `id` moved into the column `over` belongs to, when that is another
  * column: at its end when `over` is the column itself, else before the card `over`, or after it
- * when `below`. Within the card's own column nothing changes: the sorting strategy shows it.
+ * when `below`. In the column of `kept`, it goes back to that place instead, wherever `over` is.
+ * Within the column the card is in nothing changes: the sorting strategy shows it.
  */
 function moveOver(
   layout: readonly ColumnIds[],
   id: string,
   over: string,
   below: boolean,
+  kept: Place | null,
 ): readonly ColumnIds[] {
   const from = placeOf(layout, id);
   const target =
     layout.find((column) => column.id === over) ??
     layout.find((column) => column.ids.includes(over));
   if (!from || !target || target.id === from.column) return layout;
-  const index = target.id === over ? target.ids.length : target.ids.indexOf(over) + (below ? 1 : 0);
+  let index = target.ids.length;
+  if (target.id === kept?.column) index = kept.index;
+  else if (target.id !== over) index = target.ids.indexOf(over) + (below ? 1 : 0);
   return layout.map((column) => {
     if (column.id === from.column) {
       return { ...column, ids: column.ids.filter((other) => other !== id) };
@@ -240,6 +271,7 @@ const BoardCard = memo(function BoardCard({
       labels={shared.labels}
       open={menu !== null}
       enabled={menu ? menu.enabled : NO_MOVES}
+      reorder={menu?.reorder}
       columnTargets={menu?.columnTargets}
       onMoveToColumn={menu?.onMoveToColumn}
       onMoveTo={menu?.onMoveTo}
@@ -315,6 +347,8 @@ interface LaneProps {
   headingAs: HeadingLevel;
   /** Whether the column takes a drop now. */
   open: boolean;
+  /** Whether the dragged card started in the column and cannot change its place there. */
+  keepsOrder: boolean;
   /** The id of the card whose menu is open, when that card is in this column. */
   menuCard: string | null;
   /** That card's menu. */
@@ -330,6 +364,7 @@ const SortableLane = memo(function SortableLane({
   getLabel,
   headingAs,
   open,
+  keepsOrder,
   menuCard,
   menu,
   shared,
@@ -337,7 +372,11 @@ const SortableLane = memo(function SortableLane({
   // The list is a drop target of its own, so an empty column takes a drop.
   const { setNodeRef } = useDroppable({ id: column.id, disabled: !open });
   return (
-    <SortableContext id={column.id} items={ids as string[]} strategy={verticalListSortingStrategy}>
+    <SortableContext
+      id={column.id}
+      items={ids as string[]}
+      strategy={keepsOrder ? keepOrder : verticalListSortingStrategy}
+    >
       <LaneFrame column={column} headingAs={headingAs} bare={ids.length === 0} listRef={setNodeRef}>
         {ids.map((id) => {
           const item = byId.get(id);
@@ -395,7 +434,8 @@ ReadOnlyLane.displayName = 'ReadOnlyLane';
  * into an empty one, and a click on it, or Enter, Space or ArrowDown while it has focus, opens a
  * menu with the four moves within the column, "Move to the top of" each other column that takes
  * cards, and "Move to…", which opens a dialog where the card's column and position are chosen. A
- * column with `acceptsDrop: false` takes no card from another column.
+ * column with `acceptsDrop: false` takes no card from another column, one with
+ * `reorderable: false` keeps the order of its cards, and `canMove` refuses single moves.
  *
  * The board is controlled: it reports each move once through `onMove` and shows the columns it
  * is given. After a drop it keeps showing the card where it was dropped while the caller saves,
@@ -408,6 +448,7 @@ export function Board<T>(props: BoardProps<T> & { ref?: Ref<HTMLElement> }) {
     getLabel,
     renderCard,
     onMove,
+    canMove,
     onAnnounce,
     columnHeadingAs = 'h3',
     readOnly = false,
@@ -428,6 +469,7 @@ export function Board<T>(props: BoardProps<T> & { ref?: Ref<HTMLElement> }) {
         id: column.id,
         ids: column.items.map((item) => getId(item)),
         acceptsDrop: column.acceptsDrop !== false,
+        reorderable: column.reorderable !== false,
       })),
     [columns, getId],
   );
@@ -442,6 +484,8 @@ export function Board<T>(props: BoardProps<T> & { ref?: Ref<HTMLElement> }) {
   const [layout, setLayout] = useState<readonly ColumnIds[] | null>(null);
   // The dragged card's column when its drag started: a closed column takes it back.
   const [homeColumn, setHomeColumn] = useState<string | null>(null);
+  // The columns as they were for the dragged card when its drag started: see `screenColumnsFor`.
+  const [dragColumns, setDragColumns] = useState<readonly ColumnIds[] | null>(null);
   const [menuFor, setMenuFor] = useState<string | null>(null);
   // The card whose "Move to…" dialog is open, and the theme its handle's menu was given.
   const [dialogFor, setDialogFor] = useState<string | null>(null);
@@ -507,12 +551,44 @@ export function Board<T>(props: BoardProps<T> & { ref?: Ref<HTMLElement> }) {
     [layout, data, byId, screenColumns],
   );
 
-  /** Every completed move, from a drag or the menu, goes through here. */
-  function commit(move: BoardMove, result: readonly ColumnIds[], source: PendingMove['source']) {
+  /**
+   * The columns on screen as they are for one card, with what `canMove` refuses it closed. Only
+   * for a card whose menu or dialog is open, whose drag starts, or that is about to move: it
+   * calls the parent.
+   */
+  function screenColumnsFor(id: string): readonly ColumnIds[] {
+    const item = byId.get(id);
+    if (!canMove || item === undefined) return screenColumns;
+    return columnsFor(screenColumns, id, (column) => canMove(item, column));
+  }
+
+  /** The columns the card's dialog offers: its own when it can be reordered, then the others. */
+  function dialogColumnsOf(own: string, moves: ReturnType<typeof menuMoves>): string[] {
+    return moves.reorder ? [own, ...moves.columns] : moves.columns;
+  }
+
+  /**
+   * Every completed move, from a drag or the menu, goes through here: `offered` are the columns
+   * the user chose the place in. `canMove` is asked again, as its answer may have changed since:
+   * a move it refuses only now is not reported, and is announced as one `onMove` refused. While
+   * an earlier move of the card waits for the caller, nothing is said of it: the answer to that
+   * one is announced, and the card stays where it was dropped.
+   */
+  function commit(
+    id: string,
+    to: Place,
+    source: PendingMove['source'],
+    offered: readonly ColumnIds[],
+  ) {
+    const allowed = moveCard(screenColumnsFor(id), id, to);
+    const refusedNow = !allowed && moveCard(offered, id, to) !== null && !drops.isPending(id);
+    const made = allowed ?? (refusedNow ? moveCard(screenColumns, id, to) : null);
+    if (!made) return;
+    const { move, columns: result } = made;
     const from = placeOf(screenColumns, move.id);
     const fromIds = screenColumns.find((column) => column.id === from?.column)?.ids;
     if (!from || !fromIds) return;
-    const answer = onMove(move);
+    const answer = allowed ? onMove(move) : false;
     const around = neighbours(fromIds, from.index);
     drops.settle(
       {
@@ -533,9 +609,8 @@ export function Board<T>(props: BoardProps<T> & { ref?: Ref<HTMLElement> }) {
 
   /** Moves the card to `to` in the columns on screen, as the menu and its dialog do. */
   function moveTo(id: string, to: Place) {
-    const result = moveCard(screenColumns, id, to);
     // A menu move waits for the data: the columns on screen do not change until it shows it.
-    if (result) commit(result.move, result.columns, 'menu');
+    commit(id, to, 'menu', screenColumns);
   }
 
   function moveWithin(id: string, kind: MenuMove) {
@@ -562,11 +637,24 @@ export function Board<T>(props: BoardProps<T> & { ref?: Ref<HTMLElement> }) {
     setDialogTheme(theme);
   }
 
+  /** Whether the dragged card cannot change its place in the column its drag started in. */
+  const keepsHomeOrder =
+    dragColumns?.find((column) => column.id === homeColumn)?.reorderable === false;
+
+  /** Whether a column takes a drop now: while a card is dragged, of that card. */
+  function isOpen(column: BoardColumn<T>): boolean {
+    if (column.id === homeColumn) return true;
+    const forCard = dragColumns?.find((other) => other.id === column.id);
+    return column.acceptsDrop !== false && forCard?.acceptsDrop !== false;
+  }
+
   function handleDragStart({ active }: DragStartEvent) {
     escape.start();
     scrollLimit.start(sectionRef.current);
     entered.current = null;
-    setHomeColumn(placeOf(screenColumns, String(active.id))?.column ?? null);
+    const id = String(active.id);
+    setHomeColumn(placeOf(screenColumns, id)?.column ?? null);
+    setDragColumns(screenColumnsFor(id));
     // The columns on screen, not the props: a card dropped before the parent applied its move
     // stays in its new column during this drag.
     setLayout(screenColumns);
@@ -582,11 +670,14 @@ export function Board<T>(props: BoardProps<T> & { ref?: Ref<HTMLElement> }) {
     const overId = String(over.id);
     const from = layout && placeOf(layout, id);
     const target = layout?.find((column) => column.id === overId || column.ids.includes(overId));
+    const kept = keepsHomeOrder && dragColumns ? placeOf(dragColumns, id) : null;
     if (from && target && target.id !== from.column) {
-      // Into another column: beside the card it is over, or at the end when over the list.
-      entered.current = target.id === overId ? null : { card: overId, below };
+      // Into another column: beside the card it is over, or at the end when over the list. Back
+      // in a column that keeps its order, the card is put beside none.
+      const beside = target.id !== overId && target.id !== kept?.column;
+      entered.current = beside ? { card: overId, below } : null;
     }
-    setLayout((current) => (current ? moveOver(current, id, overId, below) : current));
+    setLayout((current) => (current ? moveOver(current, id, overId, below, kept) : current));
   }
 
   function endDrag() {
@@ -594,6 +685,7 @@ export function Board<T>(props: BoardProps<T> & { ref?: Ref<HTMLElement> }) {
     scrollLimit.stop();
     entered.current = null;
     setHomeColumn(null);
+    setDragColumns(null);
     setLayout(null);
   }
 
@@ -610,11 +702,8 @@ export function Board<T>(props: BoardProps<T> & { ref?: Ref<HTMLElement> }) {
     const overIndex = column.ids.indexOf(String(over.id));
     const wanted = String(over.id) !== id && overIndex >= 0 ? overIndex : place.index;
     const last = placesIn(screenColumns, id, column.id) - 1;
-    const result = moveCard(screenColumns, id, {
-      column: column.id,
-      index: Math.max(0, Math.min(wanted, last)),
-    });
-    if (result) commit(result.move, result.columns, 'drag');
+    const to = { column: column.id, index: Math.max(0, Math.min(wanted, last)) };
+    commit(id, to, 'drag', dragColumns ?? screenColumns);
   }
 
   const shared = useMemo<CardShared>(
@@ -635,30 +724,41 @@ export function Board<T>(props: BoardProps<T> & { ref?: Ref<HTMLElement> }) {
   const menuColumn = menuFor === null ? null : (placeOf(shownColumns, menuFor)?.column ?? null);
   if (menuFor !== null && menuColumn !== null) {
     const card = menuFor;
-    const available = menuMoves(screenColumns, card);
+    const available = menuMoves(screenColumnsFor(card), card);
     menu = {
       enabled: available,
+      reorder: available.reorder,
       columnTargets: available.columns.map((id) => ({ id, title: titleOf(id) })),
       onMove: moveWithin,
       onMoveToColumn: (column) => moveToColumn(card, column),
-      onMoveTo: (theme) => openDialog(card, theme),
+      onMoveTo:
+        dialogColumnsOf(menuColumn, available).length > 0
+          ? (theme) => openDialog(card, theme)
+          : undefined,
     };
   }
 
   // One dialog, for the card whose menu chose "Move to…", while the card is still in the data.
-  // Its columns are the card's own, then each other one that takes cards, as on screen.
+  // Its columns are the card's own, when it can be reordered, then each other one that takes the
+  // card, as on screen.
   const dialogItem = dialogFor === null ? undefined : byId.get(dialogFor);
   const dialogPlace = dialogFor === null ? null : placeOf(screenColumns, dialogFor);
+  const dialogColumns =
+    !readOnly && dialogFor !== null && dialogPlace !== null
+      ? dialogColumnsOf(dialogPlace.column, menuMoves(screenColumnsFor(dialogFor), dialogFor))
+      : null;
+  // No column left to choose: closed for good, so it does not open by itself when one comes back.
+  if (dialogColumns?.length === 0) setDialogFor(null);
   const dialog =
-    !readOnly && dialogFor !== null && dialogItem !== undefined && dialogPlace !== null ? (
+    dialogFor !== null &&
+    dialogItem !== undefined &&
+    dialogPlace !== null &&
+    dialogColumns?.length ? (
       <MoveDialog
         key={dialogFor}
         label={getLabel(dialogItem)}
         current={dialogPlace}
-        columns={[dialogPlace.column, ...menuMoves(screenColumns, dialogFor).columns].map((id) => ({
-          id,
-          title: titleOf(id),
-        }))}
+        columns={dialogColumns.map((id) => ({ id, title: titleOf(id) }))}
         placesIn={(column) => placesIn(screenColumns, dialogFor, column)}
         theme={dialogTheme}
         labels={labels}
@@ -707,7 +807,8 @@ export function Board<T>(props: BoardProps<T> & { ref?: Ref<HTMLElement> }) {
         byId={byId}
         getLabel={getLabel as (item: unknown) => string}
         headingAs={columnHeadingAs}
-        open={column.acceptsDrop !== false || column.id === homeColumn}
+        open={isOpen(column)}
+        keepsOrder={keepsHomeOrder && column.id === homeColumn}
         menuCard={holdsMenu ? menuFor : null}
         menu={holdsMenu ? menu : null}
         shared={shared}
@@ -726,7 +827,7 @@ export function Board<T>(props: BoardProps<T> & { ref?: Ref<HTMLElement> }) {
         // `overflow-y-hidden` keeps a person from scrolling it that way. It does not stop a
         // script, such as dnd-kit's auto-scroll during a drag; the scroll limit does
         // (`useScrollLimit`).
-        'flex snap-x snap-mandatory gap-4 overflow-x-auto overflow-y-hidden pb-2 data-[dragging=true]:snap-none md:snap-none',
+        'relative flex snap-x snap-mandatory gap-4 overflow-x-auto overflow-y-hidden pb-2 data-[dragging=true]:snap-none md:snap-none',
         className,
       )}
     >

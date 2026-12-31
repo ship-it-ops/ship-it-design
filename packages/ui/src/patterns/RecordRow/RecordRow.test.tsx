@@ -188,6 +188,46 @@ describe('RecordRow', () => {
     });
   });
 
+  describe('wrap', () => {
+    const parts = {
+      title: 'payment-webhook-v2',
+      media: <span>PW</span>,
+      status: <span>Healthy</span>,
+      meta: '2 hours ago',
+      actions: <button type="button">Restart</button>,
+    };
+
+    it('lets the trailing parts drop to another line, with the actions kept at the end', () => {
+      const { container } = render(<RecordRow {...parts} wrap />);
+      const [media, text, status, meta, actions] = Array.from(root(container).children);
+      expect(root(container)).toHaveClass('flex', 'flex-wrap');
+      expect(media).toHaveClass('shrink-0');
+      expect(text).toBe(textBlock(container));
+      expect(text).toHaveClass('min-w-0', 'grow', 'basis-[8rem]');
+      expect(text).not.toHaveClass('flex-1');
+      expect(status).toHaveClass('min-w-0', 'max-w-full');
+      expect(status).not.toHaveClass('shrink-0');
+      expect(meta).toHaveClass('shrink-0');
+      expect(actions).toHaveClass('ms-auto', 'max-w-full', 'flex-wrap');
+    });
+
+    // jsdom has no layout, so this pins the classes that keep the text inside.
+    it('keeps a long meta text inside the row, breaking a word that does not fit', () => {
+      render(<RecordRow {...parts} wrap />);
+      expect(screen.getByText('2 hours ago')).toHaveClass('max-w-full', 'break-words');
+    });
+
+    it('keeps every part on one line without it', () => {
+      const { container } = render(<RecordRow {...parts} />);
+      const [, text, status, meta, actions] = Array.from(root(container).children);
+      expect(root(container)).not.toHaveClass('flex-wrap');
+      expect(text).toHaveAttribute('class', 'min-w-0 flex-1');
+      expect(status).toHaveAttribute('class', 'shrink-0');
+      expect(meta).toHaveAttribute('class', 'text-text-dim text-caption shrink-0');
+      expect(actions).toHaveAttribute('class', 'flex shrink-0 gap-1');
+    });
+  });
+
   describe('with href', () => {
     function renderLinked(onRestart = vi.fn()) {
       render(
@@ -220,6 +260,13 @@ describe('RecordRow', () => {
       renderLinked();
       await user.click(screen.getByText('Payments team'));
       expect(navigate.mock.calls).toEqual([['/s/1']]);
+    });
+
+    it('focuses the link when the subtitle is clicked', async () => {
+      const user = userEvent.setup();
+      renderLinked();
+      await user.click(screen.getByText('Payments team'));
+      expect(screen.getByRole('link', { name: 'payment-webhook-v2' })).toHaveFocus();
     });
 
     it("follows the link once when the row's own padding is clicked", async () => {
@@ -284,12 +331,24 @@ describe('RecordRow', () => {
       expect(onOpen).toHaveBeenCalledTimes(1);
     });
 
+    it('has focus on its button when onClick runs, for a click on the subtitle', async () => {
+      const user = userEvent.setup();
+      const { onOpen } = renderClickable();
+      const button = screen.getByRole('button', { name: 'payment-webhook-v2' });
+      const focusedOnClick: Array<Element | null> = [];
+      onOpen.mockImplementation(() => focusedOnClick.push(document.activeElement));
+      await user.click(screen.getByText('Payments team'));
+      expect(focusedOnClick).toEqual([button]);
+      expect(button).toHaveFocus();
+    });
+
     it('does not call onClick when an action is clicked', async () => {
       const user = userEvent.setup();
       const { onOpen, onRestart } = renderClickable();
       await user.click(screen.getByRole('button', { name: 'Restart' }));
       expect(onRestart).toHaveBeenCalledTimes(1);
       expect(onOpen).not.toHaveBeenCalled();
+      expect(screen.getByRole('button', { name: 'Restart' })).toHaveFocus();
     });
   });
 

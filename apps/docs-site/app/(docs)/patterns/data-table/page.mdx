@@ -54,11 +54,20 @@ Values are ordered like this:
   number, so `"Unit 9"` comes before `"Unit 10"`. Case and accents order
   as `localeCompare` orders them, so `"apple"` comes before `"Apple"`.
 
+Names typed by people often differ only in case or accents. Pass
+`sortSensitivity="base"` to ignore both: "Émile" and "emile" are then
+equal and keep the order they came in. The default, `'variant'`, tells
+them apart.
+
 A number written with something attached, such as `"4.5 MB"` or
 `"-5%"`, is text: it is compared by its digit runs, which does not
 understand decimals or minus signs, so it can sort the wrong way round,
 and a column of measured values should return a number from `accessor`
 and format it in `cell`.
+
+Every sortable header that is not sorted shows a quiet mark, and the
+sorted one shows an arrow in the same place, so sorting moves nothing.
+The marks are hidden from assistive technology, which reads `aria-sort`.
 
 <LivePreview example="data-table/sortable" />
 
@@ -80,14 +89,39 @@ every body cell are hidden below that breakpoint. It is CSS only:
 nothing reads the viewport in JavaScript.
 
 A hidden header cannot be clicked, so its column can no longer be
-sorted from the table. `DataTableSortSelect` gives that back from
-outside the table: a select of the sortable columns, with a "Default
-order" choice that clears the sort, and a button that flips the
-direction (disabled while nothing is sorted). Place it beside the
-table, show it only where the headers are hidden, typically with
+sorted from the table. Pass `sortSelect` to give that back: above the
+table, a select of the sortable columns, with a "Default order" choice
+that clears the sort, and a button that flips the direction (disabled
+while nothing is sorted). It uses the table's own sort state, so there
+is nothing to wire up, and it shows only while a sortable column is
+hidden: below the widest `hideBelow` among the sortable columns. A table
+with no such column does not render it.
+
+Two column fields set what the select says:
+
+- **`label`** names a column whose `header` is not a string. Without it,
+  such a column is listed by its `key`.
+- **`sortLabels`**, such as
+  `{ asc: 'Oldest first', desc: 'Newest first' }`, lists the column as
+  two options, one per direction, in place of one with its name. The
+  options stand alone in the list, so write labels that make sense
+  without the column's name.
+
+The select's own words, "Sort by", "Default order", "Sort ascending" and
+"Sort descending", come from the nearest `LabelsProvider`, or are these
+when it does not set them. See
+[Your own words](/foundations/voice-and-content#your-own-words).
+
+Narrow the browser window below the `md` breakpoint to see the select in
+the preview.
+
+<LivePreview example="data-table/sort-select" />
+
+To put the control somewhere else, such as in a toolbar, leave
+`sortSelect` off and render a `DataTableSortSelect` yourself. Show it
+only where the headers are hidden, typically with
 `className="md:hidden"`, and drive the table with the same controlled
-`sort` and `onSortChange`. Narrow the browser window below the `md`
-breakpoint to see it in the preview.
+`sort` and `onSortChange`.
 
 <LivePreview example="data-table/responsive" />
 
@@ -95,19 +129,79 @@ breakpoint to see it in the preview.
 
 - **`columns: ReadonlyArray<DataTableColumn<T>>`** (required) — the
   table's columns. Each column with an `accessor` becomes an option,
-  labelled by its `header`, or by its `key` when the header is not a
-  string.
+  named by its `label`, by its `header` when that is a string, or by its
+  `key`. A column with `sortLabels` becomes two, one per direction.
 - **`sort: DataTableSort | null`** (required) — the table's sort state.
 - **`onSortChange: (sort: DataTableSort | null) => void`** (required) —
   called with the next sort. A chosen column keeps the current
-  direction, or sorts `asc` when nothing was sorted; the default order
-  gives `null`.
-- **`label?: string`** — accessible name of the select. Default
-  `'Sort by'`.
+  direction, or sorts `asc` when nothing was sorted; an option from
+  `sortLabels` sets its own direction; the default order gives `null`.
+- **`label?: string`** — accessible name of the select. Defaults to
+  the `sortBy` word of the nearest `LabelsProvider`, else `'Sort by'`.
 - **`unsortedLabel?: string`** — label of the option that clears the
-  sort. Default `'Default order'`.
+  sort. Defaults to the `defaultOrder` word of the nearest
+  `LabelsProvider`, else `'Default order'`.
 - **`className?: string`** — class for the row that holds the select
   and the direction button.
+
+## A wide table
+
+When every column has to stay, pass `overflow="scroll"`: the table sits
+in a box of its own that scrolls sideways, and the page does not. A
+table shrinks its cells before it overflows, so give it a minimum width
+in `className`, such as `min-w-[80rem]`, for the cells to keep their
+width. `className` and `ref` still go to the `<table>`;
+`scrollerClassName` goes to the box.
+
+The box can be scrolled by keyboard. While the table is wider than the
+box and holds nothing that takes focus, Tab stops on the box, and a
+screen reader calls it by the table's `caption`, or "Table" without one.
+A table with sort buttons, checkboxes or row links adds no Tab stop: the
+arrow keys scroll the box from any of its buttons or links.
+
+A `stickyHeader` sticks to the box, not to the page, so the box needs a
+height limit for the header to stay in view:
+
+```tsx
+<DataTable
+  data={services}
+  columns={columns}
+  rowKey={(r) => r.id}
+  caption="Services"
+  overflow="scroll"
+  className="min-w-[80rem]"
+  scrollerClassName="max-h-[320px]"
+  stickyHeader
+/>
+```
+
+<LivePreview example="data-table/scrolling" />
+
+## Size and edges
+
+`size="lg"` gives a table larger text and more padding, for a page with
+few rows that are read rather than scanned. It is not density: touch
+sizes come from `data-density`.
+
+A table in a card or a bordered box needs the padding at its outer
+edges. A table that sits straight on the page, under a heading, does
+not: pass `flush`, and the first cell's text starts where the heading
+starts and the last cell's ends at the table's edge. It follows
+`hideBelow`: when the first or last column is hidden, the next one that
+shows takes its place at the edge. With `selectable`, the checkbox is at
+the start edge.
+
+<LivePreview example="data-table/flush" />
+
+## Touch density
+
+Inside `data-density="touch"` the header row is at least 44px high, and
+so is every row of a `selectable` table. The checkboxes are drawn at
+22px, and they and the sort buttons take a tap in an area of at least
+44px around them. The text and the padding stay as they are. See
+[Touch & density](/foundations/touch).
+
+<LivePreview example="data-table/touch" />
 
 ## Row links
 
@@ -163,6 +257,42 @@ instead of leaving the page.
 
 <LivePreview example="data-table/row-links" />
 
+## Rows that open something
+
+For rows that open a drawer or a dialog in place, pass `onRowOpen`,
+which is called with the row. Use `rowHref` instead when the record has
+an address: a link can be opened in a new tab, copied and bookmarked,
+and a button cannot.
+
+`onRowOpen` works as `rowHref` does, with a real button in place of the
+link. The button holds the content of the same cell, chosen by
+`rowLinkColumn`, and looks like a row link. Keyboard and screen reader
+users reach it with Tab, and a mouse click anywhere else in the row
+presses it, with the same exceptions as for a link.
+
+```tsx
+<DataTable
+  data={services}
+  columns={columns}
+  rowKey={(r) => r.id}
+  onRowOpen={(service) => setOpened(service)}
+/>
+```
+
+Every row opens, except one whose button cell is blank, which would
+leave the button without a name. The column must not render a link or a
+button of its own.
+
+The row's button has focus when `onRowOpen` is called, so a `Drawer` or
+a `Dialog` opened there returns focus to it on closing, whichever cell
+was clicked.
+
+With both props, `rowHref` wins and `onRowOpen` is never called; the
+table warns about it once in development. The other development
+warnings of row links apply to the buttons too.
+
+<LivePreview example="data-table/row-open" />
+
 ## Loading
 
 Pass `loading` while the rows are on their way, on the first load or on
@@ -210,6 +340,10 @@ Each column is an object describing one column of the table.
 - **`key: string`** (required) — stable id for the column. Used as
   the React key and as the value matched against `sort.key`.
 - **`header: ReactNode`** (required) — header cell content.
+- **`label?: string`** — the column's name as text, used by the sort
+  select for a `header` that is not a string.
+- **`sortLabels?: { asc: string; desc: string }`** — what each direction
+  is called in the sort select. See [Small screens](#small-screens).
 - **`cell?: (row: T) => ReactNode`** — custom cell renderer. Defaults
   to the accessor's stringified return value, or nothing for a blank.
 - **`accessor?: (row: T) => string | number | null | undefined`** —

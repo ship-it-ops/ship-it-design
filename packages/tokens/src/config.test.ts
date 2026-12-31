@@ -52,6 +52,17 @@ describe('defineConfig', () => {
     defineConfig({ density: { touch: { controlHXl: '60px' } } });
   });
 
+  it('accepts a line height for a type step beside the named line heights', () => {
+    const cfg = defineConfig({
+      typography: { lineHeight: { body: 1.6, bodySm: 1.5, tight: 1.1 } },
+    });
+    expect(cfg.typography?.lineHeight).toEqual({ body: 1.6, bodySm: 1.5, tight: 1.1 });
+    // @ts-expect-error — `huge` is neither a type step nor a named line height.
+    defineConfig({ typography: { lineHeight: { huge: 2 } } });
+    // @ts-expect-error — the mobile steps take no line height.
+    defineConfig({ typography: { lineHeight: { mBody: 1.6 } } });
+  });
+
   it('types radius and shadow keys against their token enums', () => {
     expectTypeOf<NonNullable<ShipItConfig['radius']>>().toEqualTypeOf<
       Partial<Record<'xs' | 'sm' | 'md' | 'base' | 'lg' | 'xl' | 'full', string>>

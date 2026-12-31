@@ -1,6 +1,7 @@
 'use client';
 
-import { IconGlyph } from '@ship-it-ui/icons';
+import { Glyph } from '@ship-it-ui/icons/glyph';
+import { verified as verifiedGlyph } from '@ship-it-ui/icons/glyphs';
 import { forwardRef, type HTMLAttributes, type ReactNode } from 'react';
 
 import { Avatar } from '../../components/Avatar';
@@ -155,7 +156,7 @@ export const ReviewCard = forwardRef<HTMLDivElement, ReviewCardProps>(function R
             <span className="text-text text-title-sm leading-tight font-semibold">{author}</span>
             {verified && (
               <Badge variant="ok" size="sm">
-                <IconGlyph name="verified" size={11} /> Verified trip
+                <Glyph icon={verifiedGlyph} size={11} /> Verified trip
               </Badge>
             )}
           </div>

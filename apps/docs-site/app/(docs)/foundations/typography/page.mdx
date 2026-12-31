@@ -21,6 +21,17 @@ A brand points it at its own face with `typography.fontFamily.heading` in
 families are self-hosted with the others and ship with
 `@ship-it-ui/ui/styles/globals.css`.
 
+### Your own fonts
+
+An app that loads its own fonts can leave these out. Import
+`@ship-it-ui/ui/styles/globals.no-fonts.css` in place of `globals.css`: it is the
+same stylesheet without the font files. Then name your fonts with
+`typography.fontFamily` in `ship-it.config.ts`: see
+[Theming](/get-started/theming/).
+
+`font-mono` and the three display families have no file either, so each falls to
+the next family in its stack unless your app loads one.
+
 ## Type ramp
 
 Sizes are named, not numeric, so utilities stay semantic. Each step is a
@@ -35,6 +46,12 @@ Most text inside the components reads this scale, so `typography.fontSize` in
 drawn as characters, and text at a size the scale has no step for, keep pixel
 sizes, such as the 20px `OTP` digits or the 26px `StatCard` metric; a
 `typography.fontSize` override does not reach them.
+
+A step sets no line height of its own. `typography.lineHeight` in the config
+gives it one, for example `lineHeight: { body: 1.6 }`, and a `leading-*` class
+on the element still wins; in `cn(...)`, put it after the size. The mobile steps
+and text sized by a density token are not covered. The generated file must then
+be imported from your stylesheet: see [Theming](/get-started/theming/).
 
 export const Sample = ({ token, size, weight = 500, tracking = 'normal' }) => (
   <div
@@ -111,6 +128,23 @@ quiet backgrounds.
 | `normal` | 0      | body                      |
 | `wide`   | 1.4px  | eyebrow / mono labels     |
 | `xwide`  | 1.8px  | uppercase section headers |
+
+Two of these names are also Tailwind's, with another value, and Tailwind's other
+steps still work:
+
+| Class              | Here    | Tailwind's |
+| ------------------ | ------- | ---------- |
+| `tracking-xtight`  | -0.9px  | none       |
+| `tracking-tighter` | -0.05em | the same   |
+| `tracking-tight`   | -0.3px  | -0.025em   |
+| `tracking-normal`  | 0       | the same   |
+| `tracking-wide`    | 1.4px   | 0.025em    |
+| `tracking-wider`   | 0.05em  | the same   |
+| `tracking-widest`  | 0.1em   | the same   |
+| `tracking-xwide`   | 1.8px   | none       |
+
+Ours are lengths in px, so they do not grow with the text. `typography.tracking`
+in `ship-it.config.ts` changes them.
 
 ## Tabular numerals
 

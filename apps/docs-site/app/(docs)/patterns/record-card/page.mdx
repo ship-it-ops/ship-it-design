@@ -36,7 +36,8 @@ The card itself has no role and no tab stop.
 
 A card with a link or a button shows a pointer cursor and lifts on hover. A mouse click anywhere on
 it is passed to the title, through the title's own click, so an app's router handles it exactly as
-it handles a click on the title. These clicks are not passed on:
+it handles a click on the title. The click also focuses the title's link or button, without drawing
+a ring, so a dialog it opens returns focus there. These clicks are not passed on:
 
 - A click on another control: a button or a menu in `actions`, a link, a button or an input in the
   body, or something a control renders in a portal, such as a menu's items. Each stays a separate
@@ -62,6 +63,16 @@ In the example below, a click on the card opens the order, which becomes the cur
 
 A title takes one line by default and is cut off with an ellipsis. `titleLines` lets it take `2` or
 `3` lines first, or `'all'` to never cut it, for names that must stay readable on a narrow screen.
+
+## Narrow cards
+
+In a narrow card, a status and buttons can leave a title no room. With `wrap`, whatever leaves the
+title less than 8rem drops to another line of the header, the actions first, and the actions stay at
+the end of their line. A header that has the room keeps to one line. A long status is cut at the
+width of the card when it is a `Badge` with `truncate`. `RecordRow` takes `wrap` too; the example
+shows both.
+
+<LivePreview example="record-row/wrapping" />
 
 ## Current
 

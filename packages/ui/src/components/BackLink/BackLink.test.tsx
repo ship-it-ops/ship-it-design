@@ -58,3 +58,15 @@ describe('BackLink', () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 });
+
+describe('BackLink at touch density', () => {
+  it('has the minimum size, with its words in the middle of the height', () => {
+    render(<BackLink href="/projects">Back to projects</BackLink>);
+    expect(screen.getByRole('link', { name: 'Back to projects' })).toHaveClass(
+      'min-h-[var(--tap-min)]',
+      'min-w-[var(--tap-min)]',
+      'inline-flex',
+      'items-center',
+    );
+  });
+});

@@ -17,7 +17,14 @@ import { fileURLToPath } from 'node:url';
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { BUILD_PLACEHOLDER, buildFrame, readPackage } from './build-frame.mjs';
+import {
+  BUILD_PLACEHOLDER,
+  buildFrame,
+  inlinedPackages,
+  mergedPackages,
+  readPackage,
+  sourceImports,
+} from './build-frame.mjs';
 
 const SCRIPTS = path.dirname(fileURLToPath(import.meta.url));
 const CHECK_FRAME = path.join(SCRIPTS, 'check-frame.mjs');
@@ -84,7 +91,11 @@ describe('the build id', () => {
     const record = JSON.parse(read(path.join(frameDir, 'build.json')));
     const script = read(path.join(frameDir, 'frame.js'));
 
-    expect(record).toEqual({ build, mermaid: expect.stringMatching(/^\d+\.\d+\.\d+/) });
+    expect(record).toEqual({
+      build,
+      mermaid: expect.stringMatching(/^\d+\.\d+\.\d+/),
+      packages: expect.objectContaining({ mermaid: [record.mermaid] }),
+    });
     expect(build).toMatch(/^[0-9a-f]{16}$/);
     expect(BUILD_PLACEHOLDER).toHaveLength(16);
     expect(script.split(build)).toHaveLength(2);
@@ -93,6 +104,159 @@ describe('the build id', () => {
       .digest('hex');
     expect(hash.slice(0, 16)).toBe(build);
   });
+});
+
+describe('the record of the bundled packages', () => {
+  const packages = (dir = frameDir): Record<string, string[]> =>
+    JSON.parse(read(path.join(dir, 'build.json'))).packages;
+  /** The record as `name@version` lines, in its own order. */
+  const recorded = () =>
+    Object.entries(packages()).flatMap(([name, versions]) =>
+      versions.map((version) => `${name}@${version}`),
+    );
+
+  it('lists the packages the notices have a section for, with their versions', () => {
+    const notices = read(path.join(frameDir, 'THIRD-PARTY-NOTICES.txt'));
+    const headings = [...notices.matchAll(/^={80}\n(\S+@\S+)\nLicense: /gm)].map(
+      ([, heading]) => heading,
+    );
+    expect(headings.length).toBeGreaterThan(0);
+    expect(recorded().sort()).toEqual([...new Set(headings)].sort());
+  });
+
+  it('lists the packages Mermaid was published with merged into its files, with their notices', () => {
+    const notices = read(path.join(frameDir, 'THIRD-PARTY-NOTICES.txt'));
+    const script = read(path.join(frameDir, 'frame.js'));
+    // Text of their own that minifying keeps, so they are known to be in the frame.
+    expect(script).toContain('YAMLException');
+    expect(script).toContain('LangiumParser');
+    for (const name of ['js-yaml', 'fastdom', 'langium', 'vscode-uri']) {
+      expect(packages()).toHaveProperty(name, [expect.stringMatching(/^\d+\.\d+\.\d+$/)]);
+      expect(notices).toContain(`\n${name}@${packages()[name]?.[0]}\nLicense: MIT\n`);
+    }
+    expect(notices).toContain('Vitaly Puzrin');
+    // Mermaid's own notices, for the code it ported.
+    expect(notices).toContain('--- THIRD_PARTY_NOTICES ---');
+  });
+
+  it('lists the packages that other bundled packages were published with merged into their files', () => {
+    const notices = read(path.join(frameDir, 'THIRD-PARTY-NOTICES.txt'));
+    const script = read(path.join(frameDir, 'frame.js'));
+    // Text of four of them that minifying keeps.
+    for (const text of ['nlargest', 'Param not a number', 'Path must be a string', 'Bad segment']) {
+      expect(script).toContain(text);
+    }
+    const merged = {
+      delaunator: 'ISC',
+      fmin: 'BSD-3-Clause',
+      'hachure-fill': 'MIT',
+      'gl-matrix': 'MIT',
+      heap: 'MIT',
+      internmap: 'ISC',
+      lodash: 'MIT',
+      'path-browserify': 'MIT',
+      'path-data-parser': 'MIT',
+      'points-on-curve': 'MIT',
+      'points-on-path': 'MIT',
+      'robust-predicates': 'Unlicense',
+    };
+    for (const [name, licence] of Object.entries(merged)) {
+      expect(notices).toContain(`\n${name}@${packages()[name]?.at(-1)}\nLicense: ${licence}\n`);
+    }
+  });
+
+  it('knows what a package has merged only for the version that was looked at', () => {
+    const host = (name: string, version: string, dependencies = {}) => ({
+      manifest: { name, version, dependencies },
+      imported: new Set(['used']),
+    });
+    expect(mergedPackages([host('@upsetjs/venn.js', '2.0.0')])).toEqual([
+      { name: 'fmin', version: '0.0.4' },
+    ]);
+    expect(() => mergedPackages([host('@upsetjs/venn.js', '2.0.1')])).toThrow(/venn\.js@2\.0\.1/);
+    // A dependency that is declared and never imported was merged, or is not needed here.
+    expect(mergedPackages([host('a', '1.0.0', { used: '1', '@types/x': '1' })])).toEqual([]);
+    expect(() => mergedPackages([host('a', '1.0.0', { hidden: '1' })])).toThrow(
+      /a@1\.0\.0.*hidden/,
+    );
+    // So was one that only its source imports, which it may declare for development alone.
+    const withSource = (...source: string[]) => ({ ...host('a', '1.0.0'), source });
+    expect(mergedPackages([withSource('a', 'used')])).toEqual([]);
+    expect(() => mergedPackages([withSource('used', 'dev-only')])).toThrow(/a@1\.0\.0.*dev-only/);
+  });
+
+  it('reads what the published source of a package imports', () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'source-imports-'));
+    try {
+      expect([...sourceImports(dir)]).toEqual([]);
+      mkdirSync(path.join(dir, 'src/deep'), { recursive: true });
+      const sources = {
+        'index.ts': "import { a, // don't\n b } from '@scope/one/deep'; export * from 'two'; a(b);",
+        'deep/own.mjs': "import 'three';\n/*\nimport x from 'comment';\n*/ import '~/alias';",
+        'common.js':
+          "'use strict'; const four = require('four'); import('five'); require('./own');",
+        'types.ts': "import type { T } from 'types-only'; import { type U } from 'types-too';",
+        'index.test.ts': "import 'test-only';",
+        'index.d.ts': "import 'declared-only';",
+      };
+      for (const [file, text] of Object.entries(sources)) {
+        writeFileSync(path.join(dir, 'src', file), text);
+      }
+      const expected = ['@scope/one', 'five', 'four', 'three', 'two'];
+      expect([...sourceImports(dir)].sort()).toEqual(expected);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('reads the name and version of a merged package from the comment before it', () => {
+    const text = [
+      '// ../../node_modules/.pnpm/js-yaml@4.3.2/node_modules/js-yaml/dist/js-yaml.mjs',
+      '  // ../../node_modules/.pnpm/@chevrotain+gast@13.2.0/node_modules/@chevrotain/gast/lib/api.js',
+      '// ../../node_modules/.pnpm/allstar@0.5.0_chevrotain@13.2.0/node_modules/allstar/lib/a.js',
+      '// ../../node_modules/.pnpm/fastdom@1.0.12_patch_hash=10bad5/node_modules/fastdom/fastdom.js',
+      '// src/diagrams/flow.ts',
+      'const path = "x"; // node_modules/none/of/these',
+    ].join('\n');
+    expect(inlinedPackages(text).map(({ name, version }) => `${name}@${version}`)).toEqual([
+      'js-yaml@4.3.2',
+      '@chevrotain/gast@13.2.0',
+      'allstar@0.5.0',
+      'fastdom@1.0.12',
+    ]);
+    expect(() => inlinedPackages('// ../node_modules/js-yaml/dist/js-yaml.mjs')).toThrow(/version/);
+  });
+
+  // When this fails, the frame bundles other packages or versions than it did. Update the list with
+  //   pnpm --filter @ship-it-ui/markdown exec vitest run scripts/build-frame.test.ts -u
+  // and name the packages whose version changed in a changeset.
+  it('is the committed list, frame-packages.txt', async () => {
+    await expect(`${recorded().join('\n')}\n`).toMatchFileSnapshot('./frame-packages.txt');
+  });
+
+  it(
+    'sorts the names, and lists each version of a package once, sorted',
+    async () => {
+      const outDir = path.join(tmp, 'several-versions');
+      const versions: Record<string, string> = {
+        khroma: '2.0.0',
+        dompurify: '1.0.0',
+        stylis: '2.0.0',
+      };
+      const withFake = (dir: string) => {
+        const real = readPackage(dir);
+        const version = versions[path.basename(dir)];
+        return version
+          ? { ...real, manifest: { ...real.manifest, name: 'a-fake', version } }
+          : real;
+      };
+      await buildFrame(outDir, { readPackage: withFake });
+      const names = Object.keys(packages(outDir));
+      expect(names).toEqual([...names].sort());
+      expect(packages(outDir)['a-fake']).toEqual(['1.0.0', '2.0.0']);
+    },
+    BUILD_TIMEOUT,
+  );
 });
 
 describe('check-frame.mjs', () => {

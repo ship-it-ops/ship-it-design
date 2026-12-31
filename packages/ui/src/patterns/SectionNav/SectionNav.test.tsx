@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createRef, forwardRef } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -71,6 +71,7 @@ beforeEach(() => navigate.mockReset());
 
 afterEach(() => {
   for (const undo of cleanups.splice(0).reverse()) undo();
+  vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
 
@@ -164,13 +165,13 @@ describe('SectionNav', () => {
       items: [sections[0]!, { id: 'billing', label: 'Billing', href: '/b', badge: 3 }],
     });
     const link = screen.getByRole('link', { name: 'Billing 3' });
-    expect(link.lastElementChild).toBe(within(link).getByText('3'));
+    expect(link.querySelector(':scope > span')).toBe(within(link).getByText('3'));
   });
 
   it('shows a badge of 0', () => {
     renderNav({ items: [{ id: 'drafts', label: 'Drafts', href: '/d', badge: 0 }] });
     const link = screen.getByRole('link', { name: 'Drafts 0' });
-    expect(link.lastElementChild).toBe(within(link).getByText('0'));
+    expect(link.querySelector(':scope > span')).toBe(within(link).getByText('0'));
   });
 
   it.each([
@@ -179,8 +180,9 @@ describe('SectionNav', () => {
   ])('renders no badge element for $name', ({ badge }) => {
     renderNav({ items: [{ id: 'drafts', label: 'Drafts', href: '/d', badge }] });
     const link = screen.getByRole('link', { name: 'Drafts' });
-    expect(link.childElementCount).toBe(0);
-    expect(link.innerHTML).toBe('Drafts');
+    // The tap area is the only element beside the label.
+    expect(link.querySelectorAll(':scope > :not([data-tap-area])')).toHaveLength(0);
+    expect(link.textContent).toBe('Drafts');
   });
 
   it('points the ref at the nav and merges className', () => {
@@ -316,21 +318,83 @@ describe('SectionNav layout', () => {
   });
 });
 
+describe('SectionNav width of a column', () => {
+  it('grows the list of a column to the width of the nav', () => {
+    renderNav({ orientation: 'vertical' });
+    expect(listParts().list).toHaveClass('tabs-vertical:flex-1');
+  });
+
+  it('grows the scroller of a folding column too', () => {
+    renderNav({ orientation: 'vertical', collapseBelow: 'md' });
+    const { list } = listParts();
+    expect(list).toHaveClass('tabs-vertical:flex-1');
+    expect(list.parentElement).toHaveClass('tabs-vertical:flex-1');
+  });
+});
+
+describe('SectionNav space under a row', () => {
+  const STRIP_SPACE = 'pb-[var(--strip-space,0px)]';
+  const NO_SPACE_IN_COLUMN = 'tabs-vertical:[--strip-space:0px]';
+
+  /** The classes that pad the nav, under any variant. */
+  const paddingClasses = (nav: HTMLElement) =>
+    Array.from(nav.classList).filter((name) => /(^|:)p[by]?-/.test(name));
+
+  it('comes from --strip-space', () => {
+    renderNav();
+    const { nav } = listParts();
+    expect(nav).toHaveClass(STRIP_SPACE);
+    expect(nav).not.toHaveClass(NO_SPACE_IN_COLUMN);
+  });
+
+  it('is there for a folded column, and is zero while it is a column', () => {
+    renderNav({ orientation: 'vertical', collapseBelow: 'md' });
+    expect(listParts().nav).toHaveClass(STRIP_SPACE, NO_SPACE_IN_COLUMN);
+  });
+
+  it('is absent from a nav that is always a column', () => {
+    renderNav({ orientation: 'vertical' });
+    const { nav } = listParts();
+    expect(nav).not.toHaveClass(STRIP_SPACE);
+    expect(nav).not.toHaveClass(NO_SPACE_IN_COLUMN);
+  });
+
+  // A `tabs-vertical:pb-*` class left on the nav would beat the caller's class in the column.
+  it.each([
+    { name: 'a row', props: {}, className: 'pb-4' },
+    {
+      name: 'a folding column',
+      props: { orientation: 'vertical' as const, collapseBelow: 'md' as const },
+      className: 'pb-4',
+    },
+    {
+      name: 'a folding column',
+      props: { orientation: 'vertical' as const, collapseBelow: 'md' as const },
+      className: 'p-4',
+    },
+  ])("leaves only the caller's $className to pad $name", ({ props, className }) => {
+    renderNav({ ...props, className });
+    expect(paddingClasses(listParts().nav)).toEqual([className]);
+  });
+});
+
 describe('SectionNav scrolling the current link into view', () => {
   /**
    * jsdom lays nothing out, so the sizes the effect reads are stubbed on
    * `HTMLElement.prototype` and restored after the test: every element is a
-   * 200px window on `scrollWidth` pixels of content, and the current link sits
-   * at `left` and is `width` wide.
+   * window of `clientWidth()`, 200px by default, on `scrollWidth` pixels of
+   * content, and the current link sits at `left` and is `width` wide.
    */
   function stubLayout({
     left,
     width = 80,
     scrollWidth = 600,
+    clientWidth = () => 200,
   }: {
     left: number;
     width?: number;
     scrollWidth?: number;
+    clientWidth?: () => number;
   }) {
     const stub = (name: string, get: (this: HTMLElement) => number) => {
       const original = Object.getOwnPropertyDescriptor(HTMLElement.prototype, name);
@@ -341,7 +405,7 @@ describe('SectionNav scrolling the current link into view', () => {
       });
     };
     stub('scrollWidth', () => scrollWidth);
-    stub('clientWidth', () => 200);
+    stub('clientWidth', clientWidth);
     stub('offsetLeft', function () {
       return this.hasAttribute('aria-current') ? left : 0;
     });
@@ -411,6 +475,43 @@ describe('SectionNav scrolling the current link into view', () => {
       value: 'billing',
       items: [...sections, { id: 'audit', label: 'Audit log', href: '/settings/audit' }],
     });
+    expect(scroller().scrollLeft).toBe(390);
+  });
+
+  it('scrolls again when the strip changes width, and only then', () => {
+    const callbacks = new Set<() => void>();
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(private callback: () => void) {}
+        observe() {
+          callbacks.add(this.callback);
+        }
+        unobserve() {}
+        disconnect() {
+          callbacks.delete(this.callback);
+        }
+      },
+    );
+    const resize = () => act(() => callbacks.forEach((callback) => callback()));
+    let clientWidth = 600;
+    stubLayout({ left: 450, clientWidth: () => clientWidth });
+    const { unmount } = renderNav({ value: 'billing' });
+    expect(scroller().scrollLeft).toBe(0);
+    clientWidth = 200;
+    resize();
+    expect(scroller().scrollLeft).toBe(390);
+    scroller().scrollLeft = 0;
+    resize();
+    expect(scroller().scrollLeft).toBe(0);
+    unmount();
+    expect(callbacks.size).toBe(0);
+  });
+
+  it('works where there is no ResizeObserver', () => {
+    vi.stubGlobal('ResizeObserver', undefined);
+    stubLayout({ left: 450 });
+    renderNav({ value: 'billing' });
     expect(scroller().scrollLeft).toBe(390);
   });
 });

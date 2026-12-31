@@ -1,10 +1,23 @@
 'use client';
 
 import * as RadixDialog from '@radix-ui/react-dialog';
-import { forwardRef, useCallback, useMemo, useState, type ReactNode } from 'react';
+import {
+  forwardRef,
+  useCallback,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from 'react';
 
 import { Button } from '../../components/Button';
 import { DialogContent, DialogRoot } from '../../components/Dialog';
+import { useOpenerFocus } from '../../components/Dialog/useOpenerFocus';
+import { useIsomorphicLayoutEffect } from '../../hooks/useIsomorphicLayoutEffect';
+import { useScrollTabStop } from '../../hooks/useScrollTabStop';
+import { cn } from '../../utils/cn';
 import { Stepper } from '../Stepper';
 
 /**
@@ -16,6 +29,10 @@ import { Stepper } from '../Stepper';
  * `canAdvance` lets a step gate the Next button (e.g. when a form field is
  * empty). When the last step's Next is clicked, the wizard calls
  * `onComplete()` and lets the consumer close the dialog from there.
+ *
+ * The dialog is never taller than the window: the description, the stepper and
+ * the step scroll together, and each step opens at its top, unless it focuses a
+ * field or scrolls as it mounts.
  */
 
 export interface WizardContext {
@@ -95,11 +112,27 @@ export const WizardDialog = forwardRef<HTMLDivElement, WizardDialogProps>(functi
   },
   ref,
 ) {
+  const { returnFocus } = useOpenerFocus(open);
   const [current, setCurrent] = useState(initialStep);
 
   const total = steps.length;
   const safeCurrent = Math.min(current, Math.max(0, total - 1));
   const step = steps[safeCurrent];
+
+  const titleId = useId();
+  const { ref: tabStopRef, ...tabStop } = useScrollTabStop(titleId);
+  const scrollerRef = useRef<HTMLDivElement>(null);
+  const setScroller = useCallback(
+    (scroller: HTMLDivElement | null) => {
+      scrollerRef.current = scroller;
+      const stopWatching = tabStopRef(scroller);
+      return () => {
+        scrollerRef.current = null;
+        stopWatching?.();
+      };
+    },
+    [tabStopRef],
+  );
 
   const goTo = useCallback(
     (index: number) => {
@@ -142,25 +175,43 @@ export const WizardDialog = forwardRef<HTMLDivElement, WizardDialogProps>(functi
     <DialogRoot open={open} defaultOpen={defaultOpen} onOpenChange={onOpenChange}>
       <DialogContent
         ref={ref}
+        className="flex max-h-[calc(100dvh-40px)] flex-col"
         width={width}
+        onCloseAutoFocus={returnFocus}
         // Opt out of Radix's a11y description warning when the caller omits a
         // visible description (see comment in `Dialog.tsx`).
         {...(description ? {} : { 'aria-describedby': undefined })}
       >
         {title ? (
-          <WizardTitle>{title}</WizardTitle>
+          <WizardTitle id={titleId}>{title}</WizardTitle>
         ) : (
           // Radix Dialog requires a Title for assistive tech and warns in dev
           // mode without one. Fall back to a visually-hidden generic title so
           // the contract is met even when no title prop is supplied.
-          <RadixDialog.Title className="sr-only">Wizard</RadixDialog.Title>
+          <RadixDialog.Title id={titleId} className="sr-only">
+            Wizard
+          </RadixDialog.Title>
         )}
-        {description && <WizardDescription>{description}</WizardDescription>}
-        <div className="mb-5">
-          <Stepper steps={stepperSteps} current={safeCurrent} />
+        <div className="mb-5 flex min-h-0 flex-col">
+          {/* The scroller of `Dialog`: see the comment on it there. */}
+          <div
+            {...tabStop}
+            ref={setScroller}
+            className={cn(
+              'relative -mx-6 -my-[3px] min-h-0 overflow-y-auto px-6 py-[3px]',
+              tabStop.className,
+            )}
+          >
+            <ResetScrollOnStep scrollerRef={scrollerRef} stepId={step.id} />
+            {description && <WizardDescription>{description}</WizardDescription>}
+            <div className="mb-5">
+              <Stepper steps={stepperSteps} current={safeCurrent} />
+            </div>
+            {/* Keeps a margin at the top of the step apart from the stepper's. */}
+            <div className="flow-root">{body}</div>
+          </div>
         </div>
-        <div className="mb-5">{body}</div>
-        <div className="flex justify-end gap-2">
+        <div className="flex flex-wrap justify-end gap-2">
           {cancelLabel && (
             <Button type="button" variant="ghost" onClick={onCancel}>
               {cancelLabel}
@@ -178,9 +229,29 @@ export const WizardDialog = forwardRef<HTMLDivElement, WizardDialogProps>(functi
   );
 });
 
-function WizardTitle({ children }: { children: ReactNode }) {
+/**
+ * Puts the scroller, which stays from one step to the next, back at its top
+ * when the step changes. Render it before the step: React runs the layout
+ * effects and `autoFocus` of siblings in order, so a step that focuses a field
+ * or scrolls as it mounts does so after the reset. An effect of `WizardDialog`
+ * itself would run last and undo that.
+ */
+function ResetScrollOnStep({
+  scrollerRef,
+  stepId,
+}: {
+  scrollerRef: RefObject<HTMLDivElement | null>;
+  stepId: string;
+}) {
+  useIsomorphicLayoutEffect(() => {
+    if (scrollerRef.current) scrollerRef.current.scrollTop = 0;
+  }, [scrollerRef, stepId]);
+  return null;
+}
+
+function WizardTitle({ id, children }: { id: string; children: ReactNode }) {
   return (
-    <RadixDialog.Title className="font-heading text-title mb-2 font-medium">
+    <RadixDialog.Title id={id} className="font-heading text-title mb-2 font-medium">
       {children}
     </RadixDialog.Title>
   );

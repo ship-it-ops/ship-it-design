@@ -1,6 +1,7 @@
 'use client';
 
-import { IconGlyph } from '@ship-it-ui/icons';
+import { Glyph } from '@ship-it-ui/icons/glyph';
+import { star as starGlyph } from '@ship-it-ui/icons/glyphs';
 import {
   forwardRef,
   useEffect,
@@ -137,7 +138,7 @@ export const Rating = forwardRef<HTMLDivElement, RatingProps>(function Rating(
       >
         {/* Empty backdrop */}
         {Array.from({ length: max }).map((_, i) => (
-          <IconGlyph key={i} name="star" size={px} className="text-rating-dim" aria-hidden />
+          <Glyph key={i} icon={starGlyph} size={px} className="text-rating-dim" aria-hidden />
         ))}
         {/* Filled overlay, clipped to fillPct */}
         <div
@@ -147,9 +148,9 @@ export const Rating = forwardRef<HTMLDivElement, RatingProps>(function Rating(
           aria-hidden
         >
           {Array.from({ length: max }).map((_, i) => (
-            <IconGlyph
+            <Glyph
               key={i}
-              name="star"
+              icon={starGlyph}
               size={px}
               className={cn('shrink-0', !useColor && 'text-rating')}
             />
@@ -195,7 +196,7 @@ export const Rating = forwardRef<HTMLDivElement, RatingProps>(function Rating(
               !useColor && 'hover:text-rating',
             )}
           >
-            <IconGlyph name="star" size={px} />
+            <Glyph icon={starGlyph} size={px} />
           </button>
         );
       })}

@@ -68,7 +68,7 @@ Everything a user of an existing app could see or hear change without touching t
 - Skipping disabled options with the arrow keys in Combobox. The docs said it did; the docs are corrected.
 - The remove `×` in Chip, Tag and FileChip, and the other character glyphs. Only the status icons and the two close buttons named in V-1 change.
 - The form field family, the loading/error/empty component and the other new components: the next plan.
-- The open question about one vocabulary for `variant`, `tone` and callbacks ([variant-tone-callback-vocabulary-consolidation](../open-questions/variant-tone-callback-vocabulary-consolidation.md)). New props here follow what the neighbouring components already use.
+- The open question about one vocabulary for `variant`, `tone` and callbacks ([variant-tone-callback-vocabulary-consolidation](../archive/variant-tone-callback-vocabulary-consolidation.md)). New props here follow what the neighbouring components already use.
 
 ## Constraints
 
@@ -633,4 +633,4 @@ Left open, none blocking:
 - [drawer-sheet-axe-gap](../scars/drawer-sheet-axe-gap.md) and [test-setup-portal-axe](../patterns/test-setup-portal-axe.md): how an overlay is tested
 - [hydration-theme-mismatch](../scars/hydration-theme-mismatch.md): why the media query is read through an external store
 - [htmlattributes-omit-pattern](../patterns/htmlattributes-omit-pattern.md) and [component-authoring-shape](../patterns/component-authoring-shape.md): the shape every component follows
-- [variant-tone-callback-vocabulary-consolidation](../open-questions/variant-tone-callback-vocabulary-consolidation.md): the naming question this plan does not settle
+- [variant-tone-callback-vocabulary-consolidation](../archive/variant-tone-callback-vocabulary-consolidation.md): the naming question this plan does not settle

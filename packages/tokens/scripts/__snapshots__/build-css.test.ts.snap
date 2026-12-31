@@ -210,9 +210,9 @@ exports[`build-css > matches the generated tokens.css snapshot 1`] = `
   --color-ok-fg: #000000;
   --color-warn-fg: #ffffff;
   --color-err-fg: #ffffff;
-  --color-ok-text: oklch(0.5 0.17 150);
-  --color-warn-text: oklch(0.5 0.17 75);
-  --color-err-text: oklch(0.5 0.19 25);
+  --color-ok-text: oklch(0.44 0.17 150);
+  --color-warn-text: oklch(0.47 0.17 75);
+  --color-err-text: oklch(0.49 0.19 25);
   --color-cta-from: oklch(0.96 0.02 260);
   --color-cta-to: oklch(0.94 0.03 300);
   --color-rating: oklch(0.6 0.17 80);
@@ -298,6 +298,11 @@ exports[`build-css > matches the generated tokens.css snapshot 1`] = `
   --check-mark-text: var(--density-comfortable-check-mark-text, 11px);
   --radio-dot: var(--density-comfortable-radio-dot, 7px);
   --control-label-text: var(--density-comfortable-control-label-text, var(--font-size-body));
+  --tap-min: var(--density-comfortable-tap-min, auto);
+  --tap-area: var(--density-comfortable-tap-area, 0px);
+  --toggle-tap-area: var(--density-comfortable-toggle-tap-area, 24px);
+  --picker-min-h: var(--density-comfortable-picker-min-h, auto);
+  --table-check-size: var(--density-comfortable-table-check-size, auto);
 }
 
 :root[data-density='touch'],
@@ -365,6 +370,11 @@ exports[`build-css > matches the generated tokens.css snapshot 1`] = `
   --check-mark-text: var(--density-touch-check-mark-text, 14px);
   --radio-dot: var(--density-touch-radio-dot, 10px);
   --control-label-text: var(--density-touch-control-label-text, var(--font-size-m-body));
+  --tap-min: var(--density-touch-tap-min, var(--touch-min));
+  --tap-area: var(--density-touch-tap-area, var(--touch-min));
+  --toggle-tap-area: var(--density-touch-toggle-tap-area, var(--touch-min));
+  --picker-min-h: var(--density-touch-picker-min-h, 52px);
+  --table-check-size: var(--density-touch-table-check-size, 22px);
 }
 
 @media (pointer: coarse) {
@@ -433,6 +443,11 @@ exports[`build-css > matches the generated tokens.css snapshot 1`] = `
     --check-mark-text: var(--density-touch-check-mark-text, 14px);
     --radio-dot: var(--density-touch-radio-dot, 10px);
     --control-label-text: var(--density-touch-control-label-text, var(--font-size-m-body));
+    --tap-min: var(--density-touch-tap-min, var(--touch-min));
+    --tap-area: var(--density-touch-tap-area, var(--touch-min));
+    --toggle-tap-area: var(--density-touch-toggle-tap-area, var(--touch-min));
+    --picker-min-h: var(--density-touch-picker-min-h, 52px);
+    --table-check-size: var(--density-touch-table-check-size, 22px);
   }
 }
 

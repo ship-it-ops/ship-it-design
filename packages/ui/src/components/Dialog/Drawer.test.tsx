@@ -79,6 +79,12 @@ describe('Drawer', () => {
     expect(screen.queryByText('body')).not.toBeInTheDocument();
   });
 
+  it('names the header close button from closeLabel', () => {
+    render(<Drawer open title="Filters" closeLabel="Shut" />);
+    expect(screen.getByRole('button', { name: 'Shut' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Close' })).not.toBeInTheDocument();
+  });
+
   it('closes via ESC', async () => {
     render(<Stateful />);
     await userEvent.keyboard('{Escape}');
@@ -192,7 +198,21 @@ describe('Drawer', () => {
     });
   });
 
+  it('positions its scrolling body, so what is absolutely positioned scrolls with it', () => {
+    render(
+      <Drawer open title="Filters">
+        body
+      </Drawer>,
+    );
+    expect(screen.getByText('body')).toHaveClass('relative', 'overflow-auto');
+  });
+
   describe('footer', () => {
+    it('wraps', () => {
+      render(<Drawer open title="Filters" footer={<button>Apply</button>} />);
+      expect(screen.getByRole('button', { name: 'Apply' }).parentElement).toHaveClass('flex-wrap');
+    });
+
     it('renders below the scrolling body, outside it', () => {
       render(
         <Drawer open title="Edit service" footer={<button>Save</button>}>
@@ -575,24 +595,24 @@ describe('Drawer', () => {
 
   describe('onCloseAutoFocus', () => {
     // The drawer is opened by a button of the caller's own, through state, so
-    // Radix has no trigger of its own to return focus to.
-    function OpenedByButton({ returnFocus }: { returnFocus: boolean }) {
+    // Radix has no trigger of its own to return focus to. The caller's handler
+    // sends focus to another button, so it cannot be mistaken for the default.
+    function OpenedByButton({ redirectFocus }: { redirectFocus: boolean }) {
       const [open, setOpen] = useState(false);
-      const buttonRef = useRef<HTMLButtonElement>(null);
+      const otherRef = useRef<HTMLButtonElement>(null);
       return (
         <>
-          <button ref={buttonRef} onClick={() => setOpen(true)}>
-            Open filters
-          </button>
+          <button onClick={() => setOpen(true)}>Open filters</button>
+          <button ref={otherRef}>Elsewhere</button>
           <Drawer
             open={open}
             onOpenChange={setOpen}
             title="Filters"
             onCloseAutoFocus={
-              returnFocus
+              redirectFocus
                 ? (event) => {
                     event.preventDefault();
-                    buttonRef.current?.focus();
+                    otherRef.current?.focus();
                   }
                 : undefined
             }
@@ -614,17 +634,16 @@ describe('Drawer', () => {
       return button;
     }
 
-    it('lets the caller return focus to the button that opened the drawer', async () => {
-      render(<OpenedByButton returnFocus />);
-      const button = await openAndEscape();
-      expect(button).toHaveFocus();
+    it('lets the caller send focus to another element', async () => {
+      render(<OpenedByButton redirectFocus />);
+      await openAndEscape();
+      expect(screen.getByRole('button', { name: 'Elsewhere' })).toHaveFocus();
     });
 
-    it('control: without it, focus falls to the body after Escape', async () => {
-      render(<OpenedByButton returnFocus={false} />);
+    it('control: without it, focus returns to the opener after Escape', async () => {
+      render(<OpenedByButton redirectFocus={false} />);
       const button = await openAndEscape();
-      expect(button).not.toHaveFocus();
-      expect(document.body).toHaveFocus();
+      expect(button).toHaveFocus();
     });
   });
 
@@ -724,6 +743,34 @@ describe('Drawer', () => {
       await userEvent.keyboard('{Escape}');
       expect(onOpenChange).toHaveBeenCalledWith(false);
     });
+  });
+
+  it('lets the caller choose where focus goes with onOpenAutoFocus', () => {
+    const onOpenAutoFocus = vi.fn((event: Event) => {
+      event.preventDefault();
+      screen.getByRole('button', { name: 'Second' }).focus();
+    });
+    render(
+      <Drawer open title="Confirm" onOpenAutoFocus={onOpenAutoFocus}>
+        <button type="button">First</button>
+        <button type="button">Second</button>
+      </Drawer>,
+    );
+    expect(onOpenAutoFocus).toHaveBeenCalledOnce();
+    expect(screen.getByRole('button', { name: 'Second' })).toHaveFocus();
+  });
+
+  it('does not call onOpenAutoFocus when a field has autoFocus', () => {
+    const onOpenAutoFocus = vi.fn();
+    render(
+      <Drawer open title="Confirm" onOpenAutoFocus={onOpenAutoFocus}>
+        <button type="button">First</button>
+        {/* eslint-disable-next-line jsx-a11y/no-autofocus -- autoFocus is what this tests */}
+        <input aria-label="Name" autoFocus />
+      </Drawer>,
+    );
+    expect(onOpenAutoFocus).not.toHaveBeenCalled();
+    expect(screen.getByRole('textbox', { name: 'Name' })).toHaveFocus();
   });
 
   it('has no a11y violations when open with a description and a footer', async () => {

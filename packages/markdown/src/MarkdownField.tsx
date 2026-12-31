@@ -39,8 +39,10 @@ export interface MarkdownFieldProps extends Omit<TextareaProps, 'value' | 'defau
   rows?: number;
   /**
    * Draws the Preview tab from the text, which is never blank here: blank text previews the
-   * `empty` label. Defaults to `<Markdown>{value}</Markdown>`, which loads images. Pass your own
-   * to give `Markdown` other settings, such as `fences`, `headingLevel` or `images={false}`.
+   * `empty` label. Defaults to `<Markdown>{value}</Markdown>`, which follows the
+   * `MarkdownProvider` around the field and, without one, loads images. Pass your own to give the
+   * preview of this one field other settings, such as `fences`, `headingLevel` or
+   * `images={false}`.
    */
   renderPreview?: (value: string) => ReactNode;
   /**

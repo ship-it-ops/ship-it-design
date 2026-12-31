@@ -1,7 +1,11 @@
 'use client';
 
-import { IconGlyph } from '@ship-it-ui/icons';
+import { Glyph } from '@ship-it-ui/icons/glyph';
+import { eye as eyeGlyph, eyeOff as eyeOffGlyph } from '@ship-it-ui/icons/glyphs';
 import { forwardRef, useState } from 'react';
+
+import { cn } from '../../utils/cn';
+import { TAP_AREA } from '../../utils/tap-area';
 
 import { Input, type InputProps } from './Input';
 
@@ -41,9 +45,12 @@ export const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(
             // A pointer press leaves focus in the input, where the user is typing.
             onMouseDown={(event) => event.preventDefault()}
             onClick={() => setVisible((shown) => !shown)}
-            className="text-text-dim hover:text-text focus-visible:ring-focus-ring inline-grid cursor-pointer place-items-center rounded-xs border-0 bg-transparent p-0 leading-none outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed"
+            className={cn(
+              'text-text-dim hover:text-text focus-visible:ring-focus-ring relative inline-grid cursor-pointer place-items-center rounded-xs border-0 bg-transparent p-0 leading-none outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed',
+              TAP_AREA,
+            )}
           >
-            <IconGlyph name={visible ? 'eyeOff' : 'eye'} size={14} />
+            <Glyph icon={visible ? eyeOffGlyph : eyeGlyph} size={14} />
           </button>
         }
       />

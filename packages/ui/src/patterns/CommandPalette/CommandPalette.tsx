@@ -3,6 +3,7 @@
 import * as RadixDialog from '@radix-ui/react-dialog';
 import { forwardRef, useEffect, useId, useMemo, type ReactNode } from 'react';
 
+import { useOpenerFocus } from '../../components/Dialog/useOpenerFocus';
 import { useKeyboardList } from '../../hooks/useKeyboardList';
 import { cn } from '../../utils/cn';
 
@@ -77,6 +78,7 @@ export const CommandPalette = forwardRef<HTMLDivElement, CommandPaletteProps>(
     },
     ref,
   ) {
+    const { returnFocus } = useOpenerFocus(open);
     const flat = useMemo(() => flatItems(groups), [groups]);
     const { cursor, setCursor, onKeyDown } = useKeyboardList({
       count: flat.length,
@@ -117,6 +119,7 @@ export const CommandPalette = forwardRef<HTMLDivElement, CommandPaletteProps>(
               'outline-none data-[state=open]:animate-[ship-dialog-in_180ms_var(--easing-out)]',
             )}
             onKeyDown={onKeyDown}
+            onCloseAutoFocus={returnFocus}
           >
             <RadixDialog.Title className="sr-only">Command palette</RadixDialog.Title>
             <div className="border-border flex items-center gap-[10px] border-b px-4 py-[14px]">

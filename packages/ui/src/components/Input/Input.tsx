@@ -1,9 +1,10 @@
 'use client';
 
 import { cva, type VariantProps } from 'class-variance-authority';
-import { forwardRef, type InputHTMLAttributes, type ReactNode } from 'react';
+import { forwardRef, type InputHTMLAttributes, type MouseEvent, type ReactNode } from 'react';
 
 import { cn } from '../../utils/cn';
+import { clickStartedOnInteractive } from '../../utils/interactive-target';
 import { useFieldControl } from '../Field';
 
 const inputWrapperStyles = cva(
@@ -37,7 +38,11 @@ export interface InputProps
   extends
     Omit<InputHTMLAttributes<HTMLInputElement>, 'size'>,
     VariantProps<typeof inputWrapperStyles> {
-  /** Element rendered to the left of the input (an `IconGlyph`, `@`, etc.). */
+  /**
+   * Element rendered to the left of the input (an `IconGlyph`, `@`, etc.). An
+   * `IconGlyph` without a `label` is hidden from screen readers. Text is not:
+   * wrap a decorative character in `<span aria-hidden>`.
+   */
   icon?: ReactNode;
   /** Element rendered to the right (a unit suffix, kbd hint, clear button). */
   trailing?: ReactNode;
@@ -49,6 +54,24 @@ export interface InputProps
   error?: boolean;
   /** Pixel width override; otherwise the wrapper grows to fill its container. */
   width?: number | string;
+  /** Classes for the `<input>` itself, such as `font-mono`; `className` does not reach it. */
+  inputClassName?: string;
+}
+
+/**
+ * Moves focus to the input when a press lands on the rest of its box: the
+ * padding, the border or an icon. A press on the input itself, or on another
+ * control in the box, is left alone. For the box's `onMouseDown`.
+ */
+export function focusInputOnBoxPress(event: MouseEvent<HTMLElement>) {
+  if (event.button !== 0) return;
+  const box = event.currentTarget;
+  const input = box.querySelector('input');
+  if (!input || input.matches(':disabled') || event.target === input) return;
+  if (clickStartedOnInteractive(event, box, input)) return;
+  // The default would blur an input that already has focus.
+  event.preventDefault();
+  input.focus();
 }
 
 export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
@@ -61,6 +84,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
     error,
     width,
     className,
+    inputClassName,
     style,
     disabled,
     id,
@@ -83,19 +107,25 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
   });
   const computedTone = error || invalid ? 'err' : tone;
   return (
+    // Keyboard and assistive-technology users reach the input itself; the box
+    // only passes a pointer press elsewhere in it to the input.
+    // eslint-disable-next-line jsx-a11y/no-static-element-interactions
     <div
       className={cn(inputWrapperStyles({ size, tone: computedTone, density }), className)}
       style={{ width, ...style }}
       data-density={density ?? undefined}
+      data-interactive=""
+      onMouseDown={focusInputOnBoxPress}
     >
       {icon && <span className="text-text-dim leading-none">{icon}</span>}
       <input
         ref={ref}
         disabled={disabled}
         className={cn(
-          'text-text min-w-0 flex-1 border-none bg-transparent font-sans outline-none forced-colors:!outline-none',
+          'text-text min-w-0 flex-1 self-stretch border-none bg-transparent font-sans outline-none forced-colors:!outline-none',
           'placeholder:text-text-dim',
           'disabled:cursor-not-allowed',
+          inputClassName,
         )}
         {...props}
         {...controlProps}

@@ -14,7 +14,8 @@ A clickable card is one button for the keyboard and for screen readers, named by
 described by its description. Put secondary controls in `actions`: they stay separately operable,
 and a click on one does not also fire the card's `onClick`. A custom control inside a clickable
 card that is not a native control or a standard ARIA widget should carry `data-interactive`, so
-clicks on it do not activate the card. Keyboard focus lands on that inner
+clicks on it do not activate the card. A mouse click or a tap on the card focuses its button without
+drawing a ring, so a dialog opened from `onClick` returns focus there. Keyboard focus lands on that inner
 button and not on the card's root, so a focus style of your own belongs in `has-[:focus-visible]:`
 or `focus-within:` classes, and code that focuses the card should focus its button. A `<label>`
 that wraps a clickable card and another control should name that control with `htmlFor`, since
@@ -39,6 +40,18 @@ same as the plain title but lets a screen-reader user move between cards by head
 cards under a page's `h1` usually wants `h2` or `h3`.
 
 <LivePreview example="card/title-as" />
+
+## In a narrow space
+
+A card is as wide as the space its container gives it. These cards sit in the preview's full width
+and in boxes 200px, 160px and 280px wide.
+
+<LivePreview example="card/narrow" />
+
+The header wraps. The `actions` drop below the title when they would leave it less than 8rem, or less
+than half of a narrow card, even when the title is shorter than that. Actions that do not fit on one
+line wrap onto more. In a `Card` and in a `CardLink`, a title breaks a word that is too long for the
+card.
 
 ## Props
 

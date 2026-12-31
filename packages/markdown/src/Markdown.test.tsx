@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 
 import { Markdown, type FenceRenderer } from './Markdown';
+import { MarkdownProvider } from './MarkdownProvider';
 
 /** A router link stub that marks the anchor it renders with `data-router={name}`. */
 function routerLink(name: string) {
@@ -262,6 +263,87 @@ describe('Markdown: elements', () => {
     );
     expect(container.querySelectorAll('*').length).toBeGreaterThan(40);
     expect(container.querySelector('[node]')).toBeNull();
+  });
+});
+
+describe('Markdown: size', () => {
+  const TEXT = [
+    '# One',
+    '## Two',
+    '### Three',
+    '#### Four',
+    '##### Five',
+    '###### Six',
+    'Text with `code`.[^1]',
+    '```\nblock\n```',
+    '[^1]: A note.',
+  ].join('\n\n');
+  const HEADINGS = ['One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Footnotes'];
+
+  /** The `class` of the root, of each heading in `HEADINGS`, and of the footnotes section. */
+  function classesOf(container: HTMLElement) {
+    return {
+      root: container.firstElementChild?.className,
+      headings: HEADINGS.map((name) => screen.getByRole('heading', { name }).className),
+      footnotes: container.querySelector('section')?.className,
+    };
+  }
+
+  const LARGE = {
+    root: 'text-text flex min-w-0 flex-col gap-3 break-words text-body-lg leading-[1.6]',
+    headings: [
+      'font-heading text-text m-0 font-medium text-h2',
+      'font-heading text-text m-0 font-medium text-h3',
+      'font-heading text-text m-0 font-medium text-h4',
+      'font-heading text-text m-0 font-medium text-title',
+      'font-heading text-text m-0 text-body-lg font-semibold',
+      'font-heading text-text m-0 text-body-lg font-semibold',
+      'font-heading text-text m-0 font-medium text-title',
+    ],
+    footnotes: 'border-border flex flex-col gap-2 border-t pt-3 text-body',
+  };
+
+  it('sets the text, every heading and the footnotes larger at lg', () => {
+    const { container } = render(<Markdown size="lg">{TEXT}</Markdown>);
+    expect(classesOf(container)).toEqual(LARGE);
+  });
+
+  it('takes lg from a MarkdownProvider', () => {
+    const { container } = render(
+      <MarkdownProvider size="lg">
+        <Markdown>{TEXT}</Markdown>
+      </MarkdownProvider>,
+    );
+    expect(classesOf(container)).toEqual(LARGE);
+  });
+
+  it.each([
+    ['sm', 'text-body-sm'],
+    ['md', 'text-body'],
+  ] as const)('keeps the classes it had at %s', (size, textClass) => {
+    const { container } = render(<Markdown size={size}>{TEXT}</Markdown>);
+    expect(classesOf(container)).toEqual({
+      root: `text-text flex min-w-0 flex-col gap-3 break-words ${textClass} leading-[1.6]`,
+      headings: [
+        'font-heading text-text m-0 font-medium text-h3',
+        'font-heading text-text m-0 font-medium text-h4',
+        'font-heading text-text m-0 font-medium text-title',
+        'font-heading text-text m-0 font-medium text-title-sm',
+        'font-heading text-text m-0 text-body font-semibold',
+        'font-heading text-text m-0 text-body font-semibold',
+        'font-heading text-text text-title-sm m-0 font-medium',
+      ],
+      footnotes: 'border-border text-body-sm flex flex-col gap-2 border-t pt-3',
+    });
+  });
+
+  it('draws inline code and code blocks the same at lg as at md', () => {
+    const { container: medium } = render(<Markdown>{TEXT}</Markdown>);
+    const { container: large } = render(<Markdown size="lg">{TEXT}</Markdown>);
+    const codeClasses = (container: HTMLElement) =>
+      Array.from(container.querySelectorAll('code, pre'), (element) => element.className);
+    expect(codeClasses(large)).toHaveLength(3);
+    expect(codeClasses(large)).toEqual(codeClasses(medium));
   });
 });
 
@@ -582,7 +664,8 @@ describe('Markdown: headings, footnotes and the rest', () => {
     render(<Markdown>{'| a |\n| - |\n| 1 |\n\n```ts\nlet a;\n```'}</Markdown>);
     const table = screen.getByRole('group', { name: 'Table' });
     expect(table).toHaveAttribute('tabindex', '0');
-    expect(table).toHaveClass('overflow-x-auto', 'focus-visible:outline-hidden');
+    // `relative` keeps a hidden label inside it from widening the page.
+    expect(table).toHaveClass('overflow-x-auto', 'relative', 'focus-visible:outline-hidden');
     expect(table).toContainElement(screen.getByRole('table'));
     const code = screen.getByRole('group', { name: 'Code' });
     expect(code).toHaveAttribute('tabindex', '0');

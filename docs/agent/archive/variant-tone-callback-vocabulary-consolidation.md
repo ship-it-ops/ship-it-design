@@ -1,12 +1,14 @@
 ---
 type: open-question
-status: active
+status: answered
 opened: 2026-05-21
 answer-source: maintainer
 tags: [api, vocabulary, breaking-change, variant, tone, callbacks]
 ---
 
 # Should `variant`/`tone`/`info`/`danger`/`muted`/`onSelect`/`onChange` be migrated to one consolidated vocabulary before 1.0?
+
+> Answered: Answered 2026-12-28 by the decision prop-names-keep-working-until-1-0: nothing is renamed or removed before 1.0; a consolidation, if wanted, is planned at the 1.0 cut. Much of the question was already stale (Alert, Banner and EmptyState take tone).
 
 Updated 2026-12-10: since 2026-12-10 `info` is its own colour role (`info`, `infoFg`, `infoText`), separate from the accent, and is a tone on Toast, Badge, Banner and Alert. The recommendation below to drop `info` as equal to `accent` no longer applies to it.
 

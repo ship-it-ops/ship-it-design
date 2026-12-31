@@ -5,17 +5,18 @@ WAI-ARIA combobox pattern — the input owns focus, the listbox is
 referenced via `aria-controls`, and the highlighted option moves via
 `aria-activedescendant` rather than focus.
 
-Selection and the visible query are **separate state**: selecting
-an option syncs the query to the option's label so the user sees what
-was picked. Typing after that reopens the list, re-filters and clears
-the selection — `onValueChange('')` fires — until a new option is
-committed.
+Selection and the search text are **separate state**. The box shows the
+selected option's label unless the user is typing a search. Typing opens
+and filters the list but does not change the selection; picking another
+option replaces it, and emptying the box clears it. What the box shows is
+what a form submits, so typed text that was not picked does not stay: see
+[Selection vs query state](#selection-vs-query-state).
 
 ## The data shape
 
 `options` is an array where each entry is either a plain string (for
 the simple case) or an object with a `value` and optional `label` /
-`description` / `disabled`.
+`textValue` / `description` / `disabled`.
 
 ```tsx
 <Combobox
@@ -37,9 +38,65 @@ Custom filtering operates on the `NormalizedOption` shape — see below.
 
 The default example demonstrates the simple string-array shape.
 Type to filter; arrow keys navigate the list; Enter or click commits
-the selection and syncs the input.
+the selection, and the input shows it.
 
 <LivePreview example="combobox/default" />
+
+## A saved choice
+
+Pass `value` and `onValueChange` to hold the choice in your own state, for
+example when a form opens with a choice that was saved earlier.
+
+<LivePreview example="combobox/preselected" />
+
+If you have a saved id and its options arrive later, the box shows that id
+until they do. To avoid this, include the saved option in `options` from the
+start, with its label.
+
+## In a form
+
+Give the Combobox a `name` to submit the chosen option's value with a form.
+What the box shows is what the form submits. Text that was typed but not
+picked is settled first: type a full label and save, and that option is
+picked; type part of one, and the text is removed.
+
+<LivePreview example="combobox/in-form" />
+
+A form can hold more than one Combobox. Each is settled before the form is
+sent. Here both boxes start with a search that nobody has picked from.
+
+<LivePreview example="combobox/two-in-form" />
+
+To save as soon as the user picks, submit the form from `onValueChange`. Set
+your own state first, then call `requestSubmit()`. The form sends the new
+value.
+
+<LivePreview example="combobox/save-on-pick" />
+
+## In a drawer
+
+A Combobox works inside a `Drawer` or a `Dialog`: choosing an option leaves
+the drawer open.
+
+<LivePreview example="combobox/in-drawer" />
+
+## Where the list is drawn
+
+The list is drawn at the end of `body`, not inside the Combobox, so a scrolling
+popover, drawer or dialog does not cut it off. It is as wide as the box and
+opens under it, or above it when there is no room below. It takes the theme,
+density and direction of the nearest `data-theme`, `data-density` and `dir`
+around the box when it opens. Styles that reached the list through an ancestor selector no longer do.
+
+## Size and classes
+
+Without `size` the box keeps its own padding, and at touch density it is at
+least 52px high with larger text. Pass `size` (`'sm'`, `'md'` or `'lg'`) to make
+it as high as a `Select` or an `Input` of the same `size` beside it, at either
+density. Options are at least 44px high at touch density, with or without a
+`size`. `className` goes on the outermost element, the one `width` sizes, for
+example to add a margin or to place the Combobox in a grid. `width` is an inline
+style, so set the width there and not with a class.
 
 ## Rich options
 
@@ -58,12 +115,15 @@ descriptions and disabled state.
 - **`string`** — shorthand for `{ value: string, label: string }`.
   The string is used as both the committed value and the visible
   label.
-- **`{ value: string, label?: ReactNode, description?: ReactNode, disabled?: boolean }`** —
+- **`{ value: string, label?: ReactNode, textValue?: string, description?: ReactNode, disabled?: boolean }`** —
   the rich shape:
   - **`value`** (required) — the string committed to `onValueChange`
     and stored as `value`.
   - **`label`** — visible primary line. Defaults to `value` when
     omitted. Accepts JSX for icons / formatting.
+  - **`textValue`** — the text shown in the box when this option is
+    selected, for an option whose `label` is not a string. Without it the
+    box shows the `value`.
   - **`description`** — small muted secondary line under the label.
   - **`disabled`** — keeps the row in the list, dimmed, but it cannot
     be chosen: a click does nothing, and the arrow keys can highlight
@@ -79,6 +139,8 @@ or interpolate label/description on every keystroke.
 
 - **`value`** — the option's commit value.
 - **`label`** — the option's visible label (ReactNode).
+- **`text`** — the text the box shows when the option is selected.
+  Absent when the label is not a string and there is no `textValue`.
 - **`description`** — the option's description (ReactNode, if any).
 - **`searchText`** — lowercase `label + " " + description`, pre-joined
   for substring matching.
@@ -91,30 +153,113 @@ The two are independent and each can be controlled or uncontrolled:
 
 - **Selection** — `value` + `onValueChange` (controlled), or
   `defaultValue` (uncontrolled). Fires when a row is clicked or Enter
-  commits the highlighted row, and with `''` when typing clears the
-  selection.
+  commits the highlighted row, when the user leaves the box or submits the
+  form after typing a full label, and with `''` when the user empties the
+  box. In controlled use pass `''`, not `undefined`, for "nothing selected".
 - **Query** — `query` + `onQueryChange` (controlled), or
-  `defaultQuery` (uncontrolled). Fires on every keystroke.
+  `defaultQuery` (uncontrolled). Fires on every keystroke, and with
+  `''` when a search ends.
 
-When a selection is committed, the query is synced to the selected
-option's label so the input reflects the choice. Typing in the input
-after that clears the selection: `onValueChange('')` fires on the
-first keystroke, and the value stays empty until the user commits
-another option.
+The box shows the selected option's label, and follows `value` when it
+changes. While a label is shown the box ignores `query`, and the open list
+holds every option. With both a selection (`value` or `defaultValue`) and
+`defaultQuery`, the label shows first.
+
+Typing starts a search: the box shows the typed text and the list is
+filtered by it, while the selection stays as it was. The search ends in
+one of four ways:
+
+- **A pick** changes the selection. The box shows the new label and the
+  query is `''`.
+- **Leaving the box, a press outside or submitting the form** settles the
+  typed text. When it is the label of exactly one enabled option, ignoring
+  case and spaces around it, that option is picked. Any other text is
+  removed: the selected option's label comes back, or the box is empty when
+  nothing is selected. On a touch screen a tap outside settles the text. A
+  swipe that scrolls the page only closes the list.
+- **Escape** never picks. It removes the typed text in the same way.
+- **Emptying the box** clears the selection: `onValueChange('')` fires.
+
+A Combobox that becomes `disabled` while in use closes its list and removes
+the typed text, as on Escape. It never picks an option.
+
+For this, an option's label is its `textValue`, its `label` when that is a
+string, or its `value` when it has no `label`. When the browser window loses
+focus the list closes, but the typed text stays.
+
+When you control `value` and do not accept a change, the box goes back to
+showing the value you kept. When you control `query`, set it to `''` when
+`onQueryChange('')` fires. If you keep the text and nothing is selected, the
+box goes on showing text that the form does not submit.
+
+The label comes from `options`. The Combobox remembers it for as long as
+`value` stays the same, so it stays when `options` change to a list
+without that option, such as the results of a new request.
+
+Some selections have no label to show as text: a `value` whose option was
+never in `options`, and an option whose `label` is JSX and that has no
+`textValue`. The box then shows the raw `value`, until a label is known. So a
+saved id whose options arrive later shows as that id until they arrive. To
+show a label instead, include the option for a saved choice, and give an
+option with a JSX label a `textValue`.
+
+### Submitting from your own code
+
+Use `form.requestSubmit()`. It fires a `submit` event, so typed text is
+settled before your `onSubmit` runs and before the browser sends the form.
+`form.submit()` fires no such event: it sends the current selection and
+leaves the typed text in the box. Reading the form with `new FormData(form)`
+at any other time gives the current selection and does not touch the text.
+
+Call `requestSubmit()` from an event handler, not inside a React effect. In an
+effect React cannot update the form in time. Typed text is settled just after
+the form is sent, so the form carries the earlier value. In development React
+also logs an error about `flushSync`, even when there is no typed text.
+
+When you control `value`, apply a change at once. If you apply it later, from
+a timer, a transition or a request, a form submitted before then sends the
+value you had. The Combobox cannot wait for the new one.
+
+Do not submit the form on every change event, such as from the form's
+`onChange`. Each keystroke then submits the form and settles the text, so the
+user cannot type a search. Submit from `onValueChange` instead: it fires only
+when the selection changes.
 
 ## Keyboard
 
-The list opens when the input is focused. While it is open, ArrowDown
-and ArrowUp move the highlight, Home and End jump to the first and
-last option, Enter commits the highlighted option and Escape closes
-the list. While it is closed the keys belong to the text input: Home
-and End move the caret, and Enter is left to the browser (so it
-submits an enclosing form). ArrowDown opens the list with its first
-option highlighted and ArrowUp opens it with its last option
-highlighted, wherever the highlight was when the list closed.
+The list opens when the input is focused, and a click on the input opens
+it again after a pick or Escape has closed it. While a label is shown, a
+click also selects it, so the next typed character replaces it.
+
+While the list is open, ArrowDown and ArrowUp move the highlight, Home and
+End jump to the first and last option, Enter commits the highlighted
+option and Escape closes the list. The list scrolls to keep the
+highlighted option in view. Enter with the list open never submits a form,
+even when no option matches.
+
+While the list is closed the keys belong to the text input: Home and End
+move the caret, and Enter is left to the browser (so it submits an
+enclosing form). ArrowDown and ArrowUp open the list.
+
+When a label is shown, the list opens with the selected option
+highlighted. Otherwise ArrowUp opens it with its last option highlighted,
+and every other way of opening it highlights the first, wherever the
+highlight was when the list closed.
+
+When `options` change while the list is open, such as when a request
+answers, a highlight the user moved stays on the same option for as long as
+that option is in the list. Otherwise the highlight goes to the selected
+option while its label is shown, and to the first option while the user
+types.
+
+Keys pressed while an input method composes text, as for Japanese, Chinese
+or Korean, belong to the input method. The Enter that confirms the text does
+not pick an option.
 
 With `name`, a form receives the chosen option's value under that
-name, and an empty string when nothing is chosen.
+name, and an empty string when nothing is chosen. A disabled Combobox
+submits nothing, like any disabled form control, whether by its own
+`disabled` prop or by a disabled `fieldset` around it.
 
 ## In a Field, while options load
 

@@ -8,7 +8,7 @@ export type { ClassValue } from 'clsx';
  * reads `text-m-body` as a text colour (and drops `text-on-accent` beside it),
  * and does not see `rounded-base` or `h-touch` as conflicting with
  * `rounded-md` or `h-[32px]`. The keys mirror the `--text-*`, `--radius-*` and
- * `--spacing-*` tokens in `styles/globals.base.css`; `cn.test.ts` fails when
+ * `--spacing-*` tokens in `styles/globals.core.css`; `cn.test.ts` fails when
  * the two drift apart. The named z-index layers (`z-modal`, `z-toast`) are
  * `@utility` rules in that file, which tailwind-merge does not know either:
  * without them a caller's `z-50` or `z-[2000]` is kept beside the layer, and

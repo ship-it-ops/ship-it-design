@@ -1,6 +1,7 @@
 'use client';
 
-import { IconGlyph } from '@ship-it-ui/icons';
+import { Glyph } from '@ship-it-ui/icons/glyph';
+import { circleCheck as circleCheckGlyph } from '@ship-it-ui/icons/glyphs';
 import { cn, CodeBlock, Heading, TextLink } from '@ship-it-ui/ui';
 import {
   Children,
@@ -20,6 +21,7 @@ import renderMarkdown, { type Components, type ExtraProps, type Options } from '
 import remarkGfm from 'remark-gfm';
 
 import { defaultMarkdownLabels, type MarkdownLabels } from './labels';
+import { useLabels, useMarkdownDefaults } from './MarkdownProvider';
 import { isExternalUrl, safeUrl } from './safe-url';
 
 /** The level a heading renders at, from `h1` to `h6`. */
@@ -48,13 +50,18 @@ export interface MarkdownProps extends Omit<HTMLAttributes<HTMLDivElement>, 'chi
   /**
    * The level a top-level `#` heading renders at. Each deeper heading renders one level lower,
    * never below `h6`, so the text's headings sit under the page's own. Defaults to `2`.
+   *
+   * @default 2
    */
   headingLevel?: MarkdownHeadingLevel;
   /**
    * The size of the text: `'md'` for body text, `'sm'` for smaller text such as a comment or a
-   * side panel. Defaults to `'md'`.
+   * side panel, `'lg'` for a page that is mostly text, such as an article or a guide. `'lg'` also
+   * sets the headings and the footnotes one step larger. Defaults to `'md'`.
+   *
+   * @default 'md'
    */
-  size?: 'sm' | 'md';
+  size?: 'sm' | 'md' | 'lg';
   /**
    * Whether an image in the text loads. Images are on by default. `false` draws every image as
    * a link to it, named by its alt text; a function is asked about each address (after
@@ -70,6 +77,8 @@ export interface MarkdownProps extends Omit<HTMLAttributes<HTMLDivElement>, 'chi
    * address on your own site, which each reader's browser then requests with their cookies
    * (`![x](/sign-out)`): keep images off if any address there does something when it is merely
    * requested. Defaults to `true`.
+   *
+   * @default true
    */
   images?: boolean | ((src: string) => boolean);
   /**
@@ -102,9 +111,12 @@ export interface MarkdownProps extends Omit<HTMLAttributes<HTMLDivElement>, 'chi
   labels?: Partial<MarkdownLabels>;
 }
 
+type MarkdownSize = NonNullable<MarkdownProps['size']>;
+
 /** What every element of one `Markdown` reads while it renders. */
 interface MarkdownContextValue {
   headingLevel: MarkdownHeadingLevel;
+  size: MarkdownSize;
   images: boolean | ((src: string) => boolean);
   fences: Record<string, FenceRenderer> | undefined;
   labels: MarkdownLabels;
@@ -114,6 +126,7 @@ interface MarkdownContextValue {
 
 const MarkdownContext = createContext<MarkdownContextValue>({
   headingLevel: 2,
+  size: 'md',
   images: true,
   fences: undefined,
   labels: defaultMarkdownLabels,
@@ -199,6 +212,13 @@ function dataAttributes(props: object): Record<string, string | number | boolean
   return picked;
 }
 
+/** The class of the text at each size. */
+const TEXT_CLASSES: Record<MarkdownSize, string> = {
+  sm: 'text-body-sm',
+  md: 'text-body',
+  lg: 'text-body-lg',
+};
+
 /** A heading's class by its depth in the text, whatever level it renders at. */
 const DEPTH_CLASSES: Record<MarkdownHeadingLevel, string> = {
   1: 'text-h3',
@@ -209,10 +229,20 @@ const DEPTH_CLASSES: Record<MarkdownHeadingLevel, string> = {
   6: 'text-body font-semibold',
 };
 
+/** `DEPTH_CLASSES` at `size="lg"`: each heading is one step larger. */
+const LARGE_DEPTH_CLASSES: Record<MarkdownHeadingLevel, string> = {
+  1: 'text-h2',
+  2: 'text-h3',
+  3: 'text-h4',
+  4: 'text-title',
+  5: 'text-body-lg font-semibold',
+  6: 'text-body-lg font-semibold',
+};
+
 /** The component that draws a heading written at `depth` (`#` is 1). */
 function headingAt(depth: MarkdownHeadingLevel) {
   function MarkdownHeading({ id, children }: ElementProps<'h1'>) {
-    const { headingLevel, idPrefix } = useContext(MarkdownContext);
+    const { headingLevel, size, idPrefix } = useContext(MarkdownContext);
     if (id === FOOTNOTE_LABEL_ID) {
       // The parser already made the footnotes heading at the level a `##` heading renders at
       // (`footnoteLabelTagName`), so it keeps the tag it arrives with.
@@ -221,7 +251,7 @@ function headingAt(depth: MarkdownHeadingLevel) {
           as={`h${depth}`}
           id={idPrefix + FOOTNOTE_LABEL_ID}
           dir="auto"
-          className="text-text text-title-sm m-0 font-medium"
+          className={cn('text-text text-title-sm m-0 font-medium', size === 'lg' && 'text-title')}
         >
           {children}
         </Heading>
@@ -232,7 +262,10 @@ function headingAt(depth: MarkdownHeadingLevel) {
       <Heading
         as={`h${level}`}
         dir="auto"
-        className={cn('text-text m-0 font-medium', DEPTH_CLASSES[depth])}
+        className={cn(
+          'text-text m-0 font-medium',
+          size === 'lg' ? LARGE_DEPTH_CLASSES[depth] : DEPTH_CLASSES[depth],
+        )}
       >
         {children}
       </Heading>
@@ -299,7 +332,7 @@ function TaskMark({ type, checked }: ElementProps<'input'>) {
       className="inline-flex h-[1.6em] shrink-0 items-center align-top"
     >
       {checked ? (
-        <IconGlyph name="circleCheck" className="text-accent-text" />
+        <Glyph icon={circleCheckGlyph} className="text-accent-text" />
       ) : (
         <span className="border-border-strong block size-[1em] rounded-full border" />
       )}
@@ -395,7 +428,7 @@ function Table({ children }: ElementProps<'table'>) {
       // two tables would be two landmarks with the same name.
       // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
       tabIndex={0}
-      className="focus-visible:ring-focus-ring overflow-x-auto rounded-xs outline-none focus-visible:ring-[3px] focus-visible:outline-hidden"
+      className="focus-visible:ring-focus-ring relative overflow-x-auto rounded-xs outline-none focus-visible:ring-[3px] focus-visible:outline-hidden"
     >
       <table className="w-full border-collapse">{children}</table>
     </div>
@@ -494,10 +527,14 @@ function MarkdownImage({ src, alt, title }: ElementProps<'img'>) {
 
 /** The footnotes, the one section the parser writes. */
 function Section({ children, ...props }: ElementProps<'section'>) {
+  const { size } = useContext(MarkdownContext);
   return (
     <section
       {...dataAttributes(props)}
-      className="border-border text-body-sm flex flex-col gap-2 border-t pt-3"
+      className={cn(
+        'border-border text-body-sm flex flex-col gap-2 border-t pt-3',
+        size === 'lg' && 'text-body',
+      )}
     >
       {children}
     </section>
@@ -532,22 +569,6 @@ const COMPONENTS: Components = {
   section: Section,
 };
 
-/** The labels, with each one the caller gave in place of its default; the same object while they hold. */
-function useLabels(labels: Partial<MarkdownLabels> | undefined): MarkdownLabels {
-  const table = labels?.table ?? defaultMarkdownLabels.table;
-  const code = labels?.code ?? defaultMarkdownLabels.code;
-  const footnotes = labels?.footnotes ?? defaultMarkdownLabels.footnotes;
-  const footnoteBack = labels?.footnoteBack ?? defaultMarkdownLabels.footnoteBack;
-  const externalLink = labels?.externalLink ?? defaultMarkdownLabels.externalLink;
-  const image = labels?.image ?? defaultMarkdownLabels.image;
-  const taskDone = labels?.taskDone ?? defaultMarkdownLabels.taskDone;
-  const taskOpen = labels?.taskOpen ?? defaultMarkdownLabels.taskOpen;
-  return useMemo(
-    () => ({ table, code, footnotes, footnoteBack, externalLink, image, taskDone, taskOpen }),
-    [table, code, footnotes, footnoteBack, externalLink, image, taskDone, taskOpen],
-  );
-}
-
 /**
  * Markdown — renders a string of GitHub-flavoured Markdown with the design system's tokens:
  * headings, paragraphs, lists and task lists, block quotes, rules, emphasis, strikethrough,
@@ -563,22 +584,30 @@ function useLabels(labels: Partial<MarkdownLabels> | undefined): MarkdownLabels 
  * Tables and code blocks scroll inside named, focusable groups. Footnote ids carry a prefix
  * unique to the instance, so two documents on one page share no id. The component is memoised:
  * define `fences` and `transformUrl` outside the component that renders it.
+ *
+ * A prop left out takes its value from the nearest `MarkdownProvider`, when there is one.
  */
 const MarkdownRoot = forwardRef<HTMLDivElement, MarkdownProps>(function Markdown(
   {
     children: text,
-    headingLevel = 2,
-    size = 'md',
-    images = true,
-    transformUrl,
-    fences,
+    headingLevel: ownHeadingLevel,
+    size: ownSize,
+    images: ownImages,
+    transformUrl: ownTransformUrl,
+    fences: ownFences,
     labels,
     className,
     ...props
   },
   ref,
 ) {
-  const words = useLabels(labels);
+  const defaults = useMarkdownDefaults();
+  const headingLevel = ownHeadingLevel ?? defaults.headingLevel ?? 2;
+  const size = ownSize ?? defaults.size ?? 'md';
+  const images = ownImages ?? defaults.images ?? true;
+  const transformUrl = ownTransformUrl ?? defaults.transformUrl;
+  const fences = ownFences ?? defaults.fences;
+  const words = useLabels(labels, defaults.labels);
   const idPrefix = `${useId().replace(/[^\w-]/g, '')}-`;
   const blank = text.trim() === '';
   const footnoteLevel = Math.min(6, headingLevel + 1);
@@ -618,8 +647,8 @@ const MarkdownRoot = forwardRef<HTMLDivElement, MarkdownProps>(function Markdown
   }, [blank, text, transformUrl, idPrefix, words.footnotes, words.footnoteBack, footnoteLevel]);
 
   const context = useMemo<MarkdownContextValue>(
-    () => ({ headingLevel, images, fences, labels: words, idPrefix }),
-    [headingLevel, images, fences, words, idPrefix],
+    () => ({ headingLevel, size, images, fences, labels: words, idPrefix }),
+    [headingLevel, size, images, fences, words, idPrefix],
   );
 
   if (blank) return null;
@@ -629,7 +658,7 @@ const MarkdownRoot = forwardRef<HTMLDivElement, MarkdownProps>(function Markdown
       {...props}
       className={cn(
         'text-text flex min-w-0 flex-col gap-3 break-words',
-        size === 'sm' ? 'text-body-sm' : 'text-body',
+        TEXT_CLASSES[size],
         'leading-[1.6]',
         className,
       )}

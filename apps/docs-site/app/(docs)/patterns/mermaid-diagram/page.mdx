@@ -143,6 +143,19 @@ When your site sends a Content-Security-Policy:
   site, and `frame-ancestors 'self'` on the frame's folder, so no other site can frame your copy of
   it.
 
+Whatever policy your pages have:
+
+- **A site that forbids framing**, by sending `frame-ancestors 'none'` or `X-Frame-Options: DENY`
+  with every file, must send `frame-ancestors 'self'` or `X-Frame-Options: SAMEORIGIN` with the
+  frame's folder instead. Otherwise the browser refuses to show the frame in your own pages, and
+  every diagram fails with `'load'`.
+- **A site whose static files need a session** must leave the frame's folder out of that check. The
+  sandboxed frame has no origin of its own, so its request for `frame.js` carries no `SameSite`
+  cookie, and a check for one refuses it: every diagram fails with `'load'`, for signed-in readers
+  too. The folder's files are the same for everyone and hold nothing private. The answer is never to
+  add `allow-same-origin` to the frame: that would give the frame your site's origin, and with it
+  your page, its cookies and its storage.
+
 ## What changes in the sandbox
 
 - **Size.** `frame.js` is about 1.1 MB gzipped: all of Mermaid and the packages it uses, ELK left
@@ -179,9 +192,22 @@ import { MermaidDiagram } from '@ship-it-ui/markdown/mermaid';
 
 The flowchart below names and describes itself with `accTitle` and `accDescr`; the sequence and
 entity diagrams are named with `label`. A wide diagram keeps its size and scrolls sideways in its
-area instead of shrinking.
+area instead of shrinking, unless you pass [`fit`](#fit-to-the-box).
 
 <LivePreview example="mermaid-diagram/default" />
+
+## Fit to the box
+
+With `fit`, a diagram wider than its box shrinks to the box's width. It stops at 0.625 of its
+natural size, where a flowchart's labels are 10px and a Gantt chart's about 6px, so a very wide diagram still scrolls sideways. A
+small diagram is never enlarged. Switching `fit` does not draw the diagram again. Below, the same
+chart with `fit`, then without it:
+
+```tsx
+<MermaidDiagram chart={text} fit />
+```
+
+<LivePreview example="mermaid-diagram/fit" />
 
 ## In Markdown
 
@@ -200,6 +226,19 @@ const fences = { mermaid: mermaidFence };
 ```
 
 <LivePreview example="mermaid-diagram/in-markdown" />
+
+To give the diagrams options, such as `labels` or `fit`, make the renderer with
+`createMermaidFence`. Call it once, outside any component, so the `fences` object stays the same and
+the memo holds:
+
+```tsx
+import { createMermaidFence } from '@ship-it-ui/markdown/mermaid';
+
+const fences = { mermaid: createMermaidFence({ fit: true }) };
+```
+
+The options apply to every fence in the text, so `loadMermaid` and `allowImages` belong there only
+when all the text is trusted.
 
 ## Theme scopes
 
@@ -228,13 +267,16 @@ is not a security setting.
   code: copy it again with `ship-it-mermaid-frame` from the installed package, and check that `src`
   points at that copy; the console names both builds. It is absent when the frame could not be
   made at all, such as for a `src` that is not a URL; the console names `src` and the error, once.
-- `'load'`: in the sandbox, the frame did not say it was ready within 60 seconds, one limit shared
-  by every diagram waiting for it, and each draws again if the frame says it is ready later. Check,
-  in the browser's network tab and console, that `src` serves `frame.html`, not a 404 page or your
-  app's own page; that `frame.js?v=…` beside it loads; that your page's policy lets it frame your
-  own site (`frame-src 'self'`); and that a policy sent with the frame's folder allows
-  `script-src 'self'` and has no nonce or `'strict-dynamic'`. Drawn in the page, Mermaid could not
-  be loaded.
+- `'load'`: in the sandbox, the frame did not say it was ready within 60 seconds, or the
+  `loadTimeoutMs` given to `MermaidSandbox`, in milliseconds; changing it makes a new frame. It is
+  one limit shared by every diagram waiting for the frame, and each draws again if the frame says it
+  is ready later. Check, in the browser's network tab and console, that `src` serves `frame.html`,
+  not a 404 page or your app's own page; that `frame.js?v=…` beside it loads; that your page's
+  policy lets it frame your own site (`frame-src 'self'`); that a policy sent with the frame's
+  folder allows `script-src 'self'` and has no nonce or `'strict-dynamic'`; that the folder is not
+  sent with `frame-ancestors 'none'` or `X-Frame-Options: DENY`; and that no session check refuses
+  `frame.js`, which is asked for without your site's `SameSite` cookies (see
+  [The host page](#the-host-page)). Drawn in the page, Mermaid could not be loaded.
 - `'parse'`: the text did not parse; `detail` is the first line of the parser's message.
 - `'draw'`: the text could not be drawn, or took more than 20 seconds; `detail` is
   `'elk-unavailable'` for `layout="elk"` in the sandbox.
@@ -353,8 +395,7 @@ const loadMermaid = () => import('mermaid');
 
 Only whether `loadMermaid` is given decides where a diagram is drawn; a new function on each render
 does not draw it again. `mermaidFence` always draws in the sandbox: for fences drawn in the page,
-give `Markdown` a fence renderer of your own that renders `MermaidDiagram` with `loadMermaid`. An
-app that never passes `loadMermaid` needs neither `mermaid` nor any of its code.
+when all the text is trusted, use `createMermaidFence({ loadMermaid })`. An app that never passes `loadMermaid` needs neither `mermaid` nor any of its code.
 
 Mermaid is large: 1,608 KiB compressed in full, in 112 files. Drawn in the page, it is loaded only
 when a diagram is on the page, in the browser, and a first flowchart costs about 274 KiB compressed

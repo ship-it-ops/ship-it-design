@@ -3,7 +3,7 @@
  * `shipit` CLI entry. Currently ships one command: `build-tokens`.
  *
  * Usage:
- *   shipit build-tokens [--check] [--allow-unverified] [--watch] [--cwd <dir>]
+ *   shipit build-tokens [--check] [--allow-unverified] [--strict-tints] [--watch] [--cwd <dir>]
  */
 
 import { existsSync, mkdirSync, realpathSync, watch, writeFileSync } from 'node:fs';
@@ -13,7 +13,7 @@ import { pathToFileURL } from 'node:url';
 
 import { createJiti } from 'jiti';
 
-import { checkConfig, type PairResult } from './check.js';
+import { checkConfig, checkTints, TEXT_MIN, type PairResult } from './check.js';
 import type { ShipItConfig } from './config.js';
 import { buildSparseOverride } from './emit-sparse.js';
 
@@ -44,10 +44,10 @@ const loadConfig = async (configPath: string): Promise<ShipItConfig> => {
 };
 
 export const USAGE =
-  'Usage: shipit build-tokens [--check] [--allow-unverified] [--watch] [--cwd <dir>]';
+  'Usage: shipit build-tokens [--check] [--allow-unverified] [--strict-tints] [--watch] [--cwd <dir>]';
 
 export type ParsedArgs =
-  | { check: boolean; allowUnverified: boolean; watch: boolean; cwd: string }
+  | { check: boolean; allowUnverified: boolean; strictTints: boolean; watch: boolean; cwd: string }
   | { error: string };
 
 /**
@@ -60,11 +60,18 @@ export const parseArgs = (argv: string[]): ParsedArgs => {
   if (command !== 'build-tokens') {
     return { error: command === undefined ? 'Missing command.' : `Unknown command "${command}".` };
   }
-  const parsed = { check: false, allowUnverified: false, watch: false, cwd: process.cwd() };
+  const parsed = {
+    check: false,
+    allowUnverified: false,
+    strictTints: false,
+    watch: false,
+    cwd: process.cwd(),
+  };
   for (let i = 0; i < rest.length; i++) {
     const arg = rest[i]!;
     if (arg === '--check') parsed.check = true;
     else if (arg === '--allow-unverified') parsed.allowUnverified = true;
+    else if (arg === '--strict-tints') parsed.strictTints = true;
     else if (arg === '--watch') parsed.watch = true;
     else if (arg === '--cwd') {
       const dir = rest[++i];
@@ -72,6 +79,7 @@ export const parseArgs = (argv: string[]): ParsedArgs => {
       parsed.cwd = resolve(dir);
     } else return { error: `Unknown argument "${arg}".` };
   }
+  if (parsed.strictTints && !parsed.check) return { error: '--strict-tints needs --check.' };
   return parsed;
 };
 
@@ -81,6 +89,8 @@ export type RunOptions = {
   check?: boolean;
   /** With `check`, let pairs whose colours cannot be read pass. */
   allowUnverified?: boolean;
+  /** With `check`, make text that is too faint on a tint count towards the code too. */
+  strictTints?: boolean;
 };
 export type RunResult = {
   code: 0 | 1;
@@ -90,6 +100,8 @@ export type RunResult = {
   warnings: string[];
   /** With `check`: every measured pair. */
   check?: PairResult[];
+  /** With `check`: text on the tints that components draw. Counts only with `strictTints`. */
+  tints?: PairResult[];
   /** The config file that was loaded, relative to `cwd`, or null when there was none. */
   configPath: string | null;
 };
@@ -103,6 +115,7 @@ export const runBuildTokens = async ({
   cwd = process.cwd(),
   check = false,
   allowUnverified = false,
+  strictTints = false,
 }: RunOptions = {}): Promise<RunResult> => {
   try {
     const configAbs = findConfig(cwd);
@@ -113,9 +126,9 @@ export const runBuildTokens = async ({
       : { css: '', warnings: [] };
 
     // Checked before any early return, so a config that emits nothing is still measured.
-    const results = check ? checkConfig(config) : undefined;
-    const code = results && checkFails(results, allowUnverified) ? 1 : 0;
-    const checked = results ? { check: results } : {};
+    const checked = check ? { check: checkConfig(config), tints: checkTints(config) } : undefined;
+    const counted = checked ? [...checked.check, ...(strictTints ? checked.tints : [])] : [];
+    const code = checkFails(counted, allowUnverified) ? 1 : 0;
 
     if (css === '') return { code, wrote: null, warnings, configPath, ...checked };
 
@@ -137,24 +150,40 @@ export const runBuildTokens = async ({
 
 const formatRatio = (ratio: number): string => `${ratio.toFixed(2)}:1`;
 
-/** The lines `--check` prints: each failing and unverified pair, then the summary. */
-const checkReport = (results: PairResult[]): string[] => {
-  const lines: string[] = [];
-  let failing = 0;
-  let unverified = 0;
-  for (const result of results) {
-    if (result.status === 'fail') {
-      failing++;
-      lines.push(
-        `✗ ${result.theme}: ${result.pair} ${formatRatio(result.ratio!)} (needs ${result.min}:1)`,
-      );
-    } else if (result.status === 'unverified') {
-      unverified++;
-      lines.push(`? ${result.theme}: ${result.pair} cannot read "${result.value}"`);
-    }
-  }
-  lines.push(`contrast: ${results.length} pairs, ${failing} failing, ${unverified} unverified`);
-  return lines;
+const unverifiedLine = ({ theme, pair, value }: PairResult): string =>
+  `? ${theme}: ${pair} cannot read "${value}"`;
+
+/** One line per failing and unverified pair, with the number of each. */
+const pairLines = (results: PairResult[], failLine: (result: PairResult) => string) => ({
+  lines: results
+    .filter((result) => result.status !== 'pass')
+    .map((result) => (result.status === 'fail' ? failLine(result) : unverifiedLine(result))),
+  failing: results.filter((result) => result.status === 'fail').length,
+  unverified: results.filter((result) => result.status === 'unverified').length,
+});
+
+const tintReport = (tints: PairResult[]): string[] => {
+  const { lines, failing, unverified } = pairLines(
+    tints,
+    ({ theme, pair, ratio, min }) => `~ ${theme}: ${pair} ${formatRatio(ratio!)} (below ${min}:1)`,
+  );
+  return [
+    ...lines,
+    `tints: ${tints.length} pairs, ${failing} below ${TEXT_MIN}:1, ${unverified} unverified`,
+  ];
+};
+
+/** The lines `--check` prints: the tints, then the pairs, each closed by its summary. */
+const checkReport = (results: PairResult[], tints?: PairResult[]): string[] => {
+  const { lines, failing, unverified } = pairLines(
+    results,
+    ({ theme, pair, ratio, min }) => `✗ ${theme}: ${pair} ${formatRatio(ratio!)} (needs ${min}:1)`,
+  );
+  return [
+    ...(tints ? tintReport(tints) : []),
+    ...lines,
+    `contrast: ${results.length} pairs, ${failing} failing, ${unverified} unverified`,
+  ];
 };
 
 /**
@@ -168,7 +197,7 @@ export const report = (result: RunResult): { out: string[]; err: string[] } => {
   else if (result.wrote) out.push(`✓ wrote ${result.wrote}`);
   else if (result.configPath === null) out.push('· no ship-it.config found — nothing to do');
   else out.push(`· ${result.configPath} sets nothing that needs CSS — nothing written`);
-  if (result.check) out.push(...checkReport(result.check));
+  if (result.check) out.push(...checkReport(result.check, result.tints));
   return { out, err };
 };
 
@@ -179,10 +208,10 @@ const main = async (): Promise<void> => {
     console.error(USAGE);
     exit(1);
   }
-  const { cwd, check, allowUnverified, watch: watchMode } = args;
+  const { cwd, check, allowUnverified, strictTints, watch: watchMode } = args;
 
   const runOnce = async (): Promise<void> => {
-    const result = await runBuildTokens({ cwd, check, allowUnverified });
+    const result = await runBuildTokens({ cwd, check, allowUnverified, strictTints });
     const { out, err } = report(result);
     for (const line of err) console.error(line);
     for (const line of out) console.log(line);

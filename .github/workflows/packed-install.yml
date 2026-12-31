@@ -1,0 +1,34 @@
+name: Packed install
+
+# Installs the packages as npm would deliver them, in an app outside the workspace.
+#
+# A file of its own and not a job in `ci.yml`: the automatic review skips a pull request that
+# changes `ci.yml`, so adding or changing this job there would leave that pull request unreviewed.
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'packages/**'
+      - 'fixtures/packed-app/**'
+      - 'apps/docs-site/app/(docs)/get-started/first-app/page.mdx'
+      - 'pnpm-lock.yaml'
+      - '.github/actions/setup/**'
+      - '.github/workflows/packed-install.yml'
+
+concurrency:
+  group: packed-install-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  packed-install:
+    name: Packed install
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      - run: node fixtures/packed-app/run.mjs

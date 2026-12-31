@@ -16,9 +16,8 @@ ring-focus-ring` rings. The `focus-ring` colour is measured at 3:1 or better
   decorative halo only: use it beside a border that turns accent on focus,
   never as the only indicator.
 - **Forced colours.** The ring is a box-shadow, and forced colours (Windows
-  High Contrast) drop box-shadows, so the ring disappears there. The base
-  stylesheet (`globals.base.css`, which `globals.css` imports) then turns on a
-  2px focus outline for any element that takes focus from the keyboard. The
+  High Contrast) drop box-shadows, so the ring disappears there. The
+  package's stylesheet then turns on a 2px focus outline for any element that takes focus from the keyboard. The
   system paints it in its own colours, and it reaches your own controls too.
   Elements with `tabindex="-1"` are skipped, since Tab never reaches them.
   - To show the outline on a container instead of the control, put

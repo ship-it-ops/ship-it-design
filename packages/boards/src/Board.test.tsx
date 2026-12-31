@@ -325,7 +325,8 @@ describe('Board: structure', () => {
   it('sizes each column from the board, not the screen, and scrolls the board sideways only', () => {
     render(board(makeColumns()));
     const section = screen.getByRole('region', { name: 'Sprint board' });
-    expect(section).toHaveClass('overflow-x-auto', 'overflow-y-hidden');
+    // `relative` keeps a hidden label inside it from widening the page.
+    expect(section).toHaveClass('overflow-x-auto', 'overflow-y-hidden', 'relative');
     for (const title of ['To do', 'Doing', 'Done']) {
       const column = list(title).parentElement;
       expect(column).toHaveClass('basis-[85%]', 'shrink-0', 'md:flex-1');
@@ -657,6 +658,228 @@ describe('Board: "Move to…" and its dialog', () => {
   });
 });
 
+/** The text of each item of the open menu, in order. */
+function menuTexts(): (string | null)[] {
+  return within(screen.getByRole('menu'))
+    .getAllByRole('menuitem')
+    .map((item) => item.textContent);
+}
+
+/** The columns, with the order of the cards in To do kept. */
+function fixedTodo(): Columns {
+  return makeColumns().map((column) =>
+    column.id === 'todo' ? { ...column, reorderable: false } : column,
+  );
+}
+
+const FOUR_MOVES = ['Move up', 'Move down', 'Move to top', 'Move to bottom'];
+
+describe('Board: canMove and reorderable', () => {
+  it('names a column canMove refuses in neither the menu nor the dialog of that card, and offers it to others', async () => {
+    const user = userEvent.setup();
+    const canMove = (card: Card, column: string) => !(card.id === 'T2' && column === 'done');
+    render(<Parent canMove={canMove} />);
+    await user.click(handle('Write docs'));
+    expect(menuTexts()).toEqual([...FOUR_MOVES, 'Doing', 'Move to…']);
+    await user.click(menuItem('Move to…'));
+    await user.click(columnField());
+    expect(columnOptions()).toEqual(['To do', 'Doing']);
+    await user.keyboard('{Escape}');
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+
+    await user.click(handle('Rotate the keys'));
+    expect(menuTexts()).toEqual([...FOUR_MOVES, 'Doing', 'Done', 'Move to…']);
+    await user.click(menuItem('Move to…'));
+    await user.click(columnField());
+    expect(columnOptions()).toEqual(['To do', 'Doing', 'Done']);
+  });
+
+  it.each<[string, () => TestProps & { initial?: Columns }]>([
+    ['a column with reorderable: false', () => ({ initial: fixedTodo() })],
+    ["a canMove that refuses the card's own column", () => ({ canMove: (_, to) => to !== 'todo' })],
+  ])(
+    'with %s, leaves out the four moves, and starts the dialog on the first other column',
+    async (_name, props) => {
+      const user = userEvent.setup();
+      const onMove = vi.fn();
+      render(<Parent {...props()} onMove={onMove} />);
+      await user.click(handle('Write docs'));
+      expect(menuTexts()).toEqual(['Doing', 'Done', 'Move to…']);
+      // One separator, above "Move to…": none above the group, which now comes first.
+      const separators = within(screen.getByRole('menu')).getAllByRole('separator');
+      expect(separators).toHaveLength(1);
+      expect(separators[0]?.nextElementSibling).toBe(menuItem('Move to…'));
+
+      await user.click(menuItem('Move to…'));
+      expect(columnField()).toHaveTextContent('Doing');
+      expect(positionField()).toHaveValue(1);
+      expect(positionField()).toHaveAttribute('aria-valuemax', '3');
+      await user.click(columnField());
+      expect(columnOptions()).toEqual(['Doing', 'Done']);
+      await user.keyboard('{Escape}');
+      await user.click(screen.getByRole('button', { name: 'Move' }));
+      expect(onMove).toHaveBeenCalledTimes(1);
+      expect(onMove).toHaveBeenCalledWith({
+        id: 'T2',
+        fromColumn: 'todo',
+        toColumn: 'doing',
+        index: 0,
+        afterId: null,
+        beforeId: 'D1',
+      });
+    },
+  );
+
+  it('shows a card that may go nowhere the four moves, disabled, and nothing else', async () => {
+    const user = userEvent.setup();
+    render(<Parent canMove={() => false} />);
+    await user.click(handle('Write docs'));
+    expect(menuTexts()).toEqual(FOUR_MOVES);
+    for (const name of FOUR_MOVES) expect(menuItem(name)).toHaveAttribute('aria-disabled', 'true');
+    expect(within(screen.getByRole('menu')).queryByRole('separator')).toBeNull();
+    expect(within(screen.getByRole('menu')).queryByRole('group')).toBeNull();
+  });
+
+  it('keeps a closed column closed, and a fixed order fixed, when canMove says yes', async () => {
+    const user = userEvent.setup();
+    const blocked = makeColumns({ blocked: true })[3] as BoardColumn<Card>;
+    render(<Parent initial={[...fixedTodo(), blocked]} canMove={() => true} />);
+    await user.click(handle('Write docs'));
+    expect(menuTexts()).toEqual(['Doing', 'Done', 'Move to…']);
+  });
+
+  it.each(['Move to the top of Doing', 'Move up'])(
+    'makes no move when canMove refuses "%s" between the menu opening and the click',
+    async (name) => {
+      const user = userEvent.setup();
+      const onMove = vi.fn();
+      let allowed = true;
+      render(<Parent canMove={() => allowed} onMove={onMove} />);
+      await user.click(handle('Write docs'));
+      const item = menuItem(name);
+      allowed = false;
+      await user.click(item);
+      expect(onMove).not.toHaveBeenCalled();
+      expect(cardsIn('To do')).toEqual(['T1', 'T2', 'T3']);
+    },
+  );
+
+  it('asks canMove nothing while no menu or dialog is open, then only about the card whose menu is', async () => {
+    const user = userEvent.setup();
+    const canMove = vi.fn((_card: Card, _column: string) => true);
+    const { rerender } = render(<Parent canMove={canMove} />);
+    rerender(<Parent canMove={canMove} className="again" />);
+    expect(canMove).not.toHaveBeenCalled();
+    await user.click(handle('Write docs'));
+    expect(new Set(canMove.mock.calls.map(([card]) => card.id))).toEqual(new Set(['T2']));
+    expect(new Set(canMove.mock.calls.map(([, column]) => column))).toEqual(
+      new Set(['todo', 'doing', 'done']),
+    );
+  });
+
+  it('puts the open dialog on its first column at position 1 when the column chosen is refused', async () => {
+    const user = userEvent.setup();
+    const onMove = vi.fn();
+    const { rerender } = render(<Parent initial={fixedTodo()} onMove={onMove} />);
+    await openMoveDialog(user, 'Write docs');
+    await user.click(screen.getByRole('button', { name: 'Increment' }));
+    expect(positionField()).toHaveValue(2);
+
+    rerender(<Parent onMove={onMove} canMove={(_, column) => column !== 'doing'} />);
+    expect(columnField()).toHaveTextContent('Done');
+    expect(positionField()).toHaveValue(1);
+    expect(positionField()).toHaveAttribute('aria-valuemax', '1');
+    await user.click(screen.getByRole('button', { name: 'Move' }));
+    expect(onMove).toHaveBeenCalledTimes(1);
+    expect(onMove.mock.calls[0]?.[0]).toMatchObject({ id: 'T2', toColumn: 'done', index: 0 });
+  });
+
+  it("puts the open dialog back on the card's own place when the column chosen is refused", async () => {
+    const user = userEvent.setup();
+    const onMove = vi.fn();
+    const { rerender } = render(<Parent onMove={onMove} />);
+    await openMoveDialog(user, 'Write docs');
+    await chooseColumn(user, 'Doing');
+    expect(positionField()).toHaveValue(1);
+
+    rerender(<Parent onMove={onMove} canMove={(_, column) => column !== 'doing'} />);
+    expect(columnField()).toHaveTextContent('To do');
+    expect(positionField()).toHaveValue(2);
+    await user.click(screen.getByRole('button', { name: 'Move' }));
+    expect(onMove).not.toHaveBeenCalled();
+  });
+
+  it('closes the open dialog for good when no column is left, and focuses the handle', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<Parent />);
+    await openMoveDialog(user, 'Write docs');
+    rerender(<Parent canMove={() => false} />);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    await waitFor(() => expect(handle('Write docs')).toHaveFocus());
+    rerender(<Parent />);
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it.each<[string, TestProps, Partial<BoardColumn<Card>>]>([
+    ['canMove refuses', { canMove: (_, column) => column !== 'doing' }, {}],
+    ['with acceptsDrop: false', {}, { acceptsDrop: false }],
+  ])('gives a card dropped on a column %s to the nearest open column', (_, props, doing) => {
+    stubRects(boardRect);
+    const onMove = vi.fn();
+    const initial = makeColumns().map((column) =>
+      column.id === 'doing' ? { ...column, ...doing } : column,
+    );
+    render(<Parent initial={initial} onMove={onMove} {...props} />);
+    // Beside Doing's second card, the nearest target is the second card of To do.
+    dragTo(handle('Rotate the keys'), boardPoint(0, 0), boardPoint(1, 1));
+    expect(onMove).toHaveBeenCalledTimes(1);
+    expect(onMove).toHaveBeenCalledWith({
+      id: 'T1',
+      fromColumn: 'todo',
+      toColumn: 'todo',
+      index: 1,
+      afterId: 'T2',
+      beforeId: 'T3',
+    });
+    expect(cardsIn('To do')).toEqual(['T2', 'T1', 'T3']);
+    expect(cardsIn('Doing')).toEqual(['D1', 'D2']);
+  });
+
+  it('calls nothing for a drop canMove refuses only since the drag began, and shows the card back', () => {
+    stubRects(boardRect);
+    const onMove = vi.fn();
+    let refuses = false;
+    render(<Parent canMove={() => !refuses} onMove={onMove} />);
+    startDrag(handle('Rotate the keys'), boardPoint(0, 0));
+    moveTo(boardPoint(1, 1));
+    expect(cardsIn('Doing')).toEqual(['D1', 'T1', 'D2']);
+    refuses = true;
+    drop(boardPoint(1, 1));
+    expect(onMove).not.toHaveBeenCalled();
+    expect(cardsIn('To do')).toEqual(['T1', 'T2', 'T3']);
+    expect(cardsIn('Doing')).toEqual(['D1', 'D2']);
+  });
+
+  it('calls nothing for a drag within a column with reorderable: false', () => {
+    stubRects(boardRect);
+    const onMove = vi.fn();
+    render(<Parent initial={fixedTodo()} onMove={onMove} />);
+    dragTo(handle('Rotate the keys'), boardPoint(0, 0), boardPoint(0, 2));
+    expect(onMove).not.toHaveBeenCalled();
+    expect(cardsIn('To do')).toEqual(['T1', 'T2', 'T3']);
+  });
+
+  it('takes a card from another column where it is dropped in a column with reorderable: false', () => {
+    stubRects(boardRect);
+    const onMove = vi.fn();
+    const initial = makeColumns().map((column) => ({ ...column, reorderable: false }));
+    render(<Parent initial={initial} onMove={onMove} />);
+    dragTo(handle('Rotate the keys'), boardPoint(0, 0), boardPoint(1, 1));
+    expect(onMove).toHaveBeenCalledTimes(1);
+    expect(onMove).toHaveBeenCalledWith(T1_INTO_DOING);
+  });
+});
+
 describe('Board: the map of handles focus follows', () => {
   it("keeps a card's new handle when the old one goes after it registered, and forgets a handle that has left the page", async () => {
     const { result } = renderHook(() => useHandleMap());
@@ -838,6 +1061,93 @@ describe('Board: dragging', () => {
     expect(cardsIn('Blocked')).toEqual(['B1']);
     expect(cardsIn('To do')).toEqual(['T1', 'T2', 'T3']);
     drop(boardPoint(3, 0));
+    expect(onMove).not.toHaveBeenCalled();
+  });
+
+  it('moves no other card aside while a card is held over one of its own column with reorderable: false', () => {
+    stubRects(boardRect);
+    const onMove = vi.fn();
+    render(<Parent initial={fixedTodo()} onMove={onMove} />);
+    startDrag(handle('Rotate the keys'), boardPoint(0, 0));
+    moveTo(boardPoint(0, 1));
+    // The dragged card follows the pointer; the others stay where they are.
+    expect(cardRow('T1')?.style.transform).not.toBe('');
+    expect(cardRow('T2')?.style.transform).toBe('');
+    expect(cardRow('T3')?.style.transform).toBe('');
+    drop(boardPoint(0, 1));
+    expect(onMove).not.toHaveBeenCalled();
+    expect(cardsIn('To do')).toEqual(['T1', 'T2', 'T3']);
+  });
+
+  it('puts a card dragged out of a column with reorderable: false and back at the place it started from', () => {
+    stubRects(boardRect);
+    const onMove = vi.fn();
+    render(<Parent initial={fixedTodo()} onMove={onMove} />);
+    startDrag(handle('Write docs'), boardPoint(0, 1));
+    moveTo(boardPoint(1, 0));
+    expect(cardsIn('To do')).toEqual(['T1', 'T3']);
+    expect(cardsIn('Doing')).toContain('T2');
+    // Back over the upper half of the first card, which would put it first.
+    moveTo({ x: boardPoint(0, 0).x, y: boardPoint(0, 0).y - 10 });
+    expect(cardsIn('To do')).toEqual(['T1', 'T2', 'T3']);
+    expect(cardsIn('Doing')).toEqual(['D1', 'D2']);
+    drop({ x: boardPoint(0, 0).x, y: boardPoint(0, 0).y - 10 });
+    expect(onMove).not.toHaveBeenCalled();
+    expect(cardsIn('To do')).toEqual(['T1', 'T2', 'T3']);
+  });
+
+  it('makes room for a card from another column in one with reorderable: false, and puts it where it is dropped', () => {
+    stubRects(boardRect);
+    const onMove = vi.fn();
+    const initial = makeColumns().map((column) => ({ ...column, reorderable: false }));
+    render(<Parent initial={initial} onMove={onMove} />);
+    startDrag(handle('Rotate the keys'), boardPoint(0, 0));
+    moveTo(boardPoint(1, 1));
+    expect(cardsIn('Doing')).toEqual(['D1', 'T1', 'D2']);
+    moveTo(boardPoint(1, 0));
+    expect(cardRow('D1')?.style.transform).not.toBe('');
+    drop(boardPoint(1, 0));
+    expect(onMove).toHaveBeenCalledTimes(1);
+    expect(onMove).toHaveBeenCalledWith({
+      id: 'T1',
+      fromColumn: 'todo',
+      toColumn: 'doing',
+      index: 0,
+      afterId: null,
+      beforeId: 'D1',
+    });
+    expect(cardsIn('Doing')).toEqual(['T1', 'D1', 'D2']);
+  });
+
+  it('never makes a column canMove refuses the target of a drag of that card, and does for another card', async () => {
+    stubRects(boardRect);
+    const onMove = vi.fn();
+    const canMove = (card: Card, column: string) => !(card.id === 'T1' && column === 'done');
+    render(<Parent canMove={canMove} onMove={onMove} />);
+    startDrag(handle('Rotate the keys'), boardPoint(0, 0));
+    moveTo(boardPoint(2, 0));
+    expect(cardsIn('Done')).toEqual([]);
+    expect(cardsIn('Doing')).toContain('T1');
+    drop(boardPoint(2, 0));
+    expect(onMove).toHaveBeenCalledTimes(1);
+    expect(onMove).toHaveBeenCalledWith(expect.objectContaining({ id: 'T1', toColumn: 'doing' }));
+
+    await settleDrag();
+    dragTo(handle('Write docs'), boardPoint(0, 0), boardPoint(2, 0));
+    expect(cardsIn('Done')).toEqual(['T2']);
+  });
+
+  it('lets a card come back in the same drag to its own column when canMove refuses it there, at its place', () => {
+    stubRects(boardRect);
+    const onMove = vi.fn();
+    render(<Parent canMove={(_, column) => column !== 'todo'} onMove={onMove} />);
+    startDrag(handle('Write docs'), boardPoint(0, 1));
+    moveTo(boardPoint(1, 0));
+    expect(cardsIn('Doing')).toContain('T2');
+    moveTo(boardPoint(0, 2));
+    expect(cardsIn('To do')).toEqual(['T1', 'T2', 'T3']);
+    expect(cardRow('T3')?.style.transform).toBe('');
+    drop(boardPoint(0, 2));
     expect(onMove).not.toHaveBeenCalled();
   });
 
@@ -1435,6 +1745,90 @@ describe('Board: what is announced, and the layout after a drop', () => {
     expect(region()).toHaveTextContent(
       'Rotate the keys was not moved. It is in To do, position 1 of 3.',
     );
+  });
+
+  it('says a card was not moved when canMove refuses its drop only since the drag began', () => {
+    stubRects(boardRect);
+    let allowed = true;
+    render(<Parent canMove={() => allowed} />);
+    advance(100);
+    startDrag(handle('Rotate the keys'), boardPoint(0, 0));
+    moveTo(boardPoint(1, 1));
+    allowed = false;
+    drop(boardPoint(1, 1));
+    advance(1);
+    expect(region()).toHaveTextContent(
+      'Rotate the keys was not moved. It is in To do, position 1 of 3.',
+    );
+  });
+
+  it('says a card was not moved when canMove refuses it only since the menu opened, and gives its handle focus', async () => {
+    const user = setupUser();
+    let allowed = true;
+    render(<Parent canMove={() => allowed} />);
+    advance(100);
+    await user.click(handle('Write docs'));
+    const item = menuItem('Move to the top of Doing');
+    allowed = false;
+    await user.click(item);
+    advance(1);
+    expect(region()).toHaveTextContent(
+      'Write docs was not moved. It is in To do, position 2 of 3.',
+    );
+    expect(handle('Write docs')).toHaveFocus();
+  });
+
+  it('keeps a drop that is being saved, and says nothing, when canMove refuses the next move of that card as it is made', async () => {
+    stubRects(boardRect);
+    const user = setupUser();
+    let allowed = true;
+    render(<Parent canMove={() => allowed} answer={applyAfter800} />);
+    advance(100);
+    dragTo(handle('Rotate the keys'), boardPoint(0, 0), boardPoint(1, 1));
+    expect(cardsIn('Doing')).toEqual(['D1', 'T1', 'D2']);
+    await settleDrag();
+    await user.click(handle('Rotate the keys'));
+    const item = menuItem('Move up');
+    allowed = false;
+    await user.click(item);
+    advance(1);
+    expect(cardsIn('Doing')).toEqual(['D1', 'T1', 'D2']);
+    expect(region().textContent).toBe('');
+    advance(800);
+    expect(region()).toHaveTextContent('Moved Rotate the keys to Doing, position 2 of 3.');
+  });
+
+  it('says nothing for a card dropped at the place the data gave it during the drag', () => {
+    stubRects(boardRect);
+    const control = createRef<Control>();
+    render(<Parent control={control} />);
+    advance(100);
+    startDrag(handle('Write docs'), boardPoint(0, 1));
+    moveTo(boardPoint(0, 0));
+    act(() =>
+      control.current?.set((columns) =>
+        columns.map((column) => ({
+          ...column,
+          items: column.items.filter((item) => item.id !== 'T1'),
+        })),
+      ),
+    );
+    drop(boardPoint(0, 0));
+    advance(1);
+    expect(region().textContent).toBe('');
+  });
+
+  it('says nothing when a card canMove keeps at its place comes back to its column in the same drag', () => {
+    stubRects(boardRect);
+    render(<Parent canMove={(_, column) => column !== 'todo'} />);
+    advance(100);
+    startDrag(handle('Rotate the keys'), boardPoint(0, 0));
+    moveTo(boardPoint(1, 1));
+    moveTo(boardPoint(0, 2));
+    drop(boardPoint(0, 2));
+    advance(1);
+    expect(cardsIn('To do')).toEqual(['T1', 'T2', 'T3']);
+    expect(region().textContent).toBe('');
   });
 
   it('says it again for a second refused menu move in a row, with the region empty in between', async () => {

@@ -35,6 +35,8 @@ export interface DrawOptions {
   /** The frame to draw in; the app's frame by default. */
   src?: string;
   layout?: 'dagre' | 'elk';
+  /** How long the frame may take to say it is ready; the client's own limit by default. */
+  loadTimeoutMs?: number;
 }
 
 declare global {
@@ -68,13 +70,16 @@ function makeArea(): { area: HTMLDivElement; host: HTMLDivElement } {
 const cleaned = makeArea();
 const raw = makeArea();
 
-/** One client per frame address, kept for the life of the page, as MermaidSandbox keeps one. */
+/**
+ * One client per frame address, kept for the life of the page, as MermaidSandbox keeps one. Its
+ * load limit is the one its first draw gave.
+ */
 const clients = new Map<string, FrameClient>();
 
-function clientFor(src: string): FrameClient {
+function clientFor(src: string, loadTimeoutMs?: number): FrameClient {
   let client = clients.get(src);
   if (!client) {
-    client = createFrameClient({ src, build: FRAME_BUILD });
+    client = createFrameClient({ src, build: FRAME_BUILD, loadTimeoutMs });
     clients.set(src, client);
   }
   return client;
@@ -97,7 +102,7 @@ function report(outcome: Drawn['outcome'], { area, host }: ReturnType<typeof mak
   };
 }
 
-window.draw = async (chart, { src = FRAME_SRC, layout = 'dagre' } = {}) => {
+window.draw = async (chart, { src = FRAME_SRC, layout = 'dagre', loadTimeoutMs } = {}) => {
   const outcome = await drawInFrame(
     {
       chart,
@@ -106,7 +111,7 @@ window.draw = async (chart, { src = FRAME_SRC, layout = 'dagre' } = {}) => {
       host: () => cleaned.host,
       isCurrent: () => true,
     },
-    clientFor(src),
+    clientFor(src, loadTimeoutMs),
   );
   return report(outcome, cleaned);
 };

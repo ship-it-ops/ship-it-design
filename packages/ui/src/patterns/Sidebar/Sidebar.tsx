@@ -53,7 +53,8 @@ type NavItemBaseProps = {
   /**
    * Left-side glyph or icon node. A collapsed rail shows only this, so give
    * rail items an icon: without one, a text label shows its first letter and
-   * an element label shows no mark at all.
+   * an element label shows no mark at all. The slot is at least 14px wide and
+   * grows with its icon, so use one icon size in a list to line the labels up.
    */
   icon?: ReactNode;
   /** Visible label. In a collapsed rail it stays the item's name and shows in a tooltip. */
@@ -61,9 +62,10 @@ type NavItemBaseProps = {
   /** Highlights the row in the accent palette. */
   active?: boolean;
   /**
-   * Optional trailing badge text. A collapsed rail draws it as a dot (none for
-   * `0`), shows its words in the item's tooltip, and treats `false` and `''`
-   * as no badge.
+   * Optional trailing badge text. `false` and `''` are no badge, and `0` shows
+   * "0": write `badge={count > 0 && count}` to show no badge for a count of
+   * zero. A collapsed rail draws the badge as a dot (none for `0`) and shows
+   * its words in the item's tooltip.
    */
   badge?: ReactNode;
   /**
@@ -81,7 +83,7 @@ export type NavItemProps = NavItemBaseProps &
     | ({ href?: undefined } & Omit<ButtonHTMLAttributes<HTMLButtonElement>, keyof NavItemBaseProps>)
   );
 
-const ICON_SLOT_CLASS = 'w-[14px] text-center opacity-80';
+const ICON_SLOT_CLASS = 'min-w-[14px] shrink-0 text-center opacity-80';
 
 /** The first letter of a text label, upper-cased, or `undefined` for any other label. */
 function firstLetter(label: ReactNode): string | undefined {
@@ -126,10 +128,9 @@ export const NavItem = forwardRef<HTMLAnchorElement | HTMLButtonElement, NavItem
     // over an item nobody points at.
     if (!collapsed && tipOpen) setTipOpen(false);
 
-    const hasBadge = badge != null;
-    // A collapsed rail treats an empty badge, such as the `false` of
-    // `badge={count > 0 && count}`, as no badge: no dot and no words.
-    const hasRailBadge = hasBadge && badge !== false && badge !== '';
+    // An empty badge, such as the `false` of `badge={count > 0 && count}`, is
+    // no badge: no pill, no dot and no words. `0` is a badge.
+    const hasBadge = badge != null && badge !== false && badge !== '';
     const railBadgeWords = badgeLabel || badge;
     let inner: ReactNode;
     if (collapsed) {
@@ -146,8 +147,8 @@ export const NavItem = forwardRef<HTMLAnchorElement | HTMLButtonElement, NavItem
             </span>
           ) : null}
           <VisuallyHidden>{label}</VisuallyHidden>
-          {hasRailBadge && <VisuallyHidden>, {railBadgeWords}</VisuallyHidden>}
-          {hasRailBadge && !isZero(badge) && (
+          {hasBadge && <VisuallyHidden>, {railBadgeWords}</VisuallyHidden>}
+          {hasBadge && !isZero(badge) && (
             // Forced colours drop the background, so the dot is repainted in
             // the text colour there.
             <span
@@ -182,7 +183,7 @@ export const NavItem = forwardRef<HTMLAnchorElement | HTMLButtonElement, NavItem
       );
     }
     const baseClass = cn(
-      'flex cursor-pointer items-center gap-[10px] rounded-xs px-2 py-[6px] text-body outline-none',
+      'flex min-h-[var(--tap-min)] cursor-pointer items-center gap-[10px] rounded-xs px-2 py-[6px] text-body outline-none',
       'transition-colors duration-(--duration-micro)',
       'focus-visible:ring-[3px] focus-visible:ring-focus-ring focus-visible:outline-hidden focus-visible:-outline-offset-2',
       active ? 'bg-accent-dim text-accent-text' : 'text-text hover:bg-panel-2',
@@ -259,7 +260,7 @@ export const NavItem = forwardRef<HTMLAnchorElement | HTMLButtonElement, NavItem
         </TooltipTrigger>
         <TooltipContent side="right">
           {label}
-          {hasRailBadge && <>, {railBadgeWords}</>}
+          {hasBadge && <>, {railBadgeWords}</>}
         </TooltipContent>
       </Tooltip>
     );
@@ -361,7 +362,7 @@ export const NavSection = forwardRef<HTMLDivElement, NavSectionProps>(function N
             aria-expanded={isOpen}
             onClick={toggle}
             className={cn(
-              'flex min-w-0 flex-1 cursor-pointer items-center gap-[6px] rounded-xs text-left outline-none',
+              'flex min-h-[var(--tap-min)] min-w-0 flex-1 cursor-pointer items-center gap-[6px] rounded-xs text-left outline-none',
               // The toggle reaches into the row's start and top padding, so its
               // click area and its focus ring are as large as when the toggle
               // was the row itself; the text does not move.

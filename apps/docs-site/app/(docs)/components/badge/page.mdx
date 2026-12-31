@@ -24,6 +24,16 @@ Pass any CSS color via the `color` prop for one-off overrides outside the semant
 
 <LivePreview example="badge/custom-color" />
 
+## Long labels
+
+A label is one line, and a long one makes the badge wider than a narrow container. With `truncate`
+the badge is never wider than its container, and a label that does not fit ends in an ellipsis; the
+dot and the icon keep their size. The container has to limit the width. A table cell grows with its
+content, so there give the badge a `max-w-*` class. Make sure the whole label can be read somewhere,
+such as on the record's own page.
+
+<LivePreview example="badge/truncated" />
+
 ## Props
 
 <PropsTable component="Badge" />

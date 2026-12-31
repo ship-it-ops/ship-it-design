@@ -108,7 +108,9 @@ describe('the built root entry', () => {
   });
 
   it('imports react, so the check on the theme entry can see an import', () => {
-    expect(REACT_IMPORT.test(readFileSync(join(distDir, 'index.js'), 'utf8'))).toBe(true);
+    // The ES root only names files, so the import is in the file that defines a component.
+    const button = join(distDir, 'components/Button/Button.js');
+    expect(REACT_IMPORT.test(readFileSync(button, 'utf8'))).toBe(true);
     expect(REACT_IMPORT.test(readFileSync(join(distDir, 'index.cjs'), 'utf8'))).toBe(true);
   });
 

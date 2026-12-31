@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  columnsFor,
   menuMoves,
   moveCard,
   neighbours,
@@ -32,6 +33,12 @@ const OPEN_BOARD: readonly ColumnIds[] = Object.freeze([
   column('todo', ['a', 'b', 'c']),
   column('doing', []),
   column('done', ['x', 'y']),
+]);
+
+/** The first column keeps the order of its cards. */
+const FIXED_BOARD: readonly ColumnIds[] = Object.freeze([
+  Object.freeze({ ...column('todo', ['a', 'b', 'c']), reorderable: false }),
+  column('doing', ['d']),
 ]);
 
 const LIST_OF_ONE: readonly ColumnIds[] = Object.freeze([column('list', ['solo'])]);
@@ -191,6 +198,7 @@ describe('moveCard', () => {
     ['to an index that is not a whole number', BOARD, 'a', { column: 'todo', index: 1.5 }],
     ['for an unknown card', BOARD, 'z', { column: 'todo', index: 0 }],
     ['to an unknown column', BOARD, 'a', { column: 'later', index: 0 }],
+    ['within a column that keeps its order', FIXED_BOARD, 'a', { column: 'todo', index: 2 }],
   ])('gives null %s', (_name, columns, id, to) => {
     expect(moveCard(columns, id, to)).toBeNull();
   });
@@ -206,8 +214,52 @@ describe('moveCard', () => {
     });
   });
 
+  it('moves a card out of a column that keeps its order, and into it at any place', () => {
+    const out = moveCard(FIXED_BOARD, 'b', { column: 'doing', index: 1 });
+    expect(idsByColumn(out?.columns ?? [])).toEqual({ todo: ['a', 'c'], doing: ['d', 'b'] });
+    const into = moveCard(FIXED_BOARD, 'd', { column: 'todo', index: 1 });
+    expect(idsByColumn(into?.columns ?? [])).toEqual({ todo: ['a', 'd', 'b', 'c'], doing: [] });
+  });
+
   it('moves the item of a list of one nowhere', () => {
     expect(moveCard(LIST_OF_ONE, 'solo', { column: 'list', index: 0 })).toBeNull();
+  });
+});
+
+describe('columnsFor', () => {
+  /** What the columns say, by column id: whether each takes the card, and can be reordered. */
+  function rules(columns: readonly ColumnIds[]) {
+    return Object.fromEntries(
+      columns.map((c) => [c.id, [c.acceptsDrop, c.reorderable !== false] as const]),
+    );
+  }
+
+  it('gives the columns as they are when nothing is refused', () => {
+    expect(columnsFor(BOARD, 'a')).toEqual(BOARD);
+    expect(rules(columnsFor(BOARD, 'a', () => true))).toEqual(rules(BOARD));
+  });
+
+  it('closes another column that is refused, and leaves its order alone', () => {
+    const columns = columnsFor(OPEN_BOARD, 'a', (id) => id !== 'done');
+    expect(rules(columns)).toEqual({
+      todo: [true, true],
+      doing: [true, true],
+      done: [false, true],
+    });
+    expect(idsByColumn(columns)).toEqual(idsByColumn(OPEN_BOARD));
+  });
+
+  it("keeps the order of the card's own column when that is refused, and leaves it open", () => {
+    expect(rules(columnsFor(OPEN_BOARD, 'a', (id) => id !== 'todo'))).toEqual({
+      todo: [true, false],
+      doing: [true, true],
+      done: [true, true],
+    });
+  });
+
+  it('opens nothing: a closed column, or one that keeps its order, stays so', () => {
+    expect(rules(columnsFor(BOARD, 'a', () => true)).done).toEqual([false, true]);
+    expect(rules(columnsFor(FIXED_BOARD, 'a', () => true)).todo).toEqual([true, false]);
   });
 });
 
@@ -228,43 +280,63 @@ describe('menuMoves', () => {
       'the first item',
       BOARD,
       'a',
-      { up: false, down: true, top: false, bottom: true, columns: ['doing'] },
+      { up: false, down: true, top: false, bottom: true, reorder: true, columns: ['doing'] },
     ],
     [
       'a middle item',
       BOARD,
       'b',
-      { up: true, down: true, top: true, bottom: true, columns: ['doing'] },
+      { up: true, down: true, top: true, bottom: true, reorder: true, columns: ['doing'] },
     ],
     [
       'the last item',
       BOARD,
       'c',
-      { up: true, down: false, top: true, bottom: false, columns: ['doing'] },
+      { up: true, down: false, top: true, bottom: false, reorder: true, columns: ['doing'] },
     ],
     [
       'the only item',
       LIST_OF_ONE,
       'solo',
-      { up: false, down: false, top: false, bottom: false, columns: [] },
+      { up: false, down: false, top: false, bottom: false, reorder: true, columns: [] },
     ],
     [
       'a card of the closed column',
       BOARD,
       'y',
-      { up: true, down: false, top: true, bottom: false, columns: ['todo', 'doing'] },
+      {
+        up: true,
+        down: false,
+        top: true,
+        bottom: false,
+        reorder: true,
+        columns: ['todo', 'doing'],
+      },
     ],
     [
       'a card once every column is open',
       OPEN_BOARD,
       'a',
-      { up: false, down: true, top: false, bottom: true, columns: ['doing', 'done'] },
+      {
+        up: false,
+        down: true,
+        top: false,
+        bottom: true,
+        reorder: true,
+        columns: ['doing', 'done'],
+      },
+    ],
+    [
+      'a middle item of a column that keeps its order',
+      FIXED_BOARD,
+      'b',
+      { up: false, down: false, top: false, bottom: false, reorder: false, columns: ['doing'] },
     ],
     [
       'an unknown item',
       BOARD,
       'z',
-      { up: false, down: false, top: false, bottom: false, columns: [] },
+      { up: false, down: false, top: false, bottom: false, reorder: false, columns: [] },
     ],
   ])('offers the moves of %s', (_name, columns, id, moves) => {
     expect(menuMoves(columns, id)).toEqual(moves);

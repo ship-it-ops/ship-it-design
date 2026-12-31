@@ -1,7 +1,8 @@
 'use client';
 
 import * as RadixMenu from '@radix-ui/react-dropdown-menu';
-import { IconGlyph } from '@ship-it-ui/icons';
+import { Glyph } from '@ship-it-ui/icons/glyph';
+import { check as checkGlyph } from '@ship-it-ui/icons/glyphs';
 import {
   forwardRef,
   useId,
@@ -12,6 +13,7 @@ import {
 
 import { cn } from '../../utils/cn';
 import { labelText, MENU_ITEM_BASE } from '../../utils/menu-item';
+import { withStickyTriggerFocus } from '../../utils/sticky-focus';
 import { Anchor } from '../LinkProvider';
 
 export const DropdownMenuRoot = RadixMenu.Root;
@@ -22,11 +24,15 @@ export const DropdownMenuLabel = RadixMenu.Label;
 export const DropdownMenuRadioGroup = RadixMenu.RadioGroup;
 
 export const DropdownMenuContent = forwardRef<HTMLDivElement, RadixMenu.DropdownMenuContentProps>(
-  function DropdownMenuContent({ className, sideOffset = 6, align = 'start', ...props }, ref) {
+  function DropdownMenuContent(
+    { className, sideOffset = 6, align = 'start', onCloseAutoFocus, ...props },
+    ref,
+  ) {
     return (
       <RadixMenu.Portal>
         <RadixMenu.Content
           ref={ref}
+          onCloseAutoFocus={withStickyTriggerFocus(onCloseAutoFocus)}
           sideOffset={sideOffset}
           align={align}
           className={cn(
@@ -215,7 +221,7 @@ export const MenuCheckboxItem = forwardRef<HTMLDivElement, RadixMenu.DropdownMen
         {...props}
       >
         <RadixMenu.ItemIndicator className="text-accent-text absolute top-1/2 left-2 flex -translate-y-1/2">
-          <IconGlyph name="check" size={12} />
+          <Glyph icon={checkGlyph} size={12} />
         </RadixMenu.ItemIndicator>
         {children}
       </RadixMenu.CheckboxItem>
@@ -243,7 +249,7 @@ export const MenuRadioItem = forwardRef<HTMLDivElement, MenuRadioItemProps>(func
       {...props}
     >
       <RadixMenu.ItemIndicator className="text-accent-text absolute start-2 top-1/2 flex -translate-y-1/2">
-        <IconGlyph name="check" size={12} />
+        <Glyph icon={checkGlyph} size={12} />
       </RadixMenu.ItemIndicator>
       {children}
     </RadixMenu.RadioItem>

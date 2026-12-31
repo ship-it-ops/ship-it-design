@@ -40,7 +40,8 @@
   "files": [
     "dist",
     "tailwind.css",
-    "README.md"
+    "README.md",
+    "CHANGELOG.md"
   ],
   "sideEffects": false,
   "publishConfig": {

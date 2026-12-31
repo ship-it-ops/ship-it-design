@@ -1,13 +1,6 @@
 'use client';
 
-import {
-  forwardRef,
-  useEffect,
-  useRef,
-  type HTMLAttributes,
-  type MouseEvent,
-  type ReactNode,
-} from 'react';
+import { forwardRef, type HTMLAttributes, type MouseEvent, type ReactNode } from 'react';
 
 import { Anchor } from '../../components/LinkProvider';
 import { cn } from '../../utils/cn';
@@ -17,12 +10,14 @@ import {
   foldableTabClasses,
   tabsListStyles,
   tabsTriggerStyles,
+  TabTapArea,
   verticalListClasses,
   verticalRootClasses,
   verticalTabClasses,
   type TabsBreakpoint,
   type TabsLayout,
 } from '../Tabs/tab-styles';
+import { useRevealInStrip } from '../Tabs/useRevealInStrip';
 
 /**
  * SectionNav — a row, or a column, of links to the sections of an area such
@@ -37,7 +32,11 @@ import {
  * The layout is drawn by CSS alone, as `Tabs` draws its own: each part carries
  * `data-tabs-layout` and styles itself with the `tabs-vertical:` variant. A row
  * that does not fit scrolls sideways, and the current link is scrolled into
- * view when the nav mounts, when `value` changes and when the items change.
+ * view when the nav mounts, when `value` changes, when the items change and
+ * when the row's width changes.
+ *
+ * The space under a row is the CSS variable `--strip-space`, which `Tabs` reads
+ * too; there is none when it is not set. A column fills the width of the nav.
  */
 
 export interface SectionNavItem {
@@ -90,6 +89,9 @@ export interface SectionNavProps extends Omit<HTMLAttributes<HTMLElement>, 'chil
   collapseBelow?: TabsBreakpoint;
 }
 
+// Grows a column's list, and the scroller around it, to the nav's width, so its line stands at the nav's edge.
+const columnFillClasses = 'tabs-vertical:flex-1';
+
 // A link has no native `disabled`, so a disabled one cancels its own click.
 function cancelClick(event: MouseEvent<HTMLAnchorElement>) {
   event.preventDefault();
@@ -116,26 +118,9 @@ export const SectionNav = forwardRef<HTMLElement, SectionNavProps>(function Sect
         : 'vertical';
   // A row always scrolls sideways when it overflows, and a folded column folds into such a row.
   const scrolls = layout !== 'vertical';
-  const scrollerRef = useRef<HTMLDivElement>(null);
-  // A new array holding the same items must not snap the strip back.
-  const itemIds = items.map((item) => item.id).join('\n');
-
-  useEffect(() => {
-    const scroller = scrollerRef.current;
-    if (!scroller || scroller.scrollWidth <= scroller.clientWidth) return;
-    const current = scroller.querySelector<HTMLElement>('[aria-current]');
-    if (!current) return;
-    // The scroller is `relative`, so it is the link's offsetParent and
-    // `offsetLeft` is measured from it, not from the page. Right-to-left pages
-    // are out of scope: their `scrollLeft` runs from 0 to negative.
-    const { scrollLeft, clientWidth, scrollWidth } = scroller;
-    const start = current.offsetLeft;
-    const end = start + current.offsetWidth;
-    if (start >= scrollLeft && end <= scrollLeft + clientWidth) return;
-    const centred = start + current.offsetWidth / 2 - clientWidth / 2;
-    // Not `scrollIntoView`, which can scroll the window too.
-    scroller.scrollLeft = Math.min(Math.max(centred, 0), scrollWidth - clientWidth);
-  }, [value, itemIds]);
+  // A string, so that a new array holding the same items does not snap the strip back.
+  const changeKey = JSON.stringify([value, ...items.map((item) => item.id)]);
+  const { ref: scrollerRef } = useRevealInStrip('[aria-current]', changeKey);
 
   const list = (
     <ul
@@ -144,6 +129,7 @@ export const SectionNav = forwardRef<HTMLElement, SectionNavProps>(function Sect
         layout && verticalListClasses.underline,
         // The list spans its links, so the underline runs under all of them.
         foldableListClasses.underline,
+        layout && columnFillClasses,
         'm-0 list-none p-0',
       )}
       data-tabs-layout={layout}
@@ -182,6 +168,7 @@ export const SectionNav = forwardRef<HTMLElement, SectionNavProps>(function Sect
                   </span>
                 </>
               )}
+              <TabTapArea />
             </Anchor>
           </li>
         );
@@ -192,7 +179,14 @@ export const SectionNav = forwardRef<HTMLElement, SectionNavProps>(function Sect
   return (
     <nav
       ref={ref}
-      className={cn('flex min-w-0 flex-col', layout && verticalRootClasses, className)}
+      className={cn(
+        'flex min-w-0 flex-col',
+        layout && verticalRootClasses,
+        scrolls && 'pb-[var(--strip-space,0px)]',
+        // Not `tabs-vertical:pb-0`, which would beat a caller's own `pb-*` or `p-*` in the column.
+        scrolls && layout && 'tabs-vertical:[--strip-space:0px]',
+        className,
+      )}
       {...props}
       aria-label={label}
       data-tabs-layout={layout}
@@ -200,7 +194,7 @@ export const SectionNav = forwardRef<HTMLElement, SectionNavProps>(function Sect
       {scrolls ? (
         <div
           ref={scrollerRef}
-          className={cn(foldableScrollerClasses, 'relative')}
+          className={cn(foldableScrollerClasses, layout && columnFillClasses)}
           data-tabs-layout={layout}
         >
           {list}

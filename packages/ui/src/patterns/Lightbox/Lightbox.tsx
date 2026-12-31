@@ -1,9 +1,15 @@
 'use client';
 
 import * as RadixDialog from '@radix-ui/react-dialog';
-import { IconGlyph } from '@ship-it-ui/icons';
+import { Glyph } from '@ship-it-ui/icons/glyph';
+import {
+  caretLeft as caretLeftGlyph,
+  caretRight as caretRightGlyph,
+  close as closeGlyph,
+} from '@ship-it-ui/icons/glyphs';
 import { forwardRef, useCallback, useEffect, type KeyboardEvent, type ReactNode } from 'react';
 
+import { useOpenerFocus } from '../../components/Dialog/useOpenerFocus';
 import { useControllableState } from '../../hooks/useControllableState';
 import { cn } from '../../utils/cn';
 
@@ -54,6 +60,7 @@ export const Lightbox = forwardRef<HTMLDivElement, LightboxProps>(function Light
   },
   ref,
 ) {
+  const { returnFocus } = useOpenerFocus(open);
   const N = items.length;
   const isLooping = loop && N > 1;
   const [active, setActive] = useControllableState<number>({
@@ -102,6 +109,7 @@ export const Lightbox = forwardRef<HTMLDivElement, LightboxProps>(function Light
         <RadixDialog.Content
           ref={ref}
           onKeyDown={onKey}
+          onCloseAutoFocus={returnFocus}
           aria-describedby={undefined}
           className={cn(
             'z-modal fixed inset-0 flex items-center justify-center outline-none',
@@ -122,7 +130,7 @@ export const Lightbox = forwardRef<HTMLDivElement, LightboxProps>(function Light
                   disabled={!isLooping && activeIdx === 0}
                   className="absolute top-1/2 left-4 inline-grid h-11 w-11 -translate-y-1/2 cursor-pointer place-items-center rounded-full bg-white/10 text-white hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-40"
                 >
-                  <IconGlyph name="caretLeft" size={20} />
+                  <Glyph icon={caretLeftGlyph} size={20} />
                 </button>
                 <button
                   type="button"
@@ -131,7 +139,7 @@ export const Lightbox = forwardRef<HTMLDivElement, LightboxProps>(function Light
                   disabled={!isLooping && activeIdx === N - 1}
                   className="absolute top-1/2 right-4 inline-grid h-11 w-11 -translate-y-1/2 cursor-pointer place-items-center rounded-full bg-white/10 text-white hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-40"
                 >
-                  <IconGlyph name="caretRight" size={20} />
+                  <Glyph icon={caretRightGlyph} size={20} />
                 </button>
               </>
             )}
@@ -142,7 +150,7 @@ export const Lightbox = forwardRef<HTMLDivElement, LightboxProps>(function Light
                 aria-label="Close photo viewer"
                 className="absolute top-4 right-4 inline-grid h-11 w-11 cursor-pointer place-items-center rounded-full bg-white/10 text-white hover:bg-white/20"
               >
-                <IconGlyph name="close" size={18} />
+                <Glyph icon={closeGlyph} size={18} />
               </button>
             </RadixDialog.Close>
 

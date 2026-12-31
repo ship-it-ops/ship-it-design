@@ -1,0 +1,16 @@
+/**
+ * `globals.css` without the self-hosted fonts, for apps that load their own.
+ *
+ * Import it in place of `globals.css`, not beside it:
+ *
+ *   import '@ship-it-ui/ui/styles/globals.no-fonts.css';
+ *
+ * Name your fonts with `typography.fontFamily` in `ship-it.config.ts`. A family
+ * that no file provides falls to the next one in its stack. See this package's
+ * README ("Loading your own fonts").
+ */
+
+@import './globals.core.css';
+
+/* Scan this package's own compiled output for the DS component class names. */
+@source '../../dist/**/*.js';

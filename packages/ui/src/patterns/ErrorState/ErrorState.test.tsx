@@ -1,8 +1,10 @@
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createRef } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
+
+import { buttonStyles } from '../../components/Button';
 
 import { ErrorState } from './ErrorState';
 
@@ -226,5 +228,53 @@ describe('ErrorState', () => {
       />,
     );
     expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it('gives the heading to titleRef, and the heading takes focus from script', () => {
+    const titleRef = createRef<HTMLHeadingElement>();
+    render(<ErrorState titleAs="h1" titleRef={titleRef} live="off" />);
+    act(() => titleRef.current!.focus());
+    expect(screen.getByRole('heading', { level: 1, name: DEFAULT_TITLE })).toHaveFocus();
+  });
+
+  it('without titleRef the heading has no tabindex', () => {
+    render(<ErrorState />);
+    expect(screen.getByRole('heading', { name: DEFAULT_TITLE })).not.toHaveAttribute('tabindex');
+  });
+
+  it('with title={null} draws no heading and still announces the description', () => {
+    render(<ErrorState title={null} description="The service catalogue did not answer." />);
+    expect(screen.queryByRole('heading')).toBeNull();
+    expect(screen.getByRole('alert')).toHaveTextContent('The service catalogue did not answer.');
+  });
+
+  it('with plain has no border, background or padding', () => {
+    const { container } = render(<ErrorState plain />);
+    const root = container.firstElementChild;
+    for (const name of ['border', 'border-dashed', 'bg-panel', 'p-6']) {
+      expect(root).not.toHaveClass(name);
+    }
+    expect(root).toHaveClass('flex', 'flex-col', 'items-center');
+  });
+
+  it('draws a small secondary retry button by default', () => {
+    render(<ErrorState onRetry={() => {}} />);
+    expect(screen.getByRole('button', { name: 'Retry' })).toHaveClass(
+      buttonStyles({ variant: 'secondary', size: 'sm' }),
+    );
+  });
+
+  it('gives the retry button the look of retryVariant and retrySize, and it keeps focus while retrying', () => {
+    const look = { onRetry: () => {}, retryVariant: 'primary', retrySize: 'md' } as const;
+    const { rerender } = render(<ErrorState {...look} />);
+    const button = screen.getByRole('button', { name: 'Retry' });
+    expect(button).toHaveClass(buttonStyles({ variant: 'primary', size: 'md' }));
+    act(() => button.focus());
+
+    rerender(<ErrorState {...look} retrying />);
+
+    expect(screen.getByRole('button', { name: 'Retry' })).toBe(button);
+    expect(button).toHaveAttribute('aria-busy', 'true');
+    expect(button).toHaveFocus();
   });
 });

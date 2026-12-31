@@ -22,6 +22,19 @@ describe('entity type registry', () => {
     expect(getEntityTypeMeta('person').badgeVariant).toBe('neutral');
   });
 
+  it('built-ins put status text only on the 15% tint that the contrast check measures', () => {
+    const status = Object.entries(ENTITY_TONE_CLASS).filter(([, text]) =>
+      /^text-(ok|warn|err|info)-text$/.test(text),
+    );
+    expect(status.length).toBeGreaterThan(0);
+    for (const [type, text] of status) {
+      const fill = text.split('-')[1];
+      expect(ENTITY_TONE_BG[type as keyof typeof ENTITY_TONE_BG]).toBe(
+        `bg-[color-mix(in_oklab,var(--color-${fill}),transparent_85%)]`,
+      );
+    }
+  });
+
   it('built-ins all carry an iconName for SVG rendering', () => {
     expect(getEntityTypeMeta('service').iconName).toBe('service');
     expect(getEntityTypeMeta('person').iconName).toBe('person');

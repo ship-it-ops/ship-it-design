@@ -37,10 +37,13 @@ then told apart by a screen reader, and outside a `Field` the tab list is "write
 
 ## The preview
 
-The Preview tab draws the text with [`Markdown`](/patterns/markdown/) at its default settings, so
-the text's `#` heading renders as an `h2` and its images load. Blank text previews "Nothing to
-preview yet.". To give `Markdown` other settings, pass `renderPreview`, which is called with the
-text and returns what Preview shows:
+The Preview tab draws the text with [`Markdown`](/patterns/markdown/), so it follows the
+[`MarkdownProvider`](/patterns/markdown/#defaults-for-the-whole-app) around the field. Without
+one, the text's `#` heading renders as an `h2` and its images load. Blank text previews "Nothing
+to preview yet.".
+
+Set what every preview in your app shares in the provider. To give the preview of one field other
+settings, pass `renderPreview`, which is called with the text and returns what Preview shows:
 
 ```tsx
 import { Markdown, MarkdownField } from '@ship-it-ui/markdown';
@@ -58,8 +61,8 @@ function renderPreview(text: string) {
 ```
 
 Pass `fences` or `transformUrl` the same way, defined outside the component that renders the
-field, as `Markdown` asks. Turn images off this way when the text is written by someone other
-than your application: see [what `Markdown` does not render](/patterns/markdown/#what-is-not-rendered).
+field, as `Markdown` asks. When the text is written by someone other than your application, turn
+images off, in the provider or this way: see [what `Markdown` does not render](/patterns/markdown/#what-is-not-rendered).
 
 ## Length
 

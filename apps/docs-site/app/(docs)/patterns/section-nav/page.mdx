@@ -60,13 +60,39 @@ breakpoint to see it fold.
 
 <LivePreview example="section-nav/vertical" />
 
+## In a fixed column
+
+A vertical nav fills the width of its parent, and its line stands at the end of that width. Here it sits
+in a grid column 192px wide beside the section's content. If the line should stay beside the links, give
+the parent a width that suits them. As an item of a flex row, like the example above, the nav stays as
+wide as its longest link.
+
+<LivePreview example="section-nav/in-a-column" />
+
 ## A long row
 
 A row that does not fit its container scrolls sideways, as a folded column does. The current link is
-brought into view when the nav first renders, when `value` changes and when the list of sections
-changes, so the section you are on is not hidden off the edge. Only the row scrolls, never the
-window. On a right-to-left page the row still scrolls, but the current link is not guaranteed to be
-brought into view.
+brought into view when the nav first renders, when `value` changes, when the list of sections
+changes and when the row's width changes, as it does when a phone is rotated or a column folds, so
+the section you are on is not hidden off the edge. Only the row scrolls, never the window. On a
+right-to-left page the row still scrolls, but the current link is not guaranteed to be brought into
+view.
+
+## Space under a row
+
+The space under a row, or under a column folded to one, is the CSS variable `--strip-space`. Without it
+there is none. Set it once on `:root`, or on a wrapper, to space every strip alike;
+[`Tabs`](/patterns/tabs) reads it too:
+
+```css
+:root {
+  --strip-space: 20px;
+}
+```
+
+The variable is inherited, so a value set on one `Tabs` also reaches the tabs and rows inside its
+panels. To change one nav alone, pass a `pb-*` class in its `className`, which wins over the variable.
+A column has no such space.
 
 ## Props
 

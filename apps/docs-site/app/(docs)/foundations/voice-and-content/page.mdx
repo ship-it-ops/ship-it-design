@@ -1,3 +1,5 @@
+import { ErrorState, LabelsProvider } from '@ship-it-ui/ui';
+
 # Voice & content
 
 The voice rules aren't decoration — they're the difference between the UI
@@ -41,6 +43,76 @@ Monospace, tabular numerals everywhere there's tick motion or comparison
 | Something went wrong. | We lost the thread. Retry? |
 | Your data is syncing… | Reading your world.        |
 | Loading…              | Reading your world.        |
+
+## Your own words
+
+Some components show or announce a word of their own when you give them none:
+"Retry" on a button, "Close" on a dialog. For an app with its own voice, or in
+another language, set those words once with `LabelsProvider`. Each component
+under it takes its word from the first of these that has one:
+
+1. its own prop, such as `retryLabel` on an `ErrorState`;
+2. the nearest `LabelsProvider` that sets the word;
+3. the built-in word.
+
+`labels` takes any of these thirteen words:
+
+| Key              | Built in              | Read by                                                 |
+| ---------------- | --------------------- | ------------------------------------------------------- |
+| `loading`        | "Reading your world." | `LoadingState`, `DataState`, `DataTable`                |
+| `loaded`         | "Loaded."             | `DataState`                                             |
+| `empty`          | "Nothing to show"     | `DataState`                                             |
+| `errorTitle`     | "We lost the thread." | `ErrorState`, also inside `DataState`                   |
+| `reference`      | "Reference"           | `ErrorState`                                            |
+| `retry`          | "Retry"               | `ErrorState`, also inside `DataState`                   |
+| `close`          | "Close"               | `Dialog`, `Drawer`, `FormDrawer`                        |
+| `dismiss`        | "Dismiss"             | `Alert`, `Banner`, toasts                               |
+| `externalLink`   | "opens in a new tab"  | `TextLink`                                              |
+| `sortBy`         | "Sort by"             | `DataTableSortSelect`, also inside `DataTable`          |
+| `defaultOrder`   | "Default order"       | `DataTableSortSelect`, also inside `DataTable`          |
+| `sortAscending`  | "Sort ascending"      | `DataTableSortSelect`, also inside `DataTable`; no prop |
+| `sortDescending` | "Sort descending"     | `DataTableSortSelect`, also inside `DataTable`; no prop |
+
+Put the provider in the root layout, outside `ToastProvider`: toasts take
+their words from where `ToastProvider` is. The words are plain strings, so the
+layout can stay a server component.
+
+```tsx
+import { LabelsProvider, ToastProvider } from '@ship-it-ui/ui';
+import type { ReactNode } from 'react';
+
+const labels = {
+  errorTitle: 'That did not load.',
+  reference: 'Quote this',
+};
+
+export default function RootLayout({ children }: { children: ReactNode }) {
+  return (
+    <html lang="en">
+      <body>
+        <LabelsProvider labels={labels}>
+          <ToastProvider>{children}</ToastProvider>
+        </LabelsProvider>
+      </body>
+    </html>
+  );
+}
+```
+
+An `ErrorState` under it, with no title of its own:
+
+<LabelsProvider labels={{ errorTitle: 'That did not load.', reference: 'Quote this' }}>
+  <ErrorState description="Try again in a minute." reference="req_7f3a91" live="off" />
+</LabelsProvider>
+
+A provider inside another changes only the words it sets, so a part of the app
+can have its own.
+
+`LabelsProvider` covers these thirteen words and no others. Every other default
+word, such as "Cancel" in a `FormDrawer` or "No data" in an empty `DataTable`,
+is changed with that component's own prop, where it has one. The provider does
+not translate the text you write, and it does not set the language of the page:
+set `lang` on `<html>` yourself.
 
 ## Emoji
 

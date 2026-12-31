@@ -1,12 +1,25 @@
 'use client';
 
 import * as RadixDialog from '@radix-ui/react-dialog';
-import { IconGlyph } from '@ship-it-ui/icons';
-import { forwardRef, useEffect, useRef, type FormHTMLAttributes, type ReactNode } from 'react';
+import { Glyph } from '@ship-it-ui/icons/glyph';
+import { close as closeGlyph } from '@ship-it-ui/icons/glyphs';
+import {
+  forwardRef,
+  useEffect,
+  useId,
+  useRef,
+  type FormHTMLAttributes,
+  type ReactNode,
+} from 'react';
 
+import { useScrollTabStop } from '../../hooks/useScrollTabStop';
 import { cn } from '../../utils/cn';
+import { TAP_AREA } from '../../utils/tap-area';
+import { useDefaultLabels } from '../LabelsProvider/LabelsProvider';
+import { ToastFocusBranch } from '../Toast/ToastFocusBranch';
 
 import { DialogOverlay, DialogPortal, DialogRoot } from './Dialog';
+import { useOpenerFocus } from './useOpenerFocus';
 
 export type DrawerSide = 'left' | 'right' | 'bottom';
 
@@ -81,16 +94,29 @@ export interface DrawerProps extends RadixDialog.DialogProps {
    */
   dismissible?: boolean;
   /**
+   * Accessible name of the close button. Defaults to the `close` word of
+   * the nearest `LabelsProvider`, else `'Close'`.
+   */
+  closeLabel?: string;
+  /**
    * Sets the theme of the drawer's content, for a drawer opened from a region
    * with its own theme. Without it, the drawer takes the document's theme.
    * The overlay always takes the document's theme.
    */
   theme?: 'light' | 'dark';
   /**
-   * Called when the drawer has closed and focus is about to move. The drawer
-   * renders no trigger of its own, so without this focus falls to the page
-   * body: call `event.preventDefault()` and focus the button that opened the
-   * drawer.
+   * Called when the overlay has opened and focus is about to move into it.
+   * Call `event.preventDefault()` and focus an element yourself to choose
+   * where it goes. Not called when an element inside has `autoFocus`: that
+   * element keeps focus.
+   */
+  onOpenAutoFocus?: (event: Event) => void;
+  /**
+   * Called when the overlay has closed and focus is about to move. By default
+   * focus returns to the element that had focus when it opened; for a menu
+   * item, to the menu's button. With `modal={false}`, focus is left alone when
+   * a press outside closed it. Call `event.preventDefault()` to send focus
+   * somewhere else yourself.
    */
   onCloseAutoFocus?: (event: Event) => void;
   children?: ReactNode;
@@ -126,21 +152,25 @@ const DrawerDescription = ({
 );
 
 const DrawerHeader = ({
+  titleId,
   title,
   description,
   actions,
   dismissible,
+  closeLabel,
   onClose,
 }: {
+  titleId: string;
   title: ReactNode;
   description?: ReactNode;
   actions?: ReactNode;
   dismissible: boolean;
+  closeLabel: string;
   onClose?: () => void;
 }) => (
   <div className="border-border flex items-center justify-between gap-2 border-b p-[16px] px-5">
     <div className="min-w-0">
-      <RadixDialog.Title className="font-heading text-title-sm font-medium">
+      <RadixDialog.Title id={titleId} className="font-heading text-title-sm font-medium">
         {title}
       </RadixDialog.Title>
       {description && <DrawerDescription className="mt-[2px]">{description}</DrawerDescription>}
@@ -149,18 +179,29 @@ const DrawerHeader = ({
     {dismissible && (
       <RadixDialog.Close
         onClick={onClose}
-        aria-label="Close"
-        className="text-text-dim hover:text-text inline-flex p-1"
+        aria-label={closeLabel}
+        className={cn('text-text-dim hover:text-text relative inline-flex p-1', TAP_AREA)}
       >
-        <IconGlyph name="close" size={18} />
+        <Glyph icon={closeGlyph} size={18} />
       </RadixDialog.Close>
     )}
   </div>
 );
 
-const SheetHeader = ({ title, description }: { title: ReactNode; description?: ReactNode }) => (
+const SheetHeader = ({
+  titleId,
+  title,
+  description,
+}: {
+  titleId: string;
+  title: ReactNode;
+  description?: ReactNode;
+}) => (
   <div className="px-5 pb-3">
-    <RadixDialog.Title className="font-heading text-m-body-lg font-semibold tracking-tight">
+    <RadixDialog.Title
+      id={titleId}
+      className="font-heading text-m-body-lg font-semibold tracking-tight"
+    >
       {title}
     </RadixDialog.Title>
     {description && <DrawerDescription className="mt-[2px]">{description}</DrawerDescription>}
@@ -194,13 +235,20 @@ export const Drawer = forwardRef<HTMLDivElement, DrawerProps>(function Drawer(
     height = '85vh',
     handle,
     dismissible = true,
+    closeLabel,
     theme,
+    onOpenAutoFocus,
     onCloseAutoFocus,
     children,
     ...rootProps
   },
   ref,
 ) {
+  const labels = useDefaultLabels();
+  const label = closeLabel === undefined ? labels.close : closeLabel;
+  const { returnFocus, noteInteractOutside } = useOpenerFocus(rootProps.open, rootProps.modal);
+  const titleId = useId();
+  const tabStop = useScrollTabStop(titleId);
   const isBottom = side === 'bottom';
   const showHandle = isBottom && (handle ?? true);
   const dimensionStyle = isBottom ? { height } : { width: width ?? sizeWidths[size] };
@@ -217,7 +265,17 @@ export const Drawer = forwardRef<HTMLDivElement, DrawerProps>(function Drawer(
   }, [hasCloseRoute]);
 
   const body = (
-    <div className={cn('flex-1 overflow-auto', isBottom ? 'px-5 pb-6' : 'p-5')}>
+    // `FormDrawer` finds the body by `data-drawer-body`. It is positioned so
+    // that absolutely positioned content scrolls with it.
+    <div
+      {...tabStop}
+      data-drawer-body=""
+      className={cn(
+        'relative flex-1 overflow-auto',
+        isBottom ? 'px-5 pb-6' : 'p-5',
+        tabStop.className,
+      )}
+    >
       {!title && description && (
         <DrawerDescription className="mb-[12px]">{description}</DrawerDescription>
       )}
@@ -225,7 +283,9 @@ export const Drawer = forwardRef<HTMLDivElement, DrawerProps>(function Drawer(
     </div>
   );
   const footerRow = footer && (
-    <div className="border-border flex justify-end gap-2 border-t px-5 py-[16px]">{footer}</div>
+    <div className="border-border flex flex-wrap justify-end gap-2 border-t px-5 py-[16px]">
+      {footer}
+    </div>
   );
 
   return (
@@ -238,10 +298,14 @@ export const Drawer = forwardRef<HTMLDivElement, DrawerProps>(function Drawer(
           // Radix's dev-mode a11y check sees the intentional omission.
           {...(description ? {} : { 'aria-describedby': undefined })}
           data-theme={theme}
-          onCloseAutoFocus={onCloseAutoFocus}
+          onOpenAutoFocus={onOpenAutoFocus}
+          onCloseAutoFocus={(event) => {
+            onCloseAutoFocus?.(event);
+            returnFocus(event);
+          }}
           onEscapeKeyDown={dismissible ? undefined : preventDismiss}
           onPointerDownOutside={dismissible ? undefined : preventDismiss}
-          onInteractOutside={dismissible ? undefined : preventDismiss}
+          onInteractOutside={dismissible ? noteInteractOutside : preventDismiss}
           className={cn(
             'bg-panel z-modal fixed flex flex-col shadow-lg outline-none',
             sideClasses[side],
@@ -251,17 +315,19 @@ export const Drawer = forwardRef<HTMLDivElement, DrawerProps>(function Drawer(
           {showHandle && <DragHandle />}
           {title ? (
             isBottom ? (
-              <SheetHeader title={title} description={description} />
+              <SheetHeader titleId={titleId} title={title} description={description} />
             ) : (
               <DrawerHeader
+                titleId={titleId}
                 title={title}
                 description={description}
                 actions={actions}
                 dismissible={dismissible}
+                closeLabel={label}
               />
             )
           ) : (
-            <RadixDialog.Title className="sr-only">
+            <RadixDialog.Title id={titleId} className="sr-only">
               {isBottom ? 'Sheet' : 'Drawer'}
             </RadixDialog.Title>
           )}
@@ -291,6 +357,7 @@ export const Drawer = forwardRef<HTMLDivElement, DrawerProps>(function Drawer(
               {footerRow}
             </>
           )}
+          <ToastFocusBranch />
         </RadixDialog.Content>
       </DialogPortal>
     </DialogRoot>

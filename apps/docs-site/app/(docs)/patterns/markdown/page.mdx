@@ -36,6 +36,13 @@ of a `##` heading. `size="sm"` sets smaller text, for a comment or a side panel.
 
 <LivePreview example="markdown/heading-level" />
 
+## Large text
+
+`size="lg"` is for a page that is mostly text, such as an article or a guide. The text, the
+headings and the footnotes are each one step larger; inline code and code blocks keep their size.
+
+<LivePreview example="markdown/large" />
+
 ## Images
 
 Images load by default. With `images={false}` each image is drawn as a link to it, named by its
@@ -63,6 +70,55 @@ and each reference leads to its own note.
 
 <LivePreview example="markdown/two-documents" />
 
+## Defaults for the whole app
+
+`MarkdownProvider` sets defaults for every `Markdown` under it, and for the preview of every
+[`MarkdownField`](/patterns/markdown-field/). It takes `headingLevel`, `size`, `images`,
+`transformUrl`, `fences` and `labels`. Put it in a `'use client'` file of your app: a server
+component cannot pass functions as props, and `fences`, `transformUrl` and `images` can all hold
+them.
+
+```tsx
+// app/markdown-defaults.tsx
+'use client';
+
+import { MarkdownProvider, type FenceRenderer } from '@ship-it-ui/markdown';
+import type { ReactNode } from 'react';
+
+const fences: Record<string, FenceRenderer> = {
+  steps: ({ code }) => (
+    <ol className="list-decimal ps-5">
+      {code.split('\n').map((step, index) => (
+        <li key={index}>{step}</li>
+      ))}
+    </ol>
+  ),
+};
+
+export function MarkdownDefaults({ children }: { children: ReactNode }) {
+  return (
+    <MarkdownProvider images={false} fences={fences}>
+      {children}
+    </MarkdownProvider>
+  );
+}
+```
+
+Then render `<MarkdownDefaults>` around the page in your root layout. Define the functions at
+module scope, as here, so a render of the provider does not draw every text again.
+
+If your app shows text written by someone other than your application (a colleague, an AI tool),
+the strict `images={false}` belongs in the provider: a `Markdown` added later then loads no image,
+even if nobody remembers the prop. Where the text is your own, turn images back on with
+`<Markdown images>`.
+
+A prop on a `Markdown` wins over the provider. `labels` are merged one by one, so a `Markdown`
+that gives one label keeps the provider's others. `fences` are not merged: a `Markdown`'s own
+`fences` replace the provider's whole, and `fences={{}}` turns them off. Providers nest by the
+same rules, and each setting the inner one leaves out comes from the outer one.
+
+<PropsTable component="MarkdownProvider" />
+
 ## What is not rendered
 
 - **Raw HTML** in the text is shown as text. A `<script>` tag or an `<img onerror>` is shown as
@@ -77,6 +133,9 @@ and each reference leads to its own note.
   ```tsx
   <Markdown images={false}>{text}</Markdown>
   ```
+
+  To turn them off everywhere at once, set this in a
+  [`MarkdownProvider`](#defaults-for-the-whole-app).
 
   A remote image in such text tells its host who read the page, and when, and its address can
   carry data out of the page. To allow images from your own site only, pass

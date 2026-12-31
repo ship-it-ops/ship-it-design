@@ -2,7 +2,7 @@
 
 import * as RadixRadio from '@radix-ui/react-radio-group';
 import { DynamicIconGlyph } from '@ship-it-ui/icons';
-import { forwardRef, type ReactNode } from 'react';
+import { forwardRef, type ReactElement, type ReactNode } from 'react';
 
 import { cn } from '../../utils/cn';
 import { useFieldControl } from '../Field';
@@ -19,8 +19,12 @@ export interface SegmentedControlOption {
   value: string;
   /** Visible label. */
   label: ReactNode;
-  /** Optional leading icon name (from `@ship-it-ui/icons`). */
-  icon?: string;
+  /**
+   * Optional leading icon: a name from `@ship-it-ui/icons`, or an element of your own.
+   * An element keeps its own size and is hidden from screen readers. Names are drawn at
+   * 12px in the `sm` control and 14px in `md`, so give an element the same.
+   */
+  icon?: string | ReactElement;
   /** When true, this option is disabled. */
   disabled?: boolean;
 }
@@ -80,7 +84,11 @@ export const SegmentedControl = forwardRef<HTMLDivElement, SegmentedControlProps
         ref={ref}
         orientation="horizontal"
         className={cn(
-          'bg-panel-2 border-border inline-flex rounded-md border',
+          'bg-panel-2 border-border inline-flex min-h-fit rounded-md border',
+          // Radix shifts the native input it renders in a form by its own width, to
+          // pull it back over the option before it. In this flex box the input starts at
+          // the start edge already, and the shift would put it outside the box.
+          '[&>input]:transform-none!',
           sizeClasses[size],
           fullWidth && 'w-full',
           className,
@@ -94,7 +102,7 @@ export const SegmentedControl = forwardRef<HTMLDivElement, SegmentedControlProps
             value={opt.value}
             disabled={opt.disabled}
             className={cn(
-              'relative inline-flex flex-1 cursor-pointer items-center justify-center rounded-sm font-medium whitespace-nowrap',
+              'relative inline-flex min-h-[var(--tap-min)] min-w-[var(--tap-min)] flex-1 cursor-pointer items-center justify-center rounded-sm font-medium whitespace-nowrap',
               'text-text-dim data-[state=checked]:text-text',
               'data-[state=checked]:bg-panel data-[state=checked]:shadow-sm',
               // Forced colours drop the background and the shadow above, so the
@@ -114,7 +122,13 @@ export const SegmentedControl = forwardRef<HTMLDivElement, SegmentedControlProps
               itemSizeClasses[size],
             )}
           >
-            {opt.icon && <DynamicIconGlyph name={opt.icon} size={size === 'sm' ? 12 : 14} />}
+            {typeof opt.icon === 'string'
+              ? opt.icon && <DynamicIconGlyph name={opt.icon} size={size === 'sm' ? 12 : 14} />
+              : opt.icon && (
+                  <span aria-hidden className="inline-flex shrink-0">
+                    {opt.icon}
+                  </span>
+                )}
             <span>{opt.label}</span>
           </RadixRadio.Item>
         ))}

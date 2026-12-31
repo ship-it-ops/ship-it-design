@@ -76,17 +76,25 @@ export interface MermaidDiagramProps extends Omit<
    */
   allowImages?: boolean;
   /**
+   * Shrinks a diagram wider than its box to the box's width, down to 0.625 of its natural size,
+   * where a flowchart's labels are 10px and a Gantt chart's smaller; a box narrower than that scrolls sideways. A diagram is never
+   * enlarged. Without it, a diagram always keeps its natural size and a wide one scrolls. Switching
+   * it does not draw the diagram again. Defaults to `false`.
+   */
+  fit?: boolean;
+  /**
    * Called once for each failure, after the failure is shown: `'blocked'` (with `loadMermaid`, the
    * check before drawing refused the text; or the text is over 50,000 characters), `'setup'` (the
    * sandbox cannot be used: `detail` is `'no-provider'` when no `MermaidSandbox` is above the
    * diagram, `'build-mismatch'` when the frame the app serves is from another build, and absent
    * when the frame could not be set up at all, such as for a `src` that is not a URL), `'load'`
    * (Mermaid could not be loaded; in the sandbox, the frame did not say it was ready within 60
-   * seconds, and the diagram draws again if it does later), `'parse'` (the text did not parse;
-   * `detail` is the first line of the parser's message) or `'draw'` (it could not be drawn, or took
-   * more than 20 seconds; `detail` is `'elk-unavailable'` for `layout="elk"` in the sandbox). Use
-   * it to count failures or to offer a reload: a `'load'` failure after a deploy usually means an
-   * old page fetching a chunk that is gone. It is not a security setting.
+   * seconds, or the `loadTimeoutMs` of the `MermaidSandbox`, and the diagram draws again if it does
+   * later), `'parse'` (the text did not parse; `detail` is the first line of the parser's message)
+   * or `'draw'` (it could not be drawn, or took more than 20 seconds; `detail` is
+   * `'elk-unavailable'` for `layout="elk"` in the sandbox). Use it to count failures or to offer a
+   * reload: a `'load'` failure after a deploy usually means an old page fetching a chunk that is
+   * gone. It is not a security setting.
    */
   onError?: (reason: 'blocked' | 'setup' | 'load' | 'parse' | 'draw', detail?: string) => void;
   /**
@@ -167,8 +175,8 @@ const FOCUS_RING =
  * stays in the drawing and the page's CSS stays out of it.
  *
  * The diagram sits in a focusable region with role `img`, named by its `accTitle`, else `label`,
- * else "Diagram", and described by its `accDescr`; a wide diagram scrolls in it. Its source is
- * under "Show source". On failure it shows the source and why.
+ * else "Diagram", and described by its `accDescr`; a wide diagram scrolls in it, or with `fit`
+ * shrinks to it first. Its source is under "Show source". On failure it shows the source and why.
  */
 export const MermaidDiagram = forwardRef<HTMLElement, MermaidDiagramProps>(function MermaidDiagram(
   {
@@ -177,6 +185,7 @@ export const MermaidDiagram = forwardRef<HTMLElement, MermaidDiagramProps>(funct
     loadMermaid,
     layout = 'dagre',
     allowImages = false,
+    fit = false,
     onError,
     labels,
     className,
@@ -337,7 +346,7 @@ export const MermaidDiagram = forwardRef<HTMLElement, MermaidDiagramProps>(funct
             nothing inside it. It is inert, so nothing a label puts in it (a scrolling box, say)
             can take focus, and its text cannot be selected or copied: "Show source" holds the
             text. */}
-        <div ref={hostRef} aria-hidden="true" inert />
+        <div ref={hostRef} data-fit={fit ? '' : undefined} aria-hidden="true" inert />
       </div>
       {state === 'loading' ? (
         <SkeletonGroup label={words.loading}>
@@ -373,9 +382,28 @@ export const MermaidDiagram = forwardRef<HTMLElement, MermaidDiagramProps>(funct
 
 MermaidDiagram.displayName = 'MermaidDiagram';
 
+/** What `createMermaidFence` gives every diagram it draws: any prop of `MermaidDiagram` but its text. */
+export type MermaidFenceOptions = Omit<MermaidDiagramProps, 'chart'>;
+
+/**
+ * Makes a renderer that draws a `mermaid` fence with `MermaidDiagram` and `options`, such as
+ * `labels` or `fit`. Call it once, outside any component, and define the `fences` object there too:
+ * `const fences = { mermaid: createMermaidFence({ fit: true }) }`. The object then stays the same
+ * between renders, so `Markdown`'s memo holds.
+ *
+ * The options apply to every fence of the text. So give `loadMermaid`, which draws in the page, or
+ * `allowImages` only when all the text is trusted. Without `loadMermaid` the fences are drawn in
+ * the sandbox, so they need a `MermaidSandbox` above the `Markdown`.
+ */
+export function createMermaidFence(options?: MermaidFenceOptions): FenceRenderer {
+  return function MermaidFence({ code }) {
+    return <MermaidDiagram key={code} {...options} chart={code} />;
+  };
+}
+
 /**
  * Draws a `mermaid` fence with `MermaidDiagram`, in the sandbox, so it needs a `MermaidSandbox`
  * above the `Markdown`. Pass it as `fences={{ mermaid: mermaidFence }}`, with the object defined
- * outside your component.
+ * outside your component. For fences with options, use `createMermaidFence`.
  */
-export const mermaidFence: FenceRenderer = ({ code }) => <MermaidDiagram key={code} chart={code} />;
+export const mermaidFence: FenceRenderer = createMermaidFence();

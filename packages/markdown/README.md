@@ -47,13 +47,13 @@ export function ReleaseNotes() {
 }
 ```
 
-The field's value is submitted with its form whichever tab is shown. Images in the text load by default, so for text written by someone other than the application, such as text from an AI tool, write `<Markdown images={false}>` (see [What is not rendered](#what-is-not-rendered)).
+The field's value is submitted with its form whichever tab is shown. Images in the text load by default, so for text written by someone other than the application, such as text from an AI tool, write `<Markdown images={false}>` (see [What is not rendered](#what-is-not-rendered)), or set it once for the whole app with `<MarkdownProvider images={false}>`, which the preview of this field follows too.
 
 ## What is not rendered
 
 - **Raw HTML** in the text is shown as text, never run.
 - **A link or image address** is kept only if it is relative or uses `http`, `https`, `mailto` or `tel`, so `javascript:` and `data:` links become plain text. A `transformUrl` the caller passes runs first, and the check always runs after it.
-- **Images load by default**, lazily, sending no referrer. For text written by someone other than the application, such as text from an AI tool, turn them off with `images={false}`, which draws each image as a link to it, or allow only your own site's images with `images={isInternalHref}` (from `@ship-it-ui/ui`). A remote image in such text tells its host who read the page, and can carry data out in its address. An image on your own site is still a request: with `isInternalHref` the text can name any address there, and each reader's browser requests it with their cookies (`![x](/sign-out)`), so keep images off if any address on your site does something when it is merely requested.
+- **Images load by default**, lazily, sending no referrer. For text written by someone other than the application, such as text from an AI tool, turn them off with `images={false}`, on a `Markdown` or once for the whole app in a `MarkdownProvider`, which draws each image as a link to it, or allow only your own site's images with `images={isInternalHref}` (from `@ship-it-ui/ui`). A remote image in such text tells its host who read the page, and can carry data out in its address. An image on your own site is still a request: with `isInternalHref` the text can name any address there, and each reader's browser requests it with their cookies (`![x](/sign-out)`), so keep images off if any address on your site does something when it is merely requested. In an app that shows both kinds of text, set the strict `images={false}` in the provider, and turn images on with `<Markdown images>` only where the text is your own. The other way round, a `Markdown` added later for untrusted text would load its images.
 - **Links** go through `LinkProvider` from `@ship-it-ui/ui`; a link to another site opens in a new tab. An internal link renders the app's router link, and Next.js's `Link` fetches its target as soon as the link comes into view. For text from others, wrap `Markdown` in a nested `LinkProvider` whose adapter passes `prefetch={false}`:
 
 ```tsx
@@ -180,6 +180,11 @@ When your site sends a Content-Security-Policy:
 
 - **Recommended:** `frame-src 'self'` on your pages, so a frame in them can load only your own site, and `frame-ancestors 'self'` on the frame's folder, so no other site can frame your copy of it.
 
+Whatever policy your pages have:
+
+- **A site that forbids framing**, by sending `frame-ancestors 'none'` or `X-Frame-Options: DENY` with every file, must send `frame-ancestors 'self'` or `X-Frame-Options: SAMEORIGIN` with the frame's folder instead. Otherwise the browser refuses to show the frame in your own pages, and every diagram fails with `'load'`.
+- **A site whose static files need a session** must leave the frame's folder out of that check. The sandboxed frame has no origin of its own, so its request for `frame.js` carries no `SameSite` cookie, and a check for one refuses it: every diagram fails with `'load'`, for signed-in readers too. The folder's files are the same for everyone and hold nothing private. The answer is never to add `allow-same-origin` to the frame: that would give the frame your site's origin, and with it your page, its cookies and its storage.
+
 ### What changes in the sandbox
 
 - **Size.** `frame.js` is about 1.1 MB gzipped: all of Mermaid and the packages it uses, ELK left out. It is loaded once, with the first diagram a page draws, and then from the browser's cache: each build of the frame has its own addresses (`frame.html?v=<build id>`, `frame.js?v=<build id>`), so they can be cached for a long time, and a cached copy of another build is never asked for.
@@ -187,7 +192,7 @@ When your site sends a Content-Security-Policy:
 - **Image shapes do not draw.** The frame blocks an image shape's image (`A@{ img: "…" }`), Mermaid then fails to draw it, and the diagram shows its source as "could not be drawn" (`'draw'`). An actor's icon in a sequence diagram is blocked too, and its actor is drawn without it.
 - **No ELK.** The ELK layout is not in the sandbox: `layout="elk"` fails at once with `'draw'` and the detail `'elk-unavailable'`. It needs [`loadMermaid`](#drawing-diagrams-in-the-page).
 - **`allowImages` has no effect there.** The text is not checked in the sandbox, the frame blocks what it asks for, and no image shape keeps its address.
-- **Licences.** `THIRD-PARTY-NOTICES.txt`, copied beside the frame, lists every package bundled into `frame.js` with the licence each declares and the text of its licence and notice files. On Mermaid 12.4.1 those are MIT, ISC, BSD-3-Clause and Apache-2.0, and DOMPurify's MPL-2.0 or Apache-2.0. The ELK layout engine is left out, so none of its code is in the frame. Keep the file with the frame's other two.
+- **Licences.** `THIRD-PARTY-NOTICES.txt`, copied beside the frame, lists every package bundled into `frame.js` with the licence each declares and the text of its licence and notice files. On Mermaid 12.4.1 those are MIT, ISC, BSD-3-Clause, Apache-2.0 and the Unlicense, and DOMPurify's MPL-2.0 or Apache-2.0. The ELK layout engine is left out, so none of its code is in the frame. Keep the file with the frame's other two.
 
 ### Drawing a diagram
 
@@ -206,7 +211,19 @@ export function Doc({ text }: { text: string }) {
 
 Or render `<MermaidDiagram chart={source} />` directly. Either draws in the sandbox of the nearest `MermaidSandbox`.
 
-The drawing is inert, so nothing in it takes focus and its text cannot be selected or copied: "Show source", under each diagram, holds the text. A diagram that is not drawn shows its source and the reason instead. A new frame has 60 seconds to say it is ready, one limit shared by every diagram waiting for it, and each draw then has 20 seconds of its own. A frame that does not answer a draw in time is removed and the next draw makes a new one, so a draw that never ends holds up the diagrams after it for no more than those 20 seconds.
+`createMermaidFence(options)` makes a fence renderer that gives every diagram the same props, such as `labels` or `fit`. Call it once, outside the component, for the same reason:
+
+```tsx
+import { createMermaidFence } from '@ship-it-ui/markdown/mermaid';
+
+const fences = { mermaid: createMermaidFence({ fit: true }) };
+```
+
+The options apply to every fence in the text, so `loadMermaid` and `allowImages` belong there only when all the text is trusted.
+
+With `fit`, on `MermaidDiagram` or in those options, a diagram wider than its box shrinks to the box, down to 0.625 of its natural size, where a flowchart's labels are 10px and a Gantt chart's about 6px; in a box narrower than that it scrolls sideways. It is never enlarged. Without `fit`, a diagram keeps its natural size and a wide one scrolls.
+
+The drawing is inert, so nothing in it takes focus and its text cannot be selected or copied: "Show source", under each diagram, holds the text. A diagram that is not drawn shows its source and the reason instead. A new frame has 60 seconds to say it is ready, or the `loadTimeoutMs` given to `MermaidSandbox`, in milliseconds; changing it makes a new frame. It is one limit shared by every diagram waiting for it, and each draw then has 20 seconds of its own. A frame that does not answer a draw in time is removed and the next draw makes a new one, so a draw that never ends holds up the diagrams after it for no more than those 20 seconds.
 
 ### When a diagram is not drawn
 
@@ -216,7 +233,7 @@ The drawing is inert, so nothing in it takes focus and its text cannot be select
   - `'no-provider'`: no `MermaidSandbox` is above the diagram. Wrap the part of the app that shows diagrams, a `Markdown` with `mermaidFence` included, in one.
   - `'build-mismatch'`: the frame at `src` is from another build of the package than the page's code. Copy it again with `ship-it-mermaid-frame` from the installed package (the `predev` and `prebuild` scripts above do it on every run), and check that `src` points at that copy. The console names both builds, and no diagram under that `MermaidSandbox` is drawn until the page is loaded with the right copy.
   - No detail: the frame could not be made at all, such as for a `src` that is not a URL. The console names `src` and the error, once.
-- `'load'`: the frame did not say it was ready within 60 seconds. Every diagram waiting fails at the same moment, and each draws again if the frame says it is ready later. Check, in the browser's network tab and console: that `src` serves `frame.html`, not a 404 page or your app's own page; that `frame.js?v=…` beside it loads; that your page's policy lets it frame your own site (`frame-src 'self'`); and that a policy sent with the frame's folder allows `script-src 'self'` and has no nonce or `'strict-dynamic'`.
+- `'load'`: the frame did not say it was ready within 60 seconds, or the `loadTimeoutMs` given to `MermaidSandbox`. Every diagram waiting fails at the same moment, and each draws again if the frame says it is ready later. Check, in the browser's network tab and console: that `src` serves `frame.html`, not a 404 page or your app's own page; that `frame.js?v=…` beside it loads; that your page's policy lets it frame your own site (`frame-src 'self'`); that a policy sent with the frame's folder allows `script-src 'self'` and has no nonce or `'strict-dynamic'`; that the folder is not sent with `frame-ancestors 'none'` or `X-Frame-Options: DENY`; and that no session check refuses `frame.js`, which is asked for without your site's `SameSite` cookies (see [What the host page must allow](#what-the-host-page-must-allow)).
 - `'parse'`: the text did not parse; `detail` is the first line of the parser's message.
 - `'draw'`: the text could not be drawn, or took more than 20 seconds; `detail` is `'elk-unavailable'` for `layout="elk"` in the sandbox.
 - `'blocked'`: the text is over 50,000 characters, or, in the page only, the check before drawing refused it.
@@ -242,7 +259,7 @@ export function Architecture({ text }: { text: string }) {
 }
 ```
 
-Only whether `loadMermaid` is given decides where a diagram is drawn; a new function on each render does not draw it again. `mermaidFence` always draws in the sandbox: for fences drawn in the page, give `Markdown` a fence renderer of your own that renders `MermaidDiagram` with `loadMermaid`. An app that never passes `loadMermaid` needs neither `mermaid` nor any of its code: the entry imports Mermaid only through the loader.
+Only whether `loadMermaid` is given decides where a diagram is drawn; a new function on each render does not draw it again. `mermaidFence` always draws in the sandbox: for fences drawn in the page, when all the text is trusted, use `createMermaidFence({ loadMermaid })`. An app that never passes `loadMermaid` needs neither `mermaid` nor any of its code: the entry imports Mermaid only through the loader.
 
 Mermaid is loaded lazily, in the browser. Loading it has one 20-second limit, shared by every diagram waiting for it, and each draw has a 20-second limit of its own, so a stalled download or draw never leaves diagrams loading for ever. A draw that never settles is not stopped, though: Mermaid runs its own calls one after another and none can be cancelled, so every later diagram drawn in the page waits behind it inside Mermaid, and until the page is loaded again each one fails as "could not be drawn" after its own 20 seconds. Whatever temporary element Mermaid made for that draw stays at the end of `body`.
 
@@ -286,9 +303,15 @@ Text written by others belongs in the sandbox. If you draw it in the page all th
 
 Drawing in the page sets Mermaid's global settings. Mermaid keeps one set of settings for the page, and the entry calls `mermaid.initialize` with its own before every diagram it draws there. Other code in the same app that uses Mermaid finds those settings changed, and a diagram may take wrong colours if that code changes them in between. The second cleaning still cleans the copy put in the page whatever the settings are, but it cannot stop a request Mermaid makes while it draws: if your app draws diagrams written by others in the page, do not call `mermaid.initialize`, `mermaid.run` or `mermaid.render` anywhere else. The sandbox's frame has its own copy of Mermaid, which no code in your page reaches.
 
+## Security updates of the bundled packages
+
+The sandbox's `frame.js` carries its own copies of Mermaid, DOMPurify and the packages they use. Updating `mermaid` or `dompurify` in your app does not change them: they change with a new release of this package, once you copy its frame. `mermaid-frame/build.json` in the installed package lists each one with its version, under `packages`, including those that Mermaid and its dependencies were published with already merged into their own files, so you can check them with a tool of your own.
+
+A weekly check in this repository compares that list with npm's security advisories. When an advisory has a fix, the next release of this package bundles it, and its changelog names the versions. Diagrams drawn in the page use your app's own `mermaid`, which you update yourself.
+
 ## Upgrading Mermaid
 
-For the maintainers of this repository. A Mermaid bump arrives in a Dependabot pull request of its own (`.github/dependabot.yml` gives `mermaid` its own group). The frame bundles the version of `mermaid` in this package's `devDependencies`, so a bump rebuilds `frame.js`, gives it a new build id, and rebuilds `THIRD-PARTY-NOTICES.txt` from the packages the new bundle takes code from; the build fails if any of ELK's code is left in `frame.js`, or a bundled package declares no licence. Diagrams drawn in the page use the app's own `mermaid`, within the peer range. Before merging one:
+For the maintainers of this repository. A Mermaid bump arrives in a Dependabot pull request of its own (`.github/dependabot.yml` gives `mermaid` its own group). The frame bundles the version of `mermaid` in this package's `devDependencies`, so a bump rebuilds `frame.js`, gives it a new build id, and rebuilds `THIRD-PARTY-NOTICES.txt` from the packages the new bundle takes code from; the build fails if any of ELK's code is left in `frame.js`, or a bundled package declares no licence, or a package that was published with others merged into its files changed version, or a dependency is declared and never imported. In the last two cases look at what the package merged and record it in `MERGED` in `scripts/build-frame.mjs`. Each merged package needs a folder in `scripts/inlined-licences`, with a `package.json` that holds its name and licence, and its licence files. Diagrams drawn in the page use the app's own `mermaid`, within the peer range. Before merging one:
 
 1. Run `pnpm install --frozen-lockfile` and `pnpm exec turbo run build --filter=docs-site`.
 2. Run `pnpm --filter @ship-it-ui/markdown test`, with Google Chrome installed: `scripts/frame.browser.test.ts` draws hostile diagrams in the new frame and checks that no request leaves it, and `src/mermaid/secure-config.test.ts` holds the settings and the check before drawing to the new Mermaid.
@@ -297,7 +320,8 @@ For the maintainers of this repository. A Mermaid bump arrives in a Dependabot p
 5. Open `http://127.0.0.1:4173/patterns/mermaid-diagram/` with the browser's network tab open.
 6. At the example "Text you do not trust", check that no request goes to any host other than the page's own, then press "Check the probe" and see that the probe is not set.
 7. Read `packages/markdown/mermaid-frame/THIRD-PARTY-NOTICES.txt` for a package or a licence that is new.
-8. Update the version in the comment beside `SECURE_KEYS` in `packages/markdown/src/mermaid/config.ts`, which holds the settings both ways of drawing use.
+8. Update the list of bundled packages with `pnpm --filter @ship-it-ui/markdown exec vitest run scripts/build-frame.test.ts -u`, and read what changed in `packages/markdown/scripts/frame-packages.txt`. Run `node packages/markdown/scripts/audit-frame.mjs`, and add a changeset that names the versions of `mermaid` and of any package updated for an advisory.
+9. Update the version in the comment beside `SECURE_KEYS` in `packages/markdown/src/mermaid/config.ts`, which holds the settings both ways of drawing use.
 
 A regression found this way is answered by a patch release that narrows the `mermaid` peer range to the versions that pass, before the fix itself.
 

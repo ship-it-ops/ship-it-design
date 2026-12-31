@@ -1,8 +1,10 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { useEffect } from 'react';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { useEffect, useState } from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
+
+import { AlertDialog, Dialog, Drawer } from '../Dialog';
 
 import { toast, ToastProvider, useToast, type ToastInput, type ToastVariant } from './Toast';
 
@@ -226,6 +228,341 @@ describe('Toast', () => {
       await clickAll('raise 1', 'raise 2');
       expect(await screen.findByText('Second')).toBeInTheDocument();
       expect(screen.queryByText('First')).not.toBeInTheDocument();
+    });
+  });
+
+  describe('under a dialog', () => {
+    /** Raises a toast with an "Undo" button, and opens a modal dialog. */
+    function ToastThenDialog({ onUndo }: { onUndo: () => void }) {
+      const [open, setOpen] = useState(false);
+      return (
+        <>
+          <Raise
+            label="raise"
+            input={{ title: 'Saved', action: <button onClick={onUndo}>Undo</button> }}
+          />
+          <button onClick={() => setOpen(true)}>open dialog</button>
+          <Dialog open={open} onOpenChange={setOpen} title="Settings" />
+        </>
+      );
+    }
+
+    it('gives a toast pointer events of its own', async () => {
+      render(
+        <ToastProvider>
+          <Trigger />
+        </ToastProvider>,
+      );
+      await userEvent.click(screen.getByText('fire'));
+      const root = (await screen.findByText('Hello')).closest('li');
+      expect(root?.style.pointerEvents).toBe('auto');
+    });
+
+    it('takes a click on the action of a toast that was showing, and leaves the dialog open', async () => {
+      const onUndo = vi.fn();
+      render(
+        <ToastProvider>
+          <ToastThenDialog onUndo={onUndo} />
+        </ToastProvider>,
+      );
+      await clickAll('raise', 'open dialog');
+      expect(await screen.findByRole('dialog', { name: 'Settings' })).toBeInTheDocument();
+      // By text: the open dialog hides the rest of the page from role queries.
+      await userEvent.click(screen.getByText('Undo'));
+      expect(onUndo).toHaveBeenCalledTimes(1);
+      expect(screen.getByRole('dialog', { name: 'Settings' })).toBeInTheDocument();
+    });
+  });
+
+  describe('reached by keyboard from a modal', () => {
+    /** Radix moves focus in zero-delay timers. */
+    const settleFocus = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 0)));
+
+    const viewport = () => screen.getByText('Save failed').closest('ol');
+
+    type Modal = 'dialog' | 'alert dialog' | 'drawer';
+
+    /** A page button that opens the modal, and a "Save" in it that raises a toast that stays. */
+    function SaveInModal({ modal, onRetry }: { modal: Modal; onRetry?: () => void }) {
+      const { toast } = useToast();
+      const [open, setOpen] = useState(false);
+      const [saving, setSaving] = useState(false);
+      const save = () =>
+        toast({
+          variant: 'err',
+          title: 'Save failed',
+          duration: 0,
+          action: <button onClick={onRetry}>Retry</button>,
+        });
+      const shared = { open, onOpenChange: setOpen, title: 'Settings' };
+      const body = (
+        <>
+          <button onClick={save}>Save</button>
+          {!saving && (
+            <button
+              onClick={() => {
+                save();
+                setSaving(true);
+              }}
+            >
+              Save and go
+            </button>
+          )}
+        </>
+      );
+      return (
+        <>
+          <button onClick={() => setOpen(true)}>open</button>
+          {modal === 'dialog' && <Dialog {...shared}>{body}</Dialog>}
+          {modal === 'alert dialog' && <AlertDialog {...shared}>{body}</AlertDialog>}
+          {modal === 'drawer' && <Drawer {...shared}>{body}</Drawer>}
+        </>
+      );
+    }
+
+    async function openAndSave(modal: Modal, onRetry?: () => void) {
+      render(
+        <ToastProvider>
+          <SaveInModal modal={modal} onRetry={onRetry} />
+        </ToastProvider>,
+      );
+      await clickAll('open', 'Save');
+      await screen.findByText('Save failed');
+      expect(screen.getByRole('button', { name: 'Save' })).toHaveFocus();
+    }
+
+    const queryModal = (modal: Modal) =>
+      screen.queryByRole(modal === 'alert dialog' ? 'alertdialog' : 'dialog', { name: 'Settings' });
+
+    it.each<Modal>(['dialog', 'alert dialog', 'drawer'])(
+      'moves to the toasts on F8 and back into an open %s on Escape',
+      async (modal) => {
+        const onRetry = vi.fn();
+        await openAndSave(modal, onRetry);
+
+        await userEvent.keyboard('[F8]');
+        await settleFocus();
+        expect(viewport()).toHaveFocus();
+
+        // The toast itself is the first stop, its action the second.
+        await userEvent.tab();
+        await userEvent.tab();
+        await settleFocus();
+        expect(screen.getByText('Retry')).toHaveFocus();
+        await userEvent.keyboard('{Enter}');
+        expect(onRetry).toHaveBeenCalledTimes(1);
+
+        await userEvent.keyboard('{Escape}');
+        await settleFocus();
+        expect(queryModal(modal)).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Save' })).toHaveFocus();
+        expect(screen.getByText('Save failed')).toBeInTheDocument();
+
+        await userEvent.keyboard('[F8]');
+        await settleFocus();
+        await userEvent.keyboard('{Escape}');
+        await settleFocus();
+        expect(queryModal(modal)).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Save' })).toHaveFocus();
+      },
+    );
+
+    it('returns on Escape after Tab has gone past the last button of the toasts', async () => {
+      await openAndSave('dialog');
+      await userEvent.keyboard('[F8]');
+      for (let presses = 0; presses < 6; presses += 1) await userEvent.tab();
+      await settleFocus();
+      expect(viewport()).toContainElement(document.activeElement as HTMLElement);
+      await userEvent.keyboard('{Escape}');
+      await settleFocus();
+      expect(queryModal('dialog')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Save' })).toHaveFocus();
+    });
+
+    it('returns to the dialog itself when the control focus came from has gone', async () => {
+      render(
+        <ToastProvider>
+          <SaveInModal modal="dialog" />
+        </ToastProvider>,
+      );
+      await clickAll('open', 'Save and go');
+      await screen.findByText('Save failed');
+      await userEvent.keyboard('[F8]');
+      await settleFocus();
+      expect(viewport()).toHaveFocus();
+      await userEvent.keyboard('{Escape}');
+      await settleFocus();
+      expect(queryModal('dialog')).toHaveFocus();
+    });
+
+    it('opens and closes a dialog with no provider around it', async () => {
+      const onOpenChange = vi.fn();
+      const { rerender } = render(<Dialog open onOpenChange={onOpenChange} title="Settings" />);
+      expect(await screen.findByRole('dialog', { name: 'Settings' })).toHaveFocus();
+      await userEvent.keyboard('{Escape}');
+      expect(onOpenChange).toHaveBeenCalledWith(false);
+      rerender(<Dialog open={false} onOpenChange={onOpenChange} title="Settings" />);
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    it('leaves F8 and Escape to Radix when no modal is open, also after one has closed', async () => {
+      render(
+        <ToastProvider>
+          <SaveInModal modal="dialog" />
+        </ToastProvider>,
+      );
+      await clickAll('open', 'Save');
+      await screen.findByText('Save failed');
+      await userEvent.keyboard('[F8]{Escape}');
+      // Back in the dialog. The toast, raised after it, is the top layer.
+      await userEvent.keyboard('{Escape}{Escape}');
+      await waitFor(() => expect(queryModal('dialog')).not.toBeInTheDocument());
+      await settleFocus();
+      act(() => {
+        toast({ title: 'Save failed', duration: 0 });
+      });
+      await screen.findByText('Save failed');
+      await userEvent.keyboard('[F8]');
+      expect(viewport()).toHaveFocus();
+      await userEvent.tab();
+      await userEvent.keyboard('{Escape}');
+      expect(screen.queryByText('Save failed')).not.toBeInTheDocument();
+    });
+  });
+
+  describe('duration', () => {
+    beforeEach(() => {
+      vi.useFakeTimers();
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    const advance = (ms: number) =>
+      act(() => {
+        vi.advanceTimersByTime(ms);
+      });
+
+    it('keeps a toast with duration 0 until it is dismissed', () => {
+      render(
+        <ToastProvider>
+          <Raise label="raise" input={{ title: 'Stays', duration: 0 }} />
+        </ToastProvider>,
+      );
+      fireEvent.click(screen.getByText('raise'));
+      advance(10_000);
+      expect(screen.getByText('Stays')).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
+      expect(screen.queryByText('Stays')).not.toBeInTheDocument();
+    });
+
+    it('takes the duration of its variant, and 4000 for a variant not listed', () => {
+      render(
+        <ToastProvider durations={{ ok: 1000 }}>
+          <VariantTrigger variant="ok" />
+          <VariantTrigger variant="warn" />
+        </ToastProvider>,
+      );
+      fireEvent.click(screen.getByText('fire ok'));
+      fireEvent.click(screen.getByText('fire warn'));
+      advance(1500);
+      expect(screen.queryByText('A ok toast')).not.toBeInTheDocument();
+      expect(screen.getByText('A warn toast')).toBeInTheDocument();
+      advance(3000);
+      expect(screen.queryByText('A warn toast')).not.toBeInTheDocument();
+    });
+
+    it('prefers the duration of the toast to that of its variant', () => {
+      render(
+        <ToastProvider durations={{ ok: 1000 }}>
+          <Raise label="raise" input={{ variant: 'ok', title: 'Longer', duration: 8000 }} />
+        </ToastProvider>,
+      );
+      fireEvent.click(screen.getByText('raise'));
+      advance(7500);
+      expect(screen.getByText('Longer')).toBeInTheDocument();
+      advance(1000);
+      expect(screen.queryByText('Longer')).not.toBeInTheDocument();
+    });
+
+    it('removes a toast that closes on its own before one whose variant stays', () => {
+      render(
+        <ToastProvider max={2} durations={{ err: 0 }}>
+          <VariantTrigger variant="err" />
+          <VariantTrigger variant="ok" />
+          <VariantTrigger variant="info" />
+        </ToastProvider>,
+      );
+      fireEvent.click(screen.getByText('fire err'));
+      fireEvent.click(screen.getByText('fire ok'));
+      fireEvent.click(screen.getByText('fire info'));
+      expect(screen.getByText('A err toast')).toBeInTheDocument();
+      expect(screen.queryByText('A ok toast')).not.toBeInTheDocument();
+      expect(screen.getByText('A info toast')).toBeInTheDocument();
+    });
+
+    it('keeps the same toast function when durations changes, and applies the new ones', () => {
+      const seen: unknown[] = [];
+      function RecordToast() {
+        const { toast } = useToast();
+        useEffect(() => {
+          seen.push(toast);
+        });
+        return null;
+      }
+      const app = (ok: number) => (
+        <ToastProvider durations={{ ok }}>
+          <RecordToast />
+          <VariantTrigger variant="ok" />
+        </ToastProvider>
+      );
+      const { rerender } = render(app(8000));
+      rerender(app(1000));
+      expect(seen).toHaveLength(2);
+      expect(seen[1]).toBe(seen[0]);
+      fireEvent.click(screen.getByText('fire ok'));
+      advance(1500);
+      expect(screen.queryByText('A ok toast')).not.toBeInTheDocument();
+    });
+  });
+
+  describe('labels', () => {
+    it('names the dismiss button with dismissLabel', async () => {
+      render(
+        <ToastProvider dismissLabel="Close message">
+          <Trigger />
+        </ToastProvider>,
+      );
+      await userEvent.click(screen.getByText('fire'));
+      expect(await screen.findByRole('button', { name: 'Close message' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Dismiss' })).not.toBeInTheDocument();
+    });
+
+    it('names the region of the toasts with viewportLabel, with its key filled in', () => {
+      render(<ToastProvider viewportLabel="Messages ({hotkey})">app</ToastProvider>);
+      expect(screen.getByRole('region', { name: 'Messages (F8)' })).toBeInTheDocument();
+    });
+
+    it('announces label before the toast', async () => {
+      render(
+        <ToastProvider label="Message">
+          <Trigger />
+        </ToastProvider>,
+      );
+      await userEvent.click(screen.getByText('fire'));
+      await waitFor(() => expect(isAnnounced('Message Hello', 'polite')).toBe(true));
+    });
+
+    it('keeps the default labels when none is given', async () => {
+      render(
+        <ToastProvider>
+          <Trigger />
+        </ToastProvider>,
+      );
+      await userEvent.click(screen.getByText('fire'));
+      expect(await screen.findByRole('button', { name: 'Dismiss' })).toBeInTheDocument();
+      expect(screen.getByRole('region', { name: 'Notifications (F8)' })).toBeInTheDocument();
+      await waitFor(() => expect(isAnnounced('Notification Hello', 'polite')).toBe(true));
     });
   });
 });

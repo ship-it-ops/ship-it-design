@@ -22,7 +22,7 @@ export const MENU_ITEM_STATES = cn(
 
 /** The classes a menu item starts from: its layout, then {@link MENU_ITEM_STATES}. */
 export const MENU_ITEM_BASE = cn(
-  'flex items-center gap-2 px-[10px] py-[6px] rounded-sm text-body-sm cursor-pointer outline-none',
+  'flex min-h-[var(--tap-min)] items-center gap-2 px-[10px] py-[6px] rounded-sm text-body-sm cursor-pointer outline-none',
   MENU_ITEM_STATES,
 );
 

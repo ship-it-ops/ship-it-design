@@ -1,10 +1,12 @@
 'use client';
 
-import { IconGlyph } from '@ship-it-ui/icons';
+import { Glyph } from '@ship-it-ui/icons/glyph';
+import { external as externalGlyph } from '@ship-it-ui/icons/glyphs';
 import { cva } from 'class-variance-authority';
 import { forwardRef, type AnchorHTMLAttributes } from 'react';
 
 import { cn } from '../../utils/cn';
+import { useDefaultLabels } from '../LabelsProvider/LabelsProvider';
 import { Anchor } from '../LinkProvider';
 import { VisuallyHidden } from '../VisuallyHidden';
 
@@ -17,6 +19,7 @@ const textLinkStyles = cva(
         default: 'text-accent-text underline underline-offset-[3px] hover:brightness-110',
         muted: 'text-text-muted no-underline hover:text-text hover:underline',
         plain: 'text-inherit no-underline hover:underline',
+        underlined: 'text-inherit underline underline-offset-[3px] hover:decoration-2',
       },
     },
     defaultVariants: { variant: 'default' },
@@ -30,14 +33,16 @@ export interface TextLinkProps extends AnchorHTMLAttributes<HTMLAnchorElement> {
    * How the link looks. `default` is accent-coloured and underlined, for a
    * link in running text; `muted` is quiet until hovered, for secondary links;
    * `plain` takes the colour of the text around it and is underlined on hover,
-   * for a link that should look like its surroundings, such as a title.
-   * `muted` and `plain` are not underlined until hovered, so inside a sentence
-   * they are told from the text around them by colour alone or not at all: use
-   * `default` for a link in running text, and `muted` or `plain` for a link
-   * that stands alone (a title, a table cell, a row of navigation). Defaults to
-   * `'default'`.
+   * for a link that should look like its surroundings, such as a title;
+   * `underlined` takes the colour of the text around it and is always
+   * underlined, for a link in running text that should not draw the eye, since
+   * it does not rely on colour. `muted` and `plain` are not underlined until
+   * hovered, so inside a sentence they are told from the text around them by
+   * colour alone or not at all: use `default` or `underlined` for a link in
+   * running text, and `muted` or `plain` for a link that stands alone (a title,
+   * a table cell, a row of navigation). Defaults to `'default'`.
    */
-  variant?: 'default' | 'muted' | 'plain';
+  variant?: 'default' | 'muted' | 'plain' | 'underlined';
   /**
    * Marks a link to another site: it opens in a new tab with
    * `rel="noopener noreferrer"` and shows an external-link mark after its
@@ -48,7 +53,8 @@ export interface TextLinkProps extends AnchorHTMLAttributes<HTMLAnchorElement> {
   external?: boolean;
   /**
    * Words added, in brackets and visually hidden, to the name of an `external`
-   * link that opens in a new tab. Defaults to `'opens in a new tab'`.
+   * link that opens in a new tab. Defaults to the `externalLink` word of the
+   * nearest `LabelsProvider`, else `'opens in a new tab'`.
    */
   externalLabel?: string;
 }
@@ -60,18 +66,11 @@ export interface TextLinkProps extends AnchorHTMLAttributes<HTMLAnchorElement> {
  * navigates use `Button asChild`.
  */
 export const TextLink = forwardRef<HTMLAnchorElement, TextLinkProps>(function TextLink(
-  {
-    variant,
-    external,
-    externalLabel = 'opens in a new tab',
-    target,
-    rel,
-    className,
-    children,
-    ...props
-  },
+  { variant, external, externalLabel, target, rel, className, children, ...props },
   ref,
 ) {
+  const labels = useDefaultLabels();
+  const label = externalLabel === undefined ? labels.externalLink : externalLabel;
   const linkTarget = target ?? (external ? '_blank' : undefined);
   const linkRel = rel ?? (external ? 'noopener noreferrer' : undefined);
   return (
@@ -85,10 +84,8 @@ export const TextLink = forwardRef<HTMLAnchorElement, TextLinkProps>(function Te
       {...props}
     >
       {children}
-      {external && <IconGlyph name="external" className="ms-[2px]" />}
-      {external && linkTarget === '_blank' && (
-        <VisuallyHidden>{` (${externalLabel})`}</VisuallyHidden>
-      )}
+      {external && <Glyph icon={externalGlyph} className="ms-[2px]" />}
+      {external && linkTarget === '_blank' && <VisuallyHidden>{` (${label})`}</VisuallyHidden>}
     </Anchor>
   );
 });

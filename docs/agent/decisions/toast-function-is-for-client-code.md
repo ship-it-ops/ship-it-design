@@ -2,8 +2,8 @@
 type: decision
 status: active
 created: 2026-12-11
-updated: 2026-12-11
-summary: 'toast() and toast.dismiss() raise toasts from client code outside React through a store kept on globalThis; one ToastProvider is still needed. It is not for server code: the package is one client bundle, so the call thr…'
+updated: 2026-12-30
+summary: 'toast() and toast.dismiss() raise toasts from client code outside React through a store kept on globalThis; one ToastProvider is still needed. It is not for server code: the package root is a client file, so the call throws there.'
 paths: [packages/ui/src/components/Toast/toast-store.ts, packages/ui/src/components/Toast/Toast.tsx]
 ---
 
@@ -34,8 +34,9 @@ React in it) that every mounted `ToastProvider` subscribes to.
   provider mounted later.
 - With several providers the most recently mounted one shows the toast;
   `dismiss` goes to all of them.
-- It is for client code. The package builds one entry whose bundle starts with
-  `'use client'`, so in a Server Component, a route handler or a server action
+- It is for client code. The package root starts with `'use client'` (since
+  2026-12-30 a generated file that names every export, see
+  [[ssr-rsc-support-strategy]]), so in a Server Component, a route handler or a server action
   every export is a client reference and calling `toast()` throws.
 
 ## Alternatives Considered

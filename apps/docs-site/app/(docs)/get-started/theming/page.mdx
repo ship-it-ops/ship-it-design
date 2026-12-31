@@ -76,6 +76,19 @@ wins. Commit both `ship-it.config.ts` and the generated `.ship-it/tokens.css`
 — the generated file is small (~10–30 lines) and means a fresh `git clone`
 works without needing to run the CLI first.
 
+`typography.lineHeight` also takes the type steps, for example
+`lineHeight: { body: 1.6 }`. When you set one, import the generated file from
+the stylesheet that imports `globals.css`, because Tailwind reads the line
+heights of the steps from there. The path is relative to that stylesheet:
+
+```css
+@import '@ship-it-ui/ui/styles/globals.css';
+@import './.ship-it/tokens.css';
+```
+
+An import from a script sets every other override, but not these. See
+[Typography](/foundations/typography/) for what a step's line height reaches.
+
 The config sets colour roles per theme, the `sans`, `mono` and `heading` font
 families and the rest of the type scale, `radius`, and `shadow.dark` /
 `shadow.light`. A shadow of `none` is written as `0 0 #0000`, because `none`
@@ -118,9 +131,20 @@ measured. It reads hex, basic colour keywords, `rgb()`, `hsl()`, `hwb()`,
 it cannot read (such as `lab()`) fails unless you pass `--allow-unverified`.
 It exits 1 on any failure.
 
-`--check` and the `primary`, `info`, `radius`, `shadow` and heading-font keys
-need the release of `@ship-it-ui/tokens` that follows 0.0.10. A run that does
-not print a `contrast:` summary line checked nothing.
+It also measures status and accent text on the tints that components draw: 15%
+of the status colour in badges, 18% in banners and 25% in listing cards. Each
+pair below 4.5:1 prints a line starting with `~`, and a `tints:` summary comes
+before the `contrast:` one. These lines do not change the exit code. Add
+`--strict-tints` to make them count:
+
+```bash
+npx shipit build-tokens --check --strict-tints
+```
+
+`--check`, `--strict-tints`, the step names under `typography.lineHeight`, and
+the `primary`, `info`, `radius`, `shadow` and heading-font keys need the
+release of `@ship-it-ui/tokens` that follows 0.0.10. A run that does not print
+a `contrast:` summary line checked nothing.
 
 ## Theme scopes
 

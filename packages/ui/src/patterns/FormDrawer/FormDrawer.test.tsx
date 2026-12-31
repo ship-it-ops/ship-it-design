@@ -1,13 +1,17 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useRef, useState, type FormEvent } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 
+import { Button } from '../../components/Button';
 import { Dialog } from '../../components/Dialog';
 import { Field } from '../../components/Field';
 import { Input } from '../../components/Input';
+import { Radio, RadioGroup } from '../../components/Radio';
+import { SegmentedControl } from '../../components/SegmentedControl';
 import { Select } from '../../components/Select';
+import { Combobox } from '../Combobox';
 
 import { FormDrawer, type FormDrawerProps } from './FormDrawer';
 
@@ -131,6 +135,12 @@ describe('FormDrawer', () => {
       expect(screen.getByRole('button', { name: 'Apply' })).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Discard' })).toBeInTheDocument();
     });
+  });
+
+  it('names the header close button from closeLabel', () => {
+    renderDrawer({ closeLabel: 'Shut' });
+    expect(screen.getByRole('button', { name: 'Shut' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Close' })).not.toBeInTheDocument();
   });
 
   it('disables the submit button with submitDisabled', () => {
@@ -284,6 +294,73 @@ describe('FormDrawer', () => {
     expect(remove.compareDocumentPosition(cancel) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
+  it('renders actions in the drawer, before the close button', () => {
+    renderDrawer({ actions: <button type="button">Help</button> });
+    const help = within(screen.getByRole('dialog')).getByRole('button', { name: 'Help' });
+    const close = screen.getByRole('button', { name: 'Close' });
+    expect(close.parentElement).toContainElement(help);
+    expect(help.compareDocumentPosition(close) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  describe('the element around the fields', () => {
+    function renderTwoFields(props: Partial<FormDrawerProps> = {}) {
+      render(
+        <FormDrawer open title="Edit service" {...props}>
+          <Field label="Name" data-testid="name-field">
+            <Input />
+          </Field>
+          <Field label="Owner" data-testid="owner-field">
+            <Input />
+          </Field>
+        </FormDrawer>,
+      );
+      const parent = screen.getByTestId('name-field').parentElement;
+      expect(screen.getByTestId('owner-field').parentElement).toBe(parent);
+      return parent;
+    }
+
+    it('puts space between them by default', () => {
+      expect(renderTwoFields()).toHaveClass('space-y-4');
+    });
+
+    it('takes bodyClassName in place of the default', () => {
+      const parent = renderTwoFields({ bodyClassName: 'grid gap-2' });
+      expect(parent).toHaveClass('grid', 'gap-2');
+      expect(parent).not.toHaveClass('space-y-4');
+    });
+  });
+
+  describe('submitVariant', () => {
+    function renderDestructive(submitting: boolean) {
+      render(
+        <FormDrawer
+          open
+          title="Delete service"
+          submitLabel="Delete"
+          submitVariant="destructive"
+          submitting={submitting}
+        >
+          <Button variant="destructive">Reference</Button>
+        </FormDrawer>,
+      );
+      return screen.getByRole('button', { name: 'Delete' });
+    }
+
+    it('draws the submit button as a Button of that variant', () => {
+      const submit = renderDestructive(false);
+      expect(submit).toHaveClass(screen.getByRole('button', { name: 'Reference' }).className);
+    });
+
+    it('keeps the submit button busy and focused while submitting', async () => {
+      const submit = renderDestructive(true);
+      await userEvent.click(submit);
+      expect(submit).toHaveClass(screen.getByRole('button', { name: 'Reference' }).className);
+      expect(submit).toHaveAttribute('aria-disabled', 'true');
+      expect(submit).toHaveAttribute('aria-busy', 'true');
+      expect(submit).toHaveFocus();
+    });
+  });
+
   it('closes itself on Cancel when uncontrolled', async () => {
     const onOpenChange = vi.fn();
     render(
@@ -321,25 +398,25 @@ describe('FormDrawer', () => {
 
   describe('onCloseAutoFocus', () => {
     // The drawer is opened by a button of the caller's own, through state, so
-    // Radix has no trigger of its own to return focus to.
-    function OpenedByButton({ returnFocus }: { returnFocus: boolean }) {
+    // Radix has no trigger of its own to return focus to. The caller's handler
+    // sends focus to another button, so it cannot be mistaken for the default.
+    function OpenedByButton({ redirectFocus }: { redirectFocus: boolean }) {
       const [open, setOpen] = useState(false);
-      const buttonRef = useRef<HTMLButtonElement>(null);
+      const otherRef = useRef<HTMLButtonElement>(null);
       return (
         <>
-          <button ref={buttonRef} onClick={() => setOpen(true)}>
-            Open editor
-          </button>
+          <button onClick={() => setOpen(true)}>Open editor</button>
+          <button ref={otherRef}>Elsewhere</button>
           <FormDrawer
             open={open}
             onOpenChange={setOpen}
             onSubmit={() => setOpen(false)}
             title="Edit service"
             onCloseAutoFocus={
-              returnFocus
+              redirectFocus
                 ? (event) => {
                     event.preventDefault();
-                    buttonRef.current?.focus();
+                    otherRef.current?.focus();
                   }
                 : undefined
             }
@@ -370,20 +447,16 @@ describe('FormDrawer', () => {
         'a save that closes it',
         () => userEvent.click(screen.getByRole('button', { name: 'Save' })),
       ],
-    ])(
-      'lets the caller return focus to the button that opened the drawer, after %s',
-      async (_way, close) => {
-        render(<OpenedByButton returnFocus />);
-        const button = await openAndClose(close);
-        expect(button).toHaveFocus();
-      },
-    );
+    ])('lets the caller send focus to another element, after %s', async (_way, close) => {
+      render(<OpenedByButton redirectFocus />);
+      await openAndClose(close);
+      expect(screen.getByRole('button', { name: 'Elsewhere' })).toHaveFocus();
+    });
 
-    it('control: without it, focus falls to the body after Cancel', async () => {
-      render(<OpenedByButton returnFocus={false} />);
+    it('control: without it, focus returns to the opener after Cancel', async () => {
+      render(<OpenedByButton redirectFocus={false} />);
       const button = await openAndClose(cancel);
-      expect(button).not.toHaveFocus();
-      expect(document.body).toHaveFocus();
+      expect(button).toHaveFocus();
     });
   });
 
@@ -425,6 +498,238 @@ describe('FormDrawer', () => {
       await userEvent.keyboard('{Escape}');
       expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
       expect(onOpenChange).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('focus when it opens', () => {
+    const name = () => screen.getByRole('textbox', { name: 'Name' });
+    const owner = () => screen.getByRole('textbox', { name: 'Owner' });
+    // jsdom has no layout, so this stands in for a field that is not displayed.
+    const refuseFocus = (input: HTMLInputElement | null) => {
+      if (input) input.focus = () => {};
+    };
+
+    it('goes to the first field', () => {
+      render(
+        <FormDrawer open title="Edit service">
+          <a href="/help">Help</a>
+          <Field label="Name">
+            <Input />
+          </Field>
+          <Field label="Owner">
+            <Input />
+          </Field>
+        </FormDrawer>,
+      );
+      expect(name()).toHaveFocus();
+    });
+
+    it('skips a disabled field', () => {
+      render(
+        <FormDrawer open title="Edit service">
+          <Field label="Name">
+            <Input disabled />
+          </Field>
+          <Field label="Owner">
+            <Input />
+          </Field>
+        </FormDrawer>,
+      );
+      expect(owner()).toHaveFocus();
+    });
+
+    it.each([
+      ['hidden', { hidden: true }],
+      ['inert', { inert: true }],
+      ['aria-hidden', { 'aria-hidden': true }],
+    ])('skips a field inside an element that is %s', (_what, attributes) => {
+      render(
+        <FormDrawer open title="Edit service">
+          <div {...attributes}>
+            <Field label="Name">
+              <Input />
+            </Field>
+          </div>
+          <Field label="Owner">
+            <Input />
+          </Field>
+        </FormDrawer>,
+      );
+      expect(owner()).toHaveFocus();
+    });
+
+    it('skips a hidden input and an element with tabindex="-1"', () => {
+      render(
+        <FormDrawer open title="Edit service">
+          <input type="hidden" name="id" value="1" />
+          <button type="button" tabIndex={-1}>
+            Skipped
+          </button>
+          <Field label="Owner">
+            <Input />
+          </Field>
+        </FormDrawer>,
+      );
+      expect(owner()).toHaveFocus();
+    });
+
+    it('goes to a Combobox that comes first and leaves its list closed', () => {
+      render(
+        <FormDrawer open title="Edit service">
+          <Combobox aria-label="Region" options={['Europe', 'America']} />
+          <Input aria-label="Name" />
+        </FormDrawer>,
+      );
+      const combobox = screen.getByRole('combobox', { name: 'Region' });
+      expect(combobox).toHaveFocus();
+      expect(combobox).toHaveAttribute('aria-expanded', 'false');
+    });
+
+    describe('with a group of radios first', () => {
+      const BILLING = [
+        { value: 'monthly', label: 'Monthly' },
+        { value: 'yearly', label: 'Yearly' },
+      ];
+      const kitRadios = BILLING.map((option) => <Radio key={option.value} {...option} />);
+
+      it.each([
+        ['RadioGroup', <RadioGroup key="group">{kitRadios}</RadioGroup>, 'Monthly'],
+        [
+          'RadioGroup with a checked radio',
+          <RadioGroup key="group" defaultValue="yearly">
+            {kitRadios}
+          </RadioGroup>,
+          'Yearly',
+        ],
+        ['SegmentedControl', <SegmentedControl key="group" options={BILLING} />, 'Monthly'],
+        [
+          'SegmentedControl with a checked option',
+          <SegmentedControl key="group" options={BILLING} defaultValue="yearly" />,
+          'Yearly',
+        ],
+      ])('goes into a %s', (_what, group, radio) => {
+        render(
+          <FormDrawer open title="Edit service">
+            <Field group label="Billing">
+              {group}
+            </Field>
+            <Input aria-label="Owner" />
+          </FormDrawer>,
+        );
+        expect(screen.getByRole('radio', { name: radio })).toHaveFocus();
+      });
+
+      it.each([
+        ['the checked one', false, 'Yearly'],
+        ['the first when the checked one is disabled', true, 'Monthly'],
+      ])('goes to %s of native radios', (_what, disabled, radio) => {
+        render(
+          <FormDrawer open title="Edit service">
+            <input type="radio" name="billing" aria-label="Monthly" />
+            <input type="radio" name="plan" aria-label="Team" defaultChecked />
+            <input
+              type="radio"
+              name="billing"
+              aria-label="Yearly"
+              defaultChecked
+              disabled={disabled}
+            />
+          </FormDrawer>,
+        );
+        expect(screen.getByRole('radio', { name: radio })).toHaveFocus();
+      });
+
+      it('goes to the first native radio when the checked one does not take focus', () => {
+        render(
+          <FormDrawer open title="Edit service">
+            <input type="radio" name="billing" aria-label="Monthly" />
+            <input
+              type="radio"
+              name="billing"
+              aria-label="Yearly"
+              defaultChecked
+              ref={refuseFocus}
+            />
+            <Input aria-label="Owner" />
+          </FormDrawer>,
+        );
+        expect(screen.getByRole('radio', { name: 'Monthly' })).toHaveFocus();
+      });
+    });
+
+    it('skips a field that does not take focus when it is given it', () => {
+      render(
+        <FormDrawer open title="Edit service">
+          <Input aria-label="Name" ref={refuseFocus} />
+          <Input aria-label="Owner" />
+        </FormDrawer>,
+      );
+      expect(owner()).toHaveFocus();
+    });
+
+    it('goes to the close button when there is no field', () => {
+      render(
+        <FormDrawer open title="Edit service">
+          <p>Nothing to edit</p>
+        </FormDrawer>,
+      );
+      expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus();
+    });
+
+    it('goes to the close button when there is only text, too long for the drawer', async () => {
+      vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(1000);
+      vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(300);
+      try {
+        render(
+          <FormDrawer open title="Edit service">
+            <p>Nothing to edit</p>
+          </FormDrawer>,
+        );
+        expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus();
+        await userEvent.tab();
+        expect(screen.getByRole('group', { name: 'Edit service' })).toHaveFocus();
+      } finally {
+        vi.restoreAllMocks();
+      }
+    });
+
+    it('stays on a field with autoFocus, and onOpenAutoFocus is not called', () => {
+      const onOpenAutoFocus = vi.fn();
+      render(
+        <FormDrawer open title="Edit service" onOpenAutoFocus={onOpenAutoFocus}>
+          <Input aria-label="Name" />
+          {/* eslint-disable-next-line jsx-a11y/no-autofocus -- autoFocus is what this tests */}
+          <Input aria-label="Owner" autoFocus />
+        </FormDrawer>,
+      );
+      expect(owner()).toHaveFocus();
+      expect(onOpenAutoFocus).not.toHaveBeenCalled();
+    });
+
+    it('goes to the first field when onOpenAutoFocus does not prevent the default', () => {
+      const onOpenAutoFocus = vi.fn();
+      render(
+        <FormDrawer open title="Edit service" onOpenAutoFocus={onOpenAutoFocus}>
+          <Input aria-label="Name" />
+        </FormDrawer>,
+      );
+      expect(onOpenAutoFocus).toHaveBeenCalledOnce();
+      expect(name()).toHaveFocus();
+    });
+
+    it('goes where an onOpenAutoFocus that prevents the default sends it', () => {
+      const onOpenAutoFocus = vi.fn((event: Event) => {
+        event.preventDefault();
+        owner().focus();
+      });
+      render(
+        <FormDrawer open title="Edit service" onOpenAutoFocus={onOpenAutoFocus}>
+          <Input aria-label="Name" />
+          <Input aria-label="Owner" />
+        </FormDrawer>,
+      );
+      expect(onOpenAutoFocus).toHaveBeenCalledOnce();
+      expect(owner()).toHaveFocus();
     });
   });
 

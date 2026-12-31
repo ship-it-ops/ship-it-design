@@ -99,19 +99,60 @@ so it applies to the component and to the controls inside it:
 
 ## What follows density
 
-These components are density-aware: `Button`, `IconButton` (and so
-`SplitButton` and `Pagination`), `Input`, `SearchInput`, `Select` triggers,
-`NumberInput`, `Checkbox`, `Radio`, `Switch`, `Chip`, `Card` and `CardLink`.
+Inside a touch scope a control either grows or, when it is small on purpose,
+keeps its size and takes a tap near it.
 
-Other controls do not have touch sizes yet: `Tabs`, menus,
-`SegmentedControl`, the date picker's trigger and day cells, tree and table
-rows, and others. The `Button`, `IconButton` and `Checkbox` inside a composite
-component do grow inside a touch scope. `PhoneInput` stays at comfortable size.
-For surfaces that need touch dimensions today, use the mobile-only patterns:
-`TabBar`, `LargeTitle`, `PullToRefresh`, `Drawer side="bottom"` and `NotifRow`.
+These grow: `Button`, `IconButton` (and so `SplitButton` and `Pagination`),
+`Input`, `SearchInput`, `NumberInput`, `Select` and its options, `Combobox` and
+its options, the triggers of `DatePicker` and `DateRangePicker`, `Tabs`,
+`SectionNav`, `NavItem`, the toggle of a `NavSection`, `NavBar`,
+`SegmentedControl`, `BackLink`, the items of `DropdownMenu`, `ContextMenu` and
+`Menubar`, `Checkbox`, `Radio`, `Switch`, `Chip`, `Card` and `CardLink`. In a
+`DataTable` the header row and the rows of a `selectable` table grow, and so do
+their checkboxes.
+
+These are drawn at the same size, with an invisible area of 44px around them:
+the Close button of `Dialog`, `Drawer` and `ListingDetail`, the dismiss button
+of `Alert`, `Banner` and toasts, the show button of `PasswordInput`, the remove
+button of `FileChip`, the menu and collapse buttons of `AppShell`, the menu
+button of `NavBar`, and the sort buttons of a `DataTable`. A tab narrower than
+44px has the area too. `Switch`, `Checkbox` and `Radio` have one at every
+density: 24px at comfortable, 44px at touch.
+
+The area can reach past the box a control is in. At the very edge of a box that
+scrolls and has no padding, it can make that box scroll by a few pixels; give
+the box some padding. A strip of tabs that scrolls and ends in a very short tab
+has a little empty space after it for the same reason. In a `flush` table the
+area of the last sort button lies towards the start, not around its middle.
+
+### What does not
+
+These stay below 44px, so leave room around them or use something larger:
+
+- a `TextLink` in running text, where a larger area would take taps meant for
+  the lines above and below;
+- the small `Button` (36px) and `Chip` (32px), and the remove buttons of `Tag`
+  and `Chip`;
+- the thumb of a `Slider`, though its whole track takes a press;
+- the days of a calendar, `Rating`, the page buttons of `Pagination` (36px) and
+  `Stepper`;
+- `PhoneInput`, which stays at comfortable size.
+
+A menu or dialog takes the density of the document: see [Portals](#portals).
+
+Between two rows of a table, Chrome may give a tap near their shared edge to
+the next row, because it moves a finger's tap to the control it judges nearest.
 
 `ComparisonTable` has its own `density` prop, `comfortable` or `compact`, for
 its row padding. It is unrelated to this attribute.
+
+## Every control in one place
+
+One of each control you can tap, at the density of this page. `scripts/tap-check.mjs`
+in the docs app sets the page to touch density and taps each one in Chrome: in its
+middle, and 21px from there in each direction.
+
+<LivePreview example="touch/controls" />
 
 ## Layout stays on the prop
 
@@ -162,7 +203,9 @@ export default defineConfig({
 });
 ```
 
-Values are lengths. The source variables are not declared by default; setting
+Values are lengths. To switch off the smallest size of tabs, menu rows and the
+like, set `tapMin: '0px'` in the config or `--density-touch-tap-min: auto` in
+CSS. The source variables are not declared by default; setting
 one replaces the token's default.
 
 An override takes effect on `:root`, or on an element that also carries
@@ -174,18 +217,23 @@ has no `data-density` no longer reaches the density-aware controls inside it.
 A custom control can match a `Button`'s height with the class
 `h-[var(--control-h-md)]`.
 
-| Family             | Sizes                                          |
-| ------------------ | ---------------------------------------------- |
-| `control*`         | `Button`; the height and width of `IconButton` |
-| `iconControl*`     | `IconButton`'s glyph size and corner radius    |
-| `field*`           | `Input`, `Select` triggers, `NumberInput`      |
-| `search*`          | `SearchInput`                                  |
-| `chip*`            | `Chip`                                         |
-| `card*`            | `Card`, `CardLink`                             |
-| `switch*`          | `Switch`                                       |
-| `check*`           | `Checkbox`, `Radio`                            |
-| `radioDot`         | The dot of a checked `Radio`                   |
-| `controlLabelText` | The label of a `Checkbox`, `Radio` or `Switch` |
+| Family             | Sizes                                                                                                     |
+| ------------------ | --------------------------------------------------------------------------------------------------------- |
+| `control*`         | `Button`; the height and width of `IconButton`                                                            |
+| `iconControl*`     | `IconButton`'s glyph size and corner radius                                                               |
+| `field*`           | `Input`, `Select` triggers, `NumberInput`                                                                 |
+| `search*`          | `SearchInput`                                                                                             |
+| `chip*`            | `Chip`                                                                                                    |
+| `card*`            | `Card`, `CardLink`                                                                                        |
+| `switch*`          | `Switch`                                                                                                  |
+| `check*`           | `Checkbox`, `Radio`                                                                                       |
+| `radioDot`         | The dot of a checked `Radio`                                                                              |
+| `controlLabelText` | The label of a `Checkbox`, `Radio` or `Switch`                                                            |
+| `tapMin`           | The least height, and for some the least width, of the controls that grow and have no family of their own |
+| `tapArea`          | The invisible area around a small button                                                                  |
+| `toggleTapArea`    | The same around a `Checkbox`, `Radio` or `Switch`                                                         |
+| `pickerMinH`       | The least height of a `Combobox` and of the date pickers' triggers                                        |
+| `tableCheckSize`   | The checkboxes of a `DataTable`                                                                           |
 
 The `control*` tokens set the height, horizontal padding, text, gap and corner
 radius of `Button` and the buttons built from it. Their heights (`controlHSm`,
@@ -194,9 +242,12 @@ the size of `Pagination`'s page buttons. The `iconControl*` tokens set only an
 `IconButton`'s glyph size and corner radius; overriding one never changes its
 height.
 
-The full list is the exported `density` object in `@ship-it-ui/tokens`. The
-field-like pickers that size themselves by padding (`Combobox`, `DatePicker`,
-`DateRangePicker`, `PhoneInput`) do not read the `field*` tokens, so a `field*`
-override reaches `Input`, `Select` triggers and `NumberInput` only.
+The full list is the exported `density` object in `@ship-it-ui/tokens`.
+
+`Combobox`, `DatePicker` and `DateRangePicker` size themselves by padding, and
+by `pickerMinH` at touch density. With a `size` they read the `field*` tokens
+instead, and are as high as an `Input` of the same `size`. Without one they
+take only their text size from `fieldTextMd`. `PhoneInput` does not read these
+tokens.
 
 <EditOnGithub source="apps/docs-site/app/(docs)/foundations/touch/page.mdx" />

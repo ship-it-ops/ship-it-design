@@ -26,6 +26,20 @@ describe('PageContainer', () => {
     expect(container.firstElementChild).toHaveClass('mx-auto', 'flex', 'w-full', 'flex-col');
   });
 
+  it('align="center" is the default', () => {
+    const { container } = render(<PageContainer align="center">Body</PageContainer>);
+    expect(container.firstElementChild).toHaveClass('mx-auto');
+    expect(container.firstElementChild).not.toHaveClass('me-auto');
+  });
+
+  it('align="start" lines a capped column up with the start edge', () => {
+    const { container } = render(<PageContainer align="start">Body</PageContainer>);
+    const root = container.firstElementChild!;
+    expect(root).toHaveClass('me-auto', 'max-w-[67.5rem]');
+    expect(root).not.toHaveClass('mx-auto');
+    expect(root).not.toHaveAttribute('align');
+  });
+
   it.each([
     ['narrow', 'max-w-[45rem]'],
     ['default', 'max-w-[67.5rem]'],

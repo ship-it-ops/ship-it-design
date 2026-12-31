@@ -10,6 +10,23 @@ Each example below is a real component instance — switch the theme from the Th
 
 <LivePreview example="date-picker/standalone-calendar" />
 
+## In a form
+
+Give the DatePicker a `name` to submit the chosen day with a form. The form gets
+the day the picker shows, such as `2026-04-15`, as a native date input gives it.
+The value is empty when no date is chosen, and a disabled picker submits nothing.
+
+Do not pass that text to `new Date()`. `new Date('2026-04-15')` is midnight UTC,
+which is still the day before in the Americas. In a script or on a server, read
+the three parts instead:
+
+```ts
+const [year, month, day] = value.split('-').map(Number);
+const date = new Date(year, month - 1, day);
+```
+
+Check for an empty value first. `onValueChange` gives a `Date`, not this text.
+
 ## Props
 
 <PropsTable component="DatePicker" />

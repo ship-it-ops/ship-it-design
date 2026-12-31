@@ -363,6 +363,65 @@ describe('MermaidSandbox', () => {
     expect(frame?.requests.map((sent) => sent.chart)).toEqual([CHART, OTHER]);
     expect(frames()).toEqual([iframe]);
   });
+
+  describe('loadTimeoutMs', () => {
+    // The longest wait a browser's timer takes: a longer one fires at once.
+    const LONGEST = 2_147_483_647;
+    const limits: [string, number | undefined, number][] = [
+      ['5 seconds', 5_000, 5_000],
+      ['the default without the prop', undefined, 60_000],
+      ['the default for 0', 0, 60_000],
+      ['the default for a negative number', -1, 60_000],
+      ['the default for NaN', Number.NaN, 60_000],
+      ['the default for Infinity', Number.POSITIVE_INFINITY, 60_000],
+      ['the longest a timer takes for a number above it', LONGEST + 1, LONGEST],
+    ];
+    it.each(limits)('is %s', async (_name, loadTimeoutMs, limit) => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+      render(
+        <MermaidSandbox src={SRC} loadTimeoutMs={loadTimeoutMs}>
+          <Diagram chart={CHART} />
+          <Diagram chart={OTHER} />
+        </MermaidSandbox>,
+      );
+      await eventually(() => frames().length === 1);
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(limit - 1);
+      });
+      expect(shown()).toEqual(['waiting', 'waiting']);
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1);
+        await eventually(() => outcomes.length === 2);
+      });
+      expect(shown()).toEqual(['failed: load', 'failed: load']);
+    });
+
+    it('replaces the frame when it changes, and keeps it when it does not', async () => {
+      const sandbox = (loadTimeoutMs: number) => (
+        <MermaidSandbox src={SRC} loadTimeoutMs={loadTimeoutMs}>
+          <Diagram chart={CHART} />
+        </MermaidSandbox>
+      );
+      const { rerender } = render(sandbox(5_000));
+      await eventually(() => frames().length === 1);
+      const [first] = frames();
+
+      rerender(sandbox(5_000));
+      await eventually(() => true);
+      expect(frames()).toEqual([first]);
+
+      rerender(sandbox(10_000));
+      expect(frames()).not.toContain(first);
+      await eventually(() => frames().length === 1);
+      await act(async () => {
+        playFrame(frames()[0]!);
+        await eventually(() => drawnCount() === 1);
+      });
+      expect(shown()).toEqual([svgFor(CHART)]);
+    });
+  });
 });
 
 describe('useMermaidSandbox', () => {

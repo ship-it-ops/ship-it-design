@@ -129,15 +129,30 @@ function navigatedPage(build: string): string {
 
 interface Server {
   origin: string;
-  /** Every request's path, with its query, body and `Referer`, in the order they came. */
-  requests: { path: string; body: string; referer: string | undefined }[];
+  /** Every request's path, with its query, body, `Referer` and cookies, in the order they came. */
+  requests: {
+    path: string;
+    body: string;
+    referer: string | undefined;
+    cookie: string | undefined;
+  }[];
   close(): Promise<void>;
 }
 
+type Files = (pathname: string) => { type: string; body: string } | undefined;
+
+interface ServeOptions {
+  /** Headers sent with the file at `pathname`, besides its type. */
+  headers?: (pathname: string) => Record<string, string>;
+  /** Whether a request for `pathname` without the session cookie is refused with a 401. */
+  needsSession?: (pathname: string) => boolean;
+}
+
+/** The session cookie a site that checks for one sets with its page. */
+const SESSION = 'signed-in=yes';
+
 /** A server on 127.0.0.1 that records every request, then answers with `files` or a 404. */
-function serve(
-  files: (pathname: string) => { type: string; body: string } | undefined,
-): Promise<Server> {
+function serve(files: Files, options: ServeOptions = {}): Promise<Server> {
   const requests: Server['requests'] = [];
   const server = http.createServer((request, response) => {
     const chunks: Buffer[] = [];
@@ -148,15 +163,23 @@ function serve(
         path: url,
         body: Buffer.concat(chunks).toString('utf8'),
         referer: request.headers.referer,
+        cookie: request.headers.cookie,
       });
-      const file = files(new URL(url, 'http://127.0.0.1').pathname);
+      const { pathname } = new URL(url, 'http://127.0.0.1');
+      const file = files(pathname);
       // Never cached, so a second frame asks the server for its files again.
       const headers = { 'cache-control': 'no-store' };
       if (!file) {
         response.writeHead(404, headers).end();
         return;
       }
-      response.writeHead(200, { ...headers, 'content-type': file.type }).end(file.body);
+      if (options.needsSession?.(pathname) && !request.headers.cookie?.includes(SESSION)) {
+        response.writeHead(401, headers).end();
+        return;
+      }
+      response
+        .writeHead(200, { ...headers, ...options.headers?.(pathname), 'content-type': file.type })
+        .end(file.body);
     });
   });
   return new Promise((resolve) => {
@@ -183,6 +206,8 @@ let browser: Browser | undefined;
 let context: BrowserContext;
 let unavailable: string | undefined;
 let tmp: string | undefined;
+/** The files of the site, for a test that serves them its own way. */
+let siteFiles: Files | undefined;
 let site: Server | undefined;
 let other: Server | undefined;
 /** Every address `context.route` saw: a load the policy blocked never reaches it. */
@@ -228,7 +253,7 @@ beforeAll(async () => {
   const testPage = bundle.outputFiles[0]?.text;
   if (!testPage) throw new Error('esbuild wrote no test page.');
 
-  site = await serve((pathname) => {
+  siteFiles = (pathname) => {
     if (pathname === '/') return { type: HTML, body: HOST_PAGE };
     if (pathname === '/unsandboxed.html') return { type: HTML, body: UNSANDBOXED_PAGE };
     if (pathname === '/test-page.js') return { type: SCRIPT, body: testPage };
@@ -238,7 +263,8 @@ beforeAll(async () => {
       type: name.endsWith('.html') ? HTML : name.endsWith('.js') ? SCRIPT : 'text/plain',
       body: readFileSync(path.join(frameDir, name), 'utf8'),
     };
-  });
+  };
+  site = await serve(siteFiles);
   const navigated = navigatedPage(build);
   other = await serve((pathname) =>
     pathname === '/navigated.html' ? { type: HTML, body: navigated } : undefined,
@@ -294,10 +320,10 @@ function beyondFrameFiles(): { site: string[]; other: string[]; routed: string[]
 }
 
 /** Opens `pathname` on the site in a new tab, closed after the test, and forgets its own loads. */
-async function open(pathname = '/'): Promise<Page> {
+async function open(pathname = '/', { origin } = servers().site): Promise<Page> {
   const page = await context.newPage();
   onTestFinished(() => page.close());
-  await page.goto(`${servers().site.origin}${pathname}`);
+  await page.goto(`${origin}${pathname}`);
   if (pathname === '/') await page.waitForFunction(() => typeof window.draw === 'function');
   forget();
   return page;
@@ -625,6 +651,91 @@ describe('the width', () => {
         drawn.bodyWidth * 0.02,
       );
       expect(drawn.scrollWidth).toBeGreaterThan(drawn.clientWidth);
+    },
+    TIMEOUT,
+  );
+});
+
+describe("how the site serves the frame's folder", () => {
+  /** Long enough for the frame's requests to reach the server, short of the client's own limit. */
+  const SHORT_LOAD_MS = 5_000;
+  const inFolder = (pathname: string) => pathname.startsWith(FRAME_PATH);
+
+  /** Serves the site with `options` for one test, and opens its page. */
+  async function openServed(options: ServeOptions): Promise<{ page: Page; served: Server }> {
+    if (!siteFiles) throw new Error('The frame was not built.');
+    const served = await serve(siteFiles, options);
+    onTestFinished(() => served.close());
+    return { page: await open('/', served), served };
+  }
+
+  /** The requests `server` got for the frame's file `name`. */
+  const asked = (server: Server, name: string) =>
+    server.requests.filter((request) => request.path.startsWith(`${FRAME_PATH}${name}?`));
+
+  const framing: [header: string, refused: string, allowed: string][] = [
+    ['content-security-policy', "frame-ancestors 'none'", "frame-ancestors 'self'"],
+    ['x-frame-options', 'DENY', 'SAMEORIGIN'],
+  ];
+  for (const [header, refused, allowed] of framing) {
+    it(
+      `with ${header}: ${refused} on every file, a diagram fails with load`,
+      async () => {
+        const { page, served } = await openServed({ headers: () => ({ [header]: refused }) });
+        const { outcome } = await draw(page, FLOWCHART, { loadTimeoutMs: SHORT_LOAD_MS });
+
+        expect(outcome).toMatchObject({ kind: 'failed', reason: 'load' });
+        // The browser got the document and refused to show it, so it never asked for its script.
+        expect(asked(served, 'frame.html')).toHaveLength(1);
+        expect(asked(served, 'frame.js')).toEqual([]);
+      },
+      TIMEOUT,
+    );
+
+    it(
+      `with ${header}: ${allowed} on the folder and ${refused} elsewhere, it is drawn`,
+      async () => {
+        const { page } = await openServed({
+          headers: (pathname) => ({ [header]: inFolder(pathname) ? allowed : refused }),
+        });
+        expect((await draw(page, FLOWCHART)).outcome.kind).toBe('drawn');
+      },
+      TIMEOUT,
+    );
+  }
+
+  /** The page signs the reader in, with a cookie as a site's session cookie is sent. */
+  const signIn = (pathname: string): Record<string, string> =>
+    pathname === '/' ? { 'set-cookie': `${SESSION}; Path=/; HttpOnly; SameSite=Lax` } : {};
+
+  it(
+    'with every file but the page behind a cookie check, a diagram fails with load: frame.js is asked for without the cookie',
+    async () => {
+      const { page, served } = await openServed({
+        headers: signIn,
+        needsSession: (pathname) => pathname !== '/',
+      });
+      const { outcome } = await draw(page, FLOWCHART, { loadTimeoutMs: SHORT_LOAD_MS });
+
+      expect(outcome).toMatchObject({ kind: 'failed', reason: 'load' });
+      // The page asks for the document, with its cookies; the document, with no origin, asks for
+      // the script.
+      expect(asked(served, 'frame.html').map((request) => request.cookie)).toEqual([
+        expect.stringContaining(SESSION),
+      ]);
+      expect(asked(served, 'frame.js').map((request) => request.cookie)).toEqual([undefined]);
+    },
+    TIMEOUT,
+  );
+
+  it(
+    "with the frame's folder left out of the cookie check, it is drawn",
+    async () => {
+      const { page } = await openServed({
+        headers: signIn,
+        needsSession: (pathname) => pathname !== '/' && !inFolder(pathname),
+      });
+      expect((await draw(page, FLOWCHART)).outcome.kind).toBe('drawn');
     },
     TIMEOUT,
   );

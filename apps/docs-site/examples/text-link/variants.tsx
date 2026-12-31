@@ -19,6 +19,14 @@ export default function Example() {
           Payments service
         </TextLink>
       </dd>
+      <dt className="text-text-dim">underlined</dt>
+      <dd className="text-text m-0">
+        By deploying you accept the{' '}
+        <TextLink href="/terms" variant="underlined">
+          terms of use
+        </TextLink>{' '}
+        of this workspace.
+      </dd>
       <dt className="text-text-dim">external</dt>
       <dd className="text-text m-0">
         See the{' '}

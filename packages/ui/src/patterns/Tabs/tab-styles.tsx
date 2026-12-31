@@ -32,12 +32,16 @@ export const tabsListStyles = cva('', {
 });
 
 export const tabsTriggerStyles = cva(
-  'cursor-pointer outline-none transition-colors duration-(--duration-micro) focus-visible:ring-[3px] focus-visible:ring-focus-ring',
+  cn(
+    // `TabTapArea` measures from the tab, and `isolate` keeps it above the tab's background.
+    'relative isolate min-h-[var(--tap-min)]',
+    'cursor-pointer outline-none transition-colors duration-(--duration-micro) focus-visible:ring-[3px] focus-visible:ring-focus-ring',
+  ),
   {
     variants: {
       variant: {
         underline: cn(
-          'relative -mb-px inline-flex items-center px-[2px] py-2 text-body',
+          '-mb-px inline-flex items-center px-[2px] py-2 text-body',
           'border-b-2 border-transparent text-text-muted',
           'hover:text-text',
           'data-[state=active]:border-accent data-[state=active]:text-text data-[state=active]:font-medium',
@@ -52,6 +56,23 @@ export const tabsTriggerStyles = cva(
     },
   },
 );
+
+/**
+ * Makes a short tab wide enough for a finger without drawing it wider. An
+ * element of its own, because the tab's `::after` belongs to the caller, who may
+ * draw an underline with it; behind the label, because the label may hold a
+ * tooltip or another target for the pointer. Render it last: it is no `span` and
+ * not the first child, so a caller's `[&>span]` or `:first-child` does not find it.
+ */
+export function TabTapArea() {
+  return (
+    <i
+      aria-hidden
+      data-tap-area=""
+      className="absolute top-1/2 left-1/2 -z-1 h-[max(100%,var(--tap-area))] w-[max(100%,var(--tap-area))] -translate-x-1/2 -translate-y-1/2"
+    />
+  );
+}
 
 /*
  * What the vertical layout adds to each part, written once with the
@@ -83,12 +104,18 @@ export const verticalPanelClasses = 'tabs-vertical:min-w-0 tabs-vertical:flex-1'
  * overlap the list's border by a pixel and the focus ring is a shadow outside
  * the tab, and overflow on the list would clip both. The padding leaves room
  * for the ring on every side; the negative margin gives it back above and
- * below, so the strip never reaches past the Tabs' edges. Above the
- * breakpoint, `flex` stretches the list to the column's height.
+ * below, so the strip never reaches past the Tabs' edges. `min-h-fit` keeps
+ * its height in a column of limited height, where an element that scrolls would
+ * otherwise shrink until its tabs are gone; `shrink-0` would keep its width too,
+ * in a row, and widen the page. Above the breakpoint, `flex`
+ * stretches the list to the column's height. `relative`
+ * makes the wrapper the offsetParent `useRevealInStrip` measures from. A
+ * horizontal `Tabs` with `overflow="scroll"` and a row of `SectionNav` are this
+ * strip at every width.
  */
 export const foldableScrollerClasses = cn(
-  '-my-[3px] overflow-x-auto p-[3px]',
-  'tabs-vertical:my-0 tabs-vertical:flex tabs-vertical:overflow-visible tabs-vertical:p-0',
+  'relative -my-[3px] min-h-fit overflow-x-auto p-[3px]',
+  'tabs-vertical:my-0 tabs-vertical:flex tabs-vertical:min-h-auto tabs-vertical:overflow-visible tabs-vertical:p-0',
 );
 
 // The underline list spans every tab so its baseline runs under all of them; the pill list is `inline-flex` already.

@@ -53,7 +53,8 @@
   "files": [
     "dist",
     "styles",
-    "README.md"
+    "README.md",
+    "CHANGELOG.md"
   ],
   "sideEffects": [
     "./styles/tokens.css"

@@ -1,8 +1,11 @@
 # Installation
 
-Add the `@ship-it-ui/*` packages to your app:
+To build an app from an empty folder, step by step, follow
+[Your first app](/get-started/first-app/).
 
-<InstallTabs pkg="@ship-it-ui/ui @ship-it-ui/tokens @ship-it-ui/icons" />
+Add the `@ship-it-ui/*` packages and Tailwind CSS to your app:
+
+<InstallTabs pkg="@ship-it-ui/ui @ship-it-ui/tokens @ship-it-ui/icons tailwindcss" />
 
 Then import the global stylesheet **once** at app entry — it pulls in Geist, the
 design tokens, Tailwind v4, and keyframe animations:
@@ -11,11 +14,23 @@ design tokens, Tailwind v4, and keyframe animations:
 import '@ship-it-ui/ui/styles/globals.css';
 ```
 
-That's it. Components are tree-shakeable; import what you need:
+If your app loads its own fonts, import `@ship-it-ui/ui/styles/globals.no-fonts.css` instead, which
+is the same stylesheet without the font files.
+
+Then import what you need from the package root:
 
 ```tsx
 import { Button, Tabs, useToast } from '@ship-it-ui/ui';
 ```
+
+In tests that run in jsdom, add `@ship-it-ui/ui/test-setup` to your test runner's `setupFiles`: it
+adds the browser features that the components call and jsdom lacks.
+
+## Size
+
+An app ships the components it imports, and using `Accordion`, `SegmentedControl`,
+`ThemeModeControl` (which is built on `SegmentedControl`), `ListingCard`, `ListingDetail`,
+`ComparisonTable` or `IconGlyph` ships every icon, about 180 kB gzipped, even when no icon is passed.
 
 ## Peer dependencies
 
@@ -95,9 +110,11 @@ the whole set-up, for Next.js and Vite, and what a host page's
 Content-Security-Policy must allow.
 
 Install the `@ship-it-ui/*` packages from the same release, and upgrade them
-together. They are released together, and each one names, as a peer, the exact
-version of `@ship-it-ui/ui` it was built with. Their version numbers are not all
-the same, so take the latest of each at the same time.
+together. They are released together, and a package that builds on another names
+the exact version it was built with. Their version numbers are not all the same,
+so take the latest of each at the same time.
+[Upgrading and stability](/get-started/upgrading) says what can change between
+releases.
 
 ```css
 /* app/globals.css: the CSS file where your app sets Tailwind up */
@@ -114,11 +131,12 @@ top of this page shows.
 
 If you want to re-skin colors or typography for your app, add a
 `ship-it.config.ts` at your repo root and import the generated override file
-after the global stylesheet. See [Theming](/get-started/theming) for the full
+after the global stylesheet, in the same CSS file. The path is relative to that
+file. See [Theming](/get-started/theming) for the full
 walkthrough.
 
-```ts
-// app entry
-import '@ship-it-ui/ui/styles/globals.css';
-import './.ship-it/tokens.css'; // only if you have a ship-it.config.ts
+```css
+/* src/app.css: the CSS file where your app sets Tailwind up */
+@import '@ship-it-ui/ui/styles/globals.css';
+@import '../.ship-it/tokens.css'; /* only if you have a ship-it.config.ts */
 ```

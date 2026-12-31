@@ -1,12 +1,15 @@
 import { IconGlyph } from '@ship-it-ui/icons';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { forwardRef, type ReactNode } from 'react';
+import { createRef, forwardRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 
+import { Drawer } from '../../components/Dialog';
 import { Anchor, LinkProvider, type LinkComponentProps } from '../../components/LinkProvider';
+import { isQuietFocus } from '../../utils/quiet-focus';
+import { TAP_AREA } from '../../utils/tap-area';
 
 import { DataTable, type DataTableColumn, type DataTableProps } from './DataTable';
 import { DataTableSortSelect } from './DataTableSortSelect';
@@ -358,6 +361,263 @@ describe('DataTable', () => {
     });
   });
 
+  describe('overflow="scroll"', () => {
+    const plainColumns: DataTableColumn<Row>[] = [
+      { key: 'name', header: 'Name', cell: (r) => r.name },
+      { key: 'owner', header: 'Owner', cell: (r) => r.owner },
+    ];
+
+    function renderScrolling(props: Partial<DataTableProps<Row>> = {}) {
+      return render(
+        <DataTable
+          data={rows}
+          columns={plainColumns}
+          rowKey={(r) => r.id}
+          caption="Services"
+          overflow="scroll"
+          {...props}
+        />,
+      );
+    }
+
+    /** The box around the table that scrolls. */
+    const scrollerOf = (table: HTMLElement) => table.parentElement!;
+
+    // jsdom has no layout. Only the scroller is asked for these.
+    let scrollWidth = 0;
+    beforeEach(() => {
+      scrollWidth = 1280;
+      vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockImplementation(() => scrollWidth);
+      vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(320);
+    });
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it('puts the table in a scroller, in an element that may be narrower than the table', () => {
+      const { container } = renderScrolling();
+      const scroller = scrollerOf(screen.getByRole('table'));
+      expect(scroller).toHaveClass('relative', 'overflow-x-auto');
+      expect(scroller.parentElement).toBe(container.firstElementChild);
+      expect(scroller.parentElement).toHaveClass('w-full', 'min-w-0');
+    });
+
+    it('leaves room in the scroller for a focus ring, but not at its end edge', () => {
+      renderScrolling();
+      const scroller = scrollerOf(screen.getByRole('table'));
+      expect(scroller).toHaveClass('-my-[3px]', '-ms-[3px]', 'py-[3px]', 'ps-[3px]');
+      expect(scroller.className).not.toMatch(/(^|\s)(-me-|-mx-|-m-)/);
+    });
+
+    it('is a Tab stop named by the caption while it overflows and holds nothing to focus', async () => {
+      const { container } = renderScrolling();
+      const scroller = screen.getByRole('group', { name: 'Services' });
+      expect(scroller).toBe(scrollerOf(screen.getByRole('table')));
+      await userEvent.tab();
+      expect(scroller).toHaveFocus();
+      expect(await axe(container)).toHaveNoViolations();
+    });
+
+    it('is called "Table" without a caption', () => {
+      renderScrolling({ caption: undefined });
+      expect(screen.getByRole('group', { name: 'Table' })).toHaveAttribute('tabindex', '0');
+    });
+
+    it('is no Tab stop when it holds a sort button', async () => {
+      const { container } = renderScrolling({ columns });
+      const scroller = scrollerOf(screen.getByRole('table'));
+      expect(scroller).toHaveClass('overflow-x-auto');
+      expect(scroller).not.toHaveAttribute('tabindex');
+      expect(screen.queryByRole('group')).toBeNull();
+      await userEvent.tab();
+      expect(screen.getByRole('button', { name: 'Name' })).toHaveFocus();
+      expect(await axe(container)).toHaveNoViolations();
+    });
+
+    it('is no Tab stop when the table fits', () => {
+      scrollWidth = 320;
+      renderScrolling();
+      const scroller = scrollerOf(screen.getByRole('table'));
+      expect(scroller).toHaveClass('overflow-x-auto');
+      expect(scroller).not.toHaveAttribute('tabindex');
+      expect(scroller).not.toHaveAttribute('role');
+    });
+
+    it('keeps ref and className on the table, and puts scrollerClassName on the scroller', () => {
+      const ref = createRef<HTMLTableElement>();
+      render(
+        <DataTable
+          ref={ref}
+          data={rows}
+          columns={plainColumns}
+          rowKey={(r) => r.id}
+          overflow="scroll"
+          className="min-w-[80rem]"
+          scrollerClassName="max-h-[320px]"
+        />,
+      );
+      const table = screen.getByRole('table');
+      expect(ref.current).toBe(table);
+      expect(table).toHaveClass('min-w-[80rem]');
+      expect(table).not.toHaveClass('max-h-[320px]');
+      expect(scrollerOf(table)).toHaveClass('max-h-[320px]', 'overflow-x-auto');
+      expect(scrollerOf(table)).not.toHaveClass('min-w-[80rem]');
+    });
+
+    it('scrolls a focused row link clear of a sticky header', () => {
+      const { rerender } = renderScrolling({ stickyHeader: true });
+      expect(scrollerOf(screen.getByRole('table'))).toHaveClass('scroll-pt-[52px]');
+      rerender(
+        <DataTable data={rows} columns={plainColumns} rowKey={(r) => r.id} overflow="scroll" />,
+      );
+      expect(scrollerOf(screen.getByRole('table'))).not.toHaveClass('scroll-pt-[52px]');
+    });
+
+    it("sticks the header to the scroller's edge, over the room for the focus ring", () => {
+      renderScrolling({ stickyHeader: true });
+      const [headerRow] = screen.getAllByRole('row');
+      expect(headerRow!.parentElement).toHaveClass('sticky', '-top-[3px]');
+      expect(headerRow!.parentElement).not.toHaveClass('top-0');
+    });
+
+    it('adds no element, id or class without it', () => {
+      const { container } = renderScrolling({
+        overflow: undefined,
+        scrollerClassName: 'max-h-[320px]',
+        stickyHeader: true,
+      });
+      const table = screen.getByRole('table', { name: 'Services' });
+      expect(container.firstElementChild).toBe(table);
+      expect(table).toHaveAttribute('class', 'text-body-sm relative w-full border-collapse');
+      expect(screen.getByText('Services')).not.toHaveAttribute('id');
+      expect(table.querySelector('thead')).toHaveAttribute(
+        'class',
+        'bg-panel-2 z-raised sticky top-0',
+      );
+    });
+  });
+
+  describe('sortSelect', () => {
+    const responsiveColumns: DataTableColumn<Row>[] = [
+      { key: 'name', header: 'Name', accessor: (r) => r.name },
+      { key: 'owner', header: 'Owner', accessor: (r) => r.owner, hideBelow: 'sm' },
+      {
+        key: 'deploys',
+        header: 'Deploys/d',
+        accessor: (r) => r.deploys,
+        hideBelow: 'md',
+        sortLabels: { asc: 'Fewest deploys', desc: 'Most deploys' },
+      },
+    ];
+
+    function renderWithSelect(props: Partial<DataTableProps<Row>> = {}) {
+      return render(
+        <DataTable
+          data={rows}
+          columns={responsiveColumns}
+          rowKey={(r) => r.id}
+          caption="Services"
+          sortSelect
+          {...props}
+        />,
+      );
+    }
+
+    /** The row that holds the select and the direction button. */
+    const selectRow = () => screen.getByRole('combobox', { name: 'Sort by' }).parentElement!;
+
+    async function choose(label: string) {
+      await userEvent.click(screen.getByRole('combobox', { name: 'Sort by' }));
+      await userEvent.click(await screen.findByRole('option', { name: label }));
+    }
+
+    it('sorts the rows by a hidden column, with no sort state from the caller', async () => {
+      const onSortChange = vi.fn();
+      renderWithSelect({ onSortChange });
+      await choose('Most deploys');
+      expect(getRowOrder()).toEqual(['notify-dispatch', 'payment-webhook-v2', 'ledger-core']);
+      expect(onSortChange.mock.calls).toEqual([[{ key: 'deploys', direction: 'desc' }]]);
+      expect(screen.getByRole('combobox', { name: 'Sort by' })).toHaveTextContent('Most deploys');
+    });
+
+    it('follows a sort made from a header', async () => {
+      renderWithSelect();
+      await userEvent.click(screen.getByRole('button', { name: 'Name' }));
+      expect(screen.getByRole('combobox', { name: 'Sort by' })).toHaveTextContent('Name');
+    });
+
+    it('shows a controlled sort and leaves changing it to the caller', async () => {
+      const onSortChange = vi.fn();
+      renderWithSelect({ sort: { key: 'deploys', direction: 'asc' }, onSortChange });
+      expect(screen.getByRole('combobox', { name: 'Sort by' })).toHaveTextContent('Fewest deploys');
+      await choose('Most deploys');
+      expect(onSortChange.mock.calls).toEqual([[{ key: 'deploys', direction: 'desc' }]]);
+      expect(getRowOrder()).toEqual(['ledger-core', 'payment-webhook-v2', 'notify-dispatch']);
+    });
+
+    it.each(['sm', 'md', 'lg', 'xl'] as const)(
+      'is hidden from %s up when that is the widest hideBelow of a sortable column',
+      (hideBelow) => {
+        renderWithSelect({
+          columns: [
+            { key: 'name', header: 'Name', accessor: (r) => r.name, hideBelow },
+            { key: 'owner', header: 'Owner', accessor: (r) => r.owner, hideBelow: 'sm' },
+          ],
+        });
+        expect(selectRow()).toHaveClass(`${hideBelow}:hidden`, 'mb-[12px]');
+        expect(selectRow().className.match(/\S*hidden/g)).toEqual([`${hideBelow}:hidden`]);
+      },
+    );
+
+    it('does not count the hideBelow of a column that cannot sort', () => {
+      renderWithSelect({
+        columns: [
+          ...responsiveColumns,
+          { key: 'status', header: 'Status', cell: () => 'ok', hideBelow: 'xl' },
+        ],
+      });
+      expect(selectRow()).toHaveClass('md:hidden');
+      expect(selectRow()).not.toHaveClass('xl:hidden');
+    });
+
+    it('is not rendered when no sortable column has hideBelow', () => {
+      renderWithSelect({
+        columns: [
+          { key: 'name', header: 'Name', accessor: (r) => r.name },
+          { key: 'owner', header: 'Owner', cell: (r) => r.owner, hideBelow: 'md' },
+        ],
+      });
+      expect(screen.getByRole('table', { name: 'Services' })).toBeInTheDocument();
+      expect(screen.queryByRole('combobox')).toBeNull();
+    });
+
+    it('is not rendered, and nothing wraps the table, without the prop', () => {
+      const { container } = renderWithSelect({ sortSelect: undefined });
+      expect(screen.queryByRole('combobox')).toBeNull();
+      expect(container.firstElementChild).toBe(screen.getByRole('table'));
+    });
+
+    it('sits above the table, outside the box that scrolls', () => {
+      const { container } = renderWithSelect({ overflow: 'scroll' });
+      const scroller = screen.getByRole('table').parentElement!;
+      expect(scroller).toHaveClass('overflow-x-auto');
+      expect(selectRow().nextElementSibling).toBe(scroller);
+      expect(selectRow().parentElement).toBe(container.firstElementChild);
+    });
+
+    it('sits above the table in an element of its own without overflow="scroll"', () => {
+      const { container } = renderWithSelect();
+      expect(container.firstElementChild).toHaveClass('w-full', 'min-w-0');
+      expect(selectRow().nextElementSibling).toBe(screen.getByRole('table'));
+    });
+
+    it('has no a11y violations', async () => {
+      const { container } = renderWithSelect();
+      expect(screen.getByRole('combobox', { name: 'Sort by' })).toBeInTheDocument();
+      expect(await axe(container)).toHaveNoViolations();
+    });
+  });
+
   describe('row links', () => {
     afterEach(() => {
       navigate.mockClear();
@@ -508,6 +768,13 @@ describe('DataTable', () => {
       for (const row of screen.getAllByRole('row')) expect(row).not.toHaveClass('cursor-pointer');
     });
 
+    it("focuses the row's link when another cell is clicked", async () => {
+      const user = userEvent.setup();
+      renderLinked();
+      await user.click(within(bodyRow(0)).getByText('Payments'));
+      expect(within(bodyRow(0)).getByRole('link')).toHaveFocus();
+    });
+
     describe('does not follow the link', () => {
       /** Renders a selectable linked table; returns its selection spy. */
       function renderSelectable(props: Partial<DataTableProps<Row>> = {}) {
@@ -522,6 +789,14 @@ describe('DataTable', () => {
         const user = userEvent.setup();
         const onSelectionChange = renderSelectable();
         await user.click(screen.getByRole('checkbox', { name: 'Select row 1' }));
+        expect(navigate).not.toHaveBeenCalled();
+        expect(onSelectionChange.mock.calls).toEqual([[new Set(['1'])]]);
+      });
+
+      it("for a click on the checkbox's label, which selects only that row", async () => {
+        const user = userEvent.setup();
+        const onSelectionChange = renderSelectable();
+        await user.click(screen.getByRole('checkbox', { name: 'Select row 1' }).closest('label')!);
         expect(navigate).not.toHaveBeenCalled();
         expect(onSelectionChange.mock.calls).toEqual([[new Set(['1'])]]);
       });
@@ -584,6 +859,7 @@ describe('DataTable', () => {
           await user.click(within(bodyRow(0)).getByText('Payments'));
           await user.keyboard(`{/${key}}`);
           expect(navigate).not.toHaveBeenCalled();
+          expect(within(bodyRow(0)).getByRole('link')).not.toHaveFocus();
           expect(onSelectionChange).not.toHaveBeenCalled();
         },
       );
@@ -596,6 +872,7 @@ describe('DataTable', () => {
         } as Selection);
         await user.click(within(bodyRow(0)).getByText('Payments'));
         expect(navigate).not.toHaveBeenCalled();
+        expect(within(bodyRow(0)).getByRole('link')).not.toHaveFocus();
         expect(onSelectionChange).not.toHaveBeenCalled();
       });
     });
@@ -707,6 +984,385 @@ describe('DataTable', () => {
     it('has no a11y violations in a selectable table with row links', async () => {
       const { container } = renderLinked({ selectable: true, defaultSelected: ['2'] });
       expect(screen.getAllByRole('link')).toHaveLength(rows.length);
+      expect(await axe(container)).toHaveNoViolations();
+    });
+  });
+
+  describe('onRowOpen', () => {
+    afterEach(() => {
+      navigate.mockClear();
+      vi.restoreAllMocks();
+    });
+
+    /** Renders the services table with rows that open; returns the spy. */
+    function renderOpenable(props: Partial<DataTableProps<Row>> = {}) {
+      const onRowOpen = vi.fn<(row: Row) => void>();
+      const view = render(
+        <DataTable
+          data={rows}
+          columns={columns}
+          rowKey={(r) => r.id}
+          onRowOpen={onRowOpen}
+          {...props}
+        />,
+      );
+      return { onRowOpen, ...view };
+    }
+
+    it('puts a button in the first cell of each row, and nowhere else', () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      renderOpenable();
+      rows.forEach((row, index) => {
+        const [nameCell] = bodyCells(index);
+        expect(within(nameCell!).getByRole('button', { name: row.name })).toHaveAttribute(
+          'type',
+          'button',
+        );
+        expect(within(bodyRow(index)).getAllByRole('button')).toHaveLength(1);
+        expect(bodyRow(index)).toHaveClass('cursor-pointer');
+        expect(bodyRow(index)).not.toHaveAttribute('role');
+        expect(bodyRow(index)).not.toHaveAttribute('tabindex');
+      });
+      expect(screen.queryByRole('link')).toBeNull();
+      expect(warn).not.toHaveBeenCalled();
+    });
+
+    it('puts the button in the column rowLinkColumn names', () => {
+      renderOpenable({ rowLinkColumn: 'deploys' });
+      const [nameCell, , deploysCell] = bodyCells(0);
+      expect(within(nameCell!).queryByRole('button')).toBeNull();
+      expect(within(deploysCell!).getByRole('button', { name: '2.3' })).toBeInTheDocument();
+    });
+
+    it("looks like a row link and keeps the cell's alignment", () => {
+      renderOpenable();
+      // A button centres its own text unless told to take its parent's alignment.
+      expect(screen.getByRole('button', { name: 'ledger-core' })).toHaveClass(
+        'text-inherit',
+        'hover:underline',
+        'focus-visible:ring-[3px]',
+        '[text-align:inherit]',
+        'max-w-full',
+        'align-top',
+        'cursor-pointer',
+      );
+    });
+
+    it('calls onRowOpen once with the row when another cell is clicked', async () => {
+      const user = userEvent.setup();
+      const { onRowOpen } = renderOpenable();
+      await user.click(within(bodyRow(1)).getByText('Payments'));
+      expect(onRowOpen.mock.calls).toEqual([[rows[1]]]);
+    });
+
+    it('calls onRowOpen once, not twice, when the button itself is clicked', async () => {
+      const user = userEvent.setup();
+      const { onRowOpen } = renderOpenable();
+      await user.click(screen.getByRole('button', { name: 'ledger-core' }));
+      expect(onRowOpen.mock.calls).toEqual([[rows[1]]]);
+    });
+
+    it('calls onRowOpen once for Enter on the button', async () => {
+      const user = userEvent.setup();
+      const { onRowOpen } = renderOpenable();
+      screen.getByRole('button', { name: 'ledger-core' }).focus();
+      await user.keyboard('{Enter}');
+      expect(onRowOpen.mock.calls).toEqual([[rows[1]]]);
+    });
+
+    it('focuses the button quietly before it opens the row, without scrolling to it', async () => {
+      const user = userEvent.setup();
+      const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+      const seen: Array<Element | null> = [];
+      renderOpenable({ onRowOpen: () => seen.push(document.activeElement) });
+      const button = screen.getByRole('button', { name: 'ledger-core' });
+      const quiet: boolean[] = [];
+      button.addEventListener('focus', () => quiet.push(isQuietFocus(button)));
+      await user.click(within(bodyRow(1)).getByText('Payments'));
+      expect(seen).toEqual([button]);
+      expect(quiet).toEqual([true]);
+      expect(focus).toHaveBeenLastCalledWith({ preventScroll: true, focusVisible: false });
+    });
+
+    it('focuses the button without a ring for a click on it that did not focus it', () => {
+      const seen: Array<Element | null> = [];
+      renderOpenable({ onRowOpen: () => seen.push(document.activeElement) });
+      const button = screen.getByRole('button', { name: 'ledger-core' });
+      const focus = vi.spyOn(button, 'focus');
+      // Safari does not focus a button on a mouse click; `userEvent` does, so
+      // the click is dispatched by hand.
+      fireEvent.click(button, { detail: 1 });
+      expect(seen).toEqual([button]);
+      expect(focus.mock.calls).toEqual([[{ preventScroll: true, focusVisible: false }]]);
+    });
+
+    it('leaves the ring to the browser for a programmatic click on the button', () => {
+      renderOpenable();
+      const button = screen.getByRole('button', { name: 'ledger-core' });
+      const focus = vi.spyOn(button, 'focus');
+      button.click();
+      expect(focus.mock.calls).toEqual([[{ preventScroll: true }]]);
+    });
+
+    it('does not focus the button again when it has focus already', async () => {
+      const user = userEvent.setup();
+      const { onRowOpen } = renderOpenable();
+      const button = screen.getByRole('button', { name: 'ledger-core' });
+      button.focus();
+      const focus = vi.spyOn(button, 'focus');
+      await user.keyboard('{Enter}');
+      expect(onRowOpen).toHaveBeenCalledTimes(1);
+      expect(focus).not.toHaveBeenCalled();
+    });
+
+    it.each<[string, () => HTMLElement]>([
+      ['another cell', () => within(bodyRow(1)).getByText('Payments')],
+      ['the button', () => screen.getByRole('button', { name: 'ledger-core' })],
+    ])(
+      "returns focus to the row's button when a drawer opened by a click on %s closes",
+      async (_, target) => {
+        const user = userEvent.setup();
+        function Openable() {
+          const [opened, setOpened] = useState<Row | null>(null);
+          return (
+            <>
+              <DataTable data={rows} columns={columns} rowKey={(r) => r.id} onRowOpen={setOpened} />
+              <Drawer
+                open={opened !== null}
+                onOpenChange={(open) => !open && setOpened(null)}
+                title="Service"
+              >
+                {opened?.name}
+              </Drawer>
+            </>
+          );
+        }
+        render(<Openable />);
+        await user.click(target());
+        expect(screen.getByRole('dialog', { name: 'Service' })).toHaveTextContent('ledger-core');
+        await user.keyboard('{Escape}');
+        expect(screen.queryByRole('dialog')).toBeNull();
+        await waitFor(() =>
+          expect(screen.getByRole('button', { name: 'ledger-core' })).toHaveFocus(),
+        );
+      },
+    );
+
+    it('gives a row whose cell is blank no button and no row click', async () => {
+      const user = userEvent.setup();
+      const onRowOpen = vi.fn();
+      const data = [
+        { id: 'row-0', value: 'alpha' },
+        { id: 'row-1', value: null },
+      ];
+      render(
+        <DataTable
+          data={data}
+          columns={valueColumns}
+          rowKey={(r) => r.id}
+          onRowOpen={onRowOpen}
+          rowLinkColumn="value"
+        />,
+      );
+      expect(within(bodyRow(0)).getByRole('button', { name: 'alpha' })).toBeInTheDocument();
+      expect(within(bodyRow(1)).queryByRole('button')).toBeNull();
+      expect(bodyRow(1)).not.toHaveClass('cursor-pointer');
+      await user.click(within(bodyRow(1)).getByText('row-1'));
+      expect(onRowOpen).not.toHaveBeenCalled();
+    });
+
+    describe('does not open the row', () => {
+      /** Fails when the row opened or its button took focus. */
+      function expectNotOpened(onRowOpen: ReturnType<typeof renderOpenable>['onRowOpen']) {
+        const button = within(bodyRow(0)).getByRole('button', { name: 'payment-webhook-v2' });
+        expect(onRowOpen).not.toHaveBeenCalled();
+        expect(button).not.toHaveFocus();
+      }
+
+      it('for a click on the selection checkbox or on the cell around it', async () => {
+        const user = userEvent.setup();
+        const onSelectionChange = vi.fn();
+        const { onRowOpen } = renderOpenable({ selectable: true, onSelectionChange });
+        const checkbox = screen.getByRole('checkbox', { name: 'Select row 1' });
+        await user.click(checkbox);
+        expect(onSelectionChange.mock.calls).toEqual([[new Set(['1'])]]);
+        await user.click(checkbox.closest('td')!);
+        expect(onSelectionChange).toHaveBeenCalledTimes(1);
+        expectNotOpened(onRowOpen);
+      });
+
+      it("for a click on the checkbox's label, which selects the row", async () => {
+        const user = userEvent.setup();
+        const onSelectionChange = vi.fn();
+        const { onRowOpen } = renderOpenable({ selectable: true, onSelectionChange });
+        await user.click(screen.getByRole('checkbox', { name: 'Select row 1' }).closest('label')!);
+        expect(onSelectionChange.mock.calls).toEqual([[new Set(['1'])]]);
+        expectNotOpened(onRowOpen);
+      });
+
+      it('for a click on a control in a cell', async () => {
+        const user = userEvent.setup();
+        const onRestart = vi.fn();
+        const { onRowOpen } = renderOpenable({
+          columns: [
+            ...columns,
+            {
+              key: 'actions',
+              header: 'Actions',
+              cell: (r) => (
+                <button type="button" onClick={() => onRestart(r.id)}>
+                  {`Restart ${r.name}`}
+                </button>
+              ),
+            },
+          ],
+        });
+        await user.click(screen.getByRole('button', { name: 'Restart payment-webhook-v2' }));
+        expect(onRestart.mock.calls).toEqual([['1']]);
+        expectNotOpened(onRowOpen);
+      });
+
+      it.each(['name', 'owner'])(
+        'for a click on an element portalled out of the %s cell',
+        async (key) => {
+          const user = userEvent.setup();
+          const { onRowOpen } = renderOpenable({
+            columns: columns.map((col) =>
+              col.key === key
+                ? {
+                    ...col,
+                    cell: (r: Row) => (
+                      <>
+                        {r.name}
+                        {createPortal(<div>{`Tip for ${r.name}`}</div>, document.body)}
+                      </>
+                    ),
+                  }
+                : col,
+            ),
+          });
+          await user.click(screen.getByText('Tip for payment-webhook-v2'));
+          expectNotOpened(onRowOpen);
+        },
+      );
+
+      it.each(['Meta', 'Control', 'Shift', 'Alt'])(
+        'for a click with the %s key held',
+        async (key) => {
+          const user = userEvent.setup();
+          const { onRowOpen } = renderOpenable();
+          await user.keyboard(`{${key}>}`);
+          await user.click(within(bodyRow(0)).getByText('Payments'));
+          await user.keyboard(`{/${key}}`);
+          expectNotOpened(onRowOpen);
+        },
+      );
+
+      it('for a click while text is selected', async () => {
+        const user = userEvent.setup();
+        const { onRowOpen } = renderOpenable();
+        vi.spyOn(window, 'getSelection').mockReturnValue({
+          toString: () => 'payment-webhook',
+        } as Selection);
+        await user.click(within(bodyRow(0)).getByText('Payments'));
+        expectNotOpened(onRowOpen);
+      });
+    });
+
+    describe('development warnings', () => {
+      function spyOnWarn() {
+        return vi.spyOn(console, 'warn').mockImplementation(() => {});
+      }
+
+      it('warns once when rowHref is passed too, and renders the links', async () => {
+        const user = userEvent.setup();
+        const warn = spyOnWarn();
+        const onRowOpen = vi.fn();
+        const table = (
+          <LinkProvider component={RecordingLink}>
+            <DataTable
+              data={rows}
+              columns={columns}
+              rowKey={(r) => r.id}
+              rowHref={(r) => (r.id === '2' ? undefined : `/services/${r.id}`)}
+              onRowOpen={onRowOpen}
+            />
+          </LinkProvider>
+        );
+        const { rerender } = render(table);
+        rerender(table);
+        expect(warn).toHaveBeenCalledTimes(1);
+        expect(warn.mock.calls[0]![0]).toMatch(/`rowHref` and `onRowOpen`/);
+        expect(within(bodyRow(0)).getByRole('link', { name: 'payment-webhook-v2' })).toBeVisible();
+        // A row without an address does not fall back to opening.
+        for (const index of [0, 1]) {
+          expect(within(bodyRow(index)).queryByRole('button')).toBeNull();
+          await user.click(within(bodyRow(index)).getByText('Payments'));
+        }
+        expect(navigate.mock.calls).toEqual([['/services/1']]);
+        expect(onRowOpen).not.toHaveBeenCalled();
+      });
+
+      it.each<[string, Partial<DataTableProps<Row>>, RegExp]>([
+        [
+          'every column has hideBelow',
+          { columns: columns.map((col) => ({ ...col, hideBelow: 'md' as const })) },
+          /hideBelow.*row buttons/,
+        ],
+        ['rowLinkColumn names no column', { rowLinkColumn: 'missing' }, /"missing".*row buttons/],
+        [
+          'rowLinkColumn names a column with hideBelow',
+          {
+            columns: [columns[0]!, { ...columns[1]!, hideBelow: 'md' }],
+            rowLinkColumn: 'owner',
+          },
+          /"owner".*row buttons/,
+        ],
+        [
+          'a row button shows no text',
+          {
+            columns: [
+              { key: 'icon', header: 'Icon', cell: () => <IconGlyph name="sort" /> },
+              ...columns,
+            ],
+          },
+          /row button shows no text/,
+        ],
+      ])('warns once, about buttons, when %s', (_, props, message) => {
+        const warn = spyOnWarn();
+        renderOpenable(props);
+        expect(warn).toHaveBeenCalledTimes(1);
+        expect(warn.mock.calls[0]![0]).toMatch(message);
+      });
+
+      it.each<[string, (row: Row) => ReactNode]>([
+        ['a link', (r) => <a href={`/owners/${r.owner}`}>{r.name}</a>],
+        ['a button', (r) => <button type="button">{r.name}</button>],
+      ])("warns once when the button column's cell renders %s of its own", (_, cell) => {
+        const warn = spyOnWarn();
+        // React reports the invalid nesting on console.error as well; this test checks the table's warning.
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        renderOpenable({ columns: [{ key: 'name', header: 'Name', cell }, ...columns.slice(1)] });
+        expect(warn).toHaveBeenCalledTimes(1);
+        expect(warn.mock.calls[0]![0]).toMatch(/row button contains a link or another button/);
+      });
+
+      it('does not warn about a button inside a row link', () => {
+        const warn = spyOnWarn();
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        renderLinked({
+          columns: [
+            { key: 'name', header: 'Name', cell: (r) => <button type="button">{r.name}</button> },
+            ...columns.slice(1),
+          ],
+        });
+        expect(warn).not.toHaveBeenCalled();
+      });
+    });
+
+    it('has no a11y violations in a selectable table', async () => {
+      const { container } = renderOpenable({ selectable: true, defaultSelected: ['2'] });
+      expect(screen.getByRole('button', { name: 'ledger-core' })).toBeInTheDocument();
       expect(await axe(container)).toHaveNoViolations();
     });
   });
@@ -923,6 +1579,342 @@ describe('DataTable', () => {
       expect(await axe(container)).toHaveNoViolations();
     });
   });
+
+  describe('size', () => {
+    const bodyAndHeader = () => ({
+      header: screen.getAllByRole('columnheader'),
+      body: screen.getAllByRole('cell'),
+    });
+
+    it('has the medium text and padding by default', () => {
+      render(<DataTable data={rows} columns={columns} rowKey={(r) => r.id} selectable />);
+      expect(screen.getByRole('table')).toHaveClass('text-body-sm');
+      const { header, body } = bodyAndHeader();
+      for (const cell of header) expect(cell).toHaveClass('px-3', 'py-2');
+      for (const cell of body) expect(cell).toHaveClass('px-3', 'py-[10px]');
+    });
+
+    it('has larger text and padding with "lg", in the selection cells too', () => {
+      render(<DataTable data={rows} columns={columns} rowKey={(r) => r.id} selectable size="lg" />);
+      expect(screen.getByRole('table')).toHaveClass('text-body');
+      expect(screen.getByRole('table')).not.toHaveClass('text-body-sm');
+      const { header, body } = bodyAndHeader();
+      expect(header).toHaveLength(4);
+      for (const cell of header) {
+        expect(cell).toHaveClass('px-4');
+        expect(cell).not.toHaveClass('px-3');
+      }
+      expect(body).toHaveLength(12);
+      for (const cell of body) {
+        expect(cell).toHaveClass('px-4', 'py-[14px]');
+        expect(cell).not.toHaveClass('px-3');
+        expect(cell).not.toHaveClass('py-[10px]');
+      }
+    });
+
+    it('gives placeholder rows and the empty row the padding of "lg"', () => {
+      const props = { columns, rowKey: (r: Row) => r.id, selectable: true, size: 'lg' } as const;
+      const { rerender } = render(<DataTable data={[]} {...props} loading loadingRows={1} />);
+      expect(bodyCells(0)).toHaveLength(4);
+      for (const cell of bodyCells(0)) expect(cell).toHaveClass('px-4', 'py-[14px]');
+
+      rerender(<DataTable data={[]} {...props} />);
+      const empty = screen.getByRole('cell', { name: 'No data' });
+      expect(empty).toHaveClass('px-4');
+      expect(empty).not.toHaveClass('px-3');
+    });
+  });
+
+  describe('touch sizes', () => {
+    const props = { data: rows, columns, rowKey: (r: Row) => r.id };
+    const TAP_HEIGHT = 'h-[var(--tap-min)]';
+
+    it('gives every header cell the least height of a tap, and body cells only when selectable', () => {
+      const { rerender } = render(<DataTable {...props} />);
+      for (const cell of screen.getAllByRole('columnheader')) expect(cell).toHaveClass(TAP_HEIGHT);
+      for (const cell of screen.getAllByRole('cell')) expect(cell).not.toHaveClass(TAP_HEIGHT);
+
+      rerender(<DataTable {...props} selectable />);
+      expect(screen.getAllByRole('columnheader')).toHaveLength(4);
+      for (const cell of screen.getAllByRole('columnheader')) expect(cell).toHaveClass(TAP_HEIGHT);
+      for (const cell of screen.getAllByRole('cell')) expect(cell).toHaveClass(TAP_HEIGHT);
+    });
+
+    it('gives placeholder rows the height of the rows they stand for', () => {
+      render(<DataTable {...props} selectable loading loadingRows={1} />);
+      expect(bodyCells(0)).toHaveLength(4);
+      for (const cell of bodyCells(0)) expect(cell).toHaveClass(TAP_HEIGHT);
+    });
+
+    it('puts a tap area around each sort button', () => {
+      render(<DataTable {...props} />);
+      for (const button of screen.getAllByRole('button')) {
+        // Behind the header's text, so what the header holds still gets the pointer.
+        expect(button).toHaveClass('relative', 'isolate', 'after:-z-1', ...TAP_AREA.split(' '));
+      }
+    });
+
+    it.each(['left', 'center', 'right'] as const)(
+      'keeps the tap area of a %s-aligned last sort button inside a flush table',
+      (align) => {
+        const short: DataTableColumn<Row>[] = [
+          { key: 'name', header: 'Name', accessor: (r) => r.name, align },
+          { key: 'id', header: '#', accessor: (r) => r.id, align },
+        ];
+        const { rerender } = render(<DataTable {...props} columns={short} flush />);
+        const [first, last] = screen.getAllByRole('button');
+        expect(last).toHaveClass('after:right-0', 'after:left-auto', 'after:translate-x-0');
+        expect(last).toHaveClass('rtl:after:right-auto', 'rtl:after:left-0');
+        expect(last).not.toHaveClass('after:left-1/2');
+        expect(first).toHaveClass('after:left-1/2');
+
+        rerender(<DataTable {...props} columns={short} />);
+        expect(last).toHaveClass('after:left-1/2');
+      },
+    );
+
+    it('puts a tap area around each checkbox, which keeps its name', async () => {
+      const { container } = render(<DataTable {...props} selectable />);
+      const names = ['Select all rows', 'Select row 1', 'Select row 2', 'Select row 3'];
+      for (const name of names) {
+        const checkbox = screen.getByRole('checkbox', { name });
+        expect(checkbox).toHaveClass('size-[var(--table-check-size)]');
+        expect(checkbox.closest('label')).toHaveClass('relative', ...TAP_AREA.split(' '));
+      }
+      expect(await axe(container)).toHaveNoViolations();
+    });
+
+    it('shows that select-all is disabled over its whole tap area while loading', () => {
+      const { rerender } = render(<DataTable {...props} selectable loading />);
+      const label = () =>
+        screen.getByRole('checkbox', { name: 'Select all rows' }).closest('label');
+      expect(label()).toHaveClass('cursor-not-allowed');
+      expect(label()).not.toHaveClass('cursor-pointer');
+      rerender(<DataTable {...props} selectable />);
+      expect(label()).toHaveClass('cursor-pointer');
+    });
+  });
+
+  describe('flush', () => {
+    type HideBelow = DataTableColumn<Row>['hideBelow'];
+
+    /** One text column per entry, hidden below that breakpoint. */
+    const columnsHidden = (...hideBelow: HideBelow[]): DataTableColumn<Row>[] =>
+      hideBelow.map((breakpoint, index) => ({
+        key: `c${index}`,
+        header: `Column ${index}`,
+        cell: (r) => r.name,
+        hideBelow: breakpoint,
+      }));
+
+    /** The start and end padding classes of each cell of a row, as one sorted string per cell. */
+    const edgesOf = (row: HTMLElement) =>
+      Array.from(row.children, (cell) =>
+        Array.from(cell.classList)
+          .filter((token) => /(^|:)p[se]-/.test(token))
+          .sort()
+          .join(' '),
+      );
+
+    /** Renders a flush table, and returns the edges of its header after checking the body's agree. */
+    function renderFlush(
+      hideBelow: HideBelow[],
+      props: Partial<DataTableProps<Row>> = {},
+    ): string[] {
+      render(
+        <DataTable
+          data={rows.slice(0, 1)}
+          columns={columnsHidden(...hideBelow)}
+          rowKey={(r) => r.id}
+          flush
+          {...props}
+        />,
+      );
+      const [header, body] = screen.getAllByRole('row');
+      expect(edgesOf(body!)).toEqual(edgesOf(header!));
+      return edgesOf(header!);
+    }
+
+    it('adds no edge class without it', () => {
+      expect(renderFlush([undefined, 'md'], { flush: false })).toEqual(['', '']);
+    });
+
+    it('takes the outer padding off the first and last cell only', () => {
+      expect(renderFlush([undefined, undefined, undefined])).toEqual(['ps-0', '', 'pe-0']);
+    });
+
+    it('takes both sides off a single column', () => {
+      expect(renderFlush([undefined])).toEqual(['pe-0 ps-0']);
+    });
+
+    it('gives the second column its start padding back from where the first one shows', () => {
+      expect(renderFlush(['md', undefined, undefined])).toEqual(['ps-0', 'md:ps-3 ps-0', 'pe-0']);
+    });
+
+    it('uses the smallest breakpoint of the columns before', () => {
+      expect(renderFlush(['lg', 'sm', undefined, undefined])).toEqual([
+        'ps-0',
+        'lg:ps-3 ps-0',
+        'ps-0 sm:ps-3',
+        'pe-0',
+      ]);
+    });
+
+    it('follows the same rule from the end', () => {
+      expect(renderFlush([undefined, undefined, 'sm', 'xl'])).toEqual([
+        'ps-0',
+        'pe-0 sm:pe-3',
+        'pe-0 xl:pe-3',
+        'pe-0',
+      ]);
+    });
+
+    it('gives back the padding of its size', () => {
+      expect(renderFlush(['md', undefined, 'lg'], { size: 'lg' })).toEqual([
+        'ps-0',
+        'lg:pe-4 md:ps-4 pe-0 ps-0',
+        'pe-0',
+      ]);
+    });
+
+    it('takes the selection cell as the first, so no column is flush at the start', () => {
+      expect(renderFlush(['md', undefined], { selectable: true })).toEqual(['ps-0', '', 'pe-0']);
+    });
+
+    it('makes the selection cell flush at the end while every column is hidden', () => {
+      expect(renderFlush(['lg', 'md'], { selectable: true })).toEqual([
+        'md:pe-3 pe-0 ps-0',
+        'md:pe-3 pe-0',
+        'pe-0',
+      ]);
+    });
+
+    it('applies to placeholder rows and to the empty row', () => {
+      const props = { data: [], rowKey: (r: Row) => r.id, flush: true };
+      const flushColumns = columnsHidden('md', undefined);
+      const { rerender } = render(
+        <DataTable {...props} columns={flushColumns} loading loadingRows={1} />,
+      );
+      expect(edgesOf(bodyRow(0))).toEqual(['ps-0', 'md:ps-3 pe-0 ps-0']);
+
+      rerender(<DataTable {...props} columns={flushColumns} />);
+      expect(edgesOf(bodyRow(0))).toEqual(['pe-0 ps-0']);
+    });
+  });
+
+  describe('sortSensitivity', () => {
+    async function sortedNames(names: string[], props: Partial<DataTableProps<ValueRow>> = {}) {
+      render(
+        <DataTable
+          data={names.map((value, index) => ({ id: `row-${index}`, value }))}
+          columns={valueColumns}
+          rowKey={(r) => r.id}
+          {...props}
+        />,
+      );
+      await userEvent.click(screen.getByRole('button', { name: 'Value' }));
+      return getValueTexts();
+    }
+
+    it('orders case and accents by default', async () => {
+      expect(await sortedNames(['Émile', 'emile', 'Adam'])).toEqual(['Adam', 'emile', 'Émile']);
+    });
+
+    it('leaves words that differ only in case or accents in the order they came with "base"', async () => {
+      expect(await sortedNames(['Émile', 'emile', 'Adam'], { sortSensitivity: 'base' })).toEqual([
+        'Adam',
+        'Émile',
+        'emile',
+      ]);
+    });
+
+    it('sorts again when it changes', () => {
+      const table = (sortSensitivity: 'variant' | 'base') => (
+        <DataTable
+          data={valueData}
+          columns={valueColumns}
+          rowKey={(r) => r.id}
+          defaultSort={{ key: 'value', direction: 'asc' }}
+          sortSensitivity={sortSensitivity}
+        />
+      );
+      // The same array each time, so that only the prop changes.
+      const valueData = [
+        { id: 'a', value: 'Émile' },
+        { id: 'b', value: 'emile' },
+      ];
+      const { rerender } = render(table('variant'));
+      expect(getValueTexts()).toEqual(['emile', 'Émile']);
+      rerender(table('base'));
+      expect(getValueTexts()).toEqual(['Émile', 'emile']);
+    });
+
+    it('still compares runs of digits as numbers with "base"', async () => {
+      expect(await sortedNames(['unit 10', 'Unit 9'], { sortSensitivity: 'base' })).toEqual([
+        'Unit 9',
+        'unit 10',
+      ]);
+    });
+  });
+
+  describe('sort mark', () => {
+    /** The slot in a sort button that holds its mark: its only hidden child. */
+    function markOf(name: string) {
+      const slots = Array.from(screen.getByRole('button', { name }).children).filter(
+        (child) => child.getAttribute('aria-hidden') === 'true',
+      );
+      expect(slots).toHaveLength(1);
+      return slots[0]!;
+    }
+    const widthOf = (slot: Element) =>
+      Array.from(slot.classList).filter((token) => token.startsWith('w-'));
+
+    it('shows an icon in every sortable header that is not sorted, and an arrow in a sorted one', async () => {
+      render(<DataTable data={rows} columns={columns} rowKey={(r) => r.id} />);
+      for (const name of ['Name', 'Owner', 'Deploys/d']) {
+        expect(markOf(name).querySelector('svg')).not.toBeNull();
+      }
+      const unsortedWidth = widthOf(markOf('Name'));
+      expect(unsortedWidth).toHaveLength(1);
+
+      await userEvent.click(screen.getByRole('button', { name: 'Name' }));
+      expect(markOf('Name')).toHaveTextContent('↑');
+      expect(markOf('Name').querySelector('svg')).toBeNull();
+      expect(widthOf(markOf('Name'))).toEqual(unsortedWidth);
+      expect(markOf('Owner').querySelector('svg')).not.toBeNull();
+
+      await userEvent.click(screen.getByRole('button', { name: 'Name' }));
+      expect(markOf('Name')).toHaveTextContent('↓');
+      expect(widthOf(markOf('Name'))).toEqual(unsortedWidth);
+    });
+
+    it('goes before the text in a right-aligned column, and after it in the others', () => {
+      render(
+        <DataTable
+          data={rows}
+          columns={[...columns, { key: 'c', header: 'Mid', accessor: () => 1, align: 'center' }]}
+          rowKey={(r) => r.id}
+        />,
+      );
+      const sides = ['Name', 'Deploys/d', 'Mid'].map((name) =>
+        markOf(name).previousSibling ? 'after' : 'before',
+      );
+      expect(sides).toEqual(['after', 'before', 'after']);
+    });
+
+    it('is absent from a column without an accessor', () => {
+      render(
+        <DataTable
+          data={rows}
+          columns={[{ key: 'plain', header: 'Plain', cell: (r) => r.name }]}
+          rowKey={(r) => r.id}
+        />,
+      );
+      const header = screen.getByRole('columnheader', { name: 'Plain' });
+      expect(header).toHaveTextContent(/^Plain$/);
+      expect(header.childElementCount).toBe(0);
+    });
+  });
 });
 
 describe('DataTableSortSelect', () => {
@@ -964,6 +1956,77 @@ describe('DataTableSortSelect', () => {
       'Default order',
       'name',
     ]);
+  });
+
+  it('labels a column by its label before its header and its key', async () => {
+    const labelled: DataTableColumn<Row>[] = [
+      { key: 'name', header: <strong>Name</strong>, label: 'Service', accessor: (r) => r.name },
+      { key: 'owner', header: 'Owner', label: 'Owning team', accessor: (r) => r.owner },
+    ];
+    render(<DataTableSortSelect columns={labelled} sort={null} onSortChange={vi.fn()} />);
+    await openSortSelect();
+    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([
+      'Default order',
+      'Service',
+      'Owning team',
+    ]);
+  });
+
+  describe('sortLabels', () => {
+    // A key may hold any character, so nothing may be read back out of it.
+    const labelledColumns: DataTableColumn<Row>[] = [
+      { key: 'name', header: 'Name', accessor: (r) => r.name },
+      {
+        key: 'deploys:desc',
+        header: 'Deploys/d',
+        accessor: (r) => r.deploys,
+        sortLabels: { asc: 'Fewest first', desc: 'Most first' },
+      },
+    ];
+
+    it('gives the column two options, one per direction, and other columns one', async () => {
+      render(<DataTableSortSelect columns={labelledColumns} sort={null} onSortChange={vi.fn()} />);
+      await openSortSelect();
+      expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([
+        'Default order',
+        'Name',
+        'Fewest first',
+        'Most first',
+      ]);
+    });
+
+    it.each([
+      ['Fewest first', 'asc', 'desc'],
+      ['Most first', 'desc', 'asc'],
+    ] as const)(
+      '"%s" sets the column and %s, whatever the direction was',
+      async (option, direction, before) => {
+        const onSortChange = vi.fn();
+        render(
+          <DataTableSortSelect
+            columns={labelledColumns}
+            sort={{ key: 'name', direction: before }}
+            onSortChange={onSortChange}
+          />,
+        );
+        await chooseSort(option);
+        expect(onSortChange.mock.calls).toEqual([[{ key: 'deploys:desc', direction }]]);
+      },
+    );
+
+    it('shows the option of the current direction, and keeps the direction button', async () => {
+      const onSortChange = vi.fn();
+      render(
+        <DataTableSortSelect
+          columns={labelledColumns}
+          sort={{ key: 'deploys:desc', direction: 'desc' }}
+          onSortChange={onSortChange}
+        />,
+      );
+      expect(screen.getByRole('combobox', { name: 'Sort by' })).toHaveTextContent('Most first');
+      await userEvent.click(screen.getByRole('button', { name: 'Sort ascending' }));
+      expect(onSortChange.mock.calls).toEqual([[{ key: 'deploys:desc', direction: 'asc' }]]);
+    });
   });
 
   it('shows the sorted column, and the default order when nothing is sorted', () => {

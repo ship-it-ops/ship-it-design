@@ -20,10 +20,25 @@ drawer through `open` and `onOpenChange` when it is done.
 The drawer always prevents the native submit and is driven by `onSubmit`
 alone, so it takes no form `action`.
 
-The drawer has no trigger of its own, so when it closes, focus falls to the
-page body unless the caller moves it: in `onCloseAutoFocus`, call
-`event.preventDefault()` and focus the button that opened the drawer, as the
-example above does.
+The fields are 16px apart. Pass `bodyClassName` to lay them out another way,
+such as `grid grid-cols-2 gap-4`: it replaces the default classes of the
+element around the fields.
+
+Set `submitVariant` to change the look of the submit button, such as
+`destructive` for a form that deletes. `actions` puts controls in the header of
+a left or right drawer, between the title and the close button. The drawer does
+not disable them while `submitting`.
+
+It opens with focus in its first field. To choose another element, pass
+`onOpenAutoFocus`, call `event.preventDefault()` in it and focus the element.
+A field with `autoFocus` keeps focus, and the handler is not called. With no
+field, focus goes to the first control in the drawer. A body that holds only
+text, more than fits, is a Tab stop itself, so the keyboard can scroll it.
+
+When it closes, focus returns to what opened it. Pass `onCloseAutoFocus` only
+to send focus elsewhere: call `event.preventDefault()` in it and focus the
+element you choose. An overlay opened from a context menu has no button to
+return to.
 
 ## Props
 

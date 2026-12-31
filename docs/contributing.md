@@ -111,9 +111,11 @@ reviewers will block on a missing `<LivePreview>` for a new variant.
    ```bash
    pnpm changeset
    ```
-   Pick `patch` / `minor` / `major` per [semver](https://semver.org/). Commit
-   the generated `.changeset/*.md`. The `changeset-check` workflow will fail
-   the PR if a publish-worthy change is missing one.
+   Pick `patch`, always, while the packages are at `0.0.x`: also for a new
+   feature or a breaking change. Name a change that existing apps will notice
+   in a sentence starting "Behaviour change:". Commit the generated
+   `.changeset/*.md`. The `changeset-check` workflow will fail the PR if
+   a publish-worthy change is missing one.
 5. **Open the PR**. CI runs format → lint → typecheck → test → build.
 6. **Review** — at least one approval; CI green; no a11y regressions.
 7. **Merge** — squash merges only. The release workflow takes it from there.

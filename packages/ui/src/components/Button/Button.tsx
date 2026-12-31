@@ -66,6 +66,23 @@ const buttonStyles = cva(
 );
 
 /**
+ * What `wrap` adds: the height of the size becomes a minimum. These classes undo
+ * some of `buttonStyles`, so they need the merge in `cn` and are kept out of that
+ * export, which is also used without one. The padding of `sm` is smaller, so that
+ * one line of text and the padding fit in its minimum height.
+ */
+const wrapStyles = cva('h-auto min-w-0 max-w-full whitespace-normal text-center', {
+  variants: {
+    size: {
+      sm: 'min-h-[var(--control-h-sm)] py-[2px]',
+      md: 'min-h-[var(--control-h-md)] py-[4px]',
+      lg: 'min-h-[var(--control-h-lg)] py-[4px]',
+    },
+  },
+  defaultVariants: { size: 'md' },
+});
+
+/**
  * Spinner glyph used for the loading state. Inherits color from the button
  * text and takes its size from the button's font size.
  */
@@ -87,6 +104,12 @@ export interface ButtonProps
   /** When true, hides the icon, swaps in a spinner, and disables the button. */
   loading?: boolean;
   /**
+   * Lets a long label take several lines, so the button is never wider than its
+   * container and grows in height instead. A label that fits on one line keeps
+   * the height of its size. Defaults to `false`.
+   */
+  wrap?: boolean;
+  /**
    * Render the inner content as a child element instead of a `<button>`. Useful for
    * link wrappers — `<Button asChild><Link href="/" /></Button>`.
    */
@@ -102,6 +125,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
     icon,
     trailing,
     loading = false,
+    wrap = false,
     disabled,
     asChild = false,
     type,
@@ -112,7 +136,13 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
   ref,
 ) {
   const isDisabled = disabled || loading;
-  const composedClassName = cn(buttonStyles({ variant, size, density, fullWidth }), className);
+  const composedClassName = cn(
+    buttonStyles({ variant, size, density, fullWidth }),
+    wrap && wrapStyles({ size }),
+    className,
+  );
+  const iconClassName = cn('inline-flex', wrap && 'shrink-0');
+  const trailingClassName = cn('inline-flex opacity-60', wrap && 'shrink-0');
 
   // asChild defers rendering to the consumer's element. We decorate it with
   // Button styles. Slot requires exactly one child, so when there's an icon,
@@ -123,11 +153,9 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
     const leading = loading ? (
       <Spinner />
     ) : icon ? (
-      <span className="inline-flex">{icon}</span>
+      <span className={iconClassName}>{icon}</span>
     ) : null;
-    const trailingNode = trailing ? (
-      <span className="inline-flex opacity-60">{trailing}</span>
-    ) : null;
+    const trailingNode = trailing ? <span className={trailingClassName}>{trailing}</span> : null;
 
     const composed =
       (leading || trailingNode) && isValidElement(children)
@@ -169,9 +197,9 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       className={composedClassName}
       {...props}
     >
-      {loading ? <Spinner /> : icon ? <span className="inline-flex">{icon}</span> : null}
+      {loading ? <Spinner /> : icon ? <span className={iconClassName}>{icon}</span> : null}
       {children}
-      {trailing && <span className="inline-flex opacity-60">{trailing}</span>}
+      {trailing && <span className={trailingClassName}>{trailing}</span>}
     </button>
   );
 });

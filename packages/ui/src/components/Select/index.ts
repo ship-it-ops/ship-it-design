@@ -7,6 +7,8 @@ export {
   SelectItem,
   SelectGroup,
   SelectLabel,
+  SelectSeparator,
   type SelectProps,
   type SelectOption,
+  type SelectOptionGroup,
 } from './Select';
