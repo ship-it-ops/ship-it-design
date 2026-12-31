@@ -69,6 +69,11 @@ A package without the connection is refused when the workflow publishes it;
 npm answers `E404 … could not be found or you do not have permission`, the same
 words it uses for an expired token.
 
+A new connection expires unless the workflow publishes through it within two
+days of its creation, and an expired one is no longer listed. Once a publish has
+used it, npm states no lifetime for it. Before a release, list the connection of
+any package that has not yet been published by the workflow.
+
 Secrets under **Settings → Secrets and variables → Actions** (there is no
 `NPM_TOKEN`: the last one expired on 2026-08-18 and the secret was removed on
 2026-12-23):
@@ -98,7 +103,10 @@ has merged:
    answers: a new package takes about ten minutes to appear. Re-running the
    Release workflow before that makes it try to publish the package again.
 5. Set the trusted publisher (above), then re-run the failed Release job if
-   other packages were waiting on it.
+   other packages were waiting on it. The publish by hand does not count as its
+   first use: release a patch of the package from the workflow within two days,
+   or npm expires the connection and the next release is refused for that
+   package (this happened to `boards` and `markdown` on 2026-12-31).
 6. Create the package's git tag and GitHub release by hand
    (`gh release create '@ship-it-ui/<package>@<version>' --target <release commit>`,
    with the changelog entry as notes): the workflow only makes them for

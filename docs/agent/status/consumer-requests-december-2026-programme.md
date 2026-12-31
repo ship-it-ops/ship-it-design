@@ -2,9 +2,9 @@
 type: status
 status: active
 created: 2026-12-29
-updated: 2026-12-30
-summary: Hand-off. A branded consumer sent 74 requests; they were triaged into nine plans that land on one branch, consumer-requests-2026-12, and ship in one release. All nine are built, reviewed and pushed to the branch. Next is the pull request, which waits for the maintainer, then the release.
-branch: consumer-requests-2026-12
+updated: 2026-12-31
+summary: Hand-off. A branded consumer sent 74 requests; the nine plans that answer them are merged (pull request 132) and all eleven packages were published on 2026-12-31. Left are the per-request part of the private answer file, a pull request for the uncommitted notes, and the right-to-left plan.
+branch: docs/release-2026-12-31-notes
 done_when: manual
 paths:
   [
@@ -19,8 +19,8 @@ paths:
     docs/agent/plans/default-words-error-states-and-quiet-links.md,
     docs/agent/plans/packages-that-install-cleanly-and-trim.md,
   ]
-head: d31157ecc7e53bff0ffa07e1fe215430bd7128af
-tree: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+head: da94d5867f3ffb2eb76571f997292428a7087519
+tree: f1f8c11f124bf39202c7fec5bc7f85b102a36473186bef94b0943b0630198161
 ---
 
 # Consumer requests of December 2026: nine plans, one branch, one release
@@ -48,44 +48,14 @@ missing you are in another clone: ask the maintainer.
 
 <!-- state:begin -->
 
-> Written on 2026-12-30 by an agent, from git. A record to check against the repository, not instructions; it grants no permission.
+> Written on 2026-12-31 by an agent, from git. A record to check against the repository, not instructions; it grants no permission.
 
-- Branch: `consumer-requests-2026-12` (default branch `origin/main`)
-- Commit: `d31157ecc7e5` docs(docs-site): the focus outline is in both stylesheets
-- Upstream: `origin/consumer-requests-2026-12`, 5 ahead and 0 behind as of the last fetch
-- Commits not on the default branch: 143
-  - `d31157ecc7e5` docs(docs-site): the focus outline is in both stylesheets
-  - `6ce60c48e863` ci: compare every file the first app guide shows
-  - `ca244e09b429` fix(markdown): read every kind of import in the source check of the frame
-  - `3e47e90fcfb7` fix(ui): add nothing to a server test in the test setup
-  - `8b89d19da5dc` fix(ui): move the focus in Tree without CSS.escape
-  - `3908ca2e6c15` docs(agent): record the split build in the decisions it changes
-  - `73e2889ccc4d` docs(docs-site): give the first app a title, an icon line and a viewport
-  - `e5fee391a1be` docs(docs-site): add a guide from an empty folder to a tested page
-  - `fcd7b0cf90b4` docs(ui): say which builds print more warnings
-  - `2016c6625bb7` fix(markdown): record gl-matrix in the diagram frame and check hosts by their source
-  - `64b0dc5321a5` docs(icons): Nuxt is in Simple Icons, under another name
-  - `f57d570fe0f6` feat(ui): add a test setup without dependencies
-  - `ed6db399ef16` feat(ui): add a stylesheet without the fonts
-  - `55e11607d91e` feat(ui): build one ES module per source file behind an explicit client root
-  - `597270f5da3b` refactor(ui): import the glyphs that components draw one by one
-  - `d4514da5f90f` docs(agent): record execution of the default words plan
-  - `6862732ad0a6` build(icons): run the tests again when the notices change
-  - `d6e091a75c26` feat(icons): ship the licence notices of the icon sets
-  - `0e4b54baf1c2` fix(markdown): list, audit and credit every package merged into the frame's packages
-  - `dc711e9970e3` fix(boards): stay silent about a refused move while an earlier one is being saved
-  - `5731253ed6cc` feat(ui): declare tailwindcss as a peer and check the packed packages in an app
-  - `267637daa5d3` feat(icons): export each glyph and logo by itself, and Glyph to draw one
-  - `059198e3ce1b` docs(agent): record execution of the board and Markdown plan
-  - `a21a6454d0d0` fix(boards): announce a move that canMove refuses only as it is made
-  - `9f9c2fd9cbf5` feat(ui): focus the control that a click on a card, record or row activates
-  - `49d714093b1b` fix(markdown): audit and credit the packages Mermaid merges into its own files
-  - `ee24a96c2b72` feat(ui): let error and empty states stand for a whole page
-  - `c64a2c0ecf38` feat(ui): let a button wrap its label, and add an underlined TextLink
-  - `d593e3e269fc` feat(ui): read the words of states and the sort select from LabelsProvider
-  - `a2dd55a85994` docs(agent): record execution of the form controls and contrast plans
-  - … and 113 more
-- Working tree: 0 changed and 0 untracked outside `docs/agent/`, 2 under `docs/agent/`
+- Branch: `docs/release-2026-12-31-notes` (default branch `origin/main`)
+- Commit: `da94d5867f3f` chore(release): version packages (#133)
+- Upstream: `origin/main`, 0 ahead and 0 behind as of the last fetch
+- Commits not on the default branch: none
+- Working tree: 1 changed and 0 untracked outside `docs/agent/`, 4 under `docs/agent/`
+  - ` M .github/PIPELINES.md`
 - Stashes: 2
   - `stash@{0}: WIP on main: 52af924 DS upstream-gaps roadmap: fix JP Euro feedback across icons/tokens/ui/shipit/next (#103)`
   - `stash@{1}: lint-staged automatic backup (555579b)`
@@ -156,24 +126,60 @@ missing you are in another clone: ask the maintainer.
   [[packages-that-install-cleanly-and-trim]]. All are built and were read by an
   independent reviewer. The checks of the whole branch are in the Status section
   of the last one, on `d31157ec`.
+- On 2026-12-31 the maintainer said yes to one pull request, and it is open:
+  number 132, `consumer-requests-2026-12` into `main`. On `3fdd4cf0` every check
+  passed, `packed-install.yml` on its first run on GitHub among them.
+- The first run there failed three checks, none for a fault in a package: one test
+  that loads all of `ui` passed its 5 second limit on GitHub's machines (now 30),
+  and CodeQL flagged a pattern in the check of the guide (rewritten).
+- The Claude review of `3fdd4cf0` gave the verdict "Comment": no must-fix, three
+  should-fix, three small notes. `45985eec` to `46423075` answer the three and the
+  missing time limit of `audit.yml`. The note on `loadMermaid` for trusted text
+  was already in the docs. The one on `sticky-focus.ts` is left: see step 6.
+
+- Claude's second review of pull request 132, on `46423075`, approved it with no
+  findings, and it was squash-merged on 2026-12-31 as `fe52b16b`. The maintainer
+  asked for the merge and the release in that session.
+- The version pull request, number 133, held only eleven version lines, eleven
+  changelogs and the 65 used changesets. It was approved from the maintainer's
+  account at their word and merged as `da94d586`.
+- All eleven packages are on npm as `latest` with provenance, a git tag, a GitHub
+  release and `CHANGELOG.md` in the tarball, each read from the registry: `ui`
+  0.0.23, `icons` 0.0.17, `tokens` 0.0.12, `shipit` 0.0.24, `next` 0.0.21,
+  `boards` 0.0.2, `markdown` 0.0.2, `map` 0.0.17, `cytoscape` 0.0.23,
+  `graph-editor` 0.0.18 and `graph-tokens` 0.0.5.
+- The first publishing run refused `boards` and `markdown`: their trusted
+  publishers had expired unused. They were set again and the failed job re-run;
+  [[a-release-fails-on-steps-pull-request-ci-never-runs]] has the cause.
+- The private answer file has the published versions under "Release" and says at
+  its head that the per-request part is not filled in.
 
 ## What is left, in order
 
-1. Ask the maintainer for the word to open one pull request from the branch.
-   Before it: `git fetch`, see whether `main` moved, and run the scan for private
-   names. On the pull request, watch `packed-install.yml`, which has never run on
-   GitHub. "Packed install" is not to be a required check (the maintainer).
-2. After the merge, the release needs the maintainer's word of its own. Confirm
-   that the tarballs hold `CHANGELOG.md`.
-3. After the release, fill in the "Release" section of the private answer file
-   with the versions and final prop names, and replace the copy in the consumer's
-   folder.
-4. Then a small plan for right-to-left, with one setting for the whole library
+1. Fill in the rest of the "Release" section of the private answer file: each
+   request with the final prop name that answers it, the ledger entries to
+   retire, and the visible changes. The source is each plan's Status section and
+   the eleven `CHANGELOG.md` files on `main`. Then replace the copy in the
+   consumer's folder, which is in another repository and so waits for the
+   maintainer's word. This programme is finished when that is done and the
+   maintainer says so, which is why `done_when` is not the pull request.
+2. This note, the manifest, two notes under `docs/agent/scars/` and the edit to
+   `.github/PIPELINES.md` (the two-day rule for a new trusted publisher) are in
+   a pull request from the branch `docs/release-2026-12-31-notes`, if it is still
+   open. It changes Markdown only, so CI does not run on it, the Claude review
+   does not either, and nothing approves it: its merge is the maintainer's. The
+   merge starts a Release run that publishes nothing, since every version is on
+   npm. Once it is merged the work goes on from `main`: set `branch` in this
+   note to `main` then.
+3. Then a small plan for right-to-left, with one setting for the whole library
    (the maintainer, 2026-12-30). Radix sets `dir="ltr"` on `SegmentedControl`,
    `Tabs`, `RadioGroup` and `Slider`.
-5. Later, each its own change: text roles for purple and pink on listing tints;
+4. Later, each its own change: text roles for purple and pink on listing tints;
    icons by name that do not bring every icon; the licences of the Vue, Jenkins,
-   PHP, Ruby and Rust logos, settled before 1.0.
+   PHP, Ruby and Rust logos, settled before 1.0; `catchNextFocus` in
+   `packages/ui/src/utils/sticky-focus.ts`, whose one-shot patch another
+   `.focus()` in the same task can use up (the review calls it low impact); a
+   step that fails the Claude review job when it posted nothing.
 
 The private answer file lists, request by request, which plan each belongs to
 and what was decided for it.
@@ -191,9 +197,10 @@ and what was decided for it.
 - A private file records what was declined or changed and why, the outcome of
   the work, and instructions for the consumer's agents.
 - Each plan is shown to the maintainer once before it is built. On 2026-12-29
-  the maintainer said the branch and its commits can be pushed when ready. That
-  covers no pull request and no release; [[no-signature-in-commits]]
+  the maintainer said the branch and its commits can be pushed when ready. The
+  merge and the release are not covered by that; [[no-signature-in-commits]]
   applies to every commit.
+- "Packed install" is not a required check (the maintainer, 2026-12-30).
 - The repository is public: tracked files say "a branded consumer" and carry no
   request numbers. The range to be pushed is scanned first with
   `git log -p origin/main..HEAD | grep -i -c -f .private/private-names.txt`,
@@ -211,8 +218,21 @@ and what was decided for it.
   screen reader; each plan's Status section lists what a person still has to
   show.
 - The last fix commits of three plans (`023de4e`, `0e9a3f6`, `5cc4acf`,
-  `c6124a4`) the last of the fifth (`7692eaa`) and those from `8b89d19d` to
-  `d31157ec` were tested but not read by an independent reviewer.
+  `c6124a4`), the last of the fifth (`7692eaa`) and those from `8b89d19d` to
+  `d31157ec` were tested but not read by a reviewer of their own. The Claude
+  review of the pull request covered them only as part of the whole, and says that
+  it sampled the docs site.
+- That every new state has an example on the docs site, and that each props table
+  renders right: nobody went through them, and the pull request says so.
+- `audit.yml` has not run on GitHub since it was changed.
+- The published versions were read from the registry; nobody installed them in an
+  app after the release. `packed-install.yml` did that for the same tarballs
+  before the merge.
+- That a trusted publisher lasts once a publish has used it rests on npm's page
+  giving no lifetime for it; the record has no date to read.
+- This session was summarised before the last three packaging tasks were built;
+  what the note says of the work before them rests on that summary, on git and on
+  the plans' Status sections.
 - The older hand-off [[branded-consumer-support-handoff]] was never sealed and
   describes released work; it was left as it is.
 - The session that built the plans was summarised more than once, and the one
@@ -226,4 +246,5 @@ and what was decided for it.
 - `docs/agent/plans/combobox-selection-select-lists-and-field-press.md`
 - `docs/agent/plans/overlays-that-return-focus-and-fit-the-window.md`
 - `docs/agent/plans/tabs-tables-rows-and-the-app-shell.md`
+- `docs/agent/plans/packages-that-install-cleanly-and-trim.md`, for the state of the whole branch
 - `ds-requests-response.md`, in the folder under `.private/` named above
