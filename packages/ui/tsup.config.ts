@@ -62,9 +62,9 @@ const importBuiltFiles: NonNullable<Options['esbuildPlugins']>[number] = {
       if (kind === 'entry-point') return undefined;
 
       const target = path.resolve(path.dirname(importer), specifier);
-      const source = [`${target}.ts`, `${target}.tsx`, path.join(target, 'index.ts')].find((file) =>
-        existsSync(file),
-      );
+      const source = ['.ts', '.tsx', '/index.ts', '/index.tsx']
+        .map((ending) => `${target}${ending}`)
+        .find((file) => existsSync(file));
       if (source === undefined) {
         return { errors: [{ text: `No source file for "${specifier}" in ${importer}` }] };
       }
