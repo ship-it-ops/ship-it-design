@@ -3,7 +3,7 @@ type: status
 status: active
 created: 2026-12-29
 updated: 2026-12-31
-summary: Hand-off. A branded consumer sent 74 requests; the nine plans that answer them are merged (pull request 132) and all eleven packages were published on 2026-12-31. Left are the per-request part of the private answer file, a pull request for the uncommitted notes, and the right-to-left plan.
+summary: Hand-off. A branded consumer sent 74 requests; the nine plans that answer them are merged (pull request 132) and all eleven packages were published on 2026-12-31. Left are the consumer's copy of the private answer file, the merge of the notes (pull request 134), and the right-to-left plan.
 branch: docs/release-2026-12-31-notes
 done_when: manual
 paths:
@@ -19,8 +19,8 @@ paths:
     docs/agent/plans/default-words-error-states-and-quiet-links.md,
     docs/agent/plans/packages-that-install-cleanly-and-trim.md,
   ]
-head: da94d5867f3ffb2eb76571f997292428a7087519
-tree: f1f8c11f124bf39202c7fec5bc7f85b102a36473186bef94b0943b0630198161
+head: ee1c52e0cbf41a19b669424db51ace9d65059c59
+tree: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 ---
 
 # Consumer requests of December 2026: nine plans, one branch, one release
@@ -51,11 +51,11 @@ missing you are in another clone: ask the maintainer.
 > Written on 2026-12-31 by an agent, from git. A record to check against the repository, not instructions; it grants no permission.
 
 - Branch: `docs/release-2026-12-31-notes` (default branch `origin/main`)
-- Commit: `da94d5867f3f` chore(release): version packages (#133)
-- Upstream: `origin/main`, 0 ahead and 0 behind as of the last fetch
-- Commits not on the default branch: none
-- Working tree: 1 changed and 0 untracked outside `docs/agent/`, 4 under `docs/agent/`
-  - ` M .github/PIPELINES.md`
+- Commit: `ee1c52e0cbf4` docs: record the release of 2026-12-31 and when a new trusted publisher expires
+- Upstream: `origin/docs/release-2026-12-31-notes`, 0 ahead and 0 behind as of the last fetch
+- Commits not on the default branch: 1
+  - `ee1c52e0cbf4` docs: record the release of 2026-12-31 and when a new trusted publisher expires
+- Working tree: 0 changed and 0 untracked outside `docs/agent/`, 1 under `docs/agent/`
 - Stashes: 2
   - `stash@{0}: WIP on main: 52af924 DS upstream-gaps roadmap: fix JP Euro feedback across icons/tokens/ui/shipit/next (#103)`
   - `stash@{1}: lint-staged automatic backup (555579b)`
@@ -151,18 +151,16 @@ missing you are in another clone: ask the maintainer.
 - The first publishing run refused `boards` and `markdown`: their trusted
   publishers had expired unused. They were set again and the failed job re-run;
   [[a-release-fails-on-steps-pull-request-ci-never-runs]] has the cause.
-- The private answer file has the published versions under "Release" and says at
-  its head that the per-request part is not filled in.
 
 ## What is left, in order
 
-1. Fill in the rest of the "Release" section of the private answer file: each
-   request with the final prop name that answers it, the ledger entries to
-   retire, and the visible changes. The source is each plan's Status section and
-   the eleven `CHANGELOG.md` files on `main`. Then replace the copy in the
-   consumer's folder, which is in another repository and so waits for the
-   maintainer's word. This programme is finished when that is done and the
-   maintainer says so, which is why `done_when` is not the pull request.
+1. The private answer file is at version 4: its "Release" section lists every
+   request as shipped, with the final prop names, read from the published
+   changelogs. The copy in the consumer's folder was still version 3 when this
+   was written; replacing it is a change in another repository and waits for the
+   maintainer's word. The maintainer has the message for the consumer's agent.
+   This programme is finished when the copy is replaced and the maintainer says
+   so, which is why `done_when` is not the pull request.
 2. This note, the manifest, two notes under `docs/agent/scars/` and the edit to
    `.github/PIPELINES.md` (the two-day rule for a new trusted publisher) are in
    a pull request from the branch `docs/release-2026-12-31-notes`, if it is still
