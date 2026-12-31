@@ -3,7 +3,7 @@ type: status
 status: active
 created: 2026-12-29
 updated: 2026-12-31
-summary: Hand-off. A branded consumer sent 74 requests; the nine plans that answer them are merged (pull request 132) and all eleven packages were published on 2026-12-31. Left are the consumer's copy of the private answer file, the merge of the notes (pull request 134), and the right-to-left plan.
+summary: Hand-off. A branded consumer sent 74 requests; the nine plans that answer them are merged (pull request 132) and all eleven packages were published on 2026-12-31. Left are the merge of the notes (pull request 134) and the right-to-left plan.
 branch: docs/release-2026-12-31-notes
 done_when: manual
 paths:
@@ -19,7 +19,7 @@ paths:
     docs/agent/plans/default-words-error-states-and-quiet-links.md,
     docs/agent/plans/packages-that-install-cleanly-and-trim.md,
   ]
-head: ee1c52e0cbf41a19b669424db51ace9d65059c59
+head: bcee9a99625b774fbcd5091819257ba4c82f6757
 tree: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 ---
 
@@ -51,9 +51,10 @@ missing you are in another clone: ask the maintainer.
 > Written on 2026-12-31 by an agent, from git. A record to check against the repository, not instructions; it grants no permission.
 
 - Branch: `docs/release-2026-12-31-notes` (default branch `origin/main`)
-- Commit: `ee1c52e0cbf4` docs: record the release of 2026-12-31 and when a new trusted publisher expires
+- Commit: `bcee9a99625b` docs(agent): the private answer file has its release entry
 - Upstream: `origin/docs/release-2026-12-31-notes`, 0 ahead and 0 behind as of the last fetch
-- Commits not on the default branch: 1
+- Commits not on the default branch: 2
+  - `bcee9a99625b` docs(agent): the private answer file has its release entry
   - `ee1c52e0cbf4` docs: record the release of 2026-12-31 and when a new trusted publisher expires
 - Working tree: 0 changed and 0 untracked outside `docs/agent/`, 1 under `docs/agent/`
 - Stashes: 2
@@ -154,13 +155,14 @@ missing you are in another clone: ask the maintainer.
 
 ## What is left, in order
 
-1. The private answer file is at version 4: its "Release" section lists every
-   request as shipped, with the final prop names, read from the published
-   changelogs. The copy in the consumer's folder was still version 3 when this
-   was written; replacing it is a change in another repository and waits for the
-   maintainer's word. The maintainer has the message for the consumer's agent.
-   This programme is finished when the copy is replaced and the maintainer says
-   so, which is why `done_when` is not the pull request.
+1. Nothing is left to write for the consumer. The private answer file is at
+   version 4: its "Release" section lists every request as shipped, with the
+   final prop names, read from the published changelogs. The maintainer chose on
+   2026-12-31 to leave the copy in the consumer's folder at version 3, and has a
+   message that points the consumer's agent at the file here. What can still
+   come is a report from the consumer of something that does not hold in its
+   app. The maintainer says when this programme is finished, which is why
+   `done_when` is not the pull request.
 2. This note, the manifest, two notes under `docs/agent/scars/` and the edit to
    `.github/PIPELINES.md` (the two-day rule for a new trusted publisher) are in
    a pull request from the branch `docs/release-2026-12-31-notes`, if it is still
