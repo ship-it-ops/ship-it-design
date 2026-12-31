@@ -26,16 +26,27 @@ const SHOWN = [
 
 const CODE_BLOCK = /^```[^\n]*\n([\s\S]*?)^```[ \t]*$/gm;
 
-/** A first line that is a comment with a path and nothing else, in each of the three forms. */
-const PATH_COMMENT = /^(?:\/\/ (\S+)|\/\* (\S+) \*\/|<!-- (\S+) -->)$/;
+/** How a one-line comment starts and ends in the languages the guide shows. */
+const COMMENT_MARKS = [
+  ['// ', ''],
+  ['/* ', ' */'],
+  ['<!-- ', ' -->'],
+];
+
+/** The path in a line that is a comment with a path and nothing else, or undefined. */
+function pathIn(line) {
+  const marks = COMMENT_MARKS.find(([start, end]) => line.startsWith(start) && line.endsWith(end));
+  if (!marks) return undefined;
+  const text = line.slice(marks[0].length, line.length - marks[1].length);
+  return /^\S+$/.test(text) ? text : undefined;
+}
 
 /** The code blocks that are files of the app: the path, and the text under it. */
 function filesIn(blocks) {
   return blocks.flatMap((block) => {
     const [firstLine, ...rest] = block.split('\n');
-    const comment = PATH_COMMENT.exec(firstLine);
-    if (comment === null) return [];
-    return [{ file: comment[1] ?? comment[2] ?? comment[3], text: rest.join('\n').trim() }];
+    const file = pathIn(firstLine);
+    return file === undefined ? [] : [{ file, text: rest.join('\n').trim() }];
   });
 }
 
