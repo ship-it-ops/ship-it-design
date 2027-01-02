@@ -57,13 +57,8 @@ missing you are in another clone: ask the maintainer.
   - `bcee9a99625b` docs(agent): the private answer file has its release entry
   - `ee1c52e0cbf4` docs: record the release of 2026-12-31 and when a new trusted publisher expires
 - Working tree: 0 changed and 0 untracked outside `docs/agent/`, 1 under `docs/agent/`
-- Stashes: 2
-  - `stash@{0}: WIP on main: 52af924 DS upstream-gaps roadmap: fix JP Euro feedback across icons/tokens/ui/shipit/next (#103)`
-  - `stash@{1}: lint-staged automatic backup (555579b)`
-- Other worktrees: 3
-  - `/Users/mohamede/Repos/Ship-It-Ops/ship-it-design/.claude/worktrees/agent-ad9e562247ad1785d` on `worktree-agent-ad9e562247ad1785d`
-  - `/Users/mohamede/Repos/Ship-It-Ops/ship-it-design/.claude/worktrees/agent-ae1d099178647c9f1` on `worktree-agent-ae1d099178647c9f1`
-  - `/Users/mohamede/Repos/Ship-It-Ops/ship-it-design/.claude/worktrees/agent-aef555307f529a399` on `worktree-agent-aef555307f529a399`
+- Stashes: 2, neither from this work
+- Other worktrees: 3, left by earlier sessions under `.claude/worktrees/`
   <!-- state:end -->
 
 ## What is done
