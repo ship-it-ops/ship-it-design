@@ -64,12 +64,12 @@ export const SplitButton = forwardRef<HTMLDivElement, SplitButtonProps>(function
   // divider tracks light/dark theme.
   const dividerBorder =
     variant === 'primary'
-      ? 'border-r-on-primary/20'
+      ? 'border-e-on-primary/20'
       : variant === 'destructive'
-        ? 'border-r-err-fg/20'
+        ? 'border-e-err-fg/20'
         : variant === 'success'
-          ? 'border-r-ok-fg/20'
-          : 'border-r-border-strong';
+          ? 'border-e-ok-fg/20'
+          : 'border-e-border-strong';
   return (
     <div ref={ref} className={cn('inline-flex', className)} {...props}>
       <Button
@@ -77,7 +77,7 @@ export const SplitButton = forwardRef<HTMLDivElement, SplitButtonProps>(function
         size={size}
         onClick={onClick}
         disabled={disabled}
-        className={cn('rounded-r-none border-r', dividerBorder)}
+        className={cn('rounded-e-none border-e', dividerBorder)}
       >
         {children}
       </Button>
@@ -87,7 +87,7 @@ export const SplitButton = forwardRef<HTMLDivElement, SplitButtonProps>(function
         onClick={onMenu}
         disabled={disabled}
         aria-label={menuAriaLabel}
-        className="rounded-l-none px-2"
+        className="rounded-s-none px-2"
       >
         ▾
       </Button>

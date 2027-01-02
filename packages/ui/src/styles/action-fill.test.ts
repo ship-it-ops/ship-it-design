@@ -56,7 +56,7 @@ function leftoverAccent(source: string): Finding[] {
   const found: Finding[] = [];
   source.split('\n').forEach((text, index) => {
     if (
-      /(?:bg|border(?:-[trblxy])?|ring|outline|fill|stroke)-accent(?![-\w])|--color-accent\)/.test(
+      /(?:bg|border(?:-[trblxyse])?|ring|outline|fill|stroke)-accent(?![-\w])|--color-accent\)/.test(
         text,
       )
     ) {
@@ -203,19 +203,23 @@ describe('filled actions and "on" states', () => {
       'border-l-accent',
       'border-x-accent',
       'border-y-accent',
+      'border-s-accent',
+      'border-e-accent',
       'outline-accent',
       'fill-accent',
       'stroke-accent',
     ];
     const sample = forms.map((form) => `'data-[state=checked]:${form} border'`).join('\n');
     expect(leftoverAccent(sample).map((finding) => finding.line)).toEqual([
-      1, 2, 3, 4, 5, 6, 7, 8, 9,
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11,
     ]);
   });
 
   it('the scanner ignores the dim accent tint on a side border, an outline, a fill and a stroke', () => {
     expect(
-      leftoverAccent("'border-t-accent-dim outline-accent-dim fill-accent-dim stroke-accent-dim'"),
+      leftoverAccent(
+        "'border-t-accent-dim border-s-accent-dim border-e-accent-dim outline-accent-dim fill-accent-dim stroke-accent-dim'",
+      ),
     ).toEqual([]);
   });
 });
@@ -229,7 +233,7 @@ describe('primary role utilities', () => {
     'bg-on-primary',
     'text-err-fg',
     'text-ok-fg',
-    'border-r-on-primary/20',
+    'border-e-on-primary/20',
     'hover:bg-[color-mix(in_oklab,var(--color-primary),var(--color-on-primary)_10%)]',
   ];
   let css = '';

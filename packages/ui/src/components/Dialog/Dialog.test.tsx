@@ -213,6 +213,25 @@ describe('Dialog', () => {
       );
       expect(screen.queryByRole('button', { name: 'Close' })).not.toBeInTheDocument();
     });
+
+    it('sits in the top corner of the end side, the right in left-to-right', () => {
+      render(<Dialog open title="Confirm" closeButton />);
+      const close = screen.getByRole('button', { name: 'Close' });
+      expect(close).toHaveClass('absolute', 'top-4', 'end-4');
+      expect(close).not.toHaveClass('right-4');
+    });
+
+    it('keeps the title clear of it on the end side', () => {
+      render(<Dialog open title="Confirm" closeButton />);
+      const title = screen.getByRole('heading', { name: 'Confirm' });
+      expect(title).toHaveClass('pe-[24px]');
+      expect(title).not.toHaveClass('pr-[24px]');
+    });
+
+    it('leaves the title its full width when there is no close button', () => {
+      render(<Dialog open title="Confirm" />);
+      expect(screen.getByRole('heading', { name: 'Confirm' })).not.toHaveClass('pe-[24px]');
+    });
   });
 
   it('lets the caller choose where focus goes with onOpenAutoFocus', () => {

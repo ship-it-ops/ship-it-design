@@ -16,6 +16,14 @@ describe('Chip', () => {
     expect(screen.getByTestId('cicon')).toBeInTheDocument();
   });
 
+  it('pads its start and end sides, so the smaller padding stays beside the remove button', () => {
+    render(<Chip>filter</Chip>);
+    const chip = screen.getByText('filter');
+    expect(chip).toHaveClass('pe-[var(--chip-pr)]', 'ps-[var(--chip-pl)]');
+    expect(chip).not.toHaveClass('pr-[var(--chip-pr)]');
+    expect(chip).not.toHaveClass('pl-[var(--chip-pl)]');
+  });
+
   it('has no a11y violations', async () => {
     const { container } = render(<Chip onRemove={() => {}}>tag</Chip>);
     expect(await axe(container)).toHaveNoViolations();

@@ -21,6 +21,13 @@ describe('Avatar', () => {
     expect(screen.getByLabelText('Online')).toBeInTheDocument();
   });
 
+  it('puts the status indicator at the end side, the right in left-to-right', () => {
+    render(<Avatar name="X" status="ok" />);
+    const dot = screen.getByRole('img', { name: 'Online' });
+    expect(dot).toHaveClass('end-0', 'bottom-0');
+    expect(dot).not.toHaveClass('right-0');
+  });
+
   it('falls back to ? when name is empty', () => {
     render(<Avatar name="" />);
     expect(screen.getByText('?')).toBeInTheDocument();
@@ -65,6 +72,17 @@ describe('AvatarGroup', () => {
   it('shows visible avatars and overflow', () => {
     render(<AvatarGroup names={['A B', 'C D', 'E F', 'G H', 'I J']} max={3} />);
     expect(screen.getByLabelText('+2 more')).toBeInTheDocument();
+  });
+
+  it('overlaps each avatar after the first, and the overflow, from the start side', () => {
+    render(<AvatarGroup names={['A B', 'C D', 'E F']} max={2} size="md" />);
+    const overflow = screen.getByLabelText('+1 more');
+    const [first, second] = Array.from(overflow.parentElement!.children) as HTMLElement[];
+    // A `md` avatar is 32px wide and the next one covers 35% of it.
+    expect(first!.style.marginInlineStart).toBe('0px');
+    expect(second!.style.marginInlineStart).toBe('-11.2px');
+    expect(overflow.style.marginInlineStart).toBe('-11.2px');
+    for (const item of [first!, second!, overflow]) expect(item.style.marginLeft).toBe('');
   });
 
   it('has no a11y violations', async () => {

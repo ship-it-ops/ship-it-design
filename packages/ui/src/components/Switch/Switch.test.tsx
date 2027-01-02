@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 
+import { FLIP_IN_RTL } from '../../utils/direction';
 import { Field } from '../Field';
 import { Input } from '../Input';
 
@@ -41,6 +42,20 @@ describe('Switch', () => {
     expect(container.querySelector('input')!.parentElement).toHaveClass(
       '[&>input]:transform-none!',
     );
+  });
+
+  // The track looks the same mirrored, so mirroring it only turns the thumb's
+  // travel around: in right-to-left the thumb rests at the right and moves left.
+  it('mirrors the track in right-to-left, and leaves the thumb its left and its travel', () => {
+    render(<Switch label="Auto-refresh" />);
+    const track = screen.getByRole('switch', { name: 'Auto-refresh' });
+    expect(track).toHaveClass(FLIP_IN_RTL);
+    const thumb = track.querySelector('span')!;
+    expect(thumb).toHaveClass(
+      'left-[1px]',
+      'data-[state=checked]:translate-x-[var(--switch-travel-md)]',
+    );
+    expect(thumb).not.toHaveClass(FLIP_IN_RTL);
   });
 
   it('has no a11y violations', async () => {

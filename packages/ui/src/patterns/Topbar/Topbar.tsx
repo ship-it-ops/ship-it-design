@@ -3,6 +3,7 @@
 import { forwardRef, type HTMLAttributes, type MouseEventHandler, type ReactNode } from 'react';
 
 import { cn } from '../../utils/cn';
+import { FLIP_IN_RTL } from '../../utils/direction';
 import { Heading, type HeadingLevel } from '../../utils/Heading';
 
 /**
@@ -107,6 +108,8 @@ export const Topbar = forwardRef<HTMLElement, TopbarProps>(function Topbar(
             stroke="currentColor"
             strokeWidth="2"
             aria-hidden
+            // The chevron points to the start side: right in right-to-left.
+            className={FLIP_IN_RTL}
           >
             <path d="m15 18-6-6 6-6" />
           </svg>

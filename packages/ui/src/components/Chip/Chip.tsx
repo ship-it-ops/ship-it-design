@@ -44,7 +44,7 @@ export const Chip = forwardRef<HTMLSpanElement, ChipProps>(function Chip(
     : '';
   const structural = cn(
     'inline-flex items-center gap-[6px] font-sans rounded-full border',
-    'h-[var(--chip-h)] py-[var(--chip-py)] pr-[var(--chip-pr)] pl-[var(--chip-pl)] text-[length:var(--chip-text)]',
+    'h-[var(--chip-h)] py-[var(--chip-py)] pe-[var(--chip-pr)] ps-[var(--chip-pl)] text-[length:var(--chip-text)]',
   );
   const defaultPaint = 'bg-panel-2 text-text border-border';
 

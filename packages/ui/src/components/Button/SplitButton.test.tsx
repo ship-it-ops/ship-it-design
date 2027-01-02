@@ -35,6 +35,34 @@ describe('SplitButton', () => {
     buttons.forEach((b) => expect(b).toBeDisabled());
   });
 
+  it('squares the two segments where they meet, by the start and end sides', () => {
+    render(<SplitButton>Deploy</SplitButton>);
+    const main = screen.getByRole('button', { name: 'Deploy' });
+    const menu = screen.getByRole('button', { name: 'More actions' });
+    expect(main).toHaveClass('rounded-e-none');
+    expect(main).not.toHaveClass('rounded-r-none');
+    expect(menu).toHaveClass('rounded-s-none');
+    expect(menu).not.toHaveClass('rounded-l-none');
+  });
+
+  it.each([
+    ['primary', 'border-e-on-primary/20', 'border-r-on-primary/20'],
+    ['destructive', 'border-e-err-fg/20', 'border-r-err-fg/20'],
+    ['success', 'border-e-ok-fg/20', 'border-r-ok-fg/20'],
+    ['secondary', 'border-e-border-strong', 'border-r-border-strong'],
+    ['outline', 'border-e-border-strong', 'border-r-border-strong'],
+    ['ghost', 'border-e-border-strong', 'border-r-border-strong'],
+  ] as const)(
+    'draws the %s divider on the end side of the main segment',
+    (variant, divider, physical) => {
+      render(<SplitButton variant={variant}>Deploy</SplitButton>);
+      const main = screen.getByRole('button', { name: 'Deploy' });
+      expect(main).toHaveClass('border-e', divider);
+      expect(main).not.toHaveClass('border-r');
+      expect(main).not.toHaveClass(physical);
+    },
+  );
+
   it('has no a11y violations', async () => {
     const { container } = render(<SplitButton>Deploy</SplitButton>);
     expect(await axe(container)).toHaveNoViolations();

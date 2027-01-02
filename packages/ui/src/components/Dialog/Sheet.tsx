@@ -35,7 +35,7 @@ export const Sheet = forwardRef<HTMLDivElement, SheetProps>(function Sheet(
           aria-describedby={undefined}
           className={cn(
             'z-modal fixed bottom-0 left-1/2 -translate-x-1/2 p-5',
-            'bg-panel border-border-strong rounded-tl-lg rounded-tr-lg border-t shadow-lg outline-none',
+            'bg-panel border-border-strong rounded-t-lg border-t shadow-lg outline-none',
             'data-[state=open]:animate-[ship-slide-in-bottom_220ms_var(--easing-out)]',
           )}
           style={{ width }}

@@ -32,7 +32,7 @@ export const AvatarGroup = forwardRef<HTMLDivElement, AvatarGroupProps>(function
   return (
     <div ref={ref} className={cn('inline-flex', className)} {...props}>
       {visible.map((n, i) => (
-        <span key={`${n}-${i}`} style={{ marginLeft: i === 0 ? 0 : overlap }}>
+        <span key={`${n}-${i}`} style={{ marginInlineStart: i === 0 ? 0 : overlap }}>
           <Avatar name={n} size={size} />
         </span>
       ))}
@@ -43,7 +43,7 @@ export const AvatarGroup = forwardRef<HTMLDivElement, AvatarGroupProps>(function
           style={{
             width: dim,
             height: dim,
-            marginLeft: overlap,
+            marginInlineStart: overlap,
             fontSize: dim * 0.35,
           }}
         >

@@ -114,6 +114,17 @@ describe('Field', () => {
     expect(container.querySelector('label')).toBeNull();
   });
 
+  it('sets the asterisk of a required field off from the label on its start side', () => {
+    render(
+      <Field label="Email" required>
+        {(p) => <input {...p} />}
+      </Field>,
+    );
+    const asterisk = screen.getByText('*');
+    expect(asterisk).toHaveClass('ms-1');
+    expect(asterisk).not.toHaveClass('ml-1');
+  });
+
   it('has no a11y violations', async () => {
     const { container } = render(
       <Field label="Workspace" hint="Lowercase only">
