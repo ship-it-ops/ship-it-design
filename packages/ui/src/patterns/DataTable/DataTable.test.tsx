@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 
 import { Drawer } from '../../components/Dialog';
+import { DirectionProvider } from '../../components/DirectionProvider';
 import { Anchor, LinkProvider, type LinkComponentProps } from '../../components/LinkProvider';
 import { isQuietFocus } from '../../utils/quiet-focus';
 import { TAP_AREA } from '../../utils/tap-area';
@@ -1445,10 +1446,34 @@ describe('DataTable', () => {
     it('pushes the placeholder bar to the right in a right-aligned column only', () => {
       render(<DataTable data={twoRows} columns={columns} rowKey={(r) => r.id} loading />);
       for (const row of bodyRows()) {
-        // `name` is left-aligned by default and `deploys` is right-aligned.
+        // `name` is start-aligned by default and `deploys` is right-aligned.
         const [nameCell, , deploysCell] = within(row).getAllByRole('cell');
         expect(nameCell!.querySelector('[aria-hidden="true"]')).not.toHaveClass('ml-auto');
         expect(deploysCell!.querySelector('[aria-hidden="true"]')).toHaveClass('ml-auto');
+      }
+    });
+
+    it('puts the placeholder bar on the side each column aligns to', () => {
+      const aligned: DataTableColumn<Row>[] = [
+        { key: 'none', header: 'None', cell: (r) => r.name },
+        { key: 'start', header: 'Start', cell: (r) => r.name, align: 'start' },
+        { key: 'end', header: 'End', cell: (r) => r.name, align: 'end' },
+        { key: 'left', header: 'Left', cell: (r) => r.name, align: 'left' },
+        { key: 'right', header: 'Right', cell: (r) => r.name, align: 'right' },
+        { key: 'center', header: 'Center', cell: (r) => r.name, align: 'center' },
+      ];
+      render(<DataTable data={twoRows} columns={aligned} rowKey={(r) => r.id} loading />);
+      /** The margin classes that push a bar to a side. */
+      const margins = ['ms-auto', 'me-auto', 'ml-auto', 'mr-auto', 'mx-auto'];
+      for (const row of bodyRows()) {
+        const pushed = within(row)
+          .getAllByRole('cell')
+          .map((cell) => {
+            const bar = cell.querySelector('[aria-hidden="true"]')!;
+            return margins.filter((margin) => bar.classList.contains(margin));
+          });
+        // A bar with no margin sits at the start. `left` and `right` keep their side.
+        expect(pushed).toEqual([[], [], ['ms-auto'], ['mr-auto'], ['ml-auto'], ['mx-auto']]);
       }
     });
 
@@ -1495,7 +1520,7 @@ describe('DataTable', () => {
       expect(screen.queryByText('Payments')).toBeNull();
       for (const row of placeholders) {
         const [nameCell, ownerCell, deploysCell] = within(row).getAllByRole('cell');
-        expect(ownerCell).toHaveClass('px-3', 'py-[10px]', 'text-left', 'hidden', 'md:table-cell');
+        expect(ownerCell).toHaveClass('px-3', 'py-[10px]', 'text-start', 'hidden', 'md:table-cell');
         expect(nameCell).not.toHaveClass('hidden');
         expect(deploysCell).toHaveClass('text-right');
       }
@@ -1654,7 +1679,7 @@ describe('DataTable', () => {
       }
     });
 
-    it.each(['left', 'center', 'right'] as const)(
+    it.each(['start', 'end', 'left', 'center', 'right'] as const)(
       'keeps the tap area of a %s-aligned last sort button inside a flush table',
       (align) => {
         const short: DataTableColumn<Row>[] = [
@@ -1663,9 +1688,13 @@ describe('DataTable', () => {
         ];
         const { rerender } = render(<DataTable {...props} columns={short} flush />);
         const [first, last] = screen.getAllByRole('button');
-        expect(last).toHaveClass('after:right-0', 'after:left-auto', 'after:translate-x-0');
-        expect(last).toHaveClass('rtl:after:right-auto', 'rtl:after:left-0');
+        // From the end edge, which is the left one in a right-to-left table.
+        expect(last).toHaveClass('after:end-0', 'after:start-auto', 'after:translate-x-0');
         expect(last).not.toHaveClass('after:left-1/2');
+        // No class of one direction only: the logical pair follows the table.
+        expect(Array.from(last!.classList).filter((token) => /^(rtl|ltr):/.test(token))).toEqual(
+          [],
+        );
         expect(first).toHaveClass('after:left-1/2');
 
         rerender(<DataTable {...props} columns={short} />);
@@ -1857,6 +1886,73 @@ describe('DataTable', () => {
     });
   });
 
+  describe('align', () => {
+    /** A column with no `align`, then one for each value; the class each gives its cells. */
+    const aligned: DataTableColumn<Row>[] = [
+      { key: 'none', header: 'None', cell: (r) => r.name },
+      { key: 'start', header: 'Start', cell: (r) => r.name, align: 'start' },
+      { key: 'end', header: 'End', cell: (r) => r.name, align: 'end' },
+      { key: 'left', header: 'Left', cell: (r) => r.name, align: 'left' },
+      { key: 'right', header: 'Right', cell: (r) => r.name, align: 'right' },
+      { key: 'center', header: 'Center', cell: (r) => r.name, align: 'center' },
+    ];
+    const expected = [
+      'text-start',
+      'text-start',
+      'text-end',
+      'text-left',
+      'text-right',
+      'text-center',
+    ];
+
+    /** The text-alignment classes of each of `cells`. */
+    function alignmentsOf(cells: HTMLElement[]) {
+      return cells.map((cell) =>
+        Array.from(cell.classList).filter((token) =>
+          /^text-(start|end|left|right|center)$/.test(token),
+        ),
+      );
+    }
+
+    it('starts a column with no align at the start, and follows the direction for start and end', () => {
+      render(<DataTable data={rows} columns={aligned} rowKey={(r) => r.id} />);
+      const [none, start, end] = bodyCells(0);
+      expect(none).toHaveClass('text-start');
+      expect(none).not.toHaveClass('text-left');
+      expect(start).toHaveClass('text-start');
+      expect(end).toHaveClass('text-end');
+      expect(end).not.toHaveClass('text-right');
+    });
+
+    it('keeps left, right and center on their side', () => {
+      render(<DataTable data={rows} columns={aligned} rowKey={(r) => r.id} />);
+      const [, , , left, right, center] = bodyCells(0);
+      expect(left).toHaveClass('text-left');
+      expect(left).not.toHaveClass('text-start');
+      expect(right).toHaveClass('text-right');
+      expect(right).not.toHaveClass('text-end');
+      expect(center).toHaveClass('text-center');
+    });
+
+    it('aligns the header cell, every body cell and every placeholder cell of a column alike', () => {
+      const { rerender } = render(<DataTable data={rows} columns={aligned} rowKey={(r) => r.id} />);
+      const one = expected.map((token) => [token]);
+      expect(alignmentsOf(screen.getAllByRole('columnheader'))).toEqual(one);
+      for (const index of rows.keys()) expect(alignmentsOf(bodyCells(index))).toEqual(one);
+
+      rerender(<DataTable data={rows} columns={aligned} rowKey={(r) => r.id} loading />);
+      expect(screen.getAllByRole('row')).toHaveLength(6);
+      for (const index of [0, 4]) expect(alignmentsOf(bodyCells(index))).toEqual(one);
+    });
+
+    it('starts the header cell of the selection column at the start', () => {
+      render(<DataTable data={rows} columns={columns} rowKey={(r) => r.id} selectable />);
+      const header = screen.getByRole('checkbox', { name: 'Select all rows' }).closest('th');
+      expect(header).toHaveClass('text-start');
+      expect(header).not.toHaveClass('text-left');
+    });
+  });
+
   describe('sort mark', () => {
     /** The slot in a sort button that holds its mark: its only hidden child. */
     function markOf(name: string) {
@@ -1900,6 +1996,54 @@ describe('DataTable', () => {
         markOf(name).previousSibling ? 'after' : 'before',
       );
       expect(sides).toEqual(['after', 'before', 'after']);
+    });
+
+    /** One sortable column for each value of `align`, named by it. */
+    const alignedColumns: DataTableColumn<Row>[] = [
+      { key: 'start', header: 'Start', accessor: (r) => r.name, align: 'start' },
+      { key: 'end', header: 'End', accessor: (r) => r.name, align: 'end' },
+      { key: 'left', header: 'Left', accessor: (r) => r.name, align: 'left' },
+      { key: 'right', header: 'Right', accessor: (r) => r.name, align: 'right' },
+      { key: 'center', header: 'Center', accessor: (r) => r.name, align: 'center' },
+    ];
+
+    /** Where the mark of each of `alignedColumns` is, relative to its header's text. */
+    function markSides() {
+      return Object.fromEntries(
+        ['Start', 'End', 'Left', 'Right', 'Center'].map((name) => [
+          name,
+          markOf(name).previousSibling ? 'after' : 'before',
+        ]),
+      );
+    }
+
+    it('goes before the text of a column that ends at the end of the line: end, and right in a left-to-right table', () => {
+      render(<DataTable data={rows} columns={alignedColumns} rowKey={(r) => r.id} />);
+      expect(markSides()).toEqual({
+        Start: 'after',
+        End: 'before',
+        Left: 'after',
+        Right: 'before',
+        Center: 'after',
+      });
+    });
+
+    it('goes before the text of an end-aligned and of a left-aligned column in a right-to-left table', () => {
+      render(
+        <div dir="rtl">
+          <DirectionProvider dir="rtl">
+            <DataTable data={rows} columns={alignedColumns} rowKey={(r) => r.id} />
+          </DirectionProvider>
+        </div>,
+      );
+      // There the line ends at the left, so a right-aligned header ends where the line starts.
+      expect(markSides()).toEqual({
+        Start: 'after',
+        End: 'before',
+        Left: 'before',
+        Right: 'after',
+        Center: 'after',
+      });
     });
 
     it('is absent from a column without an accessor', () => {

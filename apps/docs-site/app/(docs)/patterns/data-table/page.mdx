@@ -350,8 +350,10 @@ Each column is an object describing one column of the table.
   returns the sort key for `row`. A blank (`null`, `undefined`, `''`
   or `NaN`) sorts last in both directions. When omitted, the column is
   not sortable.
-- **`align?: 'left' | 'right' | 'center'`** — horizontal alignment for
-  both header and data cells in the column.
+- **`align?: 'left' | 'right' | 'center' | 'start' | 'end'`** —
+  horizontal alignment for both header and data cells in the column.
+  `'start'` and `'end'` follow the reading direction, while `'left'`
+  and `'right'` always mean that side; the default is `'start'`.
 - **`width?: number | string`** — explicit width; numbers are treated
   as pixels.
 - **`hideBelow?: 'sm' | 'md' | 'lg' | 'xl'`** — hides the column's

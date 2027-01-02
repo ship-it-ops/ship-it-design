@@ -125,10 +125,12 @@ export interface ComparisonTableProps {
   headerSize?: 'sm' | 'md' | 'lg';
   /**
    * Horizontal alignment for option columns — affects both the header cell
-   * and data cells in option columns. The row-header (feature-name) column
-   * always stays left-aligned. Default `'left'`.
+   * and data cells in option columns. `'start'` follows the reading
+   * direction: the left of a left-to-right page and the right of a
+   * right-to-left one. `'left'` always means the left. The row-header
+   * (feature-name) column always stays start-aligned. Default `'start'`.
    */
-  headerAlign?: 'left' | 'center';
+  headerAlign?: 'left' | 'center' | 'start';
   /**
    * Lift the featured column visually: stronger header background, top + side
    * accent borders, larger padding, and a soft shadow. Pair with
@@ -168,11 +170,13 @@ const iconSizePx = {
 const colAlignClass = {
   left: 'text-left',
   center: 'text-center',
+  start: 'text-start',
 } as const;
 
 const headerRowJustify = {
   left: '',
   center: 'justify-center',
+  start: '',
 } as const;
 
 function renderOptionIcon(icon: ComparisonOption['icon'], size: number): ReactNode {
@@ -314,7 +318,7 @@ export function ComparisonTable(props: ComparisonTableProps & { ref?: Ref<HTMLTa
     density = 'comfortable',
     stickyHeader,
     headerSize = 'md',
-    headerAlign = 'left',
+    headerAlign = 'start',
     prominentFeatured,
     showFeaturedBadge = true,
     className,
@@ -424,7 +428,7 @@ export function ComparisonTable(props: ComparisonTableProps & { ref?: Ref<HTMLTa
                 <th
                   colSpan={totalCols}
                   scope="rowgroup"
-                  className="bg-panel-2/50 text-text-dim border-border text-eyebrow border-y px-3 py-2 text-left font-mono font-medium tracking-[1.4px] uppercase"
+                  className="bg-panel-2/50 text-text-dim border-border text-eyebrow border-y px-3 py-2 text-start font-mono font-medium tracking-[1.4px] uppercase"
                 >
                   {group.name}
                 </th>
@@ -438,7 +442,7 @@ export function ComparisonTable(props: ComparisonTableProps & { ref?: Ref<HTMLTa
                   <th
                     scope="row"
                     className={cn(
-                      'text-body px-3 text-left align-top font-medium',
+                      'text-body px-3 text-start align-top font-medium',
                       densityRow[density],
                     )}
                   >
