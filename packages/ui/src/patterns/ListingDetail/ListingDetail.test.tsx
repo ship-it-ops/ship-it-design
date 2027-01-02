@@ -61,6 +61,17 @@ describe('ListingDetail', () => {
     expect(screen.getAllByRole('dialog')).toHaveLength(2);
   });
 
+  // jsdom has no layout and loads no Tailwind CSS, so the classes are asserted.
+  it('pins the photo viewer button to the top start corner of the photo and the close button to the top end corner of the dialog, whichever sides those are', () => {
+    render(<ListingDetail open photos={photos} title="Tesla" price="$89" />);
+    const viewer = screen.getByRole('button', { name: 'Open photo viewer' });
+    expect(viewer).toHaveClass('absolute', 'top-3', 'start-3');
+    expect(viewer).not.toHaveClass('left-3');
+    const close = screen.getByRole('button', { name: 'Close listing details' });
+    expect(close).toHaveClass('absolute', 'top-3', 'end-3');
+    expect(close).not.toHaveClass('right-3');
+  });
+
   it('renders feature chips with icons', () => {
     render(
       <ListingDetail
@@ -185,6 +196,29 @@ describe('ListingDetail', () => {
         />,
       );
       expect(screen.getByText('Available').closest('.absolute')).toHaveClass('bg-panel');
+    });
+
+    it('pins the flag to the top start corner of the photo, and the photo counter and the photo viewer button to its end corners, whichever sides those are', () => {
+      render(
+        <ListingDetail
+          variant="spec"
+          open
+          photos={photos}
+          title="Chevrolet Corvette Stingray"
+          price="$250"
+          flag={{ label: 'Available', tone: 'ok' }}
+        />,
+      );
+      const flag = screen.getByText('Available').closest('.absolute');
+      expect(flag).toHaveClass('top-3', 'start-3');
+      expect(flag).not.toHaveClass('left-3');
+      const counter = screen.getByText('1 / 3');
+      expect(counter).toHaveClass('absolute', 'top-3', 'end-3');
+      expect(counter).not.toHaveClass('right-3');
+      const viewer = screen.getByRole('button', { name: 'Open photo viewer' });
+      expect(viewer).toHaveClass('absolute', 'end-3', 'bottom-3');
+      expect(viewer).not.toHaveClass('right-3');
+      expect(viewer).not.toHaveClass('start-3');
     });
 
     it('renders flag, category, meta, specs, and the bottom CTA', () => {

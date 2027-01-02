@@ -48,6 +48,31 @@ describe('ActivityTimeline', () => {
     expect(screen.getByText('+ 12 commits')).toBeInTheDocument();
   });
 
+  // jsdom has no layout and loads no Tailwind CSS, so the classes are asserted.
+  it('draws the rail and the markers at the start of the list, whichever side that is', () => {
+    render(<ActivityTimeline events={EVENTS} relativeNow={NOW} />);
+    const list = screen.getByRole('list');
+    expect(list).toHaveClass('ps-6', 'before:absolute', 'before:start-[7px]');
+    expect(list).not.toHaveClass('pl-6');
+    expect(list).not.toHaveClass('before:left-[7px]');
+    const items = screen.getAllByRole('listitem');
+    expect(items).toHaveLength(2);
+    for (const item of items) {
+      // The marker is decoration, so it has no role: it is the first thing in an item.
+      const marker = item.firstElementChild;
+      expect(marker).toHaveClass('absolute', '-start-6');
+      expect(marker).not.toHaveClass('-left-6');
+    }
+  });
+
+  it('pushes the time of an event to the end of its row, whichever side that is', () => {
+    render(<ActivityTimeline events={EVENTS} relativeNow={NOW} />);
+    for (const time of [screen.getByText('30m ago'), screen.getByText('1d ago')]) {
+      expect(time).toHaveClass('ms-auto');
+      expect(time).not.toHaveClass('ml-auto');
+    }
+  });
+
   it('has no a11y violations', async () => {
     const { container } = render(<ActivityTimeline events={EVENTS} relativeNow={NOW} />);
     expect(await axe(container)).toHaveNoViolations();

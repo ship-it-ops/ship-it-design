@@ -371,7 +371,7 @@ export const ListingDetail = forwardRef<HTMLDivElement, ListingDetailProps>(func
 
                 {/* The flag is a tint: an opaque surface keeps the photo from showing through. */}
                 {isSpec && flag ? (
-                  <div className="bg-panel pointer-events-none absolute top-3 left-3 z-10 flex rounded-full">
+                  <div className="bg-panel pointer-events-none absolute start-3 top-3 z-10 flex rounded-full">
                     <span
                       className={cn(
                         'text-caption inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-medium',
@@ -391,7 +391,7 @@ export const ListingDetail = forwardRef<HTMLDivElement, ListingDetailProps>(func
                   aria-label="Open photo viewer"
                   className={cn(
                     'bg-panel/85 hover:bg-panel border-border text-text-muted hover:text-text focus-visible:ring-focus-ring absolute z-10 inline-grid h-8 w-8 cursor-pointer place-items-center rounded-full border shadow-sm backdrop-blur outline-none focus-visible:ring-[3px]',
-                    isSpec ? 'right-3 bottom-3' : 'top-3 left-3',
+                    isSpec ? 'end-3 bottom-3' : 'start-3 top-3',
                   )}
                 >
                   <Glyph icon={maximizeGlyph} size={14} />
@@ -401,7 +401,7 @@ export const ListingDetail = forwardRef<HTMLDivElement, ListingDetailProps>(func
                   <div
                     aria-hidden
                     className={cn(
-                      'text-mono pointer-events-none absolute top-3 right-3 z-10 rounded-full bg-black/55 px-2.5 py-1 font-mono text-white backdrop-blur',
+                      'text-mono pointer-events-none absolute end-3 top-3 z-10 rounded-full bg-black/55 px-2.5 py-1 font-mono text-white backdrop-blur',
                       cls.photoCounter,
                     )}
                   >
@@ -609,7 +609,7 @@ export const ListingDetail = forwardRef<HTMLDivElement, ListingDetailProps>(func
               type="button"
               aria-label="Close listing details"
               className={cn(
-                'bg-panel-2 hover:bg-panel-2/80 text-text-muted hover:text-text border-border focus-visible:ring-focus-ring absolute top-3 right-3 inline-grid h-9 w-9 cursor-pointer place-items-center rounded-full border outline-none focus-visible:ring-[3px]',
+                'bg-panel-2 hover:bg-panel-2/80 text-text-muted hover:text-text border-border focus-visible:ring-focus-ring absolute end-3 top-3 inline-grid h-9 w-9 cursor-pointer place-items-center rounded-full border outline-none focus-visible:ring-[3px]',
                 TAP_AREA,
                 cls.close,
               )}

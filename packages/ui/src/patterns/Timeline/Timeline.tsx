@@ -49,8 +49,8 @@ export const Timeline = forwardRef<HTMLOListElement, TimelineProps>(function Tim
     <ol
       ref={ref}
       className={cn(
-        'relative pl-6',
-        'before:bg-border before:absolute before:top-[6px] before:bottom-[6px] before:left-[7px] before:w-px',
+        'relative ps-6',
+        'before:bg-border before:absolute before:start-[7px] before:top-[6px] before:bottom-[6px] before:w-px',
         className,
       )}
       {...props}
@@ -94,7 +94,7 @@ export const TimelineItem = forwardRef<HTMLLIElement, TimelineItemProps>(functio
       <span
         aria-hidden
         className={cn(
-          'bg-bg absolute top-[4px] -left-6 h-[14px] w-[14px] rounded-full border-2',
+          'bg-bg absolute -start-6 top-[4px] h-[14px] w-[14px] rounded-full border-2',
           ringClass[tone],
         )}
       />

@@ -125,7 +125,7 @@ export const DatePicker = forwardRef<HTMLButtonElement, DatePickerProps>(functio
           aria-label={label}
           aria-labelledby={labelledBy}
           className={cn(
-            'bg-panel text-text flex cursor-pointer items-center gap-2 border text-left outline-none',
+            'bg-panel text-text flex cursor-pointer items-center gap-2 border text-start outline-none',
             size
               ? [FIELD_SIZE_CLASSES[size], 'rounded-[var(--field-radius)]']
               : 'min-h-[var(--picker-min-h)] rounded-md px-3 py-2 text-[length:var(--field-text-md)]',

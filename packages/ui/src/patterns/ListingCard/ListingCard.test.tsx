@@ -187,6 +187,19 @@ describe('ListingCard', () => {
     expect(screen.getByText('Verified host').closest('.absolute')).toHaveClass('bg-panel');
   });
 
+  // jsdom has no layout and loads no Tailwind CSS, so the classes are asserted.
+  it('pins the verified badge to the top start corner of the photo and the favorite button to the top end corner, whichever sides those are', () => {
+    render(
+      <ListingCard photos={photos} title="Loft" price="$100" verified onFavorite={() => {}} />,
+    );
+    const badge = screen.getByText('Verified host').closest('.absolute');
+    expect(badge).toHaveClass('top-3', 'start-3');
+    expect(badge).not.toHaveClass('left-3');
+    const favorite = screen.getByRole('button', { name: 'Save to favorites' });
+    expect(favorite).toHaveClass('absolute', 'top-3', 'end-3');
+    expect(favorite).not.toHaveClass('right-3');
+  });
+
   describe('variant="spec"', () => {
     it('draws the flag on an opaque surface, not on the photo', () => {
       render(
@@ -199,6 +212,24 @@ describe('ListingCard', () => {
         />,
       );
       expect(screen.getByText('Available').closest('.absolute')).toHaveClass('bg-panel');
+    });
+
+    it('pins the flag to the top start corner of the photo and the photo counter to the top end corner, whichever sides those are', () => {
+      render(
+        <ListingCard
+          variant="spec"
+          photos={photos}
+          title="Chevrolet Corvette Stingray"
+          price="$250"
+          flag={{ label: 'Available', tone: 'ok' }}
+        />,
+      );
+      const flag = screen.getByText('Available').closest('.absolute');
+      expect(flag).toHaveClass('top-3', 'start-3');
+      expect(flag).not.toHaveClass('left-3');
+      const counter = screen.getByText('1 / 2');
+      expect(counter).toHaveClass('absolute', 'top-3', 'end-3');
+      expect(counter).not.toHaveClass('right-3');
     });
 
     it('renders flag, category, meta, specs, and the CTA', () => {

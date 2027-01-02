@@ -117,6 +117,14 @@ describe('DatePicker', () => {
     render(<DatePicker />);
     expect(screen.getByRole('button')).toHaveAccessibleName('Pick a date');
   });
+
+  // jsdom has no layout and loads no Tailwind CSS, so the classes are asserted.
+  it('aligns the text of the trigger to the start, whichever side that is', () => {
+    render(<DatePicker />);
+    const trigger = screen.getByRole('button', { name: 'Pick a date' });
+    expect(trigger).toHaveClass('text-start');
+    expect(trigger).not.toHaveClass('text-left');
+  });
 });
 
 describe('DatePicker in a Field', () => {
