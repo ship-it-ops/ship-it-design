@@ -1,5 +1,26 @@
 # @ship-it-ui/cytoscape
 
+## 0.0.24
+
+### Patch Changes
+
+- Updated dependencies [23d91f4]
+- Updated dependencies [23d91f4]
+- Updated dependencies [23d91f4]
+- Updated dependencies [23d91f4]
+- Updated dependencies [23d91f4]
+- Updated dependencies [23d91f4]
+- Updated dependencies [23d91f4]
+- Updated dependencies [23d91f4]
+- Updated dependencies [23d91f4]
+- Updated dependencies [23d91f4]
+- Updated dependencies [23d91f4]
+- Updated dependencies [23d91f4]
+- Updated dependencies [23d91f4]
+- Updated dependencies [23d91f4]
+  - @ship-it-ui/ui@0.0.24
+  - @ship-it-ui/shipit@0.0.25
+
 ## 0.0.23
 
 ### Patch Changes

@@ -1,5 +1,128 @@
 # @ship-it-ui/ui
 
+## 0.0.24
+
+### Patch Changes
+
+- 23d91f4: Behaviour change: on a right-to-left page, the Left and Right arrow keys of `Tree`, `Calendar`, `SwatchGroup` and `Rating` follow the reading direction, and an `OTP` code reads left to right. A left-to-right page is unchanged.
+
+  In a `Tree`, Left opens a closed branch or moves to its first child, and Right closes it or moves to the parent. Its rows are indented from the right, and the marker of a closed branch points left.
+
+  In a `Calendar`, and so in `DatePicker` and `DateRangePicker`, Left moves to the day after and Right to the day before, which is where the mirrored week grid draws them.
+
+  In `SwatchGroup` and `Rating`, Left selects the next one and Right the previous one. Up and Down are unchanged.
+
+  These keys follow the direction drawn at the component, so they are also right in a right-to-left region of a left-to-right page, and in a left-to-right region of a right-to-left one.
+
+  The boxes of an `OTP` run left to right in both directions, as digits do in right-to-left text, and its arrow keys are unchanged: Left is the box on the left. Under `<html dir="rtl">` or a right-to-left `DirectionProvider` the group stands at the right of its row, the side reading begins on. A `justify-` class in `className` places it elsewhere.
+
+- 23d91f4: Behaviour change: on a right-to-left page, `Carousel` scrolls to its slides and counts them, and the arrow keys and buttons of `Lightbox` follow the reading direction. A left-to-right page is unchanged.
+
+  A `Carousel` used to stay on its first frame, which in a looping one is a copy of the last slide, and to report negative indexes. It now scrolls to the slide it is asked for, and `onIndexChange` gets indexes from 0 to the last slide. Its previous button is at the start side, the right, and its next button at the end side, and their carets are mirrored: the previous one points right and the next one left.
+
+  In a `Lightbox`, Left shows the next photo and Right the previous one. Its previous button is at the start side and its next and close buttons at the end side, with the carets mirrored in the same way. A lightbox is drawn in `<body>`, outside whatever opened it, so it follows `dir` on `<html>`, not the direction of the region it was opened from.
+
+  `ListingCard` shows its photos in a `Carousel`, and `ListingDetail` in a `Carousel` and a `Lightbox`, so both change with them.
+
+- 23d91f4: `cn()` now treats a left/right class (`ml-4`), its start/end twin (`ms-4`) and the class for both sides (`mx-4`) as the same slot, so the later one wins. This covers margins, padding, insets, border widths and colours, rounded corners, and scroll margins and padding.
+
+  Behaviour change: a both-sides class passed in `className` (`px-2`, `mx-0`, `inset-x-0`, `border-x-0`) now replaces a component's start/end class, and a start/end class passed in (`ms-2`) replaces a component's left/right one; in both cases the two used to stay and the component's won. A left/right class passed in (`pl-4`) replaces a component's start/end class too: on a left-to-right page it already won, and the difference shows on a right-to-left page, where the component's class used to stay on the other side. It shows today where a component's classes are already logical, such as the radio item of a menu and the rows of a sortable list.
+
+- 23d91f4: Behaviour change: on a right-to-left page, `Avatar`, `AvatarGroup`, `SplitButton`, `Chip`, `Dialog`, `Field`, `Switch`, `BackLink` and the back button of `Topbar` are mirrored. A left-to-right page is unchanged.
+
+  The status dot of an `Avatar` sits at its bottom left. The avatars of an `AvatarGroup` overlap evenly: the first two used to stand apart, and the last one stuck out of the group.
+
+  The two segments of a `SplitButton` are square where they meet, with the divider between them, and round at the outer corners. It used to be the other way round.
+
+  A `Chip` has its larger padding at the start and its smaller one at the end, where the remove button is, as on a left-to-right page.
+
+  The close button of a `Dialog` is in the top left corner, and a long title stays clear of it on that side.
+
+  The asterisk of a required `Field` keeps its gap from the label. It used to touch it.
+
+  The thumb of a `Switch` rests at the right and moves left when it is turned on.
+
+  The default arrow of a `BackLink` and the back arrow of a touch `Topbar` point right, towards the side reading begins on. An `icon` you give a `BackLink` is drawn as you made it.
+
+- 23d91f4: `DirectionProvider` and `useDirection` are new: one setting for the reading direction. The library reads `dir` on `<html>`, so an app rendered in the browser sets `<html dir="rtl">` and nothing else, and a later change of the attribute is followed. A server cannot read the attribute and renders left-to-right, so a server-rendered right-to-left app wraps itself in `<DirectionProvider dir="rtl">` as well as setting `dir` on `<html>`. The provider tells the components the direction; it does not turn the page, which is what `dir` does. A region that reads the other way takes a provider of its own, inside an element with that `dir`.
+
+  `useDirection()` returns `'ltr'` or `'rtl'` for your own components: the `dir` of the nearest provider, else `'rtl'` when `<html>` has `dir="rtl"`, else `'ltr'` (`dir="auto"` counts as left-to-right). Given a direction, `useDirection(dir)` returns it.
+
+  The stylesheet declares `--ship-dir`: `1` at the root and under `dir="ltr"`, `-1` under `dir="rtl"`, the nearest attribute winning. It is there for what CSS cannot mirror by itself, such as a glyph or a keyframe. Read it with a fallback: `var(--ship-dir,1)`.
+
+  In development the outermost `DirectionProvider` renders one hidden `<span>` before its children, to check the direction around it, and warns in the console when the page is drawn the other way there. A provider whose only child is `<html>` renders no `<span>` and makes no check. A provider for one region goes inside an element that can hold a `<span>`, so not directly inside a table row or a `<select>`. A production build renders no element.
+
+- 23d91f4: `Drawer` and `FormDrawer` take `side="start"` and `side="end"`, which follow the reading direction, and their default is now `end` where it was `right`. On a left-to-right page the end side is the right, so a drawer with no `side` opens where it did. `side="left"` and `side="right"` always mean that side, in either direction. The stylesheet has two keyframes for the new sides, `ship-slide-in-start` and `ship-slide-in-end`.
+
+  Behaviour change: on a right-to-left page, a drawer with no `side` opens on the left, and the actions in its header stay beside the close button. On such a page toasts sit in the bottom-left corner, slide in from the left and are swiped away to the left, with their coloured edge on the right. The swipe follows the `DirectionProvider` around the `ToastProvider`, else `dir` on `<html>`. On such a page the bar of an indeterminate `Progress` moves from right to left.
+
+  Behaviour change: the `DrawerSide` type has two more members, `'start'` and `'end'`. An app that builds a `Record<DrawerSide, …>` adds those two keys.
+
+- 23d91f4: Behaviour change: on a right-to-left page, `Select`, `DropdownMenu`, `ContextMenu` and `Menubar` follow the page's direction. They take it from the `DirectionProvider` around them, else from `dir` on `<html>`; a `dir` prop still wins. On such a page the trigger and the list of a `Select`, and the open menu of the other three, are now written right-to-left, where they used to be left-to-right whatever the page said, and in a `Menubar` the left arrow now moves to the next menu and the right arrow to the previous one. The tick of a `MenuCheckboxItem` is on the start side of the item, as the tick of a `MenuRadioItem` already was.
+
+  `SelectRoot`, `DropdownMenu`, `DropdownMenuRoot`, `ContextMenu` and `ContextMenuRoot` are now components around the Radix root, with the same props. They used to be the Radix root itself.
+
+  Behaviour change: Radix's own `DirectionProvider` no longer reaches `Select`, `DropdownMenu`, `ContextMenu` and `Menubar`. Use the `DirectionProvider` of this package instead, or set `dir` on `<html>`.
+
+- 23d91f4: Behaviour change: on a right-to-left page, `NavBar`, `Sidebar`, `NavItem`, `NavSection` and the phone drawer of `AppShell` sit on the side reading begins on. A left-to-right page is unchanged.
+
+  The menu of a horizontal `NavBar` follows the page's direction. It takes it from the `DirectionProvider` around it, else from `dir` on `<html>`; a `dir` prop of `ltr` or `rtl` on the `NavBar` still wins. Inside `<html dir="rtl">` the menu used to be written left-to-right, and its arrow keys moved as on a left-to-right page. Now it is written right-to-left: the left arrow moves to the next item and the right arrow to the previous one, and a dropdown opens under the right end of the menu.
+
+  The phone drawer of a `NavBar` and of an `AppShell` opens on the right.
+
+  A vertical `NavBar` and a `Sidebar` have their border on the left edge, towards the page. The nested list of a `NavBar` group, and the body of a `NavSection` with an `indent`, are indented from the right with their rule on that side. The text of a `NavItem` that is a button, of a `NavBar` group or dropdown item, and of a collapsible `NavSection` heading is aligned to the right.
+
+  The marker of a closed `NavBar` group and of a closed `NavSection` points left, and the icon of the collapse button of an `AppShell` is mirrored.
+
+  In a collapsed rail the tooltip of a `NavItem` opens on the left of the item, away from the rail's edge. It follows the `DirectionProvider` around the item, else `dir` on `<html>`.
+
+  Behaviour change: Radix's own `DirectionProvider` no longer reaches the menu of a `NavBar`. Use the `DirectionProvider` of this package instead, or set `dir` on `<html>`.
+
+- 23d91f4: Behaviour change: on a right-to-left page, `Alert`, `Banner`, `CommandPalette`, `FilterPanel`, `OnboardingChecklist`, `PriceBreakdown`, `Progress`, `RecordCard`, `RecordRow` and `TabBar` are mirrored. A left-to-right page is unchanged.
+
+  In an `Alert`, the coloured rule of the tone is on the right edge, where reading begins, and the gap before the `action` is on its right.
+
+  In a `Banner`, the `action` is pushed to the left end of the row.
+
+  In a `CommandPalette`, the text of an option is aligned to the right. The panel stays centred.
+
+  In a `FilterPanel`, the reset button and the count of each option are at the left end of their rows, a facet heading is aligned to the right, and the marker of a closed facet points left.
+
+  In an `OnboardingChecklist`, the progress label is at the left end of the header and the text of an item is aligned to the right.
+
+  In a `PriceBreakdown`, the gap beside the `currency` of the total is on its right. That puts it between the total and a currency written in a right-to-left script, which is drawn to the left of the total. A code in Latin letters, such as `USD`, is drawn to the right of a total in digits, and the gap is then on its far side.
+
+  In a `Progress`, the percent is at the left end of the label row.
+
+  In a `RecordCard` and a `RecordRow`, a title that is a button (`onClick` without `href`) aligns its text to the right.
+
+  In a `TabBar`, the `badge` of an item hangs off the top left corner of its icon.
+
+- 23d91f4: Behaviour change: on a right-to-left page, `Timeline`, `ActivityTimeline`, `DatePicker`, `DateRangePicker`, `ListingCard` and `ListingDetail` are mirrored. A left-to-right page is unchanged.
+
+  In a `Timeline` and an `ActivityTimeline`, the rail and the markers are on the right, and the events are to their left. In an `ActivityTimeline`, the time of an event is at the left end of its row.
+
+  In a `DatePicker` and a `DateRangePicker`, the text of the trigger is aligned to the right, beside its icon. The chosen range of a `DateRangePicker` is drawn as one left-to-right unit on any page, first date to second, with `→` between them.
+
+  In a `ListingCard`, the verified badge and the `flag` are in the top right corner of the photo, and the favorite button and the photo counter are in the top left.
+
+  In a `ListingDetail`, the `flag` is in the top right corner of the photo and the photo counter is in the top left. The button that opens the photo viewer is in the top right corner of the photo, and in the bottom left in the `spec` variant. The close button is in the top left corner of the dialog. The dialog stays centred.
+
+- 23d91f4: Behaviour change: on a right-to-left page, `Tabs`, `RadioGroup`, `SegmentedControl`, `Slider`, `Accordion` and `ScrollArea` now follow the page's direction. Inside `<html dir="rtl">`, `Tabs`, `RadioGroup`, `SegmentedControl`, `Slider` and `ScrollArea` used to be drawn left-to-right, and their arrow keys moved as on a left-to-right page. Now they are drawn right-to-left: in tabs, a radio group and a segmented control the Left arrow key moves to the next item, a slider fills from the right, and a scroll area has its vertical scrollbar on the left. In a horizontal accordion the Left arrow key now moves to the next trigger. The value text beside a slider is aligned to its end and an accordion trigger's text to its start, and the enlarged tap area of a scroll area's thumb stays centred on the thumb. A `dir` prop on any of the six still wins.
+
+  Behaviour change: Radix's own `DirectionProvider` no longer reaches these six. An app that used it sets `dir` on `<html>`, or uses this library's `DirectionProvider`.
+
+- 23d91f4: Behaviour change: on a right-to-left page, a strip of `Tabs` or `SectionNav` that scrolls sideways now brings its current item into view, the active tab or the current link, as it does on a left-to-right page. The strip used to go back to its start instead, which could leave that item out of sight. The item is also brought into view again when the reading direction changes, because a browser puts a strip back to its start when its direction flips.
+- 23d91f4: A `DataTable` column takes `align: 'start'` and `align: 'end'`, which follow the reading direction, and a column with no `align` is now `start` where it was `left`. `ComparisonTable` takes `headerAlign="start"`, and its default is now `start` where it was `left`. On a left-to-right page the start is the left, so a table with neither set looks as it did. `'left'` and `'right'` always mean that side, in either direction.
+
+  Behaviour change: on a right-to-left page, a `DataTable` column with no `align` starts at the right: its header, its cells and its placeholder bars while `loading`. A column with `align: 'left'` or `align: 'right'` does not move, so write `align: 'end'` for numbers that should follow the direction. The placeholder bar of an `align: 'left'` column sits on the left, where its text will be.
+
+  The sort mark of a header is drawn before the text when the column ends at the end of the line, so that the header ends where its numbers end: with `align: 'end'`, and on a right-to-left page with `align: 'left'` where it was `align: 'right'`. The table takes the direction from the `DirectionProvider` around it, else from `dir` on `<html>`. In a `flush` table, the tap area of the last sort button follows the direction of the table itself, so it stays inside a left-to-right table on a right-to-left page.
+
+  In a `ComparisonTable` with no `headerAlign`, the option columns start at the right on a right-to-left page, and the feature names and group headings do whatever `headerAlign` is.
+
+  Behaviour change: the type of a column's `align` has two more members, `'start'` and `'end'`, and the type of `headerAlign` has one more, `'start'`. An app that builds a `Record` keyed by either type adds the new members.
+
 ## 0.0.23
 
 ### Patch Changes
