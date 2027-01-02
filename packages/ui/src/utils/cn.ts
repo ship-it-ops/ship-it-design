@@ -16,7 +16,12 @@ export type { ClassValue } from 'clsx';
  * `outline-hidden` is listed as an outline style because tailwind-merge reads
  * it as an outline colour, so a later `outline-focus-ring` would delete it,
  * and the forced-colours outline it keeps, while an `outline-none` beside it
- * would survive.
+ * would survive. tailwind-merge does not see a left/right class (`ml-4`) and
+ * its start/end twin (`ms-4`) as one slot, and a class for both sides (`mx-2`)
+ * does not remove a start/end one. Tailwind writes the rule for both sides
+ * first, then start/end, then left/right, so without `conflictingClassGroups`
+ * a caller's `mx-2` would stay beside a component's `ms-4`, or its `ms-0`
+ * beside an `ml-4`, and lose to it.
  */
 const twMerge = extendTailwindMerge({
   extend: {
@@ -79,6 +84,56 @@ const twMerge = extendTailwindMerge({
           ],
         },
       ],
+    },
+    // Each key, when it comes later, removes the groups in its array.
+    conflictingClassGroups: {
+      ms: ['ml'],
+      ml: ['ms'],
+      me: ['mr'],
+      mr: ['me'],
+      mx: ['ms', 'me'],
+      ps: ['pl'],
+      pl: ['ps'],
+      pe: ['pr'],
+      pr: ['pe'],
+      px: ['ps', 'pe'],
+      start: ['left'],
+      left: ['start'],
+      end: ['right'],
+      right: ['end'],
+      'inset-x': ['start', 'end'],
+      'border-w-s': ['border-w-l'],
+      'border-w-l': ['border-w-s'],
+      'border-w-e': ['border-w-r'],
+      'border-w-r': ['border-w-e'],
+      'border-w-x': ['border-w-s', 'border-w-e'],
+      'border-color-s': ['border-color-l'],
+      'border-color-l': ['border-color-s'],
+      'border-color-e': ['border-color-r'],
+      'border-color-r': ['border-color-e'],
+      'border-color-x': ['border-color-s', 'border-color-e'],
+      'rounded-s': ['rounded-l', 'rounded-tl', 'rounded-bl'],
+      'rounded-l': ['rounded-s', 'rounded-ss', 'rounded-es'],
+      'rounded-e': ['rounded-r', 'rounded-tr', 'rounded-br'],
+      'rounded-r': ['rounded-e', 'rounded-se', 'rounded-ee'],
+      'rounded-ss': ['rounded-tl'],
+      'rounded-tl': ['rounded-ss'],
+      'rounded-se': ['rounded-tr'],
+      'rounded-tr': ['rounded-se'],
+      'rounded-ee': ['rounded-br'],
+      'rounded-br': ['rounded-ee'],
+      'rounded-es': ['rounded-bl'],
+      'rounded-bl': ['rounded-es'],
+      'scroll-ms': ['scroll-ml'],
+      'scroll-ml': ['scroll-ms'],
+      'scroll-me': ['scroll-mr'],
+      'scroll-mr': ['scroll-me'],
+      'scroll-mx': ['scroll-ms', 'scroll-me'],
+      'scroll-ps': ['scroll-pl'],
+      'scroll-pl': ['scroll-ps'],
+      'scroll-pe': ['scroll-pr'],
+      'scroll-pr': ['scroll-pe'],
+      'scroll-px': ['scroll-ps', 'scroll-pe'],
     },
   },
 });

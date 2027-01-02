@@ -111,3 +111,57 @@ describe('cn knows every token key in globals.core.css', () => {
     expect(cn('h-1', `h-${key}`)).toBe(`h-${key}`);
   });
 });
+
+describe('physical and logical classes', () => {
+  // Tailwind writes the rule for both sides (`mx-2`) first, then the logical side (`ms-4`), then
+  // the physical side (`ml-4`). Two of them kept side by side are decided by that order, not by
+  // which came later in `cn()`, so each must remove the ones it overrides.
+
+  // A component's `ml-4` gives way to a caller's `mx-2` today. Its `ms-4` must too.
+  it.each([
+    ['ms-4', 'mx-2', 'mx-2'],
+    ['ps-3', 'px-0', 'px-0'],
+    ['pe-3', 'px-0', 'px-0'],
+    ['start-2', 'inset-x-0', 'inset-x-0'],
+    ['border-s', 'border-x-0', 'border-x-0'],
+    ['border-s-accent', 'border-x-transparent', 'border-x-transparent'],
+    ['scroll-ms-2', 'scroll-mx-0', 'scroll-mx-0'],
+  ])(
+    '%s then %s gives %s: a class for both sides replaces a logical side',
+    (base, over, merged) => {
+      expect(cn(base, over)).toBe(merged);
+    },
+  );
+
+  it.each([
+    ['ms-auto', 'ml-0', 'ml-0'],
+    ['ml-0', 'ms-auto', 'ms-auto'],
+    ['ps-2', 'pl-4', 'pl-4'],
+    ['start-2', 'left-0', 'left-0'],
+    ['end-5', 'right-0', 'right-0'],
+    ['border-s', 'border-l-0', 'border-l-0'],
+    ['border-s-accent', 'border-l-err', 'border-l-err'],
+    ['rounded-s-md', 'rounded-l-none', 'rounded-l-none'],
+    ['after:left-1/2', 'after:start-auto', 'after:start-auto'],
+  ])('%s then %s gives %s: the later of two twins replaces the earlier', (base, over, merged) => {
+    expect(cn(base, over)).toBe(merged);
+  });
+
+  it.each([
+    // One side after the class for both sides narrows it, as `mx-2 ml-4` does.
+    ['mx-2', 'ms-4', 'mx-2 ms-4'],
+    ['px-3', 'pe-1', 'px-3 pe-1'],
+    ['inset-x-0', 'start-2', 'inset-x-0 start-2'],
+    // Opposite sides.
+    ['ms-2', 'mr-4', 'ms-2 mr-4'],
+    ['ps-2', 'pr-4', 'ps-2 pr-4'],
+    ['left-0', 'right-0', 'left-0 right-0'],
+    ['start-0', 'right-0', 'start-0 right-0'],
+    // A width beside a colour.
+    ['border-s', 'border-l-err', 'border-s border-l-err'],
+    // Different variants.
+    ['ms-2', 'md:ml-4', 'ms-2 md:ml-4'],
+  ])('%s then %s gives %s: both stay', (base, over, merged) => {
+    expect(cn(base, over)).toBe(merged);
+  });
+});
