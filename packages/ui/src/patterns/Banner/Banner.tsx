@@ -57,7 +57,7 @@ export interface BannerProps
   /** Override the leading glyph. */
   icon?: ReactNode;
   /**
-   * Optional trailing action (e.g., a link). Rendered with `ml-auto`. Takes any
+   * Optional trailing action (e.g., a link). Rendered with `ms-auto`. Takes any
    * node, so two actions go in a fragment.
    */
   action?: ReactNode;
@@ -117,7 +117,7 @@ export const Banner = forwardRef<HTMLDivElement, BannerProps>(function Banner(
         {icon ?? (t === 'accent' ? '✦' : <Glyph icon={defaultGlyph[t]} size={14} />)}
       </span>
       <div className="min-w-0 flex-1">{children}</div>
-      {action && <div className="ml-auto">{action}</div>}
+      {action && <div className="ms-auto">{action}</div>}
       {onDismiss && (
         <button
           type="button"

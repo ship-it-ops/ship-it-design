@@ -61,7 +61,7 @@ function PriceBreakdownRoot(
           <span className="text-text text-title font-semibold">
             {total}
             {currency && (
-              <span className="text-text-dim text-body-sm ml-1 font-normal">{currency}</span>
+              <span className="text-text-dim text-body-sm ms-1 font-normal">{currency}</span>
             )}
           </span>
         </div>

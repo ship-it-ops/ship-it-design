@@ -37,6 +37,28 @@ describe('OnboardingChecklist', () => {
     expect(inProgress.getAttribute('aria-current')).toBe('step');
   });
 
+  it('pushes the progress label to the end of the header, whichever side that is', () => {
+    render(<OnboardingChecklist items={ITEMS} />);
+    const label = screen.getByText('1 of 3 complete');
+    expect(label).toHaveClass('ms-auto');
+    expect(label).not.toHaveClass('ml-auto');
+  });
+
+  it.each([
+    ['a row that is a button', () => {}],
+    ['a row that is not', undefined],
+  ])('aligns the text of %s to the start, whichever side that is', (_, onItemClick) => {
+    render(<OnboardingChecklist items={ITEMS} onItemClick={onItemClick} />);
+    const rows = screen.getAllByRole('listitem');
+    expect(rows).toHaveLength(3);
+    for (const row of rows) {
+      const region = row.firstElementChild;
+      expect(region?.tagName).toBe(onItemClick ? 'BUTTON' : 'DIV');
+      expect(region).toHaveClass('text-start');
+      expect(region).not.toHaveClass('text-left');
+    }
+  });
+
   it('does not bubble action clicks to the row when both action and onItemClick are present', async () => {
     const onItemClick = vi.fn();
     const onAction = vi.fn();

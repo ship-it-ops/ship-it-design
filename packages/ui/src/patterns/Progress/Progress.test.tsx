@@ -24,6 +24,13 @@ describe('Progress', () => {
     expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '100');
   });
 
+  it('pushes the percent to the end of the label row, whichever side that is', () => {
+    render(<Progress value={42} label="Loading" />);
+    const percent = screen.getByText('42%');
+    expect(percent).toHaveClass('ms-auto');
+    expect(percent).not.toHaveClass('ml-auto');
+  });
+
   it('has no a11y violations', async () => {
     const { container } = render(<Progress value={60} label="Indexing" />);
     expect(await axe(container)).toHaveNoViolations();

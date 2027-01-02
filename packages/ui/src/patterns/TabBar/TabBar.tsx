@@ -143,7 +143,7 @@ export const TabBar = forwardRef<HTMLElement, TabBarProps>(function TabBar(
               {item.badge != null && (
                 <span
                   className={cn(
-                    'absolute -top-1 -right-2 rounded-full font-mono leading-none',
+                    'absolute -end-2 -top-1 rounded-full font-mono leading-none',
                     'bg-err text-err-fg min-w-[16px] px-[5px] py-[2px] text-center text-[9px]',
                   )}
                 >

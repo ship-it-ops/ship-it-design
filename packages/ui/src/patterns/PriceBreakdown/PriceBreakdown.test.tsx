@@ -48,6 +48,15 @@ describe('PriceBreakdown', () => {
     expect(screen.getByText('Custom')).toBeInTheDocument();
   });
 
+  it('keeps the gap before the currency on its start side, whichever side that is', () => {
+    render(
+      <PriceBreakdown items={[{ label: 'Rate', amount: '$89' }]} total="$89" currency="USD" />,
+    );
+    const currency = screen.getByText('USD');
+    expect(currency).toHaveClass('ms-1');
+    expect(currency).not.toHaveClass('ml-1');
+  });
+
   it('has no a11y violations', async () => {
     const { container } = render(
       <PriceBreakdown items={[{ label: 'Rate', amount: '$89' }]} total="$89" currency="USD" />,

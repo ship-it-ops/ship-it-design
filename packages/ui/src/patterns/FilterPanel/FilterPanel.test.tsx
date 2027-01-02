@@ -1,7 +1,9 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
+
+import { FLIP_IN_RTL } from '../../utils/direction';
 
 import { FilterPanel, type FilterFacet } from './FilterPanel';
 
@@ -64,6 +66,38 @@ describe('FilterPanel', () => {
     render(<FilterPanel facets={FACETS} counts={{ environment: { prod: 42, staging: 7 } }} />);
     expect(screen.getByText('42')).toBeInTheDocument();
     expect(screen.getByText('7')).toBeInTheDocument();
+  });
+
+  it('pushes the reset button and the counts to the end, whichever side that is', () => {
+    render(<FilterPanel facets={FACETS} counts={{ environment: { prod: 42, staging: 7 } }} />);
+    for (const element of [
+      screen.getByRole('button', { name: 'Reset' }),
+      screen.getByText('42'),
+      screen.getByText('7'),
+    ]) {
+      expect(element).toHaveClass('ms-auto');
+      expect(element).not.toHaveClass('ml-auto');
+    }
+  });
+
+  it('aligns a facet heading to the start, whichever side that is', () => {
+    render(<FilterPanel facets={FACETS} />);
+    for (const label of ['Environment', 'Tier']) {
+      expect(screen.getByText(label)).toHaveClass('text-start');
+      expect(screen.getByText(label)).not.toHaveClass('text-left');
+    }
+  });
+
+  it('mirrors the marker of a facet in right-to-left', async () => {
+    render(<FilterPanel facets={FACETS} />);
+    const heading = screen.getByRole('button', { name: 'Environment' });
+    // A transform does not apply to a plain inline box: the marker is an item
+    // of the heading's flex row.
+    expect(heading).toHaveClass('flex');
+    expect(within(heading).getByText('▾')).toHaveClass(FLIP_IN_RTL);
+    await userEvent.click(heading);
+    expect(heading).toHaveAttribute('aria-expanded', 'false');
+    expect(within(heading).getByText('▸')).toHaveClass(FLIP_IN_RTL);
   });
 
   it('has no a11y violations', async () => {

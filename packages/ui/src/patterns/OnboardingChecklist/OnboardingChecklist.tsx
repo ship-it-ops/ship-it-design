@@ -70,7 +70,7 @@ export const OnboardingChecklist = forwardRef<HTMLElement, OnboardingChecklistPr
       >
         <header className="flex items-center gap-2">
           <span className="text-title-sm font-medium">{title}</span>
-          <span className="text-text-dim text-mono ml-auto font-mono tabular-nums">
+          <span className="text-text-dim text-mono ms-auto font-mono tabular-nums">
             {progressLabel ?? `${done} of ${total} complete`}
           </span>
         </header>
@@ -117,7 +117,7 @@ export const OnboardingChecklist = forwardRef<HTMLElement, OnboardingChecklistPr
               </>
             );
             const labelRegionClass = cn(
-              'flex flex-1 items-start gap-3 rounded-md px-2 py-2 text-left transition-colors duration-(--duration-micro)',
+              'flex flex-1 items-start gap-3 rounded-md px-2 py-2 text-start transition-colors duration-(--duration-micro)',
               interactive &&
                 'cursor-pointer outline-none hover:bg-panel-2 focus-visible:ring-[3px] focus-visible:ring-focus-ring',
             );

@@ -77,7 +77,7 @@ export const Progress = forwardRef<HTMLDivElement, ProgressProps>(function Progr
         <div className="text-body-sm flex">
           <span className="text-text-muted">{label}</span>
           {showValue && !indeterminate && (
-            <span className="text-text ml-auto font-mono tabular-nums">{display}%</span>
+            <span className="text-text ms-auto font-mono tabular-nums">{display}%</span>
           )}
         </div>
       )}

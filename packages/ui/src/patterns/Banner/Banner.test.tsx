@@ -46,6 +46,13 @@ describe('Banner', () => {
     expect(screen.getByRole('link', { name: 'Upgrade' })).toBeInTheDocument();
   });
 
+  it('pushes the action to the end of the row, whichever side that is', () => {
+    render(<Banner action={<a href="/upgrade">Upgrade</a>}>Trial</Banner>);
+    const slot = screen.getByRole('link', { name: 'Upgrade' }).parentElement;
+    expect(slot).toHaveClass('ms-auto');
+    expect(slot).not.toHaveClass('ml-auto');
+  });
+
   it('uses the contrast-safe accent-text token for the accent tone', () => {
     render(<Banner tone="accent">News</Banner>);
     const banner = screen.getByRole('status');

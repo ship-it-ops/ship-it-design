@@ -128,6 +128,13 @@ describe('RecordTitle', () => {
       );
     });
 
+    it("aligns the button's text to the start, whichever side that is", () => {
+      render(<RecordTitle title="payment-webhook-v2" onClick={() => {}} />);
+      const button = screen.getByRole('button', { name: 'payment-webhook-v2' });
+      expect(button).toHaveClass('text-start');
+      expect(button).not.toHaveClass('text-left');
+    });
+
     it('gives the link no outline', () => {
       render(<RecordTitle title="payment-webhook-v2" href="/services/1" />);
       expect(screen.getByRole('link', { name: 'payment-webhook-v2' })).toHaveClass('outline-none');

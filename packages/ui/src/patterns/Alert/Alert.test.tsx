@@ -48,7 +48,7 @@ describe('Alert', () => {
   it('draws the info tone with the info role on its rule and glyph', () => {
     render(<Alert tone="info" title="New version available" />);
     const alert = screen.getByRole('status');
-    expect(alert).toHaveClass('border-l-info');
+    expect(alert).toHaveClass('border-s-info');
     const glyph = alert.querySelector('[aria-hidden]');
     expect(glyph).toHaveClass('text-info');
     const icon = glyph?.querySelector('svg');
@@ -68,6 +68,24 @@ describe('Alert', () => {
       expect(glyph?.textContent).toBe('');
     },
   );
+
+  it.each<AlertTone>(['accent', 'info', 'ok', 'warn', 'err'])(
+    'draws the rule of the %s tone on the start side, whichever side that is',
+    (tone) => {
+      render(<Alert tone={tone} title="Heads up" />);
+      const alert = screen.getByRole('status');
+      expect(alert).toHaveClass('border-s-2', `border-s-${tone}`);
+      expect(alert).not.toHaveClass('border-l-2');
+      expect(alert).not.toHaveClass(`border-l-${tone}`);
+    },
+  );
+
+  it('keeps the gap before the action on its start side, whichever side that is', () => {
+    render(<Alert title="Token expires soon" action={<button type="button">Renew</button>} />);
+    const slot = screen.getByRole('button', { name: 'Renew' }).parentElement;
+    expect(slot).toHaveClass('ms-1');
+    expect(slot).not.toHaveClass('ml-1');
+  });
 
   it('has no a11y violations (info tone)', async () => {
     const { container } = render(

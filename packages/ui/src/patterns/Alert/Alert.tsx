@@ -29,11 +29,11 @@ export type AlertTone = 'accent' | 'info' | 'ok' | 'warn' | 'err';
 const alertStyles = cva('flex items-start gap-3 rounded-base border bg-panel p-3 text-body', {
   variants: {
     tone: {
-      accent: 'border-border border-l-2 border-l-accent',
-      info: 'border-border border-l-2 border-l-info',
-      ok: 'border-border border-l-2 border-l-ok',
-      warn: 'border-border border-l-2 border-l-warn',
-      err: 'border-border border-l-2 border-l-err',
+      accent: 'border-border border-s-2 border-s-accent',
+      info: 'border-border border-s-2 border-s-info',
+      ok: 'border-border border-s-2 border-s-ok',
+      warn: 'border-border border-s-2 border-s-warn',
+      err: 'border-border border-s-2 border-s-err',
     },
   },
   defaultVariants: { tone: 'accent' },
@@ -133,7 +133,7 @@ export const Alert = forwardRef<HTMLDivElement, AlertProps>(function Alert(
         {description && <div className="text-text-muted text-body-sm mt-[2px]">{description}</div>}
         {children}
       </div>
-      {action && <div className="ml-1 shrink-0">{action}</div>}
+      {action && <div className="ms-1 shrink-0">{action}</div>}
       {onDismiss && (
         <button
           type="button"

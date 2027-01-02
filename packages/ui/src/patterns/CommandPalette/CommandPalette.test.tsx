@@ -128,6 +128,14 @@ describe('CommandPalette', () => {
     expect(inactive).not.toHaveClass('ring-focus-ring');
   });
 
+  it('aligns the text of an option to the start, whichever side that is', () => {
+    render(<Harness onSelect={() => {}} />);
+    for (const option of screen.getAllByRole('option')) {
+      expect(option).toHaveClass('text-start');
+      expect(option).not.toHaveClass('text-left');
+    }
+  });
+
   it('drops aria-activedescendant when the listbox is empty', async () => {
     render(<Harness onSelect={() => {}} />);
     const input = screen.getByRole('combobox', { name: 'Search' });
