@@ -37,7 +37,7 @@ import '@ship-it-ui/ui/styles/globals.css';
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const theme = getThemeFromCookies(await cookies());
   return (
-    <html lang="en" data-theme={theme} suppressHydrationWarning>
+    <html lang="en" dir="ltr" data-theme={theme} suppressHydrationWarning>
       <head>
         <ThemeBootstrap />
       </head>
@@ -46,6 +46,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   );
 }
 ```
+
+`dir` on `<html>` is the reading direction of the page. A right-to-left app
+writes `dir="rtl"` there and also wraps `{children}` in `DirectionProvider`
+from `@ship-it-ui/ui`, so that the server's HTML is right-to-left too: see
+[Right-to-left](/get-started/right-to-left/).
 
 > Import `getThemeFromCookies` from `@ship-it-ui/next/server` — the root
 > entrypoint includes client components (`<ThemeToggle />`) and is tagged
