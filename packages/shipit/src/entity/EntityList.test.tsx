@@ -51,6 +51,20 @@ describe('EntityList', () => {
     expect(container.querySelector('details')?.open).toBe(false);
   });
 
+  it('points the caret of a closed section to the end side, whichever side that is', () => {
+    const { container } = render(
+      <EntityList collapsible defaultCollapsed title="Used by">
+        {ROWS}
+      </EntityList>,
+    );
+    const caret = container.querySelector('summary svg');
+    // A quarter turn one way in left-to-right and the other way in right-to-left.
+    expect(caret).toHaveClass('rotate-[calc(-90deg*var(--ship-dir,1))]');
+    expect(caret).not.toHaveClass('-rotate-90');
+    // An open section's caret points down in both directions.
+    expect(caret).toHaveClass('group-open:rotate-0');
+  });
+
   it('has no a11y violations (expanded)', async () => {
     const { container } = render(
       <EntityList title="Depends on" subtitle="3 services">

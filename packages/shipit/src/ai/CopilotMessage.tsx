@@ -68,7 +68,7 @@ export const CopilotMessage = forwardRef<HTMLDivElement, CopilotMessageProps>(
             {streaming && (
               <span
                 aria-hidden
-                className="bg-accent ml-[2px] inline-block h-4 w-px animate-[ship-pulse_1s_infinite] align-middle"
+                className="bg-accent ms-[2px] inline-block h-4 w-px animate-[ship-pulse_1s_infinite] align-middle"
               />
             )}
           </div>
@@ -106,7 +106,7 @@ export const CopilotMessage = forwardRef<HTMLDivElement, CopilotMessageProps>(
           {streaming && (
             <span
               aria-hidden
-              className="bg-accent ml-[2px] inline-block h-[14px] w-px animate-[ship-pulse_1s_infinite] align-middle"
+              className="bg-accent ms-[2px] inline-block h-[14px] w-px animate-[ship-pulse_1s_infinite] align-middle"
             />
           )}
         </div>

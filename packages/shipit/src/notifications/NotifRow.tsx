@@ -103,7 +103,7 @@ export const NotifRow = forwardRef<HTMLDivElement, NotifRowProps>(function Notif
   );
 
   const baseClass = cn(
-    'flex gap-3 p-[14px] bg-panel border-border border-l border-r',
+    'flex gap-3 p-[14px] bg-panel border-border border-x',
     isFirst ? 'border-t rounded-t-m-card' : '',
     'border-b',
     isLast ? 'rounded-b-m-card' : '',
@@ -152,7 +152,7 @@ export const NotifRow = forwardRef<HTMLDivElement, NotifRowProps>(function Notif
         onClick={onClick as unknown as React.MouseEventHandler<HTMLButtonElement>}
         className={cn(
           baseClass,
-          'focus-visible:ring-focus-ring text-left outline-none focus-visible:ring-[3px]',
+          'focus-visible:ring-focus-ring text-start outline-none focus-visible:ring-[3px]',
         )}
         {...(props as React.HTMLAttributes<HTMLButtonElement>)}
       >

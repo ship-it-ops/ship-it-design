@@ -90,6 +90,32 @@ describe('NotifRow', () => {
     expect(container.querySelector('button#btn-row')).toHaveAttribute('data-testid', 'btn');
   });
 
+  it('aligns the text of a tappable row to the start, whichever side that is', () => {
+    render(<NotifRow title="Tappable" onClick={() => {}} />);
+    const button = screen.getByRole('button', { name: 'Tappable' });
+    expect(button).toHaveClass('text-start');
+    expect(button).not.toHaveClass('text-left');
+  });
+
+  it('draws both side borders with one class, in every render shape', () => {
+    render(
+      <>
+        <NotifRow title="Plain" data-testid="plain" />
+        <NotifRow title="Link" href="/inbox/123" />
+        <NotifRow title="Tappable" onClick={() => {}} />
+      </>,
+    );
+    for (const row of [
+      screen.getByTestId('plain'),
+      screen.getByRole('link', { name: 'Link' }),
+      screen.getByRole('button', { name: 'Tappable' }),
+    ]) {
+      expect(row).toHaveClass('border-x');
+      expect(row).not.toHaveClass('border-l');
+      expect(row).not.toHaveClass('border-r');
+    }
+  });
+
   it('has no accessibility violations', async () => {
     const { container } = render(
       <>

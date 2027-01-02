@@ -68,7 +68,7 @@ export const GraphInspector = forwardRef<HTMLDivElement, GraphInspectorProps>(
         <div className="flex items-center">
           <EntityBadge type={type} size="sm" />
           {entityId && (
-            <span className="text-text-dim text-eyebrow ml-auto font-mono">{entityId}</span>
+            <span className="text-text-dim text-eyebrow ms-auto font-mono">{entityId}</span>
           )}
         </div>
         <div>

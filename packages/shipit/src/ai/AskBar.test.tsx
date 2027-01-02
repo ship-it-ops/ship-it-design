@@ -85,6 +85,13 @@ describe('AskBar', () => {
     expect(screen.getByRole('textbox')).toHaveClass('outline-none', 'forced-colors:!outline-none');
   });
 
+  it('pushes the hint and the submit button to the end of the row, whichever side that is', () => {
+    render(<AskBar />);
+    const group = screen.getByRole('button', { name: 'Ask' }).parentElement;
+    expect(group).toHaveClass('ms-auto');
+    expect(group).not.toHaveClass('ml-auto');
+  });
+
   it('has no a11y violations', async () => {
     const { container } = render(<AskBar placeholder="Ask anything…" />);
     expect(await axe(container)).toHaveNoViolations();

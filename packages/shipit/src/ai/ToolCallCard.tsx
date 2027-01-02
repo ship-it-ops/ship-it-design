@@ -39,13 +39,13 @@ export const ToolCallCard = forwardRef<HTMLDivElement, ToolCallCardProps>(functi
           TOOL
         </Badge>
         <span className="text-body-sm font-mono font-medium">{name}</span>
-        <span className="text-text-dim text-eyebrow ml-auto inline-flex items-center font-mono">
+        <span className="text-text-dim text-eyebrow ms-auto inline-flex items-center font-mono">
           {running ? (
             <>
               running
               <span
                 aria-hidden
-                className="bg-accent ml-1 inline-block h-3 w-px animate-[ship-pulse_1s_infinite] align-middle"
+                className="bg-accent ms-1 inline-block h-3 w-px animate-[ship-pulse_1s_infinite] align-middle"
               />
             </>
           ) : (

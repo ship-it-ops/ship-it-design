@@ -37,7 +37,10 @@ export interface FooterProps extends HTMLAttributes<HTMLElement> {
   columns: ReadonlyArray<FooterColumn>;
   /** Copyright / legal line. */
   copyright?: ReactNode;
-  /** Right-side closing line (e.g., `made with care · san francisco`). */
+  /**
+   * Closing line on the end side: the right, or the left in a right-to-left
+   * page (e.g., `made with care · san francisco`).
+   */
   closing?: ReactNode;
   /**
    * Optional contact / address block. Rendered inside `<address>` next to the
@@ -46,9 +49,9 @@ export interface FooterProps extends HTMLAttributes<HTMLElement> {
   address?: ReactNode;
   /**
    * Horizontal alignment of the link columns and closing line.
-   * `'split'` (default) pushes the columns and closing to the right;
-   * `'center'` centers them. Defaults to `'split'` so existing consumers
-   * are unchanged.
+   * `'split'` (default) pushes the columns and closing to the end side: the
+   * right, or the left in a right-to-left page; `'center'` centers them.
+   * Defaults to `'split'` so existing consumers are unchanged.
    */
   align?: 'split' | 'center';
 }
@@ -72,7 +75,7 @@ export const Footer = forwardRef<HTMLElement, FooterProps>(function Footer(
         <div
           className={
             split
-              ? 'text-text-muted text-body-sm ml-auto flex flex-wrap gap-6'
+              ? 'text-text-muted text-body-sm ms-auto flex flex-wrap gap-6'
               : 'text-text-muted text-body-sm mx-auto flex flex-wrap justify-center gap-6'
           }
         >
@@ -103,7 +106,7 @@ export const Footer = forwardRef<HTMLElement, FooterProps>(function Footer(
       </div>
       <div className="border-border text-text-dim text-mono flex border-t pt-4 font-mono">
         {copyright && <span>{copyright}</span>}
-        {closing && <span className={split ? 'ml-auto' : 'mx-auto'}>{closing}</span>}
+        {closing && <span className={split ? 'ms-auto' : 'mx-auto'}>{closing}</span>}
       </div>
     </footer>
   );

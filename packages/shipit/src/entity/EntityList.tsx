@@ -11,10 +11,11 @@ import { forwardRef, useState, type HTMLAttributes, type ReactNode } from 'react
  *
  * When `collapsible` is set, renders a native `<details>`/`<summary>` so the
  * expand/collapse behaviour is zero-JS and screen-reader-correct out of the
- * box. The caret affordance rotates from down→right via CSS when the section
- * is collapsed. Initial state is driven by `defaultCollapsed`; subsequent
- * toggles are tracked in local state via `onToggle` so a parent re-render
- * doesn't snap the disclosure back to its initial position.
+ * box. The caret affordance rotates from down to the end side (right, or left
+ * in a right-to-left page) via CSS when the section is collapsed. Initial
+ * state is driven by `defaultCollapsed`; subsequent toggles are tracked in
+ * local state via `onToggle` so a parent re-render doesn't snap the
+ * disclosure back to its initial position.
  *
  * `ref` is typed as `HTMLElement` because the rendered tag flips between
  * `<section>` and `<details>` based on `collapsible`. Narrow with a runtime
@@ -107,7 +108,7 @@ export const EntityList = forwardRef<HTMLElement, EntityListProps>(function Enti
           <IconGlyph
             name="caretDown"
             size={12}
-            className="text-text-muted -rotate-90 transition-transform group-open:rotate-0"
+            className="text-text-muted rotate-[calc(-90deg*var(--ship-dir,1))] transition-transform group-open:rotate-0"
             aria-hidden
           />
           <div className="flex min-w-0 flex-1 flex-col gap-[2px]">

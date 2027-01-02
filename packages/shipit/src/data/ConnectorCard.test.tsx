@@ -55,6 +55,27 @@ describe('ConnectorCard', () => {
     expect(onClick).not.toHaveBeenCalled();
   });
 
+  it('aligns the text of the card button to the start, whichever side that is', () => {
+    render(<ConnectorCard connector="slack" name="Slack" status="connected" onClick={() => {}} />);
+    const button = screen.getByRole('button', { name: 'Slack connector' });
+    expect(button).toHaveClass('text-start');
+    expect(button).not.toHaveClass('text-left');
+  });
+
+  it('keeps the padding beside the actions on their end side, whichever side that is', () => {
+    render(
+      <ConnectorCard
+        connector="linear"
+        name="Linear"
+        status="connected"
+        actions={<button type="button">Manage</button>}
+      />,
+    );
+    const slot = screen.getByRole('button', { name: 'Manage' }).parentElement;
+    expect(slot).toHaveClass('pe-1');
+    expect(slot).not.toHaveClass('pr-1');
+  });
+
   it('has no a11y violations when interactive + actions are combined', async () => {
     const { container } = render(
       <ConnectorCard
