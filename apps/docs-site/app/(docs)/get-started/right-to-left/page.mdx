@@ -133,7 +133,7 @@ It means the components were told one direction and the page is laid out in
 the other: `dir` is missing from `<html>`, or from the element around the
 region.
 
-The provider goes inside `<body>`, or around `<html>`. A region's provider
+The provider goes inside `<body>`, or directly around `<html>`, with nothing between the two. A region's provider
 goes inside an element that can hold a `<span>`, not directly in a table row
 or a `<select>`, because in development it renders a hidden one there. Around
 `<html>` the provider renders no `<span>` and makes no check, so nothing warns
