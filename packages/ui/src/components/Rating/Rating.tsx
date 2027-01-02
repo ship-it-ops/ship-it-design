@@ -14,6 +14,7 @@ import {
 import { useControllableState } from '../../hooks/useControllableState';
 import { cn } from '../../utils/cn';
 import { warnIfInvalidColor } from '../../utils/color-override';
+import { directionOf } from '../../utils/direction';
 
 /**
  * Rating — star rating display and input.
@@ -106,10 +107,15 @@ export const Rating = forwardRef<HTMLDivElement, RatingProps>(function Rating(
 
   const handleKey = (e: KeyboardEvent<HTMLDivElement>) => {
     if (readOnly) return;
-    if (e.key === 'ArrowRight' || e.key === 'ArrowUp') {
+    // Right-to-left draws the stars from the right, so the next one is on the
+    // left there. Up and Down do not depend on the direction.
+    const isRtl = directionOf(e.currentTarget) === 'rtl';
+    const nextKey = isRtl ? 'ArrowLeft' : 'ArrowRight';
+    const previousKey = isRtl ? 'ArrowRight' : 'ArrowLeft';
+    if (e.key === nextKey || e.key === 'ArrowUp') {
       e.preventDefault();
       handleSelect(Math.min(max, Math.max(1, currentInt) + 1), true);
-    } else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
+    } else if (e.key === previousKey || e.key === 'ArrowDown') {
       e.preventDefault();
       handleSelect(Math.max(1, currentInt - 1), true);
     } else if (e.key === 'Home') {

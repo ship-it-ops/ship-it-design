@@ -14,6 +14,7 @@ import {
 import { IconButton } from '../../components/Button/IconButton';
 import { useControllableState } from '../../hooks/useControllableState';
 import { cn } from '../../utils/cn';
+import { directionOf } from '../../utils/direction';
 
 /**
  * Calendar — single-month date grid. Displays the month named by
@@ -25,7 +26,8 @@ import { cn } from '../../utils/cn';
  * leading-/trailing-month grays).
  *
  * Keyboard model (APG date-picker):
- * - Arrow Left/Right: move focus ±1 day
+ * - Arrow Left/Right: move focus ±1 day, towards the day drawn on that side
+ *   (in right-to-left the day after is on the left)
  * - Arrow Up/Down: move focus ±1 week
  * - Home/End: jump to start/end of week
  * - PageUp/PageDown: ±1 month (also navigates the visible month)
@@ -224,14 +226,17 @@ export const Calendar = forwardRef<HTMLDivElement, CalendarProps>(function Calen
   const onCellKeyDown = useCallback(
     (e: KeyboardEvent<HTMLButtonElement>, day: number) => {
       const current = new Date(year, month, day);
+      // The week grid is mirrored in right-to-left, so the day after is the
+      // one drawn on the left there.
+      const dayToTheRight = directionOf(e.currentTarget) === 'rtl' ? -1 : 1;
       let next: Date | null = null;
       let handled = true;
       switch (e.key) {
         case 'ArrowLeft':
-          next = new Date(year, month, day - 1);
+          next = new Date(year, month, day - dayToTheRight);
           break;
         case 'ArrowRight':
-          next = new Date(year, month, day + 1);
+          next = new Date(year, month, day + dayToTheRight);
           break;
         case 'ArrowUp':
           next = new Date(year, month, day - 7);

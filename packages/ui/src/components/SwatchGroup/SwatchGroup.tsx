@@ -12,6 +12,7 @@ import {
 
 import { useControllableState } from '../../hooks/useControllableState';
 import { cn } from '../../utils/cn';
+import { directionOf } from '../../utils/direction';
 
 /**
  * SwatchGroup — a curated, selectable grid of color tiles (e.g. an
@@ -21,7 +22,8 @@ import { cn } from '../../utils/cn';
  * Implements the WAI-ARIA radiogroup pattern: the container is a
  * `role="radiogroup"`, each tile a `role="radio"` button with roving tabIndex.
  * Arrow keys move selection (and DOM focus) with wrap; Home/End jump to the
- * first/last tile. Mirrors the keyboard + focus model used by `Rating`.
+ * first/last tile. Left and Right follow the direction the group is drawn in.
+ * Mirrors the keyboard + focus model used by `Rating`.
  */
 
 export interface SwatchItem {
@@ -181,14 +183,19 @@ export const SwatchGroup = forwardRef<HTMLDivElement, SwatchGroupProps>(function
     const count = swatches.length;
     // Base navigation off the current selection, or the first tile if none.
     const base = selectedIndex >= 0 ? selectedIndex : 0;
+    // Right-to-left draws the tiles from the right, so the next one is on the
+    // left there. Up and Down do not depend on the direction.
+    const isRtl = directionOf(e.currentTarget) === 'rtl';
+    const nextKey = isRtl ? 'ArrowLeft' : 'ArrowRight';
+    const previousKey = isRtl ? 'ArrowRight' : 'ArrowLeft';
 
     switch (e.key) {
-      case 'ArrowRight':
+      case nextKey:
       case 'ArrowDown':
         e.preventDefault();
         selectAt((base + 1) % count, true);
         break;
-      case 'ArrowLeft':
+      case previousKey:
       case 'ArrowUp':
         e.preventDefault();
         selectAt((base - 1 + count) % count, true);

@@ -10,6 +10,7 @@ import {
 } from 'react';
 
 import { cn } from '../../utils/cn';
+import { useDirection } from '../DirectionProvider';
 
 export interface OTPProps {
   /** Number of digit slots. Defaults to 6. */
@@ -34,11 +35,16 @@ export type OTPHandle = {
 /**
  * Six-slot one-time-password input with auto-advance, backspace navigation, and
  * paste-to-fill. Each slot is a single-character `<input>` for screen-reader clarity.
+ *
+ * A code is a string of digits, which reads left to right in right-to-left text
+ * too, so the slots always run left to right. In a right-to-left page the group
+ * stands at the right, the side reading begins on.
  */
 export const OTP = forwardRef<OTPHandle, OTPProps>(function OTP(
   { length = 6, onComplete, onChange, defaultValue = '', ariaLabel = 'Code', className, disabled },
   ref,
 ) {
+  const direction = useDirection();
   const baseId = useId();
   const refs = useRef<(HTMLInputElement | null)[]>([]);
   const [values, setValues] = useState<string[]>(() =>
@@ -103,8 +109,11 @@ export const OTP = forwardRef<OTPHandle, OTPProps>(function OTP(
     refs.current[Math.min(pasted.length, length - 1)]?.focus();
   };
 
+  // `dir="ltr"` keeps the slots, and the Left and Right arrows with them, in the
+  // order of the digits. By itself it would leave the group at the left of a
+  // right-to-left form, so there the row is packed to its right end.
   return (
-    <div className={cn('flex gap-2', className)}>
+    <div dir="ltr" className={cn('flex gap-2', direction === 'rtl' && 'justify-end', className)}>
       {values.map((c, i) => (
         <input
           key={i}

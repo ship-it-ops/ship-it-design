@@ -3,7 +3,12 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 
+import { DirectionProvider } from '../DirectionProvider';
+
 import { OTP } from './OTP';
+
+/** The row the boxes stand in. It has no role, so it is reached from a box. */
+const row = () => screen.getAllByRole('textbox')[0]!.parentElement!;
 
 describe('OTP', () => {
   it('renders the requested number of slots', () => {
@@ -58,6 +63,37 @@ describe('OTP', () => {
     await userEvent.click(slots[2]!);
     await userEvent.keyboard('{Backspace}');
     expect(liveRegion).toHaveTextContent('');
+  });
+
+  // A code is a string of digits, which reads left to right in right-to-left text too.
+  it('lays the boxes out left to right, and leaves the row where it is, in a left-to-right page', () => {
+    render(<OTP length={4} />);
+    expect(row()).toHaveAttribute('dir', 'ltr');
+    expect(row()).not.toHaveClass('justify-end');
+  });
+
+  it('lays the boxes out left to right in a right-to-left page, at the side reading begins on', () => {
+    render(
+      <div dir="rtl">
+        <DirectionProvider dir="rtl">
+          <OTP length={4} />
+        </DirectionProvider>
+      </div>,
+    );
+    expect(row()).toHaveAttribute('dir', 'ltr');
+    expect(row()).toHaveClass('justify-end');
+  });
+
+  it('lets className place the row in a right-to-left page', () => {
+    render(
+      <div dir="rtl">
+        <DirectionProvider dir="rtl">
+          <OTP length={4} className="justify-center" />
+        </DirectionProvider>
+      </div>,
+    );
+    expect(row()).toHaveClass('justify-center');
+    expect(row()).not.toHaveClass('justify-end');
   });
 
   it('has no a11y violations', async () => {

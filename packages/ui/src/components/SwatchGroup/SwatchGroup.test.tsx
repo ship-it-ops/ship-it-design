@@ -66,6 +66,58 @@ describe('SwatchGroup', () => {
     expect(handle).toHaveBeenLastCalledWith('blue');
   });
 
+  // Right-to-left draws the tiles from the right, so the next one is on the
+  // left. The document stays left-to-right here, so only the direction drawn at
+  // the group can tell the two apart. Three tiles: with two, a group that wraps
+  // reaches the other one in either direction.
+  describe('Left and Right arrows follow the direction the group is drawn in', () => {
+    const group = <SwatchGroup swatches={SWATCHES} defaultValue="green" aria-label="Color" />;
+    const tile = (name: string) => screen.getByRole('radio', { name });
+
+    it('in right-to-left, ArrowLeft selects the next tile', async () => {
+      render(<div dir="rtl">{group}</div>);
+      tile('Green').focus();
+      await userEvent.keyboard('{ArrowLeft}');
+      expect(tile('Blue')).toBeChecked();
+      expect(tile('Blue')).toHaveFocus();
+    });
+
+    it('in left-to-right, ArrowLeft selects the previous tile', async () => {
+      render(group);
+      tile('Green').focus();
+      await userEvent.keyboard('{ArrowLeft}');
+      expect(tile('Red')).toBeChecked();
+      expect(tile('Red')).toHaveFocus();
+    });
+
+    it('in right-to-left, ArrowRight selects the previous tile', async () => {
+      render(<div dir="rtl">{group}</div>);
+      tile('Green').focus();
+      await userEvent.keyboard('{ArrowRight}');
+      expect(tile('Red')).toBeChecked();
+      expect(tile('Red')).toHaveFocus();
+    });
+
+    it('in left-to-right, ArrowRight selects the next tile', async () => {
+      render(group);
+      tile('Green').focus();
+      await userEvent.keyboard('{ArrowRight}');
+      expect(tile('Blue')).toBeChecked();
+      expect(tile('Blue')).toHaveFocus();
+    });
+
+    it('in right-to-left, ArrowDown still selects the next tile and ArrowUp the previous one', async () => {
+      render(<div dir="rtl">{group}</div>);
+      tile('Green').focus();
+      await userEvent.keyboard('{ArrowDown}');
+      expect(tile('Blue')).toBeChecked();
+      await userEvent.keyboard('{ArrowUp}');
+      expect(tile('Green')).toBeChecked();
+      await userEvent.keyboard('{ArrowUp}');
+      expect(tile('Red')).toBeChecked();
+    });
+  });
+
   it('moves DOM focus to the newly selected tile on arrow nav', async () => {
     render(<SwatchGroup swatches={SWATCHES} defaultValue="red" aria-label="Color" />);
     screen.getByRole('radio', { name: 'Red' }).focus();
