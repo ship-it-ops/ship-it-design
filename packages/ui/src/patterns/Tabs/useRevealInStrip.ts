@@ -2,6 +2,9 @@
 
 import { useEffect, useState } from 'react';
 
+import { useDirection } from '../../components/DirectionProvider';
+import { directionOf } from '../../utils/direction';
+
 const TAB = '[role="tab"]';
 const ACTIVE_TAB = `${TAB}[aria-selected="true"]`;
 
@@ -11,23 +14,27 @@ function revealInStrip(scroller: HTMLElement, selector: string) {
   const current = scroller.querySelector<HTMLElement>(selector);
   if (!current) return;
   // The scroller is `relative`, so it is the element's offsetParent and
-  // `offsetLeft` is measured from it, not from the page. Right-to-left pages
-  // are out of scope: their `scrollLeft` runs from 0 to negative.
+  // `offsetLeft` is measured from it, not from the page. In a right-to-left
+  // scroller `scrollLeft` runs from 0 at the start to negative values, and an
+  // item past the visible part has a negative `offsetLeft` in the same
+  // coordinates, so only the range of `scrollLeft` depends on the direction.
   const { scrollLeft, clientWidth, scrollWidth } = scroller;
   const start = current.offsetLeft;
   const end = start + current.offsetWidth;
   if (start >= scrollLeft && end <= scrollLeft + clientWidth) return;
   const centred = start + current.offsetWidth / 2 - clientWidth / 2;
+  const max = scrollWidth - clientWidth;
+  const [lowest, highest] = directionOf(scroller) === 'rtl' ? [-max, 0] : [0, max];
   // Not `scrollIntoView`, which can scroll the window too.
-  scroller.scrollLeft = Math.min(Math.max(centred, 0), scrollWidth - clientWidth);
+  scroller.scrollLeft = Math.min(Math.max(centred, lowest), highest);
 }
 
 /**
  * Brings the current item of a strip that scrolls sideways into view: the
  * first match of `selector` inside it. It does so when the strip mounts, when
- * `changeKey` changes and when the strip's width changes, as it does when a
- * phone is rotated or a column folds. At any other time the strip stays where
- * the user scrolled it.
+ * `changeKey` changes, when the reading direction changes and when the strip's
+ * width changes, as it does when a phone is rotated or a column folds. At any
+ * other time the strip stays where the user scrolled it.
  *
  * Put the returned `ref` on the scroller, which carries
  * `foldableScrollerClasses`; `scroller` is that element once it has mounted.
@@ -36,10 +43,13 @@ function revealInStrip(scroller: HTMLElement, selector: string) {
 export function useRevealInStrip(selector: string, changeKey?: string) {
   // State, not a ref object: the scroller comes and goes with the layout.
   const [scroller, ref] = useState<HTMLElement | null>(null);
+  // A dependency of the effect below: a browser puts a strip back to its start
+  // when its direction flips.
+  const direction = useDirection();
 
   useEffect(() => {
     if (scroller) revealInStrip(scroller, selector);
-  }, [scroller, selector, changeKey]);
+  }, [scroller, selector, changeKey, direction]);
 
   useEffect(() => {
     if (!scroller || typeof ResizeObserver === 'undefined') return;
