@@ -4,15 +4,15 @@ A few opinionated defaults plus the spacing scale carry most layouts.
 
 ## Container widths
 
-| Surface                   | Max width                                       |
-| ------------------------- | ----------------------------------------------- |
-| Marketing hero            | 680px                                           |
-| Marketing content section | 1080px                                          |
-| App body, single column   | 720px (reading) / 1080px (data)                 |
-| App body, split pane      | 100% (driven by sidebar / detail ratios)        |
-| Modal / Dialog            | 460px (default) — adjustable via `width` prop   |
-| CommandPalette            | 540px                                           |
-| Drawer / Sheet            | per-context, default 420px right or 100% bottom |
+| Surface                   | Max width                                                 |
+| ------------------------- | --------------------------------------------------------- |
+| Marketing hero            | 680px                                                     |
+| Marketing content section | 1080px                                                    |
+| App body, single column   | 720px (reading) / 1080px (data)                           |
+| App body, split pane      | 100% (driven by sidebar / detail ratios)                  |
+| Modal / Dialog            | 460px (default) — adjustable via `width` prop             |
+| CommandPalette            | 540px                                                     |
+| Drawer / Sheet            | per-context, default 420px on the end side or 100% bottom |
 
 `PageContainer`'s `narrow` and `default` widths are the 720px and 1080px of the
 "App body, single column" row.
@@ -36,7 +36,7 @@ The grid is for content rhythm, not app chrome.
 ## Split pane
 
 The canonical app layout: fixed Sidebar + Topbar with a content area below.
-Optional Inspector dock on the right.
+Optional Inspector dock on the end side (the right in a left-to-right page).
 
 ```tsx
 <div className="flex h-screen">

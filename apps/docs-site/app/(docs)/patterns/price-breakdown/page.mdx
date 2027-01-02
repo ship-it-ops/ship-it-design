@@ -23,11 +23,12 @@ token. Setting `discount` on the amount paints it in `saleText`.
 
 Each entry in `items` (or the props on `<PriceBreakdown.Line>`).
 
-- **`label: ReactNode`** (required) — primary label on the left.
+- **`label: ReactNode`** (required) — primary label at the start of
+  the row (the left in a left-to-right page).
 - **`subLabel?: ReactNode`** — small muted secondary line under the
   label (e.g. "$89 × 3 nights" under "Trip price").
-- **`amount: ReactNode`** (required) — right-aligned amount column.
-  Pre-formatted (`"$267"`, `"−$25"`).
+- **`amount: ReactNode`** (required) — amount column at the end of
+  the row. Pre-formatted (`"$267"`, `"−$25"`).
 - **`originalAmount?: ReactNode`** — strike-through original price
   shown next to the amount in the `sale` color. Use for promos that
   reveal "was X, now Y".

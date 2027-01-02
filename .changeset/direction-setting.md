@@ -8,4 +8,4 @@
 
 The stylesheet declares `--ship-dir`: `1` at the root and under `dir="ltr"`, `-1` under `dir="rtl"`, the nearest attribute winning. It is there for what CSS cannot mirror by itself, such as a glyph or a keyframe. Read it with a fallback: `var(--ship-dir,1)`.
 
-In development the outermost `DirectionProvider` renders one hidden `<span>` before its children, to check the direction around it, and warns in the console when the page is drawn the other way there. A production build renders no element.
+In development the outermost `DirectionProvider` renders one hidden `<span>` before its children, to check the direction around it, and warns in the console when the page is drawn the other way there. A provider whose only child is `<html>` renders no `<span>` and makes no check. A provider for one region goes inside an element that can hold a `<span>`, so not directly inside a table row or a `<select>`. A production build renders no element.

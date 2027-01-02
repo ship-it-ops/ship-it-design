@@ -31,9 +31,10 @@ const items: NavBarItem[] = [
 
 ## Horizontal
 
-The default layout. Brand on the left, items in the middle, actions on
-the right. Items without `children` render as plain links; items with
-`children` open a dropdown via `@radix-ui/react-navigation-menu`.
+The default layout. Brand at the start (the left in a left-to-right
+page), items in the middle, actions at the end. Items without
+`children` render as plain links; items with `children` open a
+dropdown via `@radix-ui/react-navigation-menu`.
 
 <LivePreview example="nav-bar/horizontal" />
 
@@ -69,7 +70,7 @@ type.
   `value` / `onValueChange` reference, and used to walk the tree for
   active-descendant detection.
 - **`label: ReactNode`** (required) — visible label.
-- **`icon?: ReactNode`** — optional left-of-label icon node. In a
+- **`icon?: ReactNode`** — optional icon node before the label. In a
   vertical list the icon's slot is at least 14px wide and grows with a
   larger icon, so use one icon size in a list so that the labels line up.
 - **`href?: string`** — when set, the item renders as `<a>` and fires
@@ -108,7 +109,7 @@ without `href` render as `<button>` elements, so keyboard activation
 ## Mobile / narrow viewports
 
 By default, the bar collapses to a top-row hamburger below `md`
-(768px) and the items move into a left-side `Drawer`. Both
+(768px) and the items move into a `Drawer` on the start side. Both
 orientations share the same drawer body so users on small screens get
 the vertical list regardless of which orientation the desktop layout
 uses. Pass `responsive={false}` if your app handles its own responsive
