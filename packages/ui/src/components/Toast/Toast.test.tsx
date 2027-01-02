@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 
 import { AlertDialog, Dialog, Drawer } from '../Dialog';
+import { DirectionProvider } from '../DirectionProvider';
 
 import { toast, ToastProvider, useToast, type ToastInput, type ToastVariant } from './Toast';
 
@@ -84,7 +85,10 @@ describe('Toast', () => {
     await userEvent.click(screen.getByText('fire info'));
     const title = await screen.findByText('Heads up');
     const root = title.closest('li');
-    expect(root).toHaveClass('border-l-info');
+    // The accent edge is on the start side, where the glyph is.
+    expect(root).toHaveClass('border-s-[2px]', 'border-s-info');
+    expect(root).not.toHaveClass('border-l-[2px]');
+    expect(root).not.toHaveClass('border-l-info');
     const glyph = root?.querySelector('.text-info');
     const icon = glyph?.querySelector('svg');
     expect(icon).toBeInTheDocument();
@@ -142,6 +146,45 @@ describe('Toast', () => {
     await userEvent.click(screen.getByText('raise'));
     await waitFor(() => expect(isAnnounced('Schema saved', 'polite')).toBe(true));
     expect(isAnnounced('Schema saved', 'assertive')).toBe(false);
+  });
+
+  describe('reading direction', () => {
+    /** The list the toasts are drawn in, inside the region Radix names. */
+    const viewport = () =>
+      within(screen.getByRole('region', { name: 'Notifications (F8)' })).getByRole('list');
+
+    async function raisedToast() {
+      await userEvent.click(screen.getByText('fire'));
+      return (await screen.findByText('Hello')).closest('li');
+    }
+
+    it('puts the toasts in the end corner, not the right one', () => {
+      render(<ToastProvider>app</ToastProvider>);
+      expect(viewport()).toHaveClass('end-5', 'bottom-5');
+      expect(viewport()).not.toHaveClass('right-5');
+    });
+
+    it('is swiped to the right with no provider and no dir on html', async () => {
+      render(
+        <ToastProvider>
+          <Trigger />
+        </ToastProvider>,
+      );
+      expect(await raisedToast()).toHaveAttribute('data-swipe-direction', 'right');
+    });
+
+    it('is swiped to the left under a right-to-left DirectionProvider', async () => {
+      render(
+        <div dir="rtl">
+          <DirectionProvider dir="rtl">
+            <ToastProvider>
+              <Trigger />
+            </ToastProvider>
+          </DirectionProvider>
+        </div>,
+      );
+      expect(await raisedToast()).toHaveAttribute('data-swipe-direction', 'left');
+    });
   });
 
   describe('max', () => {

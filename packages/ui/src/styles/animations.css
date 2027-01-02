@@ -24,10 +24,10 @@
 
 @keyframes ship-indeterminate {
   0% {
-    margin-left: -40%;
+    margin-inline-start: -40%;
   }
   100% {
-    margin-left: 100%;
+    margin-inline-start: 100%;
   }
 }
 
@@ -102,6 +102,30 @@
   }
 }
 
+/*
+ * The start and end sides follow the reading direction. `--ship-dir` is `1` in
+ * a left-to-right scope and `-1` in a right-to-left one, set by the nearest
+ * `dir` attribute, so the end side is the right in the first and the left in
+ * the second.
+ */
+@keyframes ship-slide-in-end {
+  from {
+    transform: translateX(calc(100% * var(--ship-dir, 1)));
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes ship-slide-in-start {
+  from {
+    transform: translateX(calc(-100% * var(--ship-dir, 1)));
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
 @keyframes ship-slide-in-bottom {
   from {
     transform: translateY(100%);
@@ -114,7 +138,7 @@
 @keyframes ship-toast-in {
   from {
     opacity: 0;
-    transform: translateX(20px) scale(0.96);
+    transform: translateX(calc(20px * var(--ship-dir, 1))) scale(0.96);
   }
   to {
     opacity: 1;

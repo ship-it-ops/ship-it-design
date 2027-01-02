@@ -21,10 +21,14 @@ import { ToastFocusBranch } from '../Toast/ToastFocusBranch';
 import { DialogOverlay, DialogPortal, DialogRoot } from './Dialog';
 import { useOpenerFocus } from './useOpenerFocus';
 
-export type DrawerSide = 'left' | 'right' | 'bottom';
+export type DrawerSide = 'left' | 'right' | 'start' | 'end' | 'bottom';
 
 export interface DrawerProps extends RadixDialog.DialogProps {
-  /** Side the drawer slides in from. */
+  /**
+   * Side the drawer slides in from. `start` and `end` follow the reading
+   * direction: `end` is the right of a left-to-right page and the left of a
+   * right-to-left one. `left` and `right` never move. Defaults to `end`.
+   */
   side?: DrawerSide;
   /** Title rendered in the drawer header (with built-in close button). */
   title?: ReactNode;
@@ -126,6 +130,9 @@ const sideClasses: Record<DrawerSide, string> = {
   left: 'top-0 bottom-0 left-0 max-w-[100vw] border-r border-border-strong data-[state=open]:animate-[ship-slide-in-left_220ms_var(--easing-out)]',
   right:
     'top-0 bottom-0 right-0 max-w-[100vw] border-l border-border-strong data-[state=open]:animate-[ship-slide-in-right_220ms_var(--easing-out)]',
+  start:
+    'top-0 bottom-0 start-0 max-w-[100vw] border-e border-border-strong data-[state=open]:animate-[ship-slide-in-start_220ms_var(--easing-out)]',
+  end: 'top-0 bottom-0 end-0 max-w-[100vw] border-s border-border-strong data-[state=open]:animate-[ship-slide-in-end_220ms_var(--easing-out)]',
   bottom:
     'bottom-0 left-0 right-0 border-t border-border-strong rounded-t-m-sheet data-[state=open]:animate-[ship-slide-in-bottom_240ms_var(--easing-out)]',
 };
@@ -175,7 +182,7 @@ const DrawerHeader = ({
       </RadixDialog.Title>
       {description && <DrawerDescription className="mt-[2px]">{description}</DrawerDescription>}
     </div>
-    {actions && <div className="ml-auto flex items-center gap-1">{actions}</div>}
+    {actions && <div className="ms-auto flex items-center gap-1">{actions}</div>}
     {dismissible && (
       <RadixDialog.Close
         onClick={onClose}
@@ -224,7 +231,7 @@ const DragHandle = () => (
  */
 export const Drawer = forwardRef<HTMLDivElement, DrawerProps>(function Drawer(
   {
-    side = 'right',
+    side = 'end',
     title,
     description,
     footer,

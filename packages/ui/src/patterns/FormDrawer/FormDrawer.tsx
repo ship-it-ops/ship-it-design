@@ -43,7 +43,10 @@ export interface FormDrawerProps {
    * does not disable them while `submitting`.
    */
   actions?: ReactNode;
-  /** Side the drawer slides in from. Defaults to `right`. */
+  /**
+   * Side the drawer slides in from. `start` and `end` follow the reading
+   * direction; `left` and `right` never move. Defaults to `end`.
+   */
   side?: DrawerProps['side'];
   /**
    * Width preset for left and right drawers: `sm` 320px, `md` 420px, `lg`
