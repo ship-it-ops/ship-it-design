@@ -4,7 +4,9 @@ import { forwardRef, type ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 
+import { DirectionProvider } from '../../components/DirectionProvider';
 import { LinkProvider, type LinkComponentProps } from '../../components/LinkProvider';
+import { FLIP_IN_RTL } from '../../utils/direction';
 
 import { NavBar, type NavBarItem } from './NavBar';
 
@@ -356,6 +358,108 @@ describe('NavBar under a LinkProvider', () => {
     expect(clicks).toHaveLength(1);
     expect(clicks[0]!.defaultPrevented).toBe(true);
     expect(onValueChange).not.toHaveBeenCalled();
+  });
+});
+
+describe('NavBar and the reading direction', () => {
+  // Radix writes the direction on the <nav> of its navigation menu.
+  const menu = () => within(screen.getByRole('banner')).getByRole('navigation');
+
+  it('draws the horizontal menu right-to-left under a right-to-left DirectionProvider', () => {
+    render(
+      <div dir="rtl">
+        <DirectionProvider dir="rtl">
+          <NavBar items={items} responsive={false} />
+        </DirectionProvider>
+      </div>,
+    );
+    expect(menu()).toHaveAttribute('dir', 'rtl');
+  });
+
+  it('moves to the next top-level item on ArrowLeft under a right-to-left DirectionProvider', async () => {
+    render(
+      <div dir="rtl">
+        <DirectionProvider dir="rtl">
+          <NavBar items={items} responsive={false} />
+        </DirectionProvider>
+      </div>,
+    );
+    const home = screen.getByRole('link', { name: /Home/ });
+    home.focus();
+    expect(home).toHaveFocus();
+    await userEvent.keyboard('{ArrowLeft}');
+    expect(screen.getByRole('button', { name: /Graph/ })).toHaveFocus();
+  });
+
+  it('draws the horizontal menu left-to-right without a provider', () => {
+    render(<NavBar items={items} responsive={false} />);
+    expect(menu()).toHaveAttribute('dir', 'ltr');
+  });
+
+  it("lets the caller's dir win over the provider", () => {
+    render(
+      <div dir="rtl">
+        <DirectionProvider dir="rtl">
+          <NavBar items={items} responsive={false} dir="ltr" />
+        </DirectionProvider>
+      </div>,
+    );
+    expect(screen.getByRole('banner')).toHaveAttribute('dir', 'ltr');
+    expect(menu()).toHaveAttribute('dir', 'ltr');
+  });
+
+  it.each(['horizontal', 'vertical'] as const)(
+    'opens the phone drawer of the %s bar on the side reading begins on',
+    async (orientation) => {
+      render(<NavBar orientation={orientation} items={items} brand="Ship-It" />);
+      await userEvent.click(screen.getByRole('button', { name: 'Open navigation' }));
+      const dialog = await screen.findByRole('dialog', { name: 'Ship-It' });
+      expect(dialog).toHaveClass('start-0');
+      expect(dialog).not.toHaveClass('left-0');
+    },
+  );
+
+  it('pins the dropdown to the start of the horizontal menu, whichever side that is', async () => {
+    render(<NavBar items={items} responsive={false} />);
+    await userEvent.click(screen.getByRole('button', { name: /Settings/ }));
+    const profile = await screen.findByRole('link', { name: 'Profile' });
+    // The viewport's wrapper is the positioned box the dropdown opens in.
+    const wrapper = profile.closest('.absolute');
+    expect(wrapper).toHaveClass('start-0');
+    expect(wrapper).not.toHaveClass('left-0');
+    expect(profile).toHaveClass('text-start');
+    expect(profile).not.toHaveClass('text-left');
+  });
+
+  it('puts the caret of a dropdown after its label, whichever side that is', () => {
+    render(<NavBar items={items} responsive={false} />);
+    const caret = within(screen.getByRole('button', { name: /Settings/ })).getByText('▾');
+    expect(caret).toHaveClass('ms-1');
+    expect(caret).not.toHaveClass('ml-1');
+  });
+
+  it('draws the border of the vertical bar on its end edge', () => {
+    render(<NavBar orientation="vertical" items={items} responsive={false} />);
+    const bar = screen.getByRole('complementary', { name: 'Primary navigation' });
+    expect(bar).toHaveClass('border-e');
+    expect(bar).not.toHaveClass('border-r');
+  });
+
+  it('indents a nested list from the start, and mirrors the marker of its group in right-to-left', async () => {
+    render(<NavBar orientation="vertical" items={items} responsive={false} />);
+    const group = screen.getByRole('button', { name: /Settings/ });
+    expect(group).toHaveClass('text-start');
+    expect(group).not.toHaveClass('text-left');
+    // A transform does not apply to a plain inline box: the marker is an item
+    // of the button's flex row.
+    expect(group).toHaveClass('flex');
+    expect(within(group).getByText('▸')).toHaveClass(FLIP_IN_RTL);
+
+    await userEvent.click(group);
+    expect(within(group).getByText('▾')).toHaveClass(FLIP_IN_RTL);
+    const list = screen.getByRole('link', { name: 'Profile' }).parentElement;
+    expect(list).toHaveClass('ms-[18px]', 'border-s', 'ps-3');
+    expect(list).not.toHaveClass('ml-[18px]', 'border-l', 'pl-3');
   });
 });
 

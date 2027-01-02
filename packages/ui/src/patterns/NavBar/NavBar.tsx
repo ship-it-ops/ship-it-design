@@ -13,8 +13,10 @@ import {
 } from 'react';
 
 import { Drawer } from '../../components/Dialog/Drawer';
+import { useDirection } from '../../components/DirectionProvider';
 import { Anchor } from '../../components/LinkProvider';
 import { cn } from '../../utils/cn';
+import { FLIP_IN_RTL } from '../../utils/direction';
 import { TAP_AREA } from '../../utils/tap-area';
 import { NavItem } from '../Sidebar';
 
@@ -103,6 +105,11 @@ export const NavBar = forwardRef<HTMLElement, NavBarProps>(function NavBar(
   },
   ref,
 ) {
+  // `dir` stays in `props` and reaches the root element as the caller wrote
+  // it. Radix's menu takes the two directions only, so any other value, such
+  // as `auto`, leaves the menu to the provider or the document.
+  const { dir } = props;
+  const direction = useDirection(dir === 'rtl' || dir === 'ltr' ? dir : undefined);
   const isControlled = value !== undefined;
   const [internalValue, setInternalValue] = useState<string | undefined>(defaultValue);
   const activeId = isControlled ? value : internalValue;
@@ -186,7 +193,7 @@ export const NavBar = forwardRef<HTMLElement, NavBarProps>(function NavBar(
           {...props}
         >
           {brand && <div className="text-body shrink-0 font-medium whitespace-nowrap">{brand}</div>}
-          <RadixNav.Root className="relative flex-1" delayDuration={120}>
+          <RadixNav.Root className="relative flex-1" delayDuration={120} dir={direction}>
             {/* Reset list styling. Consumers may render NavBar inside a
                 typography/prose wrapper (e.g. MDX content) that injects
                 `list-style: disc` and `li { margin }` — neutralize both
@@ -212,8 +219,8 @@ export const NavBar = forwardRef<HTMLElement, NavBarProps>(function NavBar(
                 ),
               )}
             </RadixNav.List>
-            <div className="z-popover absolute top-full left-0 flex justify-start">
-              <RadixNav.Viewport className="origin-top-left data-[state=open]:animate-[ship-fade-in_120ms_var(--easing-out)]" />
+            <div className="z-popover absolute start-0 top-full flex justify-start">
+              <RadixNav.Viewport className="data-[state=open]:animate-[ship-fade-in_120ms_var(--easing-out)]" />
             </div>
           </RadixNav.Root>
           {actions && <div className="flex items-center gap-3">{actions}</div>}
@@ -222,7 +229,7 @@ export const NavBar = forwardRef<HTMLElement, NavBarProps>(function NavBar(
           <Drawer
             open={drawerOpen}
             onOpenChange={setDrawerOpen}
-            side="left"
+            side="start"
             title={brand ?? 'Navigation'}
             width={300}
           >
@@ -245,7 +252,7 @@ export const NavBar = forwardRef<HTMLElement, NavBarProps>(function NavBar(
         aria-label="Primary navigation"
         style={{ width }}
         className={cn(
-          'border-border bg-panel flex h-full flex-col gap-2 border-r p-[14px]',
+          'border-border bg-panel flex h-full flex-col gap-2 border-e p-[14px]',
           responsive && 'hidden md:flex',
           className,
         )}
@@ -278,7 +285,7 @@ export const NavBar = forwardRef<HTMLElement, NavBarProps>(function NavBar(
         <Drawer
           open={drawerOpen}
           onOpenChange={setDrawerOpen}
-          side="left"
+          side="start"
           title={brand ?? 'Navigation'}
           width={300}
         >
@@ -389,7 +396,7 @@ function HorizontalDropdown({ item, active, activeId, onActivate }: HorizontalDr
         <ItemBadge active={active}>{item.badge}</ItemBadge>
         <span
           aria-hidden
-          className="ml-1 text-[10px] opacity-70 transition-transform group-data-[state=open]:rotate-180"
+          className="ms-1 text-[10px] opacity-70 transition-transform group-data-[state=open]:rotate-180"
         >
           ▾
         </span>
@@ -409,7 +416,7 @@ function HorizontalDropdown({ item, active, activeId, onActivate }: HorizontalDr
 
 function DropdownLink({ item, active, onActivate }: HorizontalLinkProps) {
   const baseClass = cn(
-    'flex min-h-[var(--tap-min)] w-full items-center gap-2 rounded-xs px-2 py-[6px] text-left text-body outline-none',
+    'flex min-h-[var(--tap-min)] w-full items-center gap-2 rounded-xs px-2 py-[6px] text-start text-body outline-none',
     'focus-visible:ring-focus-ring focus-visible:ring-[3px]',
     active ? 'bg-accent-dim text-accent-text' : 'text-text hover:bg-panel-2',
     item.disabled && 'pointer-events-none opacity-50',
@@ -517,7 +524,7 @@ function VerticalItem({ item, activeId, onActivate }: VerticalItemProps) {
         onClick={() => setOpen((o) => !o)}
         disabled={item.disabled}
         className={cn(
-          'text-body flex min-h-[var(--tap-min)] w-full items-center gap-[10px] rounded-xs px-2 py-[6px] text-left outline-none',
+          'text-body flex min-h-[var(--tap-min)] w-full items-center gap-[10px] rounded-xs px-2 py-[6px] text-start outline-none',
           'transition-colors duration-(--duration-micro)',
           'focus-visible:ring-focus-ring focus-visible:ring-[3px]',
           // The list's 3px of room does not hold the forced-colours outline
@@ -535,12 +542,12 @@ function VerticalItem({ item, activeId, onActivate }: VerticalItemProps) {
         )}
         <span className="flex-1 truncate">{item.label}</span>
         <ItemBadge active={treeActive}>{item.badge}</ItemBadge>
-        <span aria-hidden className="text-[10px] opacity-60">
+        <span aria-hidden className={cn('text-[10px] opacity-60', FLIP_IN_RTL)}>
           {open ? '▾' : '▸'}
         </span>
       </button>
       {open && (
-        <div className="border-border mt-1 ml-[18px] flex flex-col gap-[2px] border-l pl-3">
+        <div className="border-border ms-[18px] mt-1 flex flex-col gap-[2px] border-s ps-3">
           {item.children!.map((child) => (
             <VerticalItem key={child.id} item={child} activeId={activeId} onActivate={onActivate} />
           ))}

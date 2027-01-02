@@ -15,6 +15,7 @@ import { Drawer } from '../../components/Dialog/Drawer';
 import { TooltipProvider } from '../../components/Tooltip';
 import { useControllableState } from '../../hooks/useControllableState';
 import { cn } from '../../utils/cn';
+import { FLIP_IN_RTL } from '../../utils/direction';
 import { TAP_AREA } from '../../utils/tap-area';
 import { NavRailProvider } from '../Sidebar/rail-context';
 import { SkipLink } from '../SkipLink';
@@ -352,7 +353,7 @@ export const AppShell = forwardRef<HTMLDivElement, AppShellProps>(function AppSh
                   onClick={() => setCollapsed(!collapsed)}
                   className={cn(ICON_BUTTON_CLASS, TAP_AREA, 'h-[32px] w-[32px]')}
                 >
-                  <Glyph icon={panelLeftGlyph} size={16} />
+                  <Glyph icon={panelLeftGlyph} size={16} className={FLIP_IN_RTL} />
                 </button>
               </div>
             )}
@@ -364,7 +365,7 @@ export const AppShell = forwardRef<HTMLDivElement, AppShellProps>(function AppSh
         <Drawer
           open={navOpen}
           onOpenChange={setNavOpen}
-          side="left"
+          side="start"
           title={labels.navTitle}
           theme={railTheme}
           width={280}
