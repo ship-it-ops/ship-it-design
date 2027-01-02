@@ -29,6 +29,12 @@ export {
   type FontSizeAllowList,
   type FontSizeReason,
 } from './font-size-literals';
+export {
+  physicalDirectionUses,
+  type PhysicalDirectionAllowance,
+  type PhysicalDirectionAllowList,
+} from './physical-direction';
+export { radixDirectionGaps } from './radix-direction';
 export { rawAnchorLines, rawAnchors } from './raw-anchor';
 export {
   baseStatusTextUses,
