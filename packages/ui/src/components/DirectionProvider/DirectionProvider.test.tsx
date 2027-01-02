@@ -1,5 +1,5 @@
 import { act, cleanup, render, screen, within } from '@testing-library/react';
-import { hydrateRoot, type Root } from 'react-dom/client';
+import { createRoot, hydrateRoot, type Root } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 
@@ -63,6 +63,20 @@ describe('useDirection', () => {
     );
     expect(shown('outer')).toHaveTextContent('rtl');
     expect(shown('inner')).toHaveTextContent('ltr');
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it('a left-to-right provider inside a right-to-left page wins', () => {
+    // The other way round from the test above: here only `<html>` says "rtl".
+    html.setAttribute('dir', 'rtl');
+    render(
+      <div dir="ltr">
+        <DirectionProvider dir="ltr">
+          <Reader />
+        </DirectionProvider>
+      </div>,
+    );
+    expect(shown()).toHaveTextContent('ltr');
     expect(warn).not.toHaveBeenCalled();
   });
 
@@ -274,6 +288,35 @@ describe('DirectionProvider', () => {
     const region = container.firstElementChild;
     expect(region?.firstElementChild).toBe(probe);
     expect(probe?.nextElementSibling).toBe(shown());
+  });
+
+  it('renders no probe around an html element', async () => {
+    // `<html>` has no `dir` here, so a check, were one made, would warn.
+    const page = (
+      <DirectionProvider dir="rtl">
+        <html lang="ar">
+          <body>
+            <Reader />
+          </body>
+        </html>
+      </DirectionProvider>
+    );
+
+    expect(renderToString(page)).not.toContain('data-direction-probe');
+
+    // React draws `<html>` and `<body>` into the document's own two elements.
+    let root: Root | undefined;
+    try {
+      await act(async () => {
+        root = createRoot(document);
+        root.render(page);
+      });
+      expect(shown()).toHaveTextContent('rtl');
+      expect(probes()).toHaveLength(0);
+      expect(warn).not.toHaveBeenCalled();
+    } finally {
+      act(() => root?.unmount());
+    }
   });
 
   it('renders no element and gives no warning in a production build', () => {

@@ -133,6 +133,12 @@ It means the components were told one direction and the page is laid out in
 the other: `dir` is missing from `<html>`, or from the element around the
 region.
 
+The provider goes inside `<body>`, or around `<html>`. A region's provider
+goes inside an element that can hold a `<span>`, not directly in a table row
+or a `<select>`, because in development it renders a hidden one there. Around
+`<html>` the provider renders no `<span>` and makes no check, so nothing warns
+there when `dir` is missing.
+
 An app that sets `dir` on `<html>` from an effect sees the warning once when
 it first mounts, because the check runs before the attribute is there. Render
 `dir` on `<html>` from the start to avoid it.

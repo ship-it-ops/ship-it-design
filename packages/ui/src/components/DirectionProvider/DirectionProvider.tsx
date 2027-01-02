@@ -2,6 +2,7 @@
 
 import {
   createContext,
+  isValidElement,
   useContext,
   useEffect,
   useRef,
@@ -49,6 +50,15 @@ function readOnServer(): Direction {
   return 'ltr';
 }
 
+/**
+ * Whether the provider is around the document itself. Nothing can stand beside
+ * `<html>`: React 19.0 writes an element put there into `<head>`, and the page
+ * then fails to hydrate.
+ */
+function wrapsDocument(children: ReactNode): boolean {
+  return isValidElement(children) && children.type === 'html';
+}
+
 export interface DirectionProviderProps {
   /**
    * The reading direction of everything under the provider. It tells the
@@ -69,12 +79,19 @@ export interface DirectionProviderProps {
  * which is what makes its first paint right. A region that reads the other way
  * takes a provider of its own, inside an element with that `dir`.
  *
+ * The provider goes inside `<body>`, or around `<html>`. A provider for one
+ * region goes inside an element that can hold a `<span>`, so not directly
+ * inside a `<table>`, `<tbody>`, `<tr>` or `<select>`.
+ *
  * In development the outermost provider renders one hidden `<span>` before its
  * children, and warns when the direction drawn there differs from `dir`. A
- * production build renders no element.
+ * provider whose only child is `<html>` renders no `<span>` and makes no
+ * check. A production build renders no element.
  */
 export function DirectionProvider({ dir, children }: DirectionProviderProps) {
   const isOutermost = useContext(DirectionContext) === undefined;
+  const rendersProbe =
+    process.env.NODE_ENV !== 'production' && isOutermost && !wrapsDocument(children);
   const probeRef = useRef<HTMLSpanElement>(null);
   const warnedRef = useRef(false);
 
@@ -83,6 +100,7 @@ export function DirectionProvider({ dir, children }: DirectionProviderProps) {
     const probe = probeRef.current;
     // The probe is asked, not the document: an element that carries this `dir`
     // can always be found somewhere, since the Radix parts inside the provider do.
+    // With no probe there is nothing to ask, so no check is made.
     if (probe === null || directionOf(probe) === dir) return;
     warnedRef.current = true;
     console.warn(
@@ -92,9 +110,7 @@ export function DirectionProvider({ dir, children }: DirectionProviderProps) {
 
   return (
     <DirectionContext.Provider value={dir}>
-      {process.env.NODE_ENV !== 'production' && isOutermost ? (
-        <span hidden data-direction-probe="" ref={probeRef} />
-      ) : null}
+      {rendersProbe ? <span hidden data-direction-probe="" ref={probeRef} /> : null}
       {children}
     </DirectionContext.Provider>
   );
