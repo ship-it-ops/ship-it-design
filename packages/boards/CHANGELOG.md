@@ -1,5 +1,25 @@
 # @ship-it-ui/boards
 
+## 0.0.3
+
+### Patch Changes
+
+- 23d91f4: Nothing changes for apps: a test now keeps the package's classes following the reading direction.
+- Updated dependencies [23d91f4]
+- Updated dependencies [23d91f4]
+- Updated dependencies [23d91f4]
+- Updated dependencies [23d91f4]
+- Updated dependencies [23d91f4]
+- Updated dependencies [23d91f4]
+- Updated dependencies [23d91f4]
+- Updated dependencies [23d91f4]
+- Updated dependencies [23d91f4]
+- Updated dependencies [23d91f4]
+- Updated dependencies [23d91f4]
+- Updated dependencies [23d91f4]
+- Updated dependencies [23d91f4]
+  - @ship-it-ui/ui@0.0.24
+
 ## 0.0.2
 
 ### Patch Changes

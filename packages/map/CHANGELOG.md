@@ -1,5 +1,24 @@
 # @ship-it-ui/map
 
+## 0.0.18
+
+### Patch Changes
+
+- Updated dependencies [23d91f4]
+- Updated dependencies [23d91f4]
+- Updated dependencies [23d91f4]
+- Updated dependencies [23d91f4]
+- Updated dependencies [23d91f4]
+- Updated dependencies [23d91f4]
+- Updated dependencies [23d91f4]
+- Updated dependencies [23d91f4]
+- Updated dependencies [23d91f4]
+- Updated dependencies [23d91f4]
+- Updated dependencies [23d91f4]
+- Updated dependencies [23d91f4]
+- Updated dependencies [23d91f4]
+  - @ship-it-ui/ui@0.0.24
+
 ## 0.0.17
 
 ### Patch Changes
