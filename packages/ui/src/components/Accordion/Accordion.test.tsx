@@ -3,6 +3,8 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { axe } from 'vitest-axe';
 
+import { DirectionProvider } from '../DirectionProvider';
+
 import {
   Accordion,
   AccordionContent,
@@ -48,6 +50,56 @@ describe('Accordion', () => {
   it('has no a11y violations', async () => {
     const { container } = render(<Setup />);
     expect(await axe(container)).toHaveNoViolations();
+  });
+});
+
+describe('Accordion reading direction', () => {
+  // Three items: the arrow keys wrap around, so with two either arrow reaches the other one.
+  const horizontal = (
+    <Accordion type="single" collapsible orientation="horizontal">
+      <AccordionItem value="one">
+        <AccordionTrigger>What is included?</AccordionTrigger>
+        <AccordionContent>Unlimited mileage and basic protection.</AccordionContent>
+      </AccordionItem>
+      <AccordionItem value="two">
+        <AccordionTrigger>Cancellation policy</AccordionTrigger>
+        <AccordionContent>Free cancellation up to 24 hours before pickup.</AccordionContent>
+      </AccordionItem>
+      <AccordionItem value="three">
+        <AccordionTrigger>Fuel policy</AccordionTrigger>
+        <AccordionContent>Return it with the tank as full as you found it.</AccordionContent>
+      </AccordionItem>
+    </Accordion>
+  );
+
+  // Radix writes no `dir` on an accordion, so the keys are what shows its direction.
+  it('moves focus to the next trigger with ArrowRight when horizontal, with no provider', async () => {
+    const user = userEvent.setup();
+    render(horizontal);
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'What is included?' })).toHaveFocus();
+    await user.keyboard('{ArrowRight}');
+    expect(screen.getByRole('button', { name: 'Cancellation policy' })).toHaveFocus();
+  });
+
+  it('moves focus to the next trigger with ArrowLeft when horizontal in a right-to-left region', async () => {
+    const user = userEvent.setup();
+    render(
+      <div dir="rtl">
+        <DirectionProvider dir="rtl">{horizontal}</DirectionProvider>
+      </div>,
+    );
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'What is included?' })).toHaveFocus();
+    await user.keyboard('{ArrowLeft}');
+    expect(screen.getByRole('button', { name: 'Cancellation policy' })).toHaveFocus();
+  });
+
+  it('aligns the trigger text to the start, whichever side that is', () => {
+    render(<Setup />);
+    const trigger = screen.getByRole('button', { name: 'What is included?' });
+    expect(trigger).toHaveClass('text-start');
+    expect(trigger).not.toHaveClass('text-left');
   });
 });
 

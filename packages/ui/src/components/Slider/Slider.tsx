@@ -4,6 +4,7 @@ import * as RadixSlider from '@radix-ui/react-slider';
 import { forwardRef, useCallback, useState } from 'react';
 
 import { cn } from '../../utils/cn';
+import { useDirection } from '../DirectionProvider';
 
 export interface SliderProps extends Omit<
   RadixSlider.SliderProps,
@@ -52,12 +53,15 @@ export const Slider = forwardRef<HTMLSpanElement, SliderProps>(function Slider(
     defaultValue,
     onValueChange,
     thumbLabels,
+    dir,
     'aria-label': ariaLabel,
     'aria-labelledby': ariaLabelledBy,
     ...restProps
   },
   ref,
 ) {
+  const direction = useDirection(dir);
+
   // JSX accepts a `data-*` attribute that the props type does not declare. A
   // caller's `data-interactive` goes to the outermost element, in place of the
   // slider's own mark below; the rest of the props go to the slider root.
@@ -128,6 +132,7 @@ export const Slider = forwardRef<HTMLSpanElement, SliderProps>(function Slider(
         onValueChange={handleValueChange}
         className="relative flex h-4 flex-1 touch-none items-center select-none"
         {...props}
+        dir={direction}
       >
         <RadixSlider.Track className="bg-panel-2 relative h-1 grow rounded-full">
           <RadixSlider.Range className="bg-primary absolute h-full rounded-full" />
@@ -151,9 +156,7 @@ export const Slider = forwardRef<HTMLSpanElement, SliderProps>(function Slider(
         })}
       </RadixSlider.Root>
       {showValue && (
-        <span className="text-text-muted text-mono min-w-[28px] text-right font-mono">
-          {display}
-        </span>
+        <span className="text-text-muted text-mono min-w-[28px] text-end font-mono">{display}</span>
       )}
     </span>
   );

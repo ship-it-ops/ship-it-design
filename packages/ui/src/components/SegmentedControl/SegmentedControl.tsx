@@ -5,6 +5,7 @@ import { DynamicIconGlyph } from '@ship-it-ui/icons';
 import { forwardRef, type ReactElement, type ReactNode } from 'react';
 
 import { cn } from '../../utils/cn';
+import { useDirection } from '../DirectionProvider';
 import { useFieldControl } from '../Field';
 
 /**
@@ -59,6 +60,7 @@ export const SegmentedControl = forwardRef<HTMLDivElement, SegmentedControlProps
       fullWidth = false,
       className,
       id,
+      dir,
       'aria-describedby': ariaDescribedBy,
       'aria-invalid': ariaInvalid,
       'aria-required': ariaRequired,
@@ -68,6 +70,7 @@ export const SegmentedControl = forwardRef<HTMLDivElement, SegmentedControlProps
     },
     ref,
   ) {
+    const direction = useDirection(dir);
     const { controlProps } = useFieldControl(
       {
         id,
@@ -95,6 +98,7 @@ export const SegmentedControl = forwardRef<HTMLDivElement, SegmentedControlProps
         )}
         {...props}
         {...controlProps}
+        dir={direction}
       >
         {options.map((opt) => (
           <RadixRadio.Item

@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 
+import { DirectionProvider } from '../DirectionProvider';
 import { Field } from '../Field';
 
 import { SegmentedControl } from './SegmentedControl';
@@ -102,6 +103,24 @@ describe('SegmentedControl', () => {
       <SegmentedControl options={[...options]} defaultValue="day" aria-label="Rate period" />,
     );
     expect(await axe(container)).toHaveNoViolations();
+  });
+});
+
+describe('SegmentedControl reading direction', () => {
+  it('is left-to-right with no provider and no dir on html', () => {
+    render(<SegmentedControl options={[...options]} aria-label="Rate period" />);
+    expect(screen.getByRole('radiogroup')).toHaveAttribute('dir', 'ltr');
+  });
+
+  it('follows a DirectionProvider', () => {
+    render(
+      <div dir="rtl">
+        <DirectionProvider dir="rtl">
+          <SegmentedControl options={[...options]} aria-label="Rate period" />
+        </DirectionProvider>
+      </div>,
+    );
+    expect(screen.getByRole('radiogroup')).toHaveAttribute('dir', 'rtl');
   });
 });
 

@@ -5,6 +5,7 @@ import { forwardRef, useId, type ReactNode } from 'react';
 
 import { cn } from '../../utils/cn';
 import { TOGGLE_TAP_AREA } from '../../utils/tap-area';
+import { useDirection } from '../DirectionProvider';
 import { useFieldControl } from '../Field';
 
 /* ───── RadioGroup ───── */
@@ -25,6 +26,7 @@ export const RadioGroup = forwardRef<HTMLDivElement, RadioGroupProps>(function R
   {
     className,
     id,
+    dir,
     'aria-describedby': ariaDescribedBy,
     'aria-invalid': ariaInvalid,
     'aria-required': ariaRequired,
@@ -34,6 +36,7 @@ export const RadioGroup = forwardRef<HTMLDivElement, RadioGroupProps>(function R
   },
   ref,
 ) {
+  const direction = useDirection(dir);
   const { controlProps } = useFieldControl(
     {
       id,
@@ -51,6 +54,7 @@ export const RadioGroup = forwardRef<HTMLDivElement, RadioGroupProps>(function R
       className={cn('flex flex-col gap-2', className)}
       {...props}
       {...controlProps}
+      dir={direction}
     />
   );
 });
