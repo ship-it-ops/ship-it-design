@@ -4,8 +4,10 @@ import { forwardRef, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 
+import { DirectionProvider } from '../../components/DirectionProvider';
 import { LinkProvider, type LinkComponentProps } from '../../components/LinkProvider';
 import { TooltipProvider } from '../../components/Tooltip';
+import { FLIP_IN_RTL } from '../../utils/direction';
 
 import { NavRailProvider, useNavRail, type NavRailState } from './rail-context';
 import { NavItem, NavSection, Sidebar } from './Sidebar';
@@ -176,10 +178,16 @@ describe('Sidebar', () => {
         </NavSection>,
       );
       const home = screen.getByText('Home');
-      // The body is the parent of the NavItem.
+      // The body is the parent of the NavItem. The indent and its rail are on
+      // the side reading begins on.
       const body = home.closest('button')?.parentElement;
-      expect(body).toHaveStyle({ paddingLeft: '12px' });
-      expect(body?.className).toContain('border-l');
+      expect(body?.style.paddingInlineStart).toBe('12px');
+      expect(body?.style.paddingLeft).toBe('');
+      expect(body).toHaveClass('ms-2', 'border-s');
+      // One class per negated call: with several, the call passes as soon as
+      // one of them is missing.
+      expect(body).not.toHaveClass('ml-2');
+      expect(body).not.toHaveClass('border-l');
     });
 
     it('does not indent or draw a rail when indent is 0', () => {
@@ -190,8 +198,9 @@ describe('Sidebar', () => {
       );
       const home = screen.getByText('Home');
       const body = home.closest('button')?.parentElement;
-      expect(body).not.toHaveStyle({ paddingLeft: '0px' });
-      expect(body?.className).not.toContain('border-l');
+      expect(body?.style.paddingInlineStart).toBe('');
+      expect(body).not.toHaveClass('ms-2');
+      expect(body).not.toHaveClass('border-s');
     });
 
     it('has no a11y violations when collapsible', async () => {
@@ -846,15 +855,76 @@ describe('NavSection in a collapsed rail', () => {
     const { rerender } = render(rail(COLLAPSED));
     const body = () => screen.getByRole('link', { name: 'Home' }).parentElement;
     const root = body()?.parentElement;
-    expect(body()).not.toHaveStyle({ paddingLeft: '12px' });
-    expect(body()?.className).not.toContain('border-l');
+    expect(body()?.style.paddingInlineStart).toBe('');
+    expect(body()).not.toHaveClass('ms-2');
+    expect(body()).not.toHaveClass('border-s');
     expect(root?.firstElementChild).toHaveAttribute('aria-hidden', 'true');
     expect(root?.firstElementChild).toHaveClass('border-t');
 
     rerender(rail(EXPANDED));
-    expect(body()).toHaveStyle({ paddingLeft: '12px' });
-    expect(body()?.className).toContain('border-l');
+    expect(body()?.style.paddingInlineStart).toBe('12px');
+    expect(body()).toHaveClass('ms-2', 'border-s');
     expect(root?.querySelector('.border-t')).toBeNull();
+  });
+});
+
+describe('the sidebar and the reading direction', () => {
+  it('draws the border of the column on its end edge', () => {
+    render(<Sidebar aria-label="Workspace" />);
+    const column = screen.getByRole('complementary', { name: 'Workspace' });
+    expect(column).toHaveClass('border-e');
+    expect(column).not.toHaveClass('border-r');
+  });
+
+  it('aligns the text of a button item to the start, whichever side that is', () => {
+    render(<NavItem label="Search" />);
+    const item = screen.getByRole('button', { name: 'Search' });
+    expect(item).toHaveClass('text-start');
+    expect(item).not.toHaveClass('text-left');
+  });
+
+  it('aligns the toggle of a collapsible section to the start, and mirrors its marker in right-to-left', async () => {
+    render(
+      <NavSection label="Workspace" collapsible>
+        <NavItem label="Home" />
+      </NavSection>,
+    );
+    const toggle = screen.getByRole('button', { name: 'Workspace' });
+    for (const element of [toggle, screen.getByText('Workspace')]) {
+      expect(element).toHaveClass('text-start');
+      expect(element).not.toHaveClass('text-left');
+    }
+    // A transform does not apply to a plain inline box: the marker is an item
+    // of the toggle's flex row.
+    expect(toggle).toHaveClass('flex');
+    expect(within(toggle).getByText('▾')).toHaveClass(FLIP_IN_RTL);
+    await userEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(within(toggle).getByText('▸')).toHaveClass(FLIP_IN_RTL);
+  });
+
+  // Radix writes the side the tooltip was placed on, on the element around
+  // the one with the tooltip role.
+  async function tooltipSide() {
+    await userEvent.hover(screen.getByRole('link'));
+    const tooltip = await screen.findByRole('tooltip');
+    return tooltip.closest('[data-side]')?.getAttribute('data-side');
+  }
+
+  it('opens the tooltip of a collapsed rail on the right without a provider', async () => {
+    render(inRail(<NavItem icon="$" label="Billing" href="/billing" />));
+    expect(await tooltipSide()).toBe('right');
+  });
+
+  it('opens the tooltip of a collapsed rail on the left under a right-to-left DirectionProvider', async () => {
+    render(
+      <div dir="rtl">
+        <DirectionProvider dir="rtl">
+          {inRail(<NavItem icon="$" label="Billing" href="/billing" />)}
+        </DirectionProvider>
+      </div>,
+    );
+    expect(await tooltipSide()).toBe('left');
   });
 });
 

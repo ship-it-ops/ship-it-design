@@ -25,6 +25,7 @@ import {
 import { useIsomorphicLayoutEffect } from '../../hooks/useIsomorphicLayoutEffect';
 import { cn } from '../../utils/cn';
 import { TAP_AREA } from '../../utils/tap-area';
+import { useDirection } from '../DirectionProvider';
 import { useDefaultLabels } from '../LabelsProvider/LabelsProvider';
 
 import { toastStore, type ToastEntry } from './toast-store';
@@ -79,12 +80,12 @@ const variantTextColor: Record<ToastVariant, string> = {
   err: 'text-err',
 };
 
-const variantBorderLeft: Record<ToastVariant, string> = {
-  default: 'border-l-border',
-  info: 'border-l-info',
-  ok: 'border-l-ok',
-  warn: 'border-l-warn',
-  err: 'border-l-err',
+const variantBorderStart: Record<ToastVariant, string> = {
+  default: 'border-s-border',
+  info: 'border-s-info',
+  ok: 'border-s-ok',
+  warn: 'border-s-warn',
+  err: 'border-s-err',
 };
 
 /**
@@ -147,6 +148,7 @@ export function ToastProvider({
   viewportLabel,
   dismissLabel,
 }: ToastProviderProps) {
+  const direction = useDirection();
   const [toasts, setToasts] = useState<ToastEntry[]>([]);
   const limit = Math.max(1, max);
   const { branches, setViewport } = useToastFocusBranches();
@@ -207,7 +209,7 @@ export function ToastProvider({
 
   return (
     <ToastContext.Provider value={value}>
-      <RadixToast.Provider swipeDirection="right" label={label}>
+      <RadixToast.Provider swipeDirection={direction === 'rtl' ? 'left' : 'right'} label={label}>
         <ToastFocusBranchContext.Provider value={branches}>
           {children}
         </ToastFocusBranchContext.Provider>
@@ -222,7 +224,7 @@ export function ToastProvider({
         <RadixToast.Viewport
           ref={setViewport}
           label={viewportLabel}
-          className="z-toast fixed right-5 bottom-5 flex w-[380px] max-w-[calc(100vw-40px)] flex-col gap-2 outline-none"
+          className="z-toast fixed end-5 bottom-5 flex w-[380px] max-w-[calc(100vw-40px)] flex-col gap-2 outline-none"
         />
       </RadixToast.Provider>
     </ToastContext.Provider>
@@ -269,10 +271,10 @@ export const ToastCard = forwardRef<HTMLLIElement, ToastCardProps>(function Toas
       // `pointer-events: none`, which a class cannot override.
       style={{ pointerEvents: 'auto' }}
       className={cn(
-        'bg-panel border-border pointer-events-auto rounded-md border border-l-[2px] p-3 shadow-lg',
+        'bg-panel border-border pointer-events-auto rounded-md border border-s-[2px] p-3 shadow-lg',
         'flex items-start gap-[10px]',
         'data-[state=open]:animate-[ship-toast-in_220ms_var(--easing-out)]',
-        variantBorderLeft[variant],
+        variantBorderStart[variant],
       )}
     >
       <span aria-hidden className={cn('mt-px inline-flex shrink-0', variantTextColor[variant])}>

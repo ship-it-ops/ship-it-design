@@ -12,6 +12,7 @@ import {
   type ReactNode,
 } from 'react';
 
+import { useDirection } from '../../components/DirectionProvider';
 import { useDefaultLabels } from '../../components/LabelsProvider/LabelsProvider';
 import { Anchor } from '../../components/LinkProvider';
 import { Skeleton } from '../../components/Skeleton';
@@ -67,7 +68,13 @@ export interface DataTableColumn<T> {
    * directions.
    */
   accessor?: (row: T) => string | number | null | undefined;
-  align?: 'left' | 'right' | 'center';
+  /**
+   * Where the text of the column's header and cells sits. `'start'` and
+   * `'end'` follow the reading direction: the start is the left of a
+   * left-to-right page and the right of a right-to-left one. `'left'` and
+   * `'right'` always mean that side. Default `'start'`.
+   */
+  align?: 'left' | 'right' | 'center' | 'start' | 'end';
   /** CSS width — string or number (px). */
   width?: number | string;
   /**
@@ -216,6 +223,8 @@ const alignClass = {
   left: 'text-left',
   right: 'text-right',
   center: 'text-center',
+  start: 'text-start',
+  end: 'text-end',
 } as const;
 
 /** A `hideBelow` column's classes, written out in full so Tailwind generates them. */
@@ -281,10 +290,7 @@ const SORT_TAP_AREA = cn('relative isolate after:-z-1', TAP_AREA);
  * a button at the end of a flush table: a centred area would reach past the
  * table, and make its box scroll.
  */
-const TAP_AREA_FROM_THE_END = cn(
-  'after:right-0 after:left-auto after:translate-x-0',
-  'rtl:after:right-auto rtl:after:left-0',
-);
+const TAP_AREA_FROM_THE_END = 'after:end-0 after:start-auto after:translate-x-0';
 
 /** The classes of both kinds of selection checkbox. */
 const checkboxClass = 'size-[var(--table-check-size)] cursor-pointer accent-[var(--color-primary)]';
@@ -331,16 +337,21 @@ function bodyCellClass<T>(col: DataTableColumn<T>, size: TableSize, flushEdges?:
   return cn(
     bodyPadding[size],
     flushEdges,
-    alignClass[col.align ?? 'left'],
+    alignClass[col.align ?? 'start'],
     col.hideBelow && hideBelowClass[col.hideBelow],
   );
 }
 
-/** Puts a placeholder bar on the side of the cell its column aligns to. */
+/**
+ * Puts a placeholder bar on the side of the cell its column aligns to. A bar
+ * with no margin sits at the start.
+ */
 const placeholderAlignClass = {
-  left: undefined,
+  left: 'mr-auto',
   right: 'ml-auto',
   center: 'mx-auto',
+  start: undefined,
+  end: 'ms-auto',
 } as const;
 
 /**
@@ -575,7 +586,7 @@ function RowButton({ onOpen, children }: { onOpen: () => void; children: ReactNo
 function SortMark({ direction }: { direction: DataTableSort['direction'] | undefined }) {
   return (
     // The zero-width space gives the slot a text baseline when it holds the icon.
-    // Before right-aligned text the slot sets the button's baseline, and the
+    // Before the header's text the slot sets the button's baseline, and the
     // icon's own would make the header row taller than the arrow's does.
     <span
       aria-hidden
@@ -626,6 +637,9 @@ export function DataTable<T>(props: DataTableProps<T> & { ref?: Ref<HTMLTableEle
   } = props;
   const labels = useDefaultLabels();
   const loadingText = loadingLabel === undefined ? labels.loading : loadingLabel;
+  const direction = useDirection();
+  // The side the end of a line is on: a column aligned to it ends the line.
+  const physicalEnd = direction === 'rtl' ? 'left' : 'right';
 
   const [sort, setSort] = useControllableState<DataTableSort | null>({
     value: sortProp,
@@ -797,7 +811,7 @@ export function DataTable<T>(props: DataTableProps<T> & { ref?: Ref<HTMLTableEle
             <th
               scope="col"
               className={cn(
-                'border-border w-8 border-b text-left',
+                'border-border w-8 border-b text-start',
                 TAP_HEIGHT,
                 headerPadding[size],
                 selectFlushEdges,
@@ -827,7 +841,9 @@ export function DataTable<T>(props: DataTableProps<T> & { ref?: Ref<HTMLTableEle
                   ? 'ascending'
                   : 'descending'
                 : 'none';
-            const align = col.align ?? 'left';
+            const align = col.align ?? 'start';
+            // Whether the column's text ends at the end of the line.
+            const endsTheLine = align === 'end' || align === physicalEnd;
             const mark = <SortMark direction={isSorted ? sort?.direction : undefined} />;
             return (
               <th
@@ -856,10 +872,10 @@ export function DataTable<T>(props: DataTableProps<T> & { ref?: Ref<HTMLTableEle
                       endsFlush[index] && TAP_AREA_FROM_THE_END,
                     )}
                   >
-                    {/* Before right-aligned text, so the header ends where its numbers end. */}
-                    {align === 'right' && mark}
+                    {/* Before text that ends the line, so the header ends where its numbers end. */}
+                    {endsTheLine && mark}
                     {col.header}
-                    {align !== 'right' && mark}
+                    {!endsTheLine && mark}
                   </button>
                 ) : (
                   col.header
@@ -886,7 +902,7 @@ export function DataTable<T>(props: DataTableProps<T> & { ref?: Ref<HTMLTableEle
                   <Skeleton
                     shape="line"
                     width={PLACEHOLDER_WIDTHS[(rowIndex + colIndex) % PLACEHOLDER_WIDTHS.length]}
-                    className={placeholderAlignClass[col.align ?? 'left']}
+                    className={placeholderAlignClass[col.align ?? 'start']}
                   />
                   {rowIndex === 0 && col.key === loadingLabelKey && (
                     <VisuallyHidden>{loadingText}</VisuallyHidden>

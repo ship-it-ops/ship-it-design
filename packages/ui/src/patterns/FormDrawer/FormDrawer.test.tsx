@@ -384,6 +384,25 @@ describe('FormDrawer', () => {
     expect(ref.current).toBe(screen.getByRole('dialog'));
   });
 
+  describe('side', () => {
+    it('is pinned to the end side with no `side`, and not to the right', () => {
+      renderDrawer();
+      const drawer = screen.getByRole('dialog');
+      expect(drawer).toHaveClass('end-0');
+      expect(drawer).not.toHaveClass('right-0');
+    });
+
+    it.each([
+      ['start', 'start-0'],
+      ['end', 'end-0'],
+      ['left', 'left-0'],
+      ['right', 'right-0'],
+    ] as const)('passes side="%s" on to the drawer', (side, pinned) => {
+      renderDrawer({ side });
+      expect(screen.getByRole('dialog')).toHaveClass(pinned);
+    });
+  });
+
   describe('theme', () => {
     it('writes theme="dark" as data-theme on the dialog', () => {
       renderDrawer({ theme: 'dark' });

@@ -26,8 +26,8 @@ describe('Chip', () => {
       {
         height: '26px',
         'padding-block': '4px',
-        'padding-right': '4px',
-        'padding-left': '10px',
+        'padding-inline-end': '4px',
+        'padding-inline-start': '10px',
         'font-size': '12px',
         gap: '6px',
       },
@@ -39,8 +39,8 @@ describe('Chip', () => {
       {
         height: '32px',
         'padding-block': '5px',
-        'padding-right': '6px',
-        'padding-left': '12px',
+        'padding-inline-end': '6px',
+        'padding-inline-start': '12px',
         'font-size': '12px',
       },
       '12px',
@@ -116,8 +116,8 @@ describe('Chip in a touch scope', () => {
     expect(await resolvedSizes(chip)).toMatchObject({
       height: '32px',
       'padding-block': '5px',
-      'padding-right': '6px',
-      'padding-left': '12px',
+      'padding-inline-end': '6px',
+      'padding-inline-start': '12px',
       'font-size': '12px',
     });
     expect(await resolvedSizes(firstChild(chip))).toMatchObject({ 'font-size': '12px' });
@@ -137,8 +137,8 @@ describe('Chip in a touch scope', () => {
     expect(await resolvedSizes(chip)).toMatchObject({
       height: '26px',
       'padding-block': '4px',
-      'padding-right': '4px',
-      'padding-left': '10px',
+      'padding-inline-end': '4px',
+      'padding-inline-start': '10px',
       'font-size': '12px',
       gap: '6px',
     });

@@ -12,17 +12,20 @@ import {
   type SyntheticEvent,
 } from 'react';
 
+import { useDirection } from '../../components/DirectionProvider';
 import { Anchor } from '../../components/LinkProvider';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../components/Tooltip';
 import { VisuallyHidden } from '../../components/VisuallyHidden';
 import { cn } from '../../utils/cn';
+import { FLIP_IN_RTL } from '../../utils/direction';
 
 import { useNavRailContext } from './rail-context';
 
 /**
  * Sidebar — primary app navigation column. A simple flex column with the
- * panel background and a right border. Compose with `<NavItem>` and
- * `<NavSection>` for the standard ShipIt sidebar shape.
+ * panel background and a border on its end side (the right in a left-to-right
+ * page). Compose with `<NavItem>` and `<NavSection>` for the standard ShipIt
+ * sidebar shape.
  */
 
 export interface SidebarProps extends HTMLAttributes<HTMLElement> {
@@ -39,7 +42,7 @@ export const Sidebar = forwardRef<HTMLElement, SidebarProps>(function Sidebar(
       ref={ref}
       style={{ width, ...style }}
       className={cn(
-        'border-border bg-panel flex h-full flex-col gap-2 border-r p-[14px]',
+        'border-border bg-panel flex h-full flex-col gap-2 border-e p-[14px]',
         className,
       )}
       {...props}
@@ -51,10 +54,11 @@ Sidebar.displayName = 'Sidebar';
 
 type NavItemBaseProps = {
   /**
-   * Left-side glyph or icon node. A collapsed rail shows only this, so give
-   * rail items an icon: without one, a text label shows its first letter and
-   * an element label shows no mark at all. The slot is at least 14px wide and
-   * grows with its icon, so use one icon size in a list to line the labels up.
+   * Leading glyph or icon node, before the label. A collapsed rail shows only
+   * this, so give rail items an icon: without one, a text label shows its
+   * first letter and an element label shows no mark at all. The slot is at
+   * least 14px wide and grows with its icon, so use one icon size in a list to
+   * line the labels up.
    */
   icon?: ReactNode;
   /** Visible label. In a collapsed rail it stays the item's name and shows in a tooltip. */
@@ -118,8 +122,9 @@ export const NavItem = forwardRef<HTMLAnchorElement | HTMLButtonElement, NavItem
     { icon, label, active, badge, badgeLabel, href, disabled, className, ...props },
     ref,
   ) {
-    // Both hooks run on every render, before any branch.
+    // Every hook runs on every render, before any branch.
     const rail = useNavRailContext();
+    const direction = useDirection();
     const [tipOpen, setTipOpen] = useState(false);
     const collapsed = rail?.collapsed === true;
     // A tooltip that was open when the rail expanded is never told it closed:
@@ -227,7 +232,7 @@ export const NavItem = forwardRef<HTMLAnchorElement | HTMLButtonElement, NavItem
           type="button"
           aria-current={active ? 'page' : undefined}
           disabled={disabled}
-          className={cn(baseClass, 'w-full text-left')}
+          className={cn(baseClass, 'w-full text-start')}
           {...buttonProps}
         >
           {inner}
@@ -258,7 +263,9 @@ export const NavItem = forwardRef<HTMLAnchorElement | HTMLButtonElement, NavItem
         <TooltipTrigger asChild onPointerMove={stopOpen} onFocus={stopOpen}>
           {item}
         </TooltipTrigger>
-        <TooltipContent side="right">
+        {/* Radix's sides are physical: the tooltip opens away from the
+            rail's edge, towards the page. */}
+        <TooltipContent side={direction === 'rtl' ? 'left' : 'right'}>
           {label}
           {hasBadge && <>, {railBadgeWords}</>}
         </TooltipContent>
@@ -291,8 +298,9 @@ export interface NavSectionProps extends HTMLAttributes<HTMLDivElement> {
   /**
    * Pixel indent applied to the body. Useful when this section nests other
    * sections — the indent visually anchors children to the eyebrow above.
-   * A subtle left rail is drawn alongside the indent. Default `0`. A collapsed
-   * rail drops the indent and its rail.
+   * A subtle rail is drawn on the start side of the indent (the left in a
+   * left-to-right page). Default `0`. A collapsed rail drops the indent and
+   * its rail.
    */
   indent?: number;
 }
@@ -362,7 +370,7 @@ export const NavSection = forwardRef<HTMLDivElement, NavSectionProps>(function N
             aria-expanded={isOpen}
             onClick={toggle}
             className={cn(
-              'flex min-h-[var(--tap-min)] min-w-0 flex-1 cursor-pointer items-center gap-[6px] rounded-xs text-left outline-none',
+              'flex min-h-[var(--tap-min)] min-w-0 flex-1 cursor-pointer items-center gap-[6px] rounded-xs text-start outline-none',
               // The toggle reaches into the row's start and top padding, so its
               // click area and its focus ring are as large as when the toggle
               // was the row itself; the text does not move.
@@ -380,8 +388,8 @@ export const NavSection = forwardRef<HTMLDivElement, NavSectionProps>(function N
                 {icon}
               </span>
             )}
-            <span className="flex-1 text-left">{label}</span>
-            <span aria-hidden className="text-[10px] opacity-70">
+            <span className="flex-1 text-start">{label}</span>
+            <span aria-hidden className={cn('text-[10px] opacity-70', FLIP_IN_RTL)}>
               {isOpen ? '▾' : '▸'}
             </span>
           </button>
@@ -400,8 +408,8 @@ export const NavSection = forwardRef<HTMLDivElement, NavSectionProps>(function N
       )}
       {(railCollapsed || isOpen) && (
         <div
-          className={cn('flex flex-col gap-[2px]', bodyIndent > 0 && 'border-border ml-2 border-l')}
-          style={bodyIndent > 0 ? { paddingLeft: bodyIndent } : undefined}
+          className={cn('flex flex-col gap-[2px]', bodyIndent > 0 && 'border-border ms-2 border-s')}
+          style={bodyIndent > 0 ? { paddingInlineStart: bodyIndent } : undefined}
         >
           {children}
         </div>

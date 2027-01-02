@@ -21,10 +21,14 @@ import { ToastFocusBranch } from '../Toast/ToastFocusBranch';
 import { DialogOverlay, DialogPortal, DialogRoot } from './Dialog';
 import { useOpenerFocus } from './useOpenerFocus';
 
-export type DrawerSide = 'left' | 'right' | 'bottom';
+export type DrawerSide = 'left' | 'right' | 'start' | 'end' | 'bottom';
 
 export interface DrawerProps extends RadixDialog.DialogProps {
-  /** Side the drawer slides in from. */
+  /**
+   * Side the drawer slides in from. `start` and `end` follow the reading
+   * direction: `end` is the right of a left-to-right page and the left of a
+   * right-to-left one. `left` and `right` never move. Defaults to `end`.
+   */
   side?: DrawerSide;
   /** Title rendered in the drawer header (with built-in close button). */
   title?: ReactNode;
@@ -58,20 +62,21 @@ export interface DrawerProps extends RadixDialog.DialogProps {
    */
   form?: FormHTMLAttributes<HTMLFormElement>;
   /**
-   * Controls in the header row, between the title and the close button. Left
-   * and right drawers only, and only with a `title`: a drawer without a title
-   * has no header. Ignored for `bottom`.
+   * Controls in the header row, between the title and the close button. Side
+   * drawers only (left, right, start or end), and only with a `title`: a
+   * drawer without a title has no header. Ignored for `bottom`.
    */
   actions?: ReactNode;
   /**
-   * Width preset for left and right drawers: `sm` 320px, `md` 420px, `lg`
-   * 560px, `xl` 720px. Defaults to `md`. `width` wins when both are given.
-   * Ignored for `bottom`.
+   * Width preset for a side drawer (left, right, start or end): `sm` 320px,
+   * `md` 420px, `lg` 560px, `xl` 720px. Defaults to `md`. `width` wins when
+   * both are given. Ignored for `bottom`.
    */
   size?: 'sm' | 'md' | 'lg' | 'xl';
   /**
-   * Width override for left/right sides; takes precedence over `size`.
-   * Ignored for `bottom` (a bottom sheet always spans the full viewport width).
+   * Width override for a side drawer (left, right, start or end); takes
+   * precedence over `size`. Ignored for `bottom` (a bottom sheet always spans
+   * the full viewport width).
    */
   width?: number | string;
   /**
@@ -82,9 +87,10 @@ export interface DrawerProps extends RadixDialog.DialogProps {
   height?: number | string;
   /**
    * Show the drag-handle pill at the top of the sheet. Defaults to `true` for
-   * `side="bottom"`, ignored for left/right. The handle is visual only — full
-   * gesture-driven dismissal is left to consumer code (Radix Dialog already
-   * handles ESC, overlay click, and focus trap).
+   * `side="bottom"`, ignored for a side drawer (left, right, start or end).
+   * The handle is visual only — full gesture-driven dismissal is left to
+   * consumer code (Radix Dialog already handles ESC, overlay click, and focus
+   * trap).
    */
   handle?: boolean;
   /**
@@ -126,6 +132,9 @@ const sideClasses: Record<DrawerSide, string> = {
   left: 'top-0 bottom-0 left-0 max-w-[100vw] border-r border-border-strong data-[state=open]:animate-[ship-slide-in-left_220ms_var(--easing-out)]',
   right:
     'top-0 bottom-0 right-0 max-w-[100vw] border-l border-border-strong data-[state=open]:animate-[ship-slide-in-right_220ms_var(--easing-out)]',
+  start:
+    'top-0 bottom-0 start-0 max-w-[100vw] border-e border-border-strong data-[state=open]:animate-[ship-slide-in-start_220ms_var(--easing-out)]',
+  end: 'top-0 bottom-0 end-0 max-w-[100vw] border-s border-border-strong data-[state=open]:animate-[ship-slide-in-end_220ms_var(--easing-out)]',
   bottom:
     'bottom-0 left-0 right-0 border-t border-border-strong rounded-t-m-sheet data-[state=open]:animate-[ship-slide-in-bottom_240ms_var(--easing-out)]',
 };
@@ -175,7 +184,7 @@ const DrawerHeader = ({
       </RadixDialog.Title>
       {description && <DrawerDescription className="mt-[2px]">{description}</DrawerDescription>}
     </div>
-    {actions && <div className="ml-auto flex items-center gap-1">{actions}</div>}
+    {actions && <div className="ms-auto flex items-center gap-1">{actions}</div>}
     {dismissible && (
       <RadixDialog.Close
         onClick={onClose}
@@ -224,7 +233,7 @@ const DragHandle = () => (
  */
 export const Drawer = forwardRef<HTMLDivElement, DrawerProps>(function Drawer(
   {
-    side = 'right',
+    side = 'end',
     title,
     description,
     footer,
@@ -253,14 +262,15 @@ export const Drawer = forwardRef<HTMLDivElement, DrawerProps>(function Drawer(
   const showHandle = isBottom && (handle ?? true);
   const dimensionStyle = isBottom ? { height } : { width: width ?? sizeWidths[size] };
 
-  // `actions` only render in a left/right drawer's header, which needs a title.
+  // `actions` only render in the header of a side drawer (left, right, start
+  // or end), which needs a title.
   const hasCloseRoute = dismissible || Boolean(footer) || (!isBottom && !!title && !!actions);
   const warnedRef = useRef(false);
   useEffect(() => {
     if (process.env.NODE_ENV === 'production' || hasCloseRoute || warnedRef.current) return;
     warnedRef.current = true;
     console.warn(
-      '[Drawer] `dismissible={false}` with no `footer` and no `actions` leaves the user no way to close the drawer. Add a `footer` (or `actions`, on a left or right drawer with a `title`) holding a button that closes it through `open` and `onOpenChange`.',
+      '[Drawer] `dismissible={false}` with no `footer` and no `actions` leaves the user no way to close the drawer. Add a `footer` (or `actions`, on a left, right, start or end drawer with a `title`) holding a button that closes it through `open` and `onOpenChange`.',
     );
   }, [hasCloseRoute]);
 

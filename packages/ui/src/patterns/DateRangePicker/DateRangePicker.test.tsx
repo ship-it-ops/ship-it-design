@@ -75,6 +75,43 @@ describe('DateRangePicker', () => {
     render(<DateRangePicker />);
     expect(screen.getByRole('button')).toHaveAccessibleName('Pickup → Return');
   });
+
+  // jsdom has no layout and loads no Tailwind CSS, so the classes are asserted.
+  it('aligns the text of the trigger to the start, whichever side that is', () => {
+    render(<DateRangePicker />);
+    const trigger = screen.getByRole('button', { name: 'Pickup → Return' });
+    expect(trigger).toHaveClass('text-start');
+    expect(trigger).not.toHaveClass('text-left');
+  });
+
+  // In a right-to-left paragraph two dates in digits change places, and `→` is
+  // not mirrored, so it would point from the second date back to the first.
+  // jsdom lays nothing out, so the element that keeps the range together is asserted.
+  it.each([
+    ['a range', { from: new Date(2026, 5, 3), to: new Date(2026, 5, 9) }, '6/3 → 6/9'],
+    ['a range with no second date yet', { from: new Date(2026, 5, 3) }, '6/3 → …'],
+  ])('draws %s as one left-to-right unit', (_, value, text) => {
+    render(
+      <div dir="rtl">
+        <DateRangePicker
+          aria-label="Trip dates"
+          value={value}
+          format={(date) => `${date.getMonth() + 1}/${date.getDate()}`}
+        />
+      </div>,
+    );
+    const range = screen.getByText(text);
+    expect(range.tagName).toBe('BDI');
+    expect(range).toHaveAttribute('dir', 'ltr');
+    expect(screen.getByRole('button', { name: 'Trip dates' })).toHaveTextContent(text);
+  });
+
+  it('leaves the placeholder to the direction of the page', () => {
+    render(<DateRangePicker aria-label="Trip dates" />);
+    const trigger = screen.getByRole('button', { name: 'Trip dates' });
+    expect(screen.getByText('Pickup → Return').tagName).toBe('SPAN');
+    expect(trigger.querySelector('bdi')).toBeNull();
+  });
 });
 
 describe('DateRangePicker in a Field', () => {

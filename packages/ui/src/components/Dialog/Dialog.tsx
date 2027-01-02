@@ -57,8 +57,9 @@ export interface DialogContentProps extends RadixDialog.DialogContentProps {
    */
   dismissible?: boolean;
   /**
-   * Show a close button in the top right corner of the panel. Not shown when
-   * `dismissible` is `false`. Defaults to `false`.
+   * Show a close button in the top corner of the panel, on the end side: the
+   * top right in a left-to-right page. Not shown when `dismissible` is `false`.
+   * Defaults to `false`.
    */
   closeButton?: boolean;
   /**
@@ -121,7 +122,7 @@ export const DialogContent = forwardRef<HTMLDivElement, DialogContentProps>(func
           <RadixDialog.Close
             aria-label={label}
             className={cn(
-              'absolute top-4 right-4 grid h-[28px] w-[28px] place-items-center rounded-sm',
+              'absolute end-4 top-4 grid h-[28px] w-[28px] place-items-center rounded-sm',
               'text-text-dim hover:text-text',
               'focus-visible:ring-focus-ring outline-none focus-visible:ring-[3px]',
               TAP_AREA,
@@ -153,8 +154,9 @@ export interface DialogProps extends RadixDialog.DialogProps {
    */
   dismissible?: boolean;
   /**
-   * Show a close button in the top right corner of the panel. Not shown when
-   * `dismissible` is `false`. Defaults to `false`.
+   * Show a close button in the top corner of the panel, on the end side: the
+   * top right in a left-to-right page. Not shown when `dismissible` is `false`.
+   * Defaults to `false`.
    */
   closeButton?: boolean;
   /**
@@ -230,7 +232,7 @@ export function Dialog({
               // Keep long titles clear of the close button, which sits 16px
               // from the panel's edge and is 28px wide: inside the panel's
               // 28px padding, 24px more leaves an 8px gap before the button.
-              showsCloseButton && 'pr-[24px]',
+              showsCloseButton && 'pe-[24px]',
             )}
           >
             {title}

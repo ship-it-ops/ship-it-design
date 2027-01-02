@@ -12,6 +12,7 @@ import {
 } from '../../components/DropdownMenu';
 import { Anchor, LinkProvider, type LinkComponentProps } from '../../components/LinkProvider';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../../components/Tooltip';
+import { FLIP_IN_RTL } from '../../utils/direction';
 import { NavItem, NavSection, useNavRail } from '../Sidebar';
 
 import { AppShell, type AppShellProps } from './AppShell';
@@ -315,6 +316,14 @@ describe('AppShell', () => {
       expect(button).not.toHaveAttribute('aria-expanded');
     });
 
+    it('mirrors the icon of the collapse button in right-to-left, and not the menu icon', () => {
+      renderShell();
+      const collapse = screen.getByRole('button', { name: 'Collapse sidebar' });
+      expect(collapse.querySelector('svg')).toHaveClass(FLIP_IN_RTL);
+      const menu = screen.getByRole('button', { name: 'Open navigation' });
+      expect(menu.querySelector('svg')).not.toHaveClass(FLIP_IN_RTL);
+    });
+
     it('collapses from the keyboard, keeping focus on the same button', async () => {
       const onCollapsedChange = vi.fn();
       renderShell({ onCollapsedChange });
@@ -524,13 +533,13 @@ describe('AppShell', () => {
       expect(menu).toHaveAttribute('aria-expanded', 'true');
     });
 
-    it('slides in from the left', async () => {
+    it('slides in from the side reading begins on', async () => {
       renderShell();
       const { dialog } = await openDrawer();
-      // `Drawer` pins a left drawer with `left-0`; a right drawer gets
-      // `right-0`, and a bottom sheet both.
-      expect(dialog).toHaveClass('left-0');
-      expect(dialog).not.toHaveClass('right-0');
+      // `Drawer` pins a start drawer with `start-0`; an end drawer gets
+      // `end-0`, and a bottom sheet `left-0 right-0`.
+      expect(dialog).toHaveClass('start-0');
+      expect(dialog).not.toHaveClass('end-0');
     });
 
     it('closes when a navigation link inside is followed', async () => {

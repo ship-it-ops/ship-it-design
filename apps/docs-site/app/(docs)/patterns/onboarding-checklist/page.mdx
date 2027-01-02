@@ -3,8 +3,8 @@
 Getting-started task list keyed to remote progress. Each item has a
 `status` (`pending` / `in-progress` / `done`) that decides the dot
 tone, label treatment (the `done` row is struck through), and pulse
-behavior. An optional `action` slot — typically a `Button` — sits on
-the right.
+behavior. An optional `action` slot — typically a `Button` — sits at
+the end of the row (the right in a left-to-right page).
 
 The header shows aggregate progress as a token-styled bar; pass
 `progressLabel` to override the default _N of M complete_ text or
@@ -41,7 +41,7 @@ page.
 - **`status: OnboardingItemStatus`** (required) — one of
   `'pending'` / `'in-progress'` / `'done'`. See below.
 - **`action?: ReactNode`** — trailing call-to-action, typically a
-  `Button`. Renders on the right of the row, suppressing the
+  `Button`. Renders at the end of the row, suppressing the
   whole-row click target so the button gets the click.
 
 ## Status (`OnboardingItemStatus`)

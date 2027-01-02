@@ -1,0 +1,152 @@
+# Right-to-left
+
+Put `dir="rtl"` on `<html>`. Every component follows it: its layout, the order
+of its parts, and what its Left and Right arrow keys do.
+
+```html
+<html lang="ar" dir="rtl"></html>
+```
+
+For an app rendered in the browser alone, that attribute is the whole setting.
+The components read it, and follow it when it changes.
+
+## A server-rendered app
+
+A server cannot read the document. Without more, its HTML is left-to-right, and
+the components are corrected only after hydration. So a server-rendered app
+also renders `DirectionProvider` from `@ship-it-ui/ui` around the app.
+
+The provider takes one string, so it goes straight into a server root layout,
+with no `'use client'` module of its own. In a Next.js root layout, beside
+`dir` on `<html>`:
+
+```tsx
+// app/layout.tsx
+import { DirectionProvider } from '@ship-it-ui/ui';
+import type { ReactNode } from 'react';
+
+export default function RootLayout({ children }: { children: ReactNode }) {
+  return (
+    <html lang="ar" dir="rtl">
+      <body>
+        <DirectionProvider dir="rtl">{children}</DirectionProvider>
+      </body>
+    </html>
+  );
+}
+```
+
+Set both. The provider tells the components the direction; it does not turn
+the page, which is what `dir` does.
+
+## One region
+
+To turn one part of a page, give its element `dir="rtl"` and wrap its content
+in the provider:
+
+```tsx
+<div dir="rtl">
+  <DirectionProvider dir="rtl">
+    <Settings />
+  </DirectionProvider>
+</div>
+```
+
+A layer that a component in the region opens in a portal (a dialog, a popover,
+a tooltip, a toast) is drawn in `<body>`, outside that element, so it takes the
+document's direction.
+
+<LivePreview example="direction/region" />
+
+The same region with a left-to-right island in it, an element with `dir="ltr"`
+and a provider of its own: the switch and the back link in the island are not
+flipped.
+
+<LivePreview example="direction/island" />
+
+## `left`, `right`, `start` and `end`
+
+A prop value of `left` or `right` always means that side, in either direction.
+`start` and `end` follow the reading direction: the start is the left of a
+left-to-right page and the right of a right-to-left one.
+
+Where a prop takes these values, its default is `start` or `end`, so a
+component left at its defaults follows the direction:
+
+- `side` on a `Drawer` defaults to `end`. `side="right"` keeps the drawer on
+  the right of a right-to-left page.
+- `align` on a `DataTable` column defaults to `start`. Write `align: 'end'`
+  for a column of numbers that should follow the direction; `align: 'right'`
+  keeps it on the right.
+
+## Your own classes
+
+For your own layout, write the classes that follow the direction: `ms-` and
+`ps-` where you would write `ml-` and `pl-`, `start-` for `left-`, `border-s`
+for `border-l`, and `text-start` for `text-left`. The end side has the same
+set: `me-`, `pe-`, `end-`, `border-e` and `text-end`.
+
+A physical class passed in `className` still replaces the component's logical
+one. `className="pl-4"` on a component that pads its start with `ps-2` gives
+it 16px on the left, on a right-to-left page too.
+
+## What does not follow
+
+- The graph canvases and the map draw the same in both directions.
+- In a right-to-left page, a board does not scroll sideways by itself while a
+  card is dragged. The card's move menu reaches every column.
+- `dir="auto"` on `<html>` is read as left-to-right. Write `rtl` or `ltr`.
+- The range a `DateRangePicker` shows is always drawn left to right, first
+  date to second, with `→` between them.
+
+## Your own components
+
+`useDirection()` returns `'ltr'` or `'rtl'` where the component renders: the
+`dir` of the nearest `DirectionProvider`, else `'rtl'` when `<html>` has
+`dir="rtl"`, else `'ltr'`.
+
+```tsx
+import { useDirection } from '@ship-it-ui/ui';
+
+function StepArrow() {
+  const direction = useDirection();
+  return <span aria-hidden="true">{direction === 'rtl' ? '←' : '→'}</span>;
+}
+```
+
+As in the library's own components, a server render without a provider gives
+`'ltr'`.
+
+## The development warning
+
+In development, the outermost `DirectionProvider` renders one hidden `<span>`
+before its children, to check the direction the page is drawn in around it. A
+production build renders no element. When that direction is not the
+provider's `dir`, the console shows, once:
+
+```text
+[DirectionProvider] dir="rtl" was given, but the page is drawn the other way here. Set dir on <html>, or on the element around this region, so the layout follows it.
+```
+
+It means the components were told one direction and the page is laid out in
+the other: `dir` is missing from `<html>`, or from the element around the
+region.
+
+The provider goes inside `<body>`, or directly around `<html>`, with nothing between the two. A region's provider
+goes inside an element that can hold a `<span>`, not directly in a table row
+or a `<select>`, because in development it renders a hidden one there. Around
+`<html>` the provider renders no `<span>` and makes no check, so nothing warns
+there when `dir` is missing.
+
+An app that sets `dir` on `<html>` from an effect of a component around the
+provider sees the warning once when it first mounts: a child's effects run
+before its parent's, so the check runs before the attribute is there. Render
+`dir` on `<html>` from the start to avoid it.
+
+## Coming from Radix's `DirectionProvider`
+
+An app that set the direction of these components with Radix's own
+`DirectionProvider` finds that it no longer reaches them. `dir` on `<html>`
+does, and so does this library's `DirectionProvider`.
+
+<EditOnGithub source="apps/docs-site/app/(docs)/get-started/right-to-left/page.mdx" />

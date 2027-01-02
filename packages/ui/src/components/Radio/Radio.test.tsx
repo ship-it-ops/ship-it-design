@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 
+import { DirectionProvider } from '../DirectionProvider';
 import { Field } from '../Field';
 
 import { Radio, RadioGroup } from './Radio';
@@ -59,6 +60,57 @@ describe('Radio', () => {
       </RadioGroup>,
     );
     expect(await axe(container)).toHaveNoViolations();
+  });
+});
+
+describe('RadioGroup reading direction', () => {
+  it('is left-to-right with no provider and no dir on html', () => {
+    render(<RadioGroup aria-label="Plan">{planOptions}</RadioGroup>);
+    expect(screen.getByRole('radiogroup')).toHaveAttribute('dir', 'ltr');
+  });
+
+  it('follows a DirectionProvider', () => {
+    render(
+      <div dir="rtl">
+        <DirectionProvider dir="rtl">
+          <RadioGroup aria-label="Plan">{planOptions}</RadioGroup>
+        </DirectionProvider>
+      </div>,
+    );
+    expect(screen.getByRole('radiogroup')).toHaveAttribute('dir', 'rtl');
+  });
+
+  it("keeps a caller's dir inside a provider of the other direction", () => {
+    render(
+      <div dir="rtl">
+        <DirectionProvider dir="rtl">
+          <RadioGroup dir="ltr" aria-label="Plan">
+            {planOptions}
+          </RadioGroup>
+        </DirectionProvider>
+      </div>,
+    );
+    expect(screen.getByRole('radiogroup')).toHaveAttribute('dir', 'ltr');
+  });
+
+  // Three radios: the group wraps around, so with two either arrow reaches the other one.
+  it('moves focus to the next radio with ArrowLeft in a right-to-left group', async () => {
+    const user = userEvent.setup();
+    render(
+      <div dir="rtl">
+        <DirectionProvider dir="rtl">
+          <RadioGroup aria-label="Plan">
+            <Radio value="monthly" label="Monthly" />
+            <Radio value="yearly" label="Yearly" />
+            <Radio value="lifetime" label="Lifetime" />
+          </RadioGroup>
+        </DirectionProvider>
+      </div>,
+    );
+    await user.tab();
+    expect(screen.getByRole('radio', { name: 'Monthly' })).toHaveFocus();
+    await user.keyboard('{ArrowLeft}');
+    expect(screen.getByRole('radio', { name: 'Yearly' })).toHaveFocus();
   });
 });
 

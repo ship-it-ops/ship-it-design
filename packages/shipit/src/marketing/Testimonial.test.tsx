@@ -21,6 +21,14 @@ describe('Testimonial', () => {
     expect(screen.getByText('Priya Khanna')).toBeInTheDocument();
   });
 
+  it('aligns the author and role to the start, whichever side that is', () => {
+    render(<Testimonial quote="Great." author="Priya Khanna" role="Staff Engineer" avatar="PK" />);
+    const block = screen.getByText('Priya Khanna').parentElement;
+    expect(block).toContainElement(screen.getByText('Staff Engineer'));
+    expect(block).toHaveClass('text-start');
+    expect(block).not.toHaveClass('text-left');
+  });
+
   it('has no a11y violations', async () => {
     const { container } = render(
       <Testimonial quote="Great." author="A. Person" role="Eng" avatar="AP" />,

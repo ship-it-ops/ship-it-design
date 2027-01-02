@@ -58,18 +58,21 @@ export const ReasoningBlock = forwardRef<HTMLDivElement, ReasoningBlockProps>(
           type="button"
           aria-expanded={open}
           onClick={() => setOpen(!open)}
-          className="focus-visible:ring-focus-ring flex w-full cursor-pointer items-center gap-[10px] border-0 bg-transparent px-[14px] py-[10px] text-left outline-none focus-visible:ring-[3px] focus-visible:-outline-offset-2 focus-visible:ring-inset"
+          className="focus-visible:ring-focus-ring flex w-full cursor-pointer items-center gap-[10px] border-0 bg-transparent px-[14px] py-[10px] text-start outline-none focus-visible:ring-[3px] focus-visible:-outline-offset-2 focus-visible:ring-inset"
         >
-          <span aria-hidden className="text-text-dim font-mono text-[11px]">
+          <span
+            aria-hidden
+            className="text-text-dim scale-x-[var(--ship-dir,1)] font-mono text-[11px]"
+          >
             {open ? '▾' : '▸'}
           </span>
           <span className="text-body-sm font-medium">{heading}</span>
           {duration != null && (
-            <span className="text-text-dim text-eyebrow ml-auto font-mono">{duration}</span>
+            <span className="text-text-dim text-eyebrow ms-auto font-mono">{duration}</span>
           )}
         </button>
         {open && (
-          <div className="border-border text-text-muted text-caption border-t px-[14px] py-[10px] pl-9 leading-[1.7]">
+          <div className="border-border text-text-muted text-caption border-t px-[14px] py-[10px] ps-9 leading-[1.7]">
             {children}
           </div>
         )}
@@ -91,7 +94,7 @@ export const ReasoningStep = forwardRef<HTMLDivElement, ReasoningStepProps>(func
 ) {
   return (
     <div ref={ref} className={cn('mb-[2px] last:mb-0', className)} {...props}>
-      <span className="text-accent-text mr-[6px] font-mono">{step}.</span>
+      <span className="text-accent-text me-[6px] font-mono">{step}.</span>
       {children}
     </div>
   );

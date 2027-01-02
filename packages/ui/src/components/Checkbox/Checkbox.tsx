@@ -8,7 +8,7 @@ import { TOGGLE_TAP_AREA } from '../../utils/tap-area';
 import { useFieldControl } from '../Field';
 
 export interface CheckboxProps extends Omit<RadixCheckbox.CheckboxProps, 'asChild' | 'children'> {
-  /** Optional inline label rendered to the right of the box. */
+  /** Optional inline label rendered after the box (on its right in a left-to-right page). */
   label?: ReactNode;
   /**
    * Inherits the density of the nearest `data-density` scope when omitted.

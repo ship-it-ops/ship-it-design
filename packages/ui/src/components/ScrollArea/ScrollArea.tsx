@@ -4,6 +4,7 @@ import * as RadixScrollArea from '@radix-ui/react-scroll-area';
 import { forwardRef, type HTMLAttributes, type ReactNode, type Ref } from 'react';
 
 import { cn } from '../../utils/cn';
+import { useDirection } from '../DirectionProvider';
 
 /**
  * ScrollArea — token-styled scrollbar primitive built on
@@ -32,15 +33,20 @@ export interface ScrollAreaProps extends Omit<HTMLAttributes<HTMLDivElement>, 'o
    * ref forwarded as `ref`.
    */
   viewportRef?: Ref<HTMLDivElement>;
-  /** Document direction for RTL handling. */
+  /**
+   * Reading direction of the scroll area. Defaults to the direction setting:
+   * the nearest `DirectionProvider`, else `dir` on `<html>`.
+   */
   dir?: 'ltr' | 'rtl';
   children?: ReactNode;
 }
 
 const scrollbarBase =
   'flex touch-none select-none p-[2px] transition-colors duration-(--duration-micro)';
+// The tap area is placed by its top and left alone. With all four insets at 50% and a set width
+// the box is over-constrained, and right-to-left the right inset wins: a full width off.
 const thumbBase =
-  'relative flex-1 rounded-full bg-text-muted/40 hover:bg-text-muted/60 before:absolute before:inset-1/2 before:size-full before:min-h-[44px] before:min-w-[44px] before:-translate-x-1/2 before:-translate-y-1/2 before:content-[""]';
+  'relative flex-1 rounded-full bg-text-muted/40 hover:bg-text-muted/60 before:absolute before:top-1/2 before:left-1/2 before:size-full before:min-h-[44px] before:min-w-[44px] before:-translate-x-1/2 before:-translate-y-1/2 before:content-[""]';
 
 export const ScrollArea = forwardRef<HTMLDivElement, ScrollAreaProps>(function ScrollArea(
   {
@@ -50,11 +56,13 @@ export const ScrollArea = forwardRef<HTMLDivElement, ScrollAreaProps>(function S
     className,
     viewportClassName,
     viewportRef,
+    dir,
     children,
     ...props
   },
   ref,
 ) {
+  const direction = useDirection(dir);
   const showVertical = orientation === 'vertical' || orientation === 'both';
   const showHorizontal = orientation === 'horizontal' || orientation === 'both';
 
@@ -65,6 +73,7 @@ export const ScrollArea = forwardRef<HTMLDivElement, ScrollAreaProps>(function S
       scrollHideDelay={scrollHideDelay}
       className={cn('relative overflow-hidden', className)}
       {...props}
+      dir={direction}
     >
       <RadixScrollArea.Viewport
         ref={viewportRef}

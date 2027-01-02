@@ -97,9 +97,9 @@ function Spinner() {
 
 export interface ButtonProps
   extends ButtonHTMLAttributes<HTMLButtonElement>, VariantProps<typeof buttonStyles> {
-  /** Icon shown to the left of the label (or replacing the spinner when `loading`). */
+  /** Icon shown before the label (or replacing the spinner when `loading`). */
   icon?: ReactNode;
-  /** Icon/text shown to the right of the label. Often a chevron, kbd hint, or arrow. */
+  /** Icon/text shown after the label. Often a chevron, kbd hint, or arrow. */
   trailing?: ReactNode;
   /** When true, hides the icon, swaps in a spinner, and disables the button. */
   loading?: boolean;

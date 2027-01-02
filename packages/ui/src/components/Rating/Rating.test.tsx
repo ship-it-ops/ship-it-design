@@ -29,6 +29,57 @@ describe('Rating', () => {
     expect(handle).toHaveBeenLastCalledWith(2);
   });
 
+  // Right-to-left draws the stars from the right, so the next one is on the
+  // left. The document stays left-to-right here, so only the direction drawn at
+  // the group can tell the two apart.
+  describe('Left and Right arrows follow the direction the stars are drawn in', () => {
+    const rating = <Rating defaultValue={3} aria-label="My rating" />;
+    const star = (name: string) => screen.getByRole('radio', { name });
+
+    it('in right-to-left, ArrowLeft selects the next star', async () => {
+      render(<div dir="rtl">{rating}</div>);
+      star('3 stars').focus();
+      await userEvent.keyboard('{ArrowLeft}');
+      expect(star('4 stars')).toBeChecked();
+      expect(star('4 stars')).toHaveFocus();
+    });
+
+    it('in left-to-right, ArrowLeft selects the previous star', async () => {
+      render(rating);
+      star('3 stars').focus();
+      await userEvent.keyboard('{ArrowLeft}');
+      expect(star('2 stars')).toBeChecked();
+      expect(star('2 stars')).toHaveFocus();
+    });
+
+    it('in right-to-left, ArrowRight selects the previous star', async () => {
+      render(<div dir="rtl">{rating}</div>);
+      star('3 stars').focus();
+      await userEvent.keyboard('{ArrowRight}');
+      expect(star('2 stars')).toBeChecked();
+      expect(star('2 stars')).toHaveFocus();
+    });
+
+    it('in left-to-right, ArrowRight selects the next star', async () => {
+      render(rating);
+      star('3 stars').focus();
+      await userEvent.keyboard('{ArrowRight}');
+      expect(star('4 stars')).toBeChecked();
+      expect(star('4 stars')).toHaveFocus();
+    });
+
+    it('in right-to-left, ArrowUp still selects the next star and ArrowDown the previous one', async () => {
+      render(<div dir="rtl">{rating}</div>);
+      star('3 stars').focus();
+      await userEvent.keyboard('{ArrowUp}');
+      expect(star('4 stars')).toBeChecked();
+      await userEvent.keyboard('{ArrowDown}');
+      expect(star('3 stars')).toBeChecked();
+      await userEvent.keyboard('{ArrowDown}');
+      expect(star('2 stars')).toBeChecked();
+    });
+  });
+
   /*
    * Regression: per the WAI-ARIA radiogroup pattern, arrow keys must move
    * `document.activeElement` to the newly-selected option in addition to

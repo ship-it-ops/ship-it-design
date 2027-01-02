@@ -26,8 +26,9 @@ export interface HeroProps extends Omit<HTMLAttributes<HTMLElement>, 'title'> {
   description?: ReactNode;
   /** Action buttons row. */
   actions?: ReactNode;
-  /** Trailing visual (right-side image, animation). When provided, the hero
-   * switches to a two-column layout. */
+  /** Trailing visual (an image or animation on the end side: the right in a
+   * left-to-right page). When provided, the hero switches to a two-column
+   * layout. */
   visual?: ReactNode;
 }
 

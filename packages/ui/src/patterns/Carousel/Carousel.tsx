@@ -17,6 +17,7 @@ import {
 
 import { useControllableState } from '../../hooks/useControllableState';
 import { cn } from '../../utils/cn';
+import { directionOf, FLIP_IN_RTL } from '../../utils/direction';
 
 /**
  * Carousel — a horizontal scroll-snap container with prev/next controls,
@@ -46,10 +47,23 @@ import { cn } from '../../utils/cn';
  * bare `node.scrollLeft = X` setter translates to `behavior: 'auto'`,
  * which inherits `scroll-smooth` and animates the supposedly-instant jump.
  * `'smooth'` keeps user-initiated nav animated. Each slide is full
- * viewport width, so slide `domIdx` sits at `domIdx * clientWidth`.
+ * viewport width, so slide `domIdx` sits at `domIdx * clientWidth` from the
+ * start. A right-to-left viewport starts at its right edge and scrolls
+ * into negative `left`: a positive one would clamp to 0, the first frame.
  */
 function scrollViewportToDom(node: HTMLElement, domIdx: number, behavior: ScrollBehavior) {
-  node.scrollTo({ left: domIdx * node.clientWidth, behavior });
+  const fromStart = domIdx * node.clientWidth;
+  node.scrollTo({ left: directionOf(node) === 'rtl' ? -fromStart : fromStart, behavior });
+}
+
+/**
+ * How far the viewport has scrolled from its start, in either direction:
+ * `scrollLeft` is 0 at the start and negative further on in right-to-left.
+ * Divide this, not `scrollLeft`, to get a slide index, because rounding a
+ * negative ratio takes a half the other way.
+ */
+function positionOf(node: HTMLElement) {
+  return Math.abs(node.scrollLeft);
 }
 
 export interface CarouselProps<T = unknown> extends Omit<
@@ -248,7 +262,7 @@ export const Carousel = forwardRef<HTMLDivElement, CarouselProps<unknown>>(funct
     const onScroll = () => {
       const width = node.clientWidth;
       if (width === 0) return;
-      const domIdx = Math.round(node.scrollLeft / width);
+      const domIdx = Math.round(positionOf(node) / width);
       if (!isLooping) {
         if (goToInProgressRef.current) {
           if (domIdx === activeIdx) goToInProgressRef.current = false;
@@ -287,7 +301,7 @@ export const Carousel = forwardRef<HTMLDivElement, CarouselProps<unknown>>(funct
         rebaseConsumeRef.current = null;
       }
       if (domIdx === 0) {
-        if (goToInProgressRef.current && node.scrollLeft > 1) return;
+        if (goToInProgressRef.current && positionOf(node) > 1) return;
         internalScrollRef.current = true;
         scrollViewportToDom(node, N, 'instant');
         if (activeIdx !== N - 1) setActive(N - 1);
@@ -296,7 +310,7 @@ export const Carousel = forwardRef<HTMLDivElement, CarouselProps<unknown>>(funct
         return;
       }
       if (domIdx === N + 1) {
-        if (goToInProgressRef.current && node.scrollLeft < (N + 1) * width - 1) return;
+        if (goToInProgressRef.current && positionOf(node) < (N + 1) * width - 1) return;
         internalScrollRef.current = true;
         scrollViewportToDom(node, 1, 'instant');
         if (activeIdx !== 0) setActive(0);
@@ -356,7 +370,7 @@ export const Carousel = forwardRef<HTMLDivElement, CarouselProps<unknown>>(funct
     const width = node.clientWidth;
     if (width === 0) return;
     const targetDom = domIndexFor(activeIdx);
-    const currentDom = Math.round(node.scrollLeft / width);
+    const currentDom = Math.round(positionOf(node) / width);
     if (currentDom === targetDom) return;
     scrollViewportToDom(node, targetDom, 'instant');
   }, [activeIdx, domIndexFor]);
@@ -437,18 +451,18 @@ export const Carousel = forwardRef<HTMLDivElement, CarouselProps<unknown>>(funct
               aria-label="Previous slide"
               onClick={() => goTo(activeIdx - 1)}
               disabled={!isLooping && activeIdx === 0}
-              className="bg-panel/85 border-border text-text hover:bg-panel absolute top-1/2 left-2 inline-grid h-9 w-9 -translate-y-1/2 cursor-pointer place-items-center rounded-full border shadow-md backdrop-blur disabled:cursor-not-allowed disabled:opacity-40"
+              className="bg-panel/85 border-border text-text hover:bg-panel absolute start-2 top-1/2 inline-grid h-9 w-9 -translate-y-1/2 cursor-pointer place-items-center rounded-full border shadow-md backdrop-blur disabled:cursor-not-allowed disabled:opacity-40"
             >
-              <Glyph icon={caretLeftGlyph} size={16} />
+              <Glyph icon={caretLeftGlyph} size={16} className={FLIP_IN_RTL} />
             </button>
             <button
               type="button"
               aria-label="Next slide"
               onClick={() => goTo(activeIdx + 1)}
               disabled={!isLooping && activeIdx === N - 1}
-              className="bg-panel/85 border-border text-text hover:bg-panel absolute top-1/2 right-2 inline-grid h-9 w-9 -translate-y-1/2 cursor-pointer place-items-center rounded-full border shadow-md backdrop-blur disabled:cursor-not-allowed disabled:opacity-40"
+              className="bg-panel/85 border-border text-text hover:bg-panel absolute end-2 top-1/2 inline-grid h-9 w-9 -translate-y-1/2 cursor-pointer place-items-center rounded-full border shadow-md backdrop-blur disabled:cursor-not-allowed disabled:opacity-40"
             >
-              <Glyph icon={caretRightGlyph} size={16} />
+              <Glyph icon={caretRightGlyph} size={16} className={FLIP_IN_RTL} />
             </button>
           </>
         )}

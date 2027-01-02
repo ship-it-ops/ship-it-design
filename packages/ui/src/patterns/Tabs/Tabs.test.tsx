@@ -1,8 +1,10 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
+
+import { DirectionProvider } from '../../components/DirectionProvider';
 
 import { Tab, Tabs, TabsContent, TabsList, type TabsProps } from './Tabs';
 
@@ -42,7 +44,10 @@ describe('Tabs', () => {
   });
 });
 
-type LayoutSampleProps = Pick<TabsProps, 'variant' | 'orientation' | 'collapseBelow' | 'overflow'>;
+type LayoutSampleProps = Pick<
+  TabsProps,
+  'variant' | 'orientation' | 'collapseBelow' | 'overflow' | 'dir'
+>;
 
 function LayoutSample(props: LayoutSampleProps) {
   return (
@@ -546,7 +551,8 @@ describe('TabsList actions', () => {
     const { list } = parts(container);
     const { row } = actionParts(container);
     expect(row).toHaveClass('flex', 'items-center', 'justify-between');
-    expect(row).not.toHaveClass('items-end', 'border-b');
+    expect(row).not.toHaveClass('items-end');
+    expect(row).not.toHaveClass('border-b');
     expect(list).not.toHaveClass('border-b-0');
   });
 
@@ -842,6 +848,50 @@ describe('Tabs bringing the active tab into view', () => {
   it('watches nothing without a strip that scrolls', () => {
     render(<Strip overflow="visible" defaultValue="Four" />);
     expect(resizeCallbacks.size).toBe(0);
+  });
+});
+
+describe('Tabs reading direction', () => {
+  afterEach(() => {
+    // Unmount first: a Tabs still mounted would follow the attribute as it goes, outside `act`.
+    cleanup();
+    document.documentElement.removeAttribute('dir');
+  });
+
+  /** The Tabs root, which Radix writes `dir` on. With no scroller the tab list is its child. */
+  const root = () => screen.getByRole('tablist').parentElement;
+
+  it('is left-to-right with no provider and no dir on html', () => {
+    render(<LayoutSample />);
+    expect(root()).toHaveAttribute('dir', 'ltr');
+  });
+
+  it('follows a DirectionProvider', () => {
+    render(
+      <div dir="rtl">
+        <DirectionProvider dir="rtl">
+          <LayoutSample />
+        </DirectionProvider>
+      </div>,
+    );
+    expect(root()).toHaveAttribute('dir', 'rtl');
+  });
+
+  it('follows dir on html with no provider', () => {
+    document.documentElement.dir = 'rtl';
+    render(<LayoutSample />);
+    expect(root()).toHaveAttribute('dir', 'rtl');
+  });
+
+  it("keeps a caller's dir inside a provider of the other direction", () => {
+    render(
+      <div dir="rtl">
+        <DirectionProvider dir="rtl">
+          <LayoutSample dir="ltr" />
+        </DirectionProvider>
+      </div>,
+    );
+    expect(root()).toHaveAttribute('dir', 'ltr');
   });
 });
 

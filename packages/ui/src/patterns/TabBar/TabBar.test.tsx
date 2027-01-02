@@ -81,6 +81,14 @@ describe('TabBar', () => {
     expect(ask).not.toHaveClass('focus-visible:-outline-offset-2');
   });
 
+  it('hangs the badge off the end of the icon, whichever side that is', () => {
+    render(<TabBar items={items} defaultValue="home" />);
+    // The count alone: the button's name carries it too, as ", 3 unread".
+    const badge = screen.getByText('3');
+    expect(badge).toHaveClass('absolute', '-end-2');
+    expect(badge).not.toHaveClass('-right-2');
+  });
+
   it('renders inside a nav landmark', () => {
     render(<TabBar items={items} defaultValue="home" />);
     expect(screen.getByRole('navigation', { name: 'Primary' })).toBeInTheDocument();

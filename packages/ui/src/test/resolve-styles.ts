@@ -32,6 +32,8 @@ const SIZE_PROPERTIES = [
   'padding-block',
   'padding-left',
   'padding-right',
+  'padding-inline-start',
+  'padding-inline-end',
   'gap',
   'font-size',
   'line-height',

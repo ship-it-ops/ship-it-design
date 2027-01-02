@@ -35,6 +35,31 @@ describe('Sheet', () => {
     expect(screen.getByText('just body')).toBeInTheDocument();
   });
 
+  it('rounds its two top corners with one class for the top side', () => {
+    render(
+      <Sheet open title="Quick actions">
+        <p>body</p>
+      </Sheet>,
+    );
+    const sheet = screen.getByRole('dialog', { name: 'Quick actions' });
+    expect(sheet).toHaveClass('rounded-t-lg');
+    expect(sheet).not.toHaveClass('rounded-tl-lg');
+    expect(sheet).not.toHaveClass('rounded-tr-lg');
+  });
+
+  it('stays centred on the bottom edge', () => {
+    render(
+      <Sheet open title="Quick actions">
+        <p>body</p>
+      </Sheet>,
+    );
+    expect(screen.getByRole('dialog', { name: 'Quick actions' })).toHaveClass(
+      'bottom-0',
+      'left-1/2',
+      '-translate-x-1/2',
+    );
+  });
+
   it('hides when closed', () => {
     render(
       <Sheet open={false} title="x">

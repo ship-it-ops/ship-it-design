@@ -96,7 +96,7 @@ export const Avatar = forwardRef<HTMLSpanElement, AvatarProps>(function Avatar(
           role="img"
           aria-label={stateLabel[status]}
           className={cn(
-            'border-bg absolute right-0 bottom-0 rounded-full border-[2px]',
+            'border-bg absolute end-0 bottom-0 rounded-full border-[2px]',
             statusBg[status],
           )}
           style={{ width: dim * 0.3, height: dim * 0.3 }}

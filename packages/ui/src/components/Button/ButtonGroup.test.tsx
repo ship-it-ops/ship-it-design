@@ -26,8 +26,21 @@ describe('ButtonGroup', () => {
       </ButtonGroup>,
     );
     const [first, second] = screen.getAllByRole('button');
-    expect(first).not.toHaveClass('border-l');
-    expect(second).toHaveClass('border-l');
+    expect(first).not.toHaveClass('border-s');
+    expect(second).toHaveClass('border-s');
+  });
+
+  it('gives a button after the first the border classes of its start side, not of its left', () => {
+    render(
+      <ButtonGroup>
+        <Button>One</Button>
+        <Button>Two</Button>
+      </ButtonGroup>,
+    );
+    const [, second] = screen.getAllByRole('button');
+    expect(second).toHaveClass('border-s', 'border-s-border');
+    expect(second).not.toHaveClass('border-l');
+    expect(second).not.toHaveClass('border-l-border');
   });
 
   it('switches the seam to a top border in vertical orientation', () => {
@@ -39,7 +52,7 @@ describe('ButtonGroup', () => {
     );
     const [, second] = screen.getAllByRole('button');
     expect(second).toHaveClass('border-t');
-    expect(second).not.toHaveClass('border-l');
+    expect(second).not.toHaveClass('border-s');
   });
 
   it('draws the focus indicators of each button inside it, where the group cannot clip them', () => {

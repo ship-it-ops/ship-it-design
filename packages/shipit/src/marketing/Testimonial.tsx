@@ -127,7 +127,7 @@ export const Testimonial = forwardRef<HTMLElement, TestimonialProps>(function Te
       </blockquote>
       <figcaption className="mt-5 flex items-center justify-center gap-[10px]">
         {typeof avatar === 'string' ? <Avatar size="md" name={avatar} /> : avatar}
-        <div className="text-left">
+        <div className="text-start">
           <div className="text-body font-medium">{author}</div>
           {role && <div className="text-text-dim text-caption">{role}</div>}
         </div>

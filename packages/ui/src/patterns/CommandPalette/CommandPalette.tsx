@@ -213,7 +213,7 @@ function CommandGroups({ groups, cursor, setCursor, onSelect, optionId }: Comman
                   onClick={() => onSelect(item.id)}
                   onMouseEnter={() => setCursor(myIndex)}
                   className={cn(
-                    'flex w-full cursor-pointer items-center gap-[10px] rounded-md border-0 bg-transparent px-[10px] py-2 text-left',
+                    'flex w-full cursor-pointer items-center gap-[10px] rounded-md border-0 bg-transparent px-[10px] py-2 text-start',
                     // The background alone is too faint to see, so a ring in the
                     // focus colour, drawn inside the option, marks it too. Forced
                     // colours drop both; there `outline-hidden` draws an outline

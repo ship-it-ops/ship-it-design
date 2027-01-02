@@ -5,8 +5,20 @@ import { forwardRef, useId, type ReactNode } from 'react';
 
 import { cn } from '../../utils/cn';
 import { labelText, MENU_ITEM_BASE } from '../../utils/menu-item';
+import { useDirection } from '../DirectionProvider';
 
-export const ContextMenuRoot = RadixContext.Root;
+/**
+ * Radix's context menu root, with Radix's props. It reads in the direction of
+ * the `DirectionProvider` around it, else of `dir` on `<html>`; its own `dir`
+ * wins.
+ */
+export function ContextMenuRoot({ dir, ...props }: RadixContext.ContextMenuProps) {
+  const direction = useDirection(dir);
+  return <RadixContext.Root {...props} dir={direction} />;
+}
+
+ContextMenuRoot.displayName = 'ContextMenuRoot';
+
 export const ContextMenuTrigger = RadixContext.Trigger;
 export const ContextMenuPortal = RadixContext.Portal;
 
@@ -94,4 +106,4 @@ export const ContextMenuSeparator = forwardRef<
 
 ContextMenuSeparator.displayName = 'ContextMenuSeparator';
 
-export const ContextMenu = RadixContext.Root;
+export const ContextMenu = ContextMenuRoot;

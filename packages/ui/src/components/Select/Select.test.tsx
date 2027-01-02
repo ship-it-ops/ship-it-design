@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 
+import { DirectionProvider } from '../DirectionProvider';
 import { Field } from '../Field/Field';
 
 import {
@@ -417,6 +418,67 @@ describe('Select', () => {
     const separator = screen.getByTestId('separator');
     expect(separator).toHaveClass('bg-border', '-mx-1', 'h-px', 'my-2');
     expect(separator).not.toHaveClass('my-1');
+  });
+
+  // Radix writes the direction it was given on the trigger.
+  describe('inside a DirectionProvider', () => {
+    it('follows the direction', () => {
+      render(
+        <div dir="rtl">
+          <DirectionProvider dir="rtl">
+            <Select aria-label="Env" options={['A', 'B']} />
+          </DirectionProvider>
+        </div>,
+      );
+      expect(screen.getByRole('combobox', { name: 'Env' })).toHaveAttribute('dir', 'rtl');
+    });
+
+    it('follows the direction when composed from SelectRoot', () => {
+      render(
+        <div dir="rtl">
+          <DirectionProvider dir="rtl">
+            <SelectRoot>
+              <SelectTrigger aria-label="Env">
+                <SelectValue placeholder="Choose" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="a">A</SelectItem>
+              </SelectContent>
+            </SelectRoot>
+          </DirectionProvider>
+        </div>,
+      );
+      expect(screen.getByRole('combobox', { name: 'Env' })).toHaveAttribute('dir', 'rtl');
+    });
+
+    it("keeps the caller's own dir", () => {
+      render(
+        <div dir="rtl">
+          <DirectionProvider dir="rtl">
+            <Select dir="ltr" aria-label="Env" options={['A', 'B']} />
+          </DirectionProvider>
+        </div>,
+      );
+      expect(screen.getByRole('combobox', { name: 'Env' })).toHaveAttribute('dir', 'ltr');
+    });
+
+    it("keeps the caller's own dir when composed from SelectRoot", () => {
+      render(
+        <div dir="rtl">
+          <DirectionProvider dir="rtl">
+            <SelectRoot dir="ltr">
+              <SelectTrigger aria-label="Env">
+                <SelectValue placeholder="Choose" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="a">A</SelectItem>
+              </SelectContent>
+            </SelectRoot>
+          </DirectionProvider>
+        </div>,
+      );
+      expect(screen.getByRole('combobox', { name: 'Env' })).toHaveAttribute('dir', 'ltr');
+    });
   });
 
   describe('without an option whose value is the empty string', () => {

@@ -53,7 +53,7 @@ const hoverVariants = cva('', {
 export type ListingCardVariant = 'default' | 'spec';
 
 export interface ListingCardFlag {
-  /** Glyph rendered to the left of the label. */
+  /** Glyph rendered before the label. */
   icon?: GlyphName;
   /** Pill label, e.g. "Flagship", "New", "Editor's pick". */
   label: ReactNode;
@@ -147,9 +147,12 @@ export interface ListingCardProps extends Omit<
 
   // ── spec-variant props ─────────────────────────────────────────────────
 
-  /** Pill rendered top-left of the photo. */
+  /**
+   * Pill rendered at the top start corner of the photo (the top left in a
+   * left-to-right page).
+   */
   flag?: ListingCardFlag;
-  /** Small category tag right-aligned in the title row. */
+  /** Small category tag at the end of the title row. */
   category?: ReactNode;
   /** Dim secondary line under the title (e.g. listing ID · year). */
   meta?: ReactNode;
@@ -203,11 +206,11 @@ export interface ListingCardProps extends Omit<
     root: string;
     /** Wrapper around the photo Carousel (includes overlays). */
     photos: string;
-    /** Top-left flag pill (spec variant). */
+    /** Flag pill at the top start corner (spec variant). */
     flag: string;
-    /** Top-right photo counter (spec variant). */
+    /** Photo counter at the top end corner (spec variant). */
     photoCounter: string;
-    /** Top-right favorite heart button (default variant). */
+    /** Favorite heart button at the top end corner (default variant). */
     favorite: string;
     /** Body content wrapper below the photos. */
     body: string;
@@ -361,7 +364,7 @@ export const ListingCard = forwardRef<HTMLDivElement, ListingCardProps>(function
 
         {/* The badge and the flag are tints: an opaque surface keeps the photo from showing through. */}
         {!isSpec && verified && (
-          <div className="bg-panel pointer-events-none absolute top-3 left-3 z-10 flex rounded-full">
+          <div className="bg-panel pointer-events-none absolute start-3 top-3 z-10 flex rounded-full">
             <Badge variant="ok" size="sm">
               <Glyph icon={verifiedGlyph} size={11} /> Verified host
             </Badge>
@@ -369,7 +372,7 @@ export const ListingCard = forwardRef<HTMLDivElement, ListingCardProps>(function
         )}
 
         {isSpec && flag && (
-          <div className="bg-panel pointer-events-none absolute top-3 left-3 z-10 flex rounded-full">
+          <div className="bg-panel pointer-events-none absolute start-3 top-3 z-10 flex rounded-full">
             <span
               className={cn(
                 'text-caption inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-medium',
@@ -387,7 +390,7 @@ export const ListingCard = forwardRef<HTMLDivElement, ListingCardProps>(function
           <div
             aria-hidden
             className={cn(
-              'text-mono pointer-events-none absolute top-3 right-3 z-10 rounded-full bg-black/55 px-2.5 py-1 font-mono text-white backdrop-blur',
+              'text-mono pointer-events-none absolute end-3 top-3 z-10 rounded-full bg-black/55 px-2.5 py-1 font-mono text-white backdrop-blur',
               cls.photoCounter,
             )}
           >
@@ -585,7 +588,7 @@ export const ListingCard = forwardRef<HTMLDivElement, ListingCardProps>(function
           aria-pressed={favorited}
           onClick={() => onFavorite(!favorited)}
           className={cn(
-            'absolute top-3 right-3 z-20 inline-grid h-8 w-8 cursor-pointer place-items-center rounded-full',
+            'absolute end-3 top-3 z-20 inline-grid h-8 w-8 cursor-pointer place-items-center rounded-full',
             'bg-panel/85 hover:bg-panel border-border border shadow-sm backdrop-blur',
             // Colours the heart icon only, so the base status role stays
             // (allow-listed in `styles/status-text.test.ts`).

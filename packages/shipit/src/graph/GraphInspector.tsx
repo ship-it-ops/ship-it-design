@@ -29,7 +29,7 @@ export interface InspectorRelation {
 
 export interface GraphInspectorProps extends Omit<HTMLAttributes<HTMLDivElement>, 'title'> {
   type: EntityType;
-  /** Right-side machine id (e.g., `ent_0x7a2f`). */
+  /** Machine id at the end of the header row (e.g., `ent_0x7a2f`). */
   entityId?: ReactNode;
   title: ReactNode;
   description?: ReactNode;
@@ -68,7 +68,7 @@ export const GraphInspector = forwardRef<HTMLDivElement, GraphInspectorProps>(
         <div className="flex items-center">
           <EntityBadge type={type} size="sm" />
           {entityId && (
-            <span className="text-text-dim text-eyebrow ml-auto font-mono">{entityId}</span>
+            <span className="text-text-dim text-eyebrow ms-auto font-mono">{entityId}</span>
           )}
         </div>
         <div>

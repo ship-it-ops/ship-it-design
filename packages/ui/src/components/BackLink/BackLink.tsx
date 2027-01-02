@@ -5,6 +5,7 @@ import { prev as prevGlyph } from '@ship-it-ui/icons/glyphs';
 import { forwardRef, type ReactNode } from 'react';
 
 import { cn } from '../../utils/cn';
+import { FLIP_IN_RTL } from '../../utils/direction';
 import { TextLink, type TextLinkProps } from '../TextLink';
 
 export interface BackLinkProps extends Omit<
@@ -13,7 +14,8 @@ export interface BackLinkProps extends Omit<
 > {
   /**
    * Icon shown before the words, hidden from assistive technology. Defaults to
-   * an arrow pointing left.
+   * an arrow pointing to the start side: left, or right in a right-to-left
+   * page. An icon given here is drawn as it is, not mirrored.
    */
   icon?: ReactNode;
 }
@@ -24,7 +26,7 @@ export interface BackLinkProps extends Omit<
  * link is named by them alone.
  */
 export const BackLink = forwardRef<HTMLAnchorElement, BackLinkProps>(function BackLink(
-  { icon = <Glyph icon={prevGlyph} />, className, children, ...props },
+  { icon = <Glyph icon={prevGlyph} className={FLIP_IN_RTL} />, className, children, ...props },
   ref,
 ) {
   return (

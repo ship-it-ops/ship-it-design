@@ -3,6 +3,8 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 
+import { FLIP_IN_RTL } from '../../utils/direction';
+
 import { Topbar } from './Topbar';
 
 describe('Topbar', () => {
@@ -38,6 +40,12 @@ describe('Topbar', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Back' }));
     expect(fromBack).toHaveBeenCalledOnce();
     expect(fromOnBack).not.toHaveBeenCalled();
+  });
+
+  it('mirrors the chevron of the back button in right-to-left, so it points to the start side', () => {
+    render(<Topbar density="touch" title="Detail" back={true} onBack={vi.fn()} />);
+    const chevron = screen.getByRole('button', { name: 'Back' }).querySelector('svg');
+    expect(chevron).toHaveClass(FLIP_IN_RTL);
   });
 
   it('does not render the back button on comfortable density even when `back` is set', () => {

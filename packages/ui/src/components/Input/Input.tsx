@@ -39,12 +39,12 @@ export interface InputProps
     Omit<InputHTMLAttributes<HTMLInputElement>, 'size'>,
     VariantProps<typeof inputWrapperStyles> {
   /**
-   * Element rendered to the left of the input (an `IconGlyph`, `@`, etc.). An
+   * Element rendered before the input (an `IconGlyph`, `@`, etc.). An
    * `IconGlyph` without a `label` is hidden from screen readers. Text is not:
    * wrap a decorative character in `<span aria-hidden>`.
    */
   icon?: ReactNode;
-  /** Element rendered to the right (a unit suffix, kbd hint, clear button). */
+  /** Element rendered after the input (a unit suffix, kbd hint, clear button). */
   trailing?: ReactNode;
   /**
    * When true, sets `aria-invalid` and swaps the wrapper border to the error

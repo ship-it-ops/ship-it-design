@@ -1,7 +1,9 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
+
+import { FLIP_IN_RTL } from '../../utils/direction';
 
 import { Tree, type TreeItem } from './Tree';
 
@@ -131,6 +133,86 @@ describe('Tree', () => {
     focusInAct(child);
     await userEvent.keyboard('{ArrowLeft}');
     expect(screen.getByRole('treeitem', { name: /^src/ })).toHaveFocus();
+  });
+
+  // A right-to-left tree is drawn mirrored: a branch opens towards the left.
+  // The document stays left-to-right here, so only the direction drawn at the
+  // tree can tell the two apart.
+  describe('Left and Right arrows follow the direction the tree is drawn in', () => {
+    it('in right-to-left, ArrowLeft opens a closed branch', async () => {
+      render(
+        <div dir="rtl">
+          <Tree items={items} />
+        </div>,
+      );
+      const src = screen.getByRole('treeitem', { name: /^src/ });
+      focusInAct(src);
+      await userEvent.keyboard('{ArrowLeft}');
+      expect(src).toHaveAttribute('aria-expanded', 'true');
+      expect(screen.getByRole('treeitem', { name: /index\.ts/ })).toBeInTheDocument();
+    });
+
+    it('in left-to-right, ArrowLeft leaves a closed branch closed', async () => {
+      render(<Tree items={items} />);
+      const src = screen.getByRole('treeitem', { name: /^src/ });
+      focusInAct(src);
+      await userEvent.keyboard('{ArrowLeft}');
+      expect(src).toHaveAttribute('aria-expanded', 'false');
+    });
+
+    it('in right-to-left, ArrowRight closes an open branch', async () => {
+      render(
+        <div dir="rtl">
+          <Tree items={items} defaultExpanded={['src']} />
+        </div>,
+      );
+      const src = screen.getByRole('treeitem', { name: /^src/ });
+      focusInAct(src);
+      await userEvent.keyboard('{ArrowRight}');
+      expect(src).toHaveAttribute('aria-expanded', 'false');
+      expect(screen.queryByRole('treeitem', { name: /index\.ts/ })).not.toBeInTheDocument();
+    });
+
+    it('in left-to-right, ArrowRight leaves an open branch open', async () => {
+      render(<Tree items={items} defaultExpanded={['src']} />);
+      const src = screen.getByRole('treeitem', { name: /^src/ });
+      focusInAct(src);
+      await userEvent.keyboard('{ArrowRight}');
+      expect(src).toHaveAttribute('aria-expanded', 'true');
+    });
+
+    it('in right-to-left, ArrowLeft on an open branch moves to its first child and ArrowRight back to the parent', async () => {
+      render(
+        <div dir="rtl">
+          <Tree items={items} defaultExpanded={['src']} />
+        </div>,
+      );
+      const src = screen.getByRole('treeitem', { name: /^src/ });
+      focusInAct(src);
+      await userEvent.keyboard('{ArrowLeft}');
+      expect(screen.getByRole('treeitem', { name: /index\.ts/ })).toHaveFocus();
+      await userEvent.keyboard('{ArrowRight}');
+      expect(src).toHaveFocus();
+      expect(src).toHaveAttribute('aria-expanded', 'true');
+    });
+  });
+
+  it('indents a row, and pads its far end, on the sides the reading direction gives', () => {
+    render(<Tree items={items} defaultExpanded={['src']} />);
+    // The second level: 4px, and 16px for the level above it.
+    const child = screen.getByRole('treeitem', { name: /index\.ts/ });
+    expect(child.style.paddingInlineStart).toBe('20px');
+    expect(child.style.paddingLeft).toBe('');
+    expect(child).toHaveClass('pe-2');
+    expect(child).not.toHaveClass('pr-2');
+  });
+
+  it('mirrors the marker of a branch in right-to-left', () => {
+    render(<Tree items={items} defaultExpanded={['src']} />);
+    const open = screen.getByRole('treeitem', { name: /^src/ });
+    const closed = screen.getByRole('treeitem', { name: /components/ });
+    expect(within(open).getByText('▾')).toHaveClass(FLIP_IN_RTL);
+    expect(within(closed).getByText('▸')).toHaveClass(FLIP_IN_RTL);
   });
 
   it('Home / End jump to first / last visible item', async () => {

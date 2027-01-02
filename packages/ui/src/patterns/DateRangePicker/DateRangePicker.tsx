@@ -17,6 +17,9 @@ import { Calendar, type DateRange } from '../DatePicker/Calendar';
  * adjacent `Calendar` grids in `mode="range"`. The anchor of every
  * car-rental booking: pickup → return.
  *
+ * The trigger draws a chosen range left to right on any page, first date to
+ * second, so its `→` points the same way on a right-to-left one.
+ *
  * As a plain child of a `Field` it binds to it: the field's label names it,
  * followed by the range or placeholder it shows, and the field's hint and
  * error describe it.
@@ -110,12 +113,16 @@ export const DateRangePicker = forwardRef<HTMLButtonElement, DateRangePickerProp
     const [leftYear, setLeftYear] = useState(now.getFullYear());
     const right = nextMonth(leftMonth, leftYear);
 
-    const display: ReactNode =
+    const range =
       value?.from && value.to
         ? `${format(value.from)} → ${format(value.to)}`
         : value?.from
           ? `${format(value.from)} → …`
-          : placeholder;
+          : undefined;
+    // A range is one left-to-right unit on any page. Left to a right-to-left
+    // paragraph, two dates written in digits change places, and `→` is not a
+    // mirrored character, so it would point from the second date to the first.
+    const display: ReactNode = range === undefined ? placeholder : <bdi dir="ltr">{range}</bdi>;
 
     return (
       <RadixPopover.Root open={open} onOpenChange={setOpen}>
@@ -128,7 +135,7 @@ export const DateRangePicker = forwardRef<HTMLButtonElement, DateRangePickerProp
             aria-label={label}
             aria-labelledby={labelledBy}
             className={cn(
-              'bg-panel text-text flex cursor-pointer items-center gap-2 border text-left outline-none',
+              'bg-panel text-text flex cursor-pointer items-center gap-2 border text-start outline-none',
               size
                 ? [FIELD_SIZE_CLASSES[size], 'rounded-[var(--field-radius)]']
                 : 'min-h-[var(--picker-min-h)] rounded-md px-3 py-2 text-[length:var(--field-text-md)]',

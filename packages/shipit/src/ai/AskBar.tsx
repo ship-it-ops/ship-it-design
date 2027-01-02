@@ -146,7 +146,7 @@ export const AskBar = forwardRef<HTMLFormElement, AskBarProps>(function AskBar(
       </div>
       <div className="flex flex-wrap items-center gap-[6px]">
         {children}
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ms-auto flex items-center gap-2">
           {!isTouch && (
             <span aria-hidden className="text-text-dim text-mono font-mono pointer-coarse:hidden">
               ⌘↵

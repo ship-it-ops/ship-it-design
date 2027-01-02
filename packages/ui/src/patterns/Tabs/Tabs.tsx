@@ -4,6 +4,7 @@ import * as RadixTabs from '@radix-ui/react-tabs';
 import type { VariantProps } from 'class-variance-authority';
 import { createContext, forwardRef, useContext, type ReactNode } from 'react';
 
+import { useDirection } from '../../components/DirectionProvider';
 import { cn } from '../../utils/cn';
 
 import {
@@ -99,9 +100,18 @@ export interface TabsProps extends RadixTabs.TabsProps {
 }
 
 export const Tabs = forwardRef<HTMLDivElement, TabsProps>(function Tabs(
-  { variant = 'underline', orientation, collapseBelow, overflow = 'visible', className, ...props },
+  {
+    variant = 'underline',
+    orientation,
+    collapseBelow,
+    overflow = 'visible',
+    dir,
+    className,
+    ...props
+  },
   ref,
 ) {
+  const direction = useDirection(dir);
   const vertical = orientation === 'vertical';
   const foldBelow = vertical ? collapseBelow : undefined;
   const layout: TabsLayout | undefined = !vertical
@@ -130,6 +140,7 @@ export const Tabs = forwardRef<HTMLDivElement, TabsProps>(function Tabs(
         )}
         {...props}
         orientation={drawnOrientation}
+        dir={direction}
         data-tabs-layout={layout}
       />
     </TabsContext.Provider>

@@ -161,7 +161,7 @@ export function Field({
   const labelContent = (
     <>
       {label}
-      {required && <span className="text-err-text ml-1">*</span>}
+      {required && <span className="text-err-text ms-1">*</span>}
     </>
   );
 

@@ -52,7 +52,7 @@ const dividerClass = 'border-b border-border last:border-0';
 
 const labelClass = (interactive: boolean, className?: string) =>
   cn(
-    'flex w-full items-center gap-3 border-0 bg-transparent px-2 py-2 text-left',
+    'flex w-full items-center gap-3 border-0 bg-transparent px-2 py-2 text-start',
     interactive &&
       'cursor-pointer outline-none transition-colors duration-(--duration-micro) hover:bg-panel-2 focus-visible:ring-[3px] focus-visible:ring-focus-ring',
     className,
@@ -112,7 +112,7 @@ export const EntityListRowDiv = forwardRef<HTMLDivElement, EntityListRowDivProps
               hideGlyph={hideGlyph}
             />
           </div>
-          <div className="shrink-0 self-center pr-1">{actions}</div>
+          <div className="shrink-0 self-center pe-1">{actions}</div>
         </div>
       );
     }
@@ -160,7 +160,7 @@ export const EntityListRowButton = forwardRef<HTMLButtonElement, EntityListRowBu
               hideGlyph={hideGlyph}
             />
           </button>
-          <div className="shrink-0 self-center pr-1">{actions}</div>
+          <div className="shrink-0 self-center pe-1">{actions}</div>
         </div>
       );
     }

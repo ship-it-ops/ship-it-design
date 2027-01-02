@@ -37,6 +37,13 @@ describe('GraphInspector', () => {
     expect(screen.getByText('ledger-core')).toBeInTheDocument();
   });
 
+  it('pushes the entity id to the end of the header, whichever side that is', () => {
+    render(<GraphInspector type="service" entityId="ent_0x7a2f" title="payment-webhook-v2" />);
+    const id = screen.getByText('ent_0x7a2f');
+    expect(id).toHaveClass('ms-auto');
+    expect(id).not.toHaveClass('ml-auto');
+  });
+
   it('has no a11y violations', async () => {
     const { container } = render(<GraphInspector type="service" title="x" description="desc" />);
     expect(await axe(container)).toHaveNoViolations();

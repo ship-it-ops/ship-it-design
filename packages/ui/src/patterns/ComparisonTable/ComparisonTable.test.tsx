@@ -383,8 +383,72 @@ describe('ComparisonTable', () => {
     ).getAllByRole('cell')[0]!;
     expect(optionCell.className).toMatch(/text-center/);
     const rowHeader = screen.getByRole('rowheader', { name: /^SSR/ });
-    expect(rowHeader.className).toMatch(/text-left/);
+    expect(rowHeader.className).toMatch(/text-start/);
     expect(rowHeader.className).not.toMatch(/text-center/);
+  });
+
+  describe('headerAlign', () => {
+    /** One option, one grouped row and a footer action, so every kind of cell is there. */
+    function renderAligned(headerAlign?: 'left' | 'center' | 'start') {
+      render(
+        <ComparisonTable
+          caption="t"
+          options={[{ id: 'x', name: 'X', action: <button>Start</button> }]}
+          rows={[{ feature: 'SSR', group: 'Runtime', values: { x: '$29' } }]}
+          headerAlign={headerAlign}
+        />,
+      );
+      const optionHeader = screen.getByRole('columnheader', { name: /^X/ });
+      return {
+        /** The header cell, the data cell and the footer cell of the option column. */
+        optionCells: [
+          optionHeader,
+          screen.getByRole('cell', { name: '$29' }),
+          screen.getByRole('button', { name: 'Start' }).closest('td')!,
+        ],
+        /** The block inside the header cell that stacks the tagline, name and description. */
+        headerStack: optionHeader.firstElementChild!,
+        /** The flex row inside that block that holds the icon, the name and the badge. */
+        nameRow: within(optionHeader).getByText('X').parentElement!,
+        rowHeader: screen.getByRole('rowheader', { name: /^SSR/ }),
+        groupHeader: screen.getByRole('rowheader', { name: 'Runtime' }),
+      };
+    }
+
+    it.each([
+      ['by default', undefined],
+      ['with headerAlign="start"', 'start'],
+    ] as const)('starts the option columns at the start %s', (_, headerAlign) => {
+      const { optionCells, headerStack, nameRow } = renderAligned(headerAlign);
+      for (const cell of [...optionCells, headerStack]) {
+        expect(cell).toHaveClass('text-start');
+        expect(cell).not.toHaveClass('text-left');
+      }
+      // A flex row starts at the start by itself.
+      expect(nameRow).not.toHaveClass('[justify-content:left]');
+    });
+
+    it('keeps the option columns on the left with headerAlign="left"', () => {
+      const { optionCells, headerStack, nameRow } = renderAligned('left');
+      for (const cell of [...optionCells, headerStack]) {
+        expect(cell).toHaveClass('text-left');
+        expect(cell).not.toHaveClass('text-start');
+      }
+      // `text-left` does not place the items of a flex row, which would start at
+      // the right of a right-to-left page.
+      expect(nameRow).toHaveClass('flex', '[justify-content:left]');
+    });
+
+    it.each([undefined, 'start', 'left', 'center'] as const)(
+      'starts the row-header column at the start whatever headerAlign is (%s)',
+      (headerAlign) => {
+        const { rowHeader, groupHeader } = renderAligned(headerAlign);
+        for (const cell of [rowHeader, groupHeader]) {
+          expect(cell).toHaveClass('text-start');
+          expect(cell).not.toHaveClass('text-left');
+        }
+      },
+    );
   });
 
   it('marks the featured header with data-prominent-featured when prominentFeatured is on', () => {

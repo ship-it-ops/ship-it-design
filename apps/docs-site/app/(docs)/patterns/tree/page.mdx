@@ -47,8 +47,9 @@ Each node is an object describing one row in the tree.
 - **`label: ReactNode`** (required) — visible row content.
 - **`icon?: ReactNode`** — leading glyph or icon node, rendered before
   the label.
-- **`trailing?: ReactNode`** — trailing badge or hint, right-aligned
-  in the row (counts, status dots, kbd shortcuts).
+- **`trailing?: ReactNode`** — trailing badge or hint, at the end of
+  the row, the right in a left-to-right page (counts, status dots, kbd
+  shortcuts).
 - **`children?: ReadonlyArray<TreeItem>`** — nested rows. When
   defined, the row renders a disclosure caret and toggles between
   expanded and collapsed states.
@@ -79,6 +80,9 @@ The component implements the WAI-ARIA tree pattern:
   already collapsed (or a leaf).
 - **Home / End** — jump to the first or last visible row.
 - **Enter / Space** — select the focused row.
+
+Left and Right follow the direction the tree is drawn in: in a
+right-to-left tree, Left expands and Right collapses.
 
 Roving tabindex keeps a single row in the document tab order so
 Tab/Shift-Tab enters and leaves the tree without traversing every

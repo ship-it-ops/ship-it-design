@@ -13,7 +13,7 @@ import {
 import { Select } from '../Select';
 
 import { Dialog } from './Dialog';
-import { Drawer } from './Drawer';
+import { Drawer, type DrawerSide } from './Drawer';
 
 function Stateful({ initial = true }: { initial?: boolean }) {
   const [open, setOpen] = useState(initial);
@@ -101,6 +101,58 @@ describe('Drawer', () => {
     // `container` would walk an empty wrapper and pass trivially. Scan the
     // whole document body to actually exercise the portaled dialog tree.
     expect(await axe(document.body)).toHaveNoViolations();
+  });
+
+  // `start` and `end` are placed with logical classes, which a browser reads
+  // against the direction of the page; `left` and `right` with physical ones,
+  // which it does not.
+  describe('side', () => {
+    const slideIn = (side: string) =>
+      `data-[state=open]:animate-[ship-slide-in-${side}_220ms_var(--easing-out)]`;
+
+    function renderSide(side?: DrawerSide) {
+      render(
+        <Drawer open side={side} title="Filters">
+          <p>body</p>
+        </Drawer>,
+      );
+      return screen.getByRole('dialog');
+    }
+
+    it('is pinned to the end side with no `side`, and not to the right', () => {
+      const drawer = renderSide();
+      expect(drawer).toHaveClass('end-0', 'border-s', slideIn('end'));
+      expect(drawer).not.toHaveClass('right-0');
+      expect(drawer).not.toHaveClass('border-l');
+    });
+
+    it('side="end" is pinned to the end side', () => {
+      const drawer = renderSide('end');
+      expect(drawer).toHaveClass('end-0', 'border-s', slideIn('end'));
+      expect(drawer).not.toHaveClass('right-0');
+      expect(drawer).not.toHaveClass('border-l');
+    });
+
+    it('side="start" is pinned to the start side, with its border towards the end', () => {
+      const drawer = renderSide('start');
+      expect(drawer).toHaveClass('start-0', 'border-e', slideIn('start'));
+      expect(drawer).not.toHaveClass('left-0');
+      expect(drawer).not.toHaveClass('border-r');
+    });
+
+    it('side="left" stays on the left', () => {
+      const drawer = renderSide('left');
+      expect(drawer).toHaveClass('left-0', 'border-r', slideIn('left'));
+      expect(drawer).not.toHaveClass('start-0');
+      expect(drawer).not.toHaveClass('border-e');
+    });
+
+    it('side="right" stays on the right', () => {
+      const drawer = renderSide('right');
+      expect(drawer).toHaveClass('right-0', 'border-l', slideIn('right'));
+      expect(drawer).not.toHaveClass('end-0');
+      expect(drawer).not.toHaveClass('border-s');
+    });
   });
 
   describe('side="bottom" (bottom sheet)', () => {
@@ -351,6 +403,17 @@ describe('Drawer', () => {
       const title = screen.getByText('Edit service');
       expect(title.compareDocumentPosition(pin) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
       expect(pin.compareDocumentPosition(close) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    it('are pushed to the end of the header by a margin on their start side', () => {
+      render(
+        <Drawer open title="Edit service" actions={<button>Pin</button>}>
+          <p>body</p>
+        </Drawer>,
+      );
+      const actions = screen.getByRole('button', { name: 'Pin' }).parentElement;
+      expect(actions).toHaveClass('ms-auto');
+      expect(actions).not.toHaveClass('ml-auto');
     });
   });
 

@@ -28,7 +28,10 @@ export interface TabBarItem {
   label: ReactNode;
   /** Glyph node — pass an SVG, IconGlyph, or string emoji. */
   icon: ReactNode;
-  /** Optional unread / count badge rendered top-right of the icon. */
+  /**
+   * Optional unread / count badge rendered at the top end corner of the icon
+   * (the top right in a left-to-right page).
+   */
   badge?: ReactNode;
   /**
    * Render this slot as an elevated pill (the center "Ask"-style action). Only
@@ -143,7 +146,7 @@ export const TabBar = forwardRef<HTMLElement, TabBarProps>(function TabBar(
               {item.badge != null && (
                 <span
                   className={cn(
-                    'absolute -top-1 -right-2 rounded-full font-mono leading-none',
+                    'absolute -end-2 -top-1 rounded-full font-mono leading-none',
                     'bg-err text-err-fg min-w-[16px] px-[5px] py-[2px] text-center text-[9px]',
                   )}
                 >

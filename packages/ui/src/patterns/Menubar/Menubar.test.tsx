@@ -1,7 +1,9 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { axe } from 'vitest-axe';
+
+import { DirectionProvider } from '../../components/DirectionProvider';
 
 import { Menubar, MenubarContent, MenubarItem, MenubarMenu, MenubarTrigger } from './Menubar';
 
@@ -83,6 +85,57 @@ describe('Menubar', () => {
       'data-[highlighted]:ring-inset',
       'data-[highlighted]:ring-focus-ring',
     );
+  });
+
+  // Radix writes no `dir` on a menubar, so the arrow keys show the direction it
+  // was given. The keys wrap around, so there are three menus: with two, either
+  // arrow reaches the other one.
+  it('moves from the first menu to the second on ArrowLeft inside a right-to-left DirectionProvider', async () => {
+    render(
+      <div dir="rtl">
+        <DirectionProvider dir="rtl">
+          <Menubar>
+            {['File', 'Edit', 'View'].map((name) => (
+              <MenubarMenu key={name}>
+                <MenubarTrigger>{name}</MenubarTrigger>
+                <MenubarContent>
+                  <MenubarItem>{name} item</MenubarItem>
+                </MenubarContent>
+              </MenubarMenu>
+            ))}
+          </Menubar>
+        </DirectionProvider>
+      </div>,
+    );
+    await userEvent.tab();
+    expect(screen.getByRole('menuitem', { name: 'File' })).toHaveFocus();
+    await userEvent.keyboard('{ArrowLeft}');
+    await waitFor(() => expect(screen.getByRole('menuitem', { name: 'Edit' })).toHaveFocus());
+  });
+
+  // Three menus again: were the provider to win, ArrowRight would wrap around
+  // from the first to the third.
+  it("keeps the caller's own dir inside a provider: ArrowRight moves from the first menu to the second", async () => {
+    render(
+      <div dir="rtl">
+        <DirectionProvider dir="rtl">
+          <Menubar dir="ltr">
+            {['File', 'Edit', 'View'].map((name) => (
+              <MenubarMenu key={name}>
+                <MenubarTrigger>{name}</MenubarTrigger>
+                <MenubarContent>
+                  <MenubarItem>{name} item</MenubarItem>
+                </MenubarContent>
+              </MenubarMenu>
+            ))}
+          </Menubar>
+        </DirectionProvider>
+      </div>,
+    );
+    await userEvent.tab();
+    expect(screen.getByRole('menuitem', { name: 'File' })).toHaveFocus();
+    await userEvent.keyboard('{ArrowRight}');
+    await waitFor(() => expect(screen.getByRole('menuitem', { name: 'Edit' })).toHaveFocus());
   });
 
   it('has no a11y violations (closed)', async () => {

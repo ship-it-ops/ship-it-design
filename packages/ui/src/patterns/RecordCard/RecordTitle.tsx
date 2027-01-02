@@ -93,7 +93,7 @@ export function RecordTitle({
         onClick={onClick}
         aria-current={current ? 'true' : undefined}
         className={cn(
-          'block max-w-full cursor-pointer border-0 bg-transparent p-0 text-left text-inherit outline-none [font:inherit] hover:underline forced-colors:!outline-none',
+          'block max-w-full cursor-pointer border-0 bg-transparent p-0 text-start text-inherit outline-none [font:inherit] hover:underline forced-colors:!outline-none',
           linesClass,
         )}
       >

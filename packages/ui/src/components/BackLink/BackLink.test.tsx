@@ -3,6 +3,8 @@ import { createRef } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 
+import { FLIP_IN_RTL } from '../../utils/direction';
+
 import { BackLink } from './BackLink';
 
 afterEach(() => vi.restoreAllMocks());
@@ -27,6 +29,22 @@ describe('BackLink', () => {
     expect(icon).not.toBeNull();
     // The glyph hides itself; the wrapper around it must be hidden as well.
     expect(icon?.parentElement?.closest('[aria-hidden="true"]')).not.toBeNull();
+  });
+
+  it('mirrors the default icon in right-to-left, so the arrow points to the start side', () => {
+    render(<BackLink href="/projects">Back to projects</BackLink>);
+    expect(screen.getByRole('link').querySelector('svg')).toHaveClass(FLIP_IN_RTL);
+  });
+
+  it('leaves a custom icon as the caller drew it', () => {
+    render(
+      <BackLink href="/projects" icon={<span data-testid="custom-icon">←</span>}>
+        Back to projects
+      </BackLink>,
+    );
+    const custom = screen.getByTestId('custom-icon');
+    expect(custom).not.toHaveClass(FLIP_IN_RTL);
+    expect(custom.parentElement).not.toHaveClass(FLIP_IN_RTL);
   });
 
   it('replaces the default icon with a custom one', () => {

@@ -111,3 +111,126 @@ describe('cn knows every token key in globals.core.css', () => {
     expect(cn('h-1', `h-${key}`)).toBe(`h-${key}`);
   });
 });
+
+describe('physical and logical classes', () => {
+  // Tailwind writes the rule for both sides (`mx-2`) first, then the logical side (`ms-4`), then
+  // the physical side (`ml-4`). Two of them kept side by side are decided by that order, not by
+  // which came later in `cn()`, so each must remove the ones it overrides.
+
+  // Every member of every array in `conflictingClassGroups` has a case in the three tables that
+  // follow: take one member out and a case fails.
+
+  // A component's `ml-4` gives way to a caller's `mx-2` today. Its `ms-4` must too.
+  it.each([
+    ['ms-4', 'mx-2', 'mx-2'],
+    ['me-4', 'mx-2', 'mx-2'],
+    ['ps-3', 'px-0', 'px-0'],
+    ['pe-3', 'px-0', 'px-0'],
+    ['start-2', 'inset-x-0', 'inset-x-0'],
+    ['end-2', 'inset-x-0', 'inset-x-0'],
+    ['border-s', 'border-x-0', 'border-x-0'],
+    ['border-e', 'border-x-0', 'border-x-0'],
+    ['border-s-accent', 'border-x-transparent', 'border-x-transparent'],
+    ['border-e-accent', 'border-x-transparent', 'border-x-transparent'],
+    ['scroll-ms-2', 'scroll-mx-0', 'scroll-mx-0'],
+    ['scroll-me-2', 'scroll-mx-0', 'scroll-mx-0'],
+    ['scroll-ps-2', 'scroll-px-0', 'scroll-px-0'],
+    ['scroll-pe-2', 'scroll-px-0', 'scroll-px-0'],
+  ])(
+    '%s then %s gives %s: a class for both sides replaces a logical side',
+    (base, over, merged) => {
+      expect(cn(base, over)).toBe(merged);
+    },
+  );
+
+  it.each([
+    // Margin.
+    ['ms-auto', 'ml-0', 'ml-0'],
+    ['ml-0', 'ms-auto', 'ms-auto'],
+    ['me-4', 'mr-0', 'mr-0'],
+    ['mr-4', 'me-0', 'me-0'],
+    // Padding.
+    ['ps-2', 'pl-4', 'pl-4'],
+    ['pl-4', 'ps-2', 'ps-2'],
+    ['pe-2', 'pr-4', 'pr-4'],
+    ['pr-4', 'pe-2', 'pe-2'],
+    // Position.
+    ['start-2', 'left-0', 'left-0'],
+    ['after:left-1/2', 'after:start-auto', 'after:start-auto'],
+    ['end-5', 'right-0', 'right-0'],
+    ['right-0', 'end-5', 'end-5'],
+    // Border width.
+    ['border-s', 'border-l-0', 'border-l-0'],
+    ['border-l-2', 'border-s', 'border-s'],
+    ['border-e', 'border-r-0', 'border-r-0'],
+    ['border-r-2', 'border-e', 'border-e'],
+    // Border colour.
+    ['border-s-accent', 'border-l-err', 'border-l-err'],
+    ['border-l-err', 'border-s-accent', 'border-s-accent'],
+    ['border-e-accent', 'border-r-err', 'border-r-err'],
+    ['border-r-err', 'border-e-accent', 'border-e-accent'],
+    // The radius of a side.
+    ['rounded-s-md', 'rounded-l-none', 'rounded-l-none'],
+    ['rounded-l-none', 'rounded-s-md', 'rounded-s-md'],
+    ['rounded-e-md', 'rounded-r-none', 'rounded-r-none'],
+    ['rounded-r-none', 'rounded-e-md', 'rounded-e-md'],
+    // The radius of a corner.
+    ['rounded-ss-lg', 'rounded-tl-none', 'rounded-tl-none'],
+    ['rounded-tl-lg', 'rounded-ss-none', 'rounded-ss-none'],
+    ['rounded-se-lg', 'rounded-tr-none', 'rounded-tr-none'],
+    ['rounded-tr-lg', 'rounded-se-none', 'rounded-se-none'],
+    ['rounded-ee-lg', 'rounded-br-none', 'rounded-br-none'],
+    ['rounded-br-lg', 'rounded-ee-none', 'rounded-ee-none'],
+    ['rounded-es-lg', 'rounded-bl-none', 'rounded-bl-none'],
+    ['rounded-bl-lg', 'rounded-es-none', 'rounded-es-none'],
+    // Scroll margin.
+    ['scroll-ms-2', 'scroll-ml-4', 'scroll-ml-4'],
+    ['scroll-ml-4', 'scroll-ms-2', 'scroll-ms-2'],
+    ['scroll-me-2', 'scroll-mr-4', 'scroll-mr-4'],
+    ['scroll-mr-4', 'scroll-me-2', 'scroll-me-2'],
+    // Scroll padding.
+    ['scroll-ps-2', 'scroll-pl-4', 'scroll-pl-4'],
+    ['scroll-pl-4', 'scroll-ps-2', 'scroll-ps-2'],
+    ['scroll-pe-2', 'scroll-pr-4', 'scroll-pr-4'],
+    ['scroll-pr-4', 'scroll-pe-2', 'scroll-pe-2'],
+  ])('%s then %s gives %s: the later of two twins replaces the earlier', (base, over, merged) => {
+    expect(cn(base, over)).toBe(merged);
+  });
+
+  // The radius of a side sets two corners. tailwind-merge lets a later side remove a corner of
+  // its own naming (`rounded-s-md` removes `rounded-ss-lg`); it must remove the same corner under
+  // the other naming too (`rounded-tl-lg`).
+  it.each([
+    ['rounded-tl-lg', 'rounded-s-md', 'rounded-s-md'],
+    ['rounded-bl-lg', 'rounded-s-md', 'rounded-s-md'],
+    ['rounded-ss-lg', 'rounded-l-md', 'rounded-l-md'],
+    ['rounded-es-lg', 'rounded-l-md', 'rounded-l-md'],
+    ['rounded-tr-lg', 'rounded-e-md', 'rounded-e-md'],
+    ['rounded-br-lg', 'rounded-e-md', 'rounded-e-md'],
+    ['rounded-se-lg', 'rounded-r-md', 'rounded-r-md'],
+    ['rounded-ee-lg', 'rounded-r-md', 'rounded-r-md'],
+  ])(
+    '%s then %s gives %s: the radius of a side replaces a corner of its twin side',
+    (base, over, merged) => {
+      expect(cn(base, over)).toBe(merged);
+    },
+  );
+
+  it.each([
+    // One side after the class for both sides narrows it, as `mx-2 ml-4` does.
+    ['mx-2', 'ms-4', 'mx-2 ms-4'],
+    ['px-3', 'pe-1', 'px-3 pe-1'],
+    ['inset-x-0', 'start-2', 'inset-x-0 start-2'],
+    // Opposite sides.
+    ['ms-2', 'mr-4', 'ms-2 mr-4'],
+    ['ps-2', 'pr-4', 'ps-2 pr-4'],
+    ['left-0', 'right-0', 'left-0 right-0'],
+    ['start-0', 'right-0', 'start-0 right-0'],
+    // A width beside a colour.
+    ['border-s', 'border-l-err', 'border-s border-l-err'],
+    // Different variants.
+    ['ms-2', 'md:ml-4', 'ms-2 md:ml-4'],
+  ])('%s then %s gives %s: both stay', (base, over, merged) => {
+    expect(cn(base, over)).toBe(merged);
+  });
+});

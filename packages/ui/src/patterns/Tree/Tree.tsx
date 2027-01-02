@@ -14,6 +14,7 @@ import { flushSync } from 'react-dom';
 
 import { useControllableState } from '../../hooks/useControllableState';
 import { cn } from '../../utils/cn';
+import { directionOf, FLIP_IN_RTL } from '../../utils/direction';
 
 /**
  * Tree — recursive expandable list. Pass a nested `items` tree; the component
@@ -22,7 +23,9 @@ import { cn } from '../../utils/cn';
  * change callbacks).
  *
  * Implements the WAI-ARIA tree pattern with roving tabindex and the standard
- * keyboard model (Up/Down/Left/Right/Home/End/Enter/Space).
+ * keyboard model (Up/Down/Left/Right/Home/End/Enter/Space). Left and Right
+ * follow the direction the tree is drawn in: in right-to-left, Left opens a
+ * branch and Right closes it.
  */
 
 const EMPTY_SET: ReadonlySet<string> = new Set();
@@ -219,7 +222,15 @@ export const Tree = forwardRef<HTMLUListElement, TreeProps>(function Tree(
       const currentIndex = currentId ? flatVisible.findIndex((f) => f.id === currentId) : -1;
       const current = currentIndex >= 0 ? flatVisible[currentIndex] : undefined;
 
-      switch (e.key) {
+      // A right-to-left tree is drawn mirrored, so its Left and Right arrows
+      // swap. The cases below are written for left-to-right.
+      let key = e.key;
+      if (directionOf(e.currentTarget) === 'rtl') {
+        if (key === 'ArrowLeft') key = 'ArrowRight';
+        else if (key === 'ArrowRight') key = 'ArrowLeft';
+      }
+
+      switch (key) {
         case 'ArrowDown': {
           e.preventDefault();
           const next = flatVisible[Math.min(flatVisible.length - 1, currentIndex + 1)];
@@ -368,15 +379,20 @@ function TreeItemRow({
           onActivate(item.id);
           if (hasChildren) onToggle(item.id);
         }}
-        style={{ paddingLeft: 4 + (level - 1) * 16 }}
+        style={{ paddingInlineStart: 4 + (level - 1) * 16 }}
         className={cn(
-          'flex cursor-pointer items-center gap-[6px] rounded-xs py-[5px] pr-2 outline-none',
+          'flex cursor-pointer items-center gap-[6px] rounded-xs py-[5px] pe-2 outline-none',
           // The ring is a shadow, which forced colours drop; the outline shows focus there.
           'focus-visible:ring-focus-ring focus-visible:ring-[3px] focus-visible:outline-hidden focus-visible:-outline-offset-2',
           isSelected ? 'bg-accent-dim text-accent-text' : 'text-text hover:bg-panel-2',
         )}
       >
-        <span aria-hidden className="text-text-dim grid w-3 place-items-center text-[10px]">
+        {/* The closed marker points the way the branch opens, so it is mirrored
+            in right-to-left. The span is a grid box, which a transform applies to. */}
+        <span
+          aria-hidden
+          className={cn('text-text-dim grid w-3 place-items-center text-[10px]', FLIP_IN_RTL)}
+        >
           {hasChildren ? (isExpanded ? '▾' : '▸') : ''}
         </span>
         {item.icon && (

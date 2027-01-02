@@ -26,10 +26,11 @@ import type { ListingCardCta, ListingCardFlag, ListingCardSpec } from '../Listin
 import { buildListingSchema } from '../ListingCard/listingSchema';
 
 /**
- * ListingDetail — full marketplace listing popup. Photos on the left
- * (Carousel, click to open Lightbox for fullscreen), info on the right.
- * Stacks on narrow viewports. Built on Radix Dialog so focus trap,
- * Escape, and ARIA are inherited.
+ * ListingDetail — full marketplace listing popup. Photos on the start side
+ * (Carousel, click to open Lightbox for fullscreen), info on the end side:
+ * the left and the right in a left-to-right page. Stacks on narrow
+ * viewports. Built on Radix Dialog so focus trap, Escape, and ARIA are
+ * inherited.
  *
  * Two visual variants mirror `ListingCard`:
  *
@@ -148,9 +149,12 @@ export interface ListingDetailProps {
 
   // ── spec-variant props ────────────────────────────────────────────────
 
-  /** Pill rendered top-left of the photo. */
+  /**
+   * Pill rendered at the top start corner of the photo (the top left in a
+   * left-to-right page).
+   */
   flag?: ListingCardFlag;
-  /** Small category tag right-aligned in the title row. */
+  /** Small category tag at the end of the title row. */
   category?: ReactNode;
   /** Dim secondary line under the title (e.g. listing ID · year). */
   meta?: ReactNode;
@@ -237,11 +241,11 @@ export interface ListingDetailProps {
     priceUnit: string;
     /** CTA button (spec variant) or primary action button (default). */
     cta: string;
-    /** Top-left flag pill on the photos (spec variant). */
+    /** Flag pill at the top start corner of the photos (spec variant). */
     flag: string;
-    /** Top-right photo counter (spec variant). */
+    /** Photo counter at the top end corner (spec variant). */
     photoCounter: string;
-    /** Close button (top-right corner). */
+    /** Close button (top end corner). */
     close: string;
   }>;
 }
@@ -371,7 +375,7 @@ export const ListingDetail = forwardRef<HTMLDivElement, ListingDetailProps>(func
 
                 {/* The flag is a tint: an opaque surface keeps the photo from showing through. */}
                 {isSpec && flag ? (
-                  <div className="bg-panel pointer-events-none absolute top-3 left-3 z-10 flex rounded-full">
+                  <div className="bg-panel pointer-events-none absolute start-3 top-3 z-10 flex rounded-full">
                     <span
                       className={cn(
                         'text-caption inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-medium',
@@ -391,7 +395,7 @@ export const ListingDetail = forwardRef<HTMLDivElement, ListingDetailProps>(func
                   aria-label="Open photo viewer"
                   className={cn(
                     'bg-panel/85 hover:bg-panel border-border text-text-muted hover:text-text focus-visible:ring-focus-ring absolute z-10 inline-grid h-8 w-8 cursor-pointer place-items-center rounded-full border shadow-sm backdrop-blur outline-none focus-visible:ring-[3px]',
-                    isSpec ? 'right-3 bottom-3' : 'top-3 left-3',
+                    isSpec ? 'end-3 bottom-3' : 'start-3 top-3',
                   )}
                 >
                   <Glyph icon={maximizeGlyph} size={14} />
@@ -401,7 +405,7 @@ export const ListingDetail = forwardRef<HTMLDivElement, ListingDetailProps>(func
                   <div
                     aria-hidden
                     className={cn(
-                      'text-mono pointer-events-none absolute top-3 right-3 z-10 rounded-full bg-black/55 px-2.5 py-1 font-mono text-white backdrop-blur',
+                      'text-mono pointer-events-none absolute end-3 top-3 z-10 rounded-full bg-black/55 px-2.5 py-1 font-mono text-white backdrop-blur',
                       cls.photoCounter,
                     )}
                   >
@@ -609,7 +613,7 @@ export const ListingDetail = forwardRef<HTMLDivElement, ListingDetailProps>(func
               type="button"
               aria-label="Close listing details"
               className={cn(
-                'bg-panel-2 hover:bg-panel-2/80 text-text-muted hover:text-text border-border focus-visible:ring-focus-ring absolute top-3 right-3 inline-grid h-9 w-9 cursor-pointer place-items-center rounded-full border outline-none focus-visible:ring-[3px]',
+                'bg-panel-2 hover:bg-panel-2/80 text-text-muted hover:text-text border-border focus-visible:ring-focus-ring absolute end-3 top-3 inline-grid h-9 w-9 cursor-pointer place-items-center rounded-full border outline-none focus-visible:ring-[3px]',
                 TAP_AREA,
                 cls.close,
               )}

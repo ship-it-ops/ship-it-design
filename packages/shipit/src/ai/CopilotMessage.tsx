@@ -6,9 +6,11 @@ import { forwardRef, type HTMLAttributes, type ReactNode } from 'react';
 
 /**
  * CopilotMessage — chat bubble for the AI conversation. Two roles:
- * `user` (right-aligned implicit, panel-2 background) and `assistant`
- * (left-aligned, framed panel + border). Pass `streaming` to render a pulsing
- * caret at the end of the body.
+ * `user` (panel-2 background) and `assistant` (framed panel + border). The
+ * desktop layout draws both as a row, the avatar before the bubble; the touch
+ * layout puts user bubbles at the end side and assistant bubbles at the start
+ * side (the right and the left in a left-to-right page). Pass `streaming` to
+ * render a pulsing caret at the end of the body.
  */
 
 export type CopilotRole = 'user' | 'assistant';
@@ -22,9 +24,10 @@ export interface CopilotMessageProps extends HTMLAttributes<HTMLDivElement> {
   /**
    * Sets the density of this component and the controls inside it. When
    * omitted it follows the nearest `data-density`. The touch layout (the
-   * mobile chat layout: user bubbles right-aligned on `bg-accent`, assistant
-   * bubbles left-aligned on `bg-panel`, larger 15px text, and a max-width that
-   * keeps bubbles within 85% of the viewport) applies only when the prop is
+   * mobile chat layout: user bubbles at the end side on `bg-accent`, assistant
+   * bubbles at the start side on `bg-panel`, which are the right and the left
+   * in a left-to-right page, larger 15px text, and a max-width that keeps
+   * bubbles within 85% of the viewport) applies only when the prop is
    * `"touch"`; otherwise it renders the desktop bubble.
    */
   density?: 'comfortable' | 'touch';
@@ -68,7 +71,7 @@ export const CopilotMessage = forwardRef<HTMLDivElement, CopilotMessageProps>(
             {streaming && (
               <span
                 aria-hidden
-                className="bg-accent ml-[2px] inline-block h-4 w-px animate-[ship-pulse_1s_infinite] align-middle"
+                className="bg-accent ms-[2px] inline-block h-4 w-px animate-[ship-pulse_1s_infinite] align-middle"
               />
             )}
           </div>
@@ -106,7 +109,7 @@ export const CopilotMessage = forwardRef<HTMLDivElement, CopilotMessageProps>(
           {streaming && (
             <span
               aria-hidden
-              className="bg-accent ml-[2px] inline-block h-[14px] w-px animate-[ship-pulse_1s_infinite] align-middle"
+              className="bg-accent ms-[2px] inline-block h-[14px] w-px animate-[ship-pulse_1s_infinite] align-middle"
             />
           )}
         </div>

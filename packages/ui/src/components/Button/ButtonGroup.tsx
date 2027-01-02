@@ -58,7 +58,7 @@ export const ButtonGroup = forwardRef<HTMLDivElement, ButtonGroupProps>(function
             'focus-visible:-outline-offset-2 focus-visible:ring-inset',
             !isFirst &&
               (orientation === 'horizontal'
-                ? 'border-l border-l-border'
+                ? 'border-s border-s-border'
                 : 'border-t border-t-border'),
           ),
         });

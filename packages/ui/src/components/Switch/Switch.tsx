@@ -4,11 +4,15 @@ import * as RadixSwitch from '@radix-ui/react-switch';
 import { forwardRef, useId, type ReactNode } from 'react';
 
 import { cn } from '../../utils/cn';
+import { FLIP_IN_RTL } from '../../utils/direction';
 import { TOGGLE_TAP_AREA } from '../../utils/tap-area';
 import { useFieldControl } from '../Field';
 
 export interface SwitchProps extends Omit<RadixSwitch.SwitchProps, 'asChild' | 'children'> {
-  /** Optional inline label rendered to the right of the switch. */
+  /**
+   * Optional inline label rendered after the switch (on its right in a
+   * left-to-right page).
+   */
   label?: ReactNode;
   /** Visual size. Default `md`. */
   size?: 'sm' | 'md';
@@ -88,6 +92,9 @@ export const Switch = forwardRef<HTMLButtonElement, SwitchProps>(function Switch
           invalid && 'border-err data-[state=checked]:border-err',
           'focus-visible:ring-focus-ring outline-none focus-visible:ring-[3px]',
           'disabled:cursor-not-allowed',
+          // The track looks the same mirrored, so mirroring it in right-to-left
+          // changes only the thumb inside it: it rests at the right and moves left.
+          FLIP_IN_RTL,
           TOGGLE_TAP_AREA,
           trackClasses[size],
         )}
@@ -98,6 +105,9 @@ export const Switch = forwardRef<HTMLButtonElement, SwitchProps>(function Switch
       >
         <RadixSwitch.Thumb
           className={cn(
+            // `left-[1px]` and the `translate-x` of the travel stay physical on
+            // purpose: the track is mirrored in right-to-left, and the thumb with it.
+            // A logical side here would turn the thumb around a second time.
             'bg-text absolute top-1/2 left-[1px] -translate-y-1/2 rounded-full shadow-sm',
             'data-[state=checked]:bg-on-primary transition-transform duration-(--duration-micro)',
             thumbClasses[size],

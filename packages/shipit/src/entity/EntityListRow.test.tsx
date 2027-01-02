@@ -27,7 +27,45 @@ describe('EntityListRow', () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 
+  it('aligns the text of a row to the start, whichever side that is', () => {
+    render(
+      <>
+        <EntityListRow type="service" name="payments" onClick={() => {}} />
+        <EntityListRow type="service" name="ledger-core" />
+      </>,
+    );
+    const rowButton = screen.getByRole('button', { name: /payments/i });
+    const plainRow = screen.getByText('ledger-core').parentElement;
+    for (const row of [rowButton, plainRow]) {
+      expect(row).toHaveClass('text-start');
+      expect(row).not.toHaveClass('text-left');
+    }
+  });
+
   describe('actions slot', () => {
+    it('keeps the padding beside the actions on their end side, whichever side that is', () => {
+      render(
+        <>
+          <EntityListRow
+            type="service"
+            name="payments"
+            onClick={() => {}}
+            actions={<Button size="sm">Open</Button>}
+          />
+          <EntityListRow
+            type="service"
+            name="ledger-core"
+            actions={<Button size="sm">Edit</Button>}
+          />
+        </>,
+      );
+      for (const name of ['Open', 'Edit']) {
+        const slot = screen.getByRole('button', { name }).parentElement;
+        expect(slot).toHaveClass('pe-1');
+        expect(slot).not.toHaveClass('pr-1');
+      }
+    });
+
     it('passes axe even when actions contains a button alongside an interactive row', async () => {
       const { container } = render(
         <EntityListRow

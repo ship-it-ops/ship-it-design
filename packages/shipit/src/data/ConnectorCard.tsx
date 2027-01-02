@@ -183,7 +183,7 @@ export const ConnectorCard = forwardRef<HTMLDivElement, ConnectorCardProps>(func
   );
 
   const labelRegionClass = cn(
-    'flex flex-1 items-start gap-3 rounded-md p-1 text-left transition-colors duration-(--duration-micro)',
+    'flex flex-1 items-start gap-3 rounded-md p-1 text-start transition-colors duration-(--duration-micro)',
     interactive &&
       'hover:bg-panel-2 focus-visible:ring-focus-ring cursor-pointer outline-none focus-visible:ring-[3px]',
   );
@@ -214,7 +214,7 @@ export const ConnectorCard = forwardRef<HTMLDivElement, ConnectorCardProps>(func
     >
       {structuredData && <JsonLd data={structuredData} />}
       {labelRegion}
-      {actions && <div className="shrink-0 self-center pr-1">{actions}</div>}
+      {actions && <div className="shrink-0 self-center pe-1">{actions}</div>}
     </div>
   );
 });

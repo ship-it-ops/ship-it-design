@@ -2,8 +2,8 @@
 type: scar
 status: active
 created: 2026-12-31
-updated: 2026-12-31
-summary: 'A green "Review with Claude" check does not mean a review was posted: look at the reviews of the pull request. Each push starts a new one, which cost 11.58 dollars on a 534-file change.'
+updated: 2027-01-02
+summary: 'A green "Review with Claude" check does not mean a review was posted: look at the reviews of the pull request. Each push starts a new one (11.58 dollars on a 534-file change), and a re-run can end green without one too.'
 paths: [.github/workflows/ci.yml]
 ---
 
@@ -34,8 +34,14 @@ exists.
 
 - After the job, look at the reviews of the pull request, not only at the check:
   `gh pr view <number> --json reviews`.
-- Running only that job again worked:
-  `gh run rerun --job <id>`.
+- Running only that job again worked on pull request 132:
+  `gh run rerun --job <id>`. It does not always: on pull request 135 (224 files)
+  on 2027-01-01 the first run ended in success after 24 turns and 13.91 dollars,
+  and the re-run after 41 turns and 4.10 dollars, and neither posted a review. The
+  maintainer then switched the job to Opus (`claude_args: --model opus` in
+  `ci.yml`) and had that pull request reviewed from a local session with the same
+  skill. Whether Opus posts reliably is not yet known: a pull request that
+  changes `ci.yml` gets no review itself.
 - The job waits for format, lint and the tests, and is skipped when one fails.
 - Every push starts a review of its own, so send small fixes in one push.
 - The review bot's approval appears to be what meets the rule of one approval on

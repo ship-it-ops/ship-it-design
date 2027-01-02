@@ -7,6 +7,7 @@ import { Button } from '../../components/Button';
 import { Checkbox } from '../../components/Checkbox';
 import { useControllableState } from '../../hooks/useControllableState';
 import { cn } from '../../utils/cn';
+import { FLIP_IN_RTL } from '../../utils/direction';
 
 /**
  * FilterPanel — multi-facet checkbox filter panel. Pass a `facets` array
@@ -129,7 +130,7 @@ export const FilterPanel = forwardRef<HTMLDivElement, FilterPanelProps>(function
           size="sm"
           onClick={handleReset}
           disabled={total === 0}
-          className="ml-auto"
+          className="ms-auto"
         >
           {resetLabel}
         </Button>
@@ -179,13 +180,13 @@ function FilterFacetGroup({ facet, selected, counts, onToggle }: FilterFacetGrou
             'hover:text-text',
           )}
         >
-          <span className="flex-1 text-left">{facet.label}</span>
+          <span className="flex-1 text-start">{facet.label}</span>
           {selectedCount > 0 && (
             <Badge size="sm" variant="neutral">
               {selectedCount}
             </Badge>
           )}
-          <span aria-hidden className="text-[10px] opacity-70">
+          <span aria-hidden className={cn('text-[10px] opacity-70', FLIP_IN_RTL)}>
             {isOpen ? '▾' : '▸'}
           </span>
         </button>
@@ -212,7 +213,7 @@ function FilterFacetGroup({ facet, selected, counts, onToggle }: FilterFacetGrou
                   label={option.label}
                 />
                 {typeof count === 'number' && (
-                  <span className="text-text-dim text-eyebrow ml-auto font-mono tabular-nums">
+                  <span className="text-text-dim text-eyebrow ms-auto font-mono tabular-nums">
                     {count}
                   </span>
                 )}

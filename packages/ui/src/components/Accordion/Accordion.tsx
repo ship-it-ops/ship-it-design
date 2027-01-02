@@ -7,6 +7,7 @@ import { caretDown as caretDownGlyph } from '@ship-it-ui/icons/glyphs';
 import { forwardRef, type ReactElement, type ReactNode } from 'react';
 
 import { cn } from '../../utils/cn';
+import { useDirection } from '../DirectionProvider';
 
 /**
  * Accordion — collapsible sections. Built on Radix Accordion.
@@ -21,14 +22,16 @@ export type AccordionProps = (
 ) & { children?: ReactNode };
 
 export const Accordion = forwardRef<HTMLDivElement, AccordionProps>(function Accordion(
-  { className, ...props },
+  { className, dir, ...props },
   ref,
 ) {
+  const direction = useDirection(dir);
   return (
     <RadixAccordion.Root
       ref={ref}
       className={cn('divide-border border-border divide-y border-t border-b', className)}
       {...(props as RadixAccordion.AccordionSingleProps)}
+      dir={direction}
     />
   );
 });
@@ -63,7 +66,7 @@ export const AccordionTrigger = forwardRef<HTMLButtonElement, AccordionTriggerPr
         <RadixAccordion.Trigger
           ref={ref}
           className={cn(
-            'group text-text hover:text-accent-text text-title-sm flex flex-1 cursor-pointer items-center gap-3 py-3 text-left font-medium',
+            'group text-text hover:text-accent-text text-title-sm flex flex-1 cursor-pointer items-center gap-3 py-3 text-start font-medium',
             'focus-visible:ring-focus-ring outline-none focus-visible:ring-[3px]',
             'transition-colors duration-(--duration-micro)',
             className,

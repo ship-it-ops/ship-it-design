@@ -6,7 +6,7 @@ import { cn } from '../../utils/cn';
 import { tintStyle, warnIfInvalidColor } from '../../utils/color-override';
 
 export interface TagProps extends Omit<HTMLAttributes<HTMLSpanElement>, 'color'> {
-  /** Optional close button. When provided, a `×` rendered on the right calls it. */
+  /** Optional close button. When provided, a `×` rendered after the content calls it. */
   onRemove?: () => void;
   /**
    * The accessible name of the remove button, the whole of it. When it is not

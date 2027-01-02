@@ -3,7 +3,8 @@
 Multi-facet checkbox filter panel. Pass a `facets` array describing
 each facet (label + options + optional collapsibility) and the panel
 renders a header with a reset action, then a labelled checkbox group
-per facet. Counts surface on the right as tabular pills.
+per facet. Counts surface at the end of each row (the right in a
+left-to-right page) as tabular pills.
 
 Selections are emitted as `Record<facetId, readonly string[]>` and
 supported in both controlled (`value` + `onValueChange`) and
@@ -79,7 +80,7 @@ Each row inside a facet.
 
 ## Counts (`counts`)
 
-Per-option counts rendered as small tabular pills on the right of each
+Per-option counts rendered as small tabular pills at the end of each
 row. Shape is `{ [facetId]: { [optionValue]: number } }`. Pass `0` for
 known-empty rows; omit a value to skip the pill entirely.
 

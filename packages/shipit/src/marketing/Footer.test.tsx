@@ -127,14 +127,14 @@ describe('Footer', () => {
     expect(external).toHaveAttribute('rel', 'noopener noreferrer');
   });
 
-  it('uses ml-auto distribution for the default/split align', () => {
+  it('uses ms-auto distribution for the default/split align', () => {
     const { container, rerender } = render(
       <Footer brand="ShipIt" columns={columns} copyright="©" closing="made with care" />,
     );
     const columnsGroup = container.querySelector('footer > div:first-child > div:last-child');
-    expect(columnsGroup?.className).toContain('ml-auto');
+    expect(columnsGroup?.className).toContain('ms-auto');
     expect(container.querySelector('footer .border-t span:last-child')?.className).toContain(
-      'ml-auto',
+      'ms-auto',
     );
 
     rerender(
@@ -148,10 +148,22 @@ describe('Footer', () => {
     );
     expect(
       container.querySelector('footer > div:first-child > div:last-child')?.className,
-    ).toContain('ml-auto');
+    ).toContain('ms-auto');
   });
 
-  it('removes ml-auto from the columns group when align="center"', () => {
+  it('pushes the columns and the closing line to the end, whichever side that is', () => {
+    const { container } = render(
+      <Footer brand="ShipIt" columns={columns} copyright="©" closing="made with care" />,
+    );
+    const columnsGroup = container.querySelector('footer > div:first-child > div:last-child');
+    const closing = screen.getByText('made with care');
+    for (const element of [columnsGroup, closing]) {
+      expect(element).toHaveClass('ms-auto');
+      expect(element).not.toHaveClass('ml-auto');
+    }
+  });
+
+  it('removes ms-auto from the columns group when align="center"', () => {
     const { container } = render(
       <Footer
         brand="ShipIt"
@@ -162,10 +174,10 @@ describe('Footer', () => {
       />,
     );
     const columnsGroup = container.querySelector('footer > div:first-child > div:last-child');
-    expect(columnsGroup?.className).not.toContain('ml-auto');
+    expect(columnsGroup?.className).not.toContain('ms-auto');
     expect(columnsGroup?.className).toContain('mx-auto');
     const closing = container.querySelector('footer .border-t span:last-child');
-    expect(closing?.className).not.toContain('ml-auto');
+    expect(closing?.className).not.toContain('ms-auto');
     expect(closing?.className).toContain('mx-auto');
   });
 

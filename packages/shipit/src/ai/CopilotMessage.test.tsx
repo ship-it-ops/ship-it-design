@@ -33,6 +33,25 @@ describe('CopilotMessage', () => {
     expect(container.querySelector('[data-role="assistant"]')).not.toHaveAttribute('data-density');
   });
 
+  it.each([
+    ['the desktop bubble', undefined],
+    ['the touch bubble', 'touch'],
+  ] as const)(
+    'keeps the gap before the streaming caret of %s on its start side, whichever side that is',
+    (_layout, density) => {
+      render(
+        <CopilotMessage role="assistant" density={density} streaming>
+          Priya owns it.
+        </CopilotMessage>,
+      );
+      // The caret is the last thing in the bubble, after the text.
+      const caret = screen.getByText('Priya owns it.').lastElementChild;
+      expect(caret).toHaveAttribute('aria-hidden');
+      expect(caret).toHaveClass('ms-[2px]');
+      expect(caret).not.toHaveClass('ml-[2px]');
+    },
+  );
+
   it('keeps the comfortable structure inside a touch scope when no density is given', () => {
     const { container } = render(
       <div data-density="touch">

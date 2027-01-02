@@ -8,6 +8,8 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 
+import { DirectionProvider } from '../DirectionProvider';
+
 import { Slider } from './Slider';
 
 describe('Slider', () => {
@@ -129,5 +131,43 @@ describe('Slider', () => {
   it('has no a11y violations', async () => {
     const { container } = render(<Slider defaultValue={[42]} aria-label="Volume" />);
     expect(await axe(container)).toHaveNoViolations();
+  });
+});
+
+describe('Slider reading direction', () => {
+  /** The slider root, which Radix writes `dir` on: the nearest element around the thumb with one. */
+  const root = () => screen.getByRole('slider').closest('[dir]');
+
+  it('is left-to-right with no provider and no dir on html', () => {
+    render(<Slider defaultValue={[42]} aria-label="Volume" />);
+    expect(root()).toHaveAttribute('dir', 'ltr');
+  });
+
+  it('follows a DirectionProvider', () => {
+    render(
+      <div dir="rtl">
+        <DirectionProvider dir="rtl">
+          <Slider defaultValue={[42]} aria-label="Volume" />
+        </DirectionProvider>
+      </div>,
+    );
+    expect(root()).toHaveAttribute('dir', 'rtl');
+  });
+
+  it("keeps a caller's dir inside a provider of the other direction", () => {
+    render(
+      <div dir="rtl">
+        <DirectionProvider dir="rtl">
+          <Slider dir="ltr" defaultValue={[42]} aria-label="Volume" />
+        </DirectionProvider>
+      </div>,
+    );
+    expect(root()).toHaveAttribute('dir', 'ltr');
+  });
+
+  it('aligns the value text to the end, whichever side that is', () => {
+    render(<Slider defaultValue={[42]} showValue aria-label="Volume" />);
+    expect(screen.getByText('42')).toHaveClass('text-end');
+    expect(screen.getByText('42')).not.toHaveClass('text-right');
   });
 });
