@@ -15,9 +15,11 @@ import { describe, expect, it } from 'vitest';
  * on its root, and a component here hands it the one from `useDirection()`.
  * Without it the primitive asks Radix's own direction context, which nothing
  * in this package sets, and behaves as left-to-right in a right-to-left page.
- * So this test fails on a root of a package in `READS` that has no `dir`, and
- * on an import of a Radix package that is in neither list. The scan is in
- * `@ship-it-ui/source-guards`; this file says what it reads here.
+ * So this test fails on a root of a package in `READS` that has no `dir`, on
+ * an import of such a package that is not `import * as Name`, which the scan
+ * cannot follow to a root, and on an import of a Radix package that is in
+ * neither list. The scan is in `@ship-it-ui/source-guards`; this file says
+ * what it reads here.
  */
 const srcDir = join(dirname(fileURLToPath(import.meta.url)), '..');
 

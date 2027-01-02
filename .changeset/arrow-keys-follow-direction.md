@@ -2,7 +2,7 @@
 '@ship-it-ui/ui': patch
 ---
 
-Behaviour change, right-to-left pages: the Left and Right arrow keys of `Tree`, `Calendar`, `SwatchGroup` and `Rating` follow the reading direction, and an `OTP` code reads left to right. A left-to-right page is unchanged.
+Behaviour change: on a right-to-left page, the Left and Right arrow keys of `Tree`, `Calendar`, `SwatchGroup` and `Rating` follow the reading direction, and an `OTP` code reads left to right. A left-to-right page is unchanged.
 
 In a `Tree`, Left opens a closed branch or moves to its first child, and Right closes it or moves to the parent. Its rows are indented from the right, and the marker of a closed branch points left.
 

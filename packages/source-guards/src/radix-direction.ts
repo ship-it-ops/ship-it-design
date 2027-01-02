@@ -16,14 +16,49 @@ import type { Sources } from './source-files';
 /** An import or a re-export from the package of a Radix primitive, whatever its form. */
 const RADIX_IMPORT = /\b(?:from|import)\s*\(?\s*(['"])@radix-ui\/(react-[a-z0-9-]+)(?:\/[^'"]*)?\1/;
 
-/** The import the scan can follow to a root: `import * as Name from '@radix-ui/react-…'`. */
+/**
+ * The import the scan can follow to a root: `import * as Name from '@radix-ui/react-…'`,
+ * on one line. `import type * as Name` is one too: it carries no root, only types.
+ */
 const NAMESPACE_IMPORT =
-  /\bimport\s+\*\s+as\s+([A-Za-z_$][\w$]*)\s+from\s+(['"])@radix-ui\/(react-[a-z0-9-]+)\2/;
+  /\bimport\s+(?:type\s+)?\*\s+as\s+([A-Za-z_$][\w$]*)\s+from\s+(['"])@radix-ui\/(react-[a-z0-9-]+)\2/;
 
-/** Every `Name.Root` in a line of code, for each of `names`. */
-function rootMentions(names: readonly string[]): RegExp {
-  const anyName = names.map((name) => name.replaceAll('$', '\\$')).join('|');
-  return new RegExp(`(?<![\\w$.])(${anyName})\\.Root(?![\\w$.])`, 'g');
+/**
+ * The name a Radix package exports for its root beside `Root`, so that
+ * `Name.Root` and `Name.Tabs` are one component: the package's own name in
+ * Pascal case, `Tabs` for `react-tabs` and `RadioGroup` for
+ * `react-radio-group`. A package that names its root otherwise is followed by
+ * `Root` alone, so look at the exports in its `dist/index.mjs` when one is
+ * added to `reads`.
+ */
+function otherRootName(packageName: string): string {
+  return packageName
+    .replace(/^react-/, '')
+    .split('-')
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join('');
+}
+
+/** A namespace a file imports from a direction-reading package. */
+interface Reader {
+  /** The name the file gives the namespace. */
+  namespace: string;
+  /** The package, without its scope: `react-tabs`. */
+  packageName: string;
+}
+
+/**
+ * Every mention of a root in a line of code: `Name.Root`, or `Name` with the
+ * other name of its own package's root, for each of `readers`.
+ */
+function rootMentions(readers: readonly Reader[]): RegExp {
+  const anyRoot = readers
+    .map(({ namespace, packageName }) => {
+      const name = namespace.replaceAll('$', '\\$');
+      return `${name}\\.(?:Root|${otherRootName(packageName)})`;
+    })
+    .join('|');
+  return new RegExp(`(?<![\\w$.])(?:${anyRoot})(?![\\w$.])`, 'g');
 }
 
 /** The index after the quote that closes the JSX attribute string opened at `open`. */
@@ -120,16 +155,27 @@ function gapsIn(source: string, reads: ReadonlySet<string>, ignores: ReadonlySet
   const lines = texts.map(codeOfLine);
   const gaps: Gap[] = [];
   /** The namespaces of the direction-reading packages this file imports. */
-  const readers: string[] = [];
+  const readers: Reader[] = [];
 
   lines.forEach((code, index) => {
     const imported = RADIX_IMPORT.exec(code)?.[2];
     if (imported === undefined) return;
-    if (!reads.has(imported) && !ignores.has(imported)) {
-      gaps.push({ line: index + 1, what: `@radix-ui/${imported} is in neither list` });
+    if (!reads.has(imported)) {
+      if (!ignores.has(imported)) {
+        gaps.push({ line: index + 1, what: `@radix-ui/${imported} is in neither list` });
+      }
+      return;
     }
-    const namespace = NAMESPACE_IMPORT.exec(code);
-    if (namespace?.[1] !== undefined && reads.has(imported)) readers.push(namespace[1]);
+    const namespace = NAMESPACE_IMPORT.exec(code)?.[1];
+    if (namespace !== undefined) {
+      readers.push({ namespace, packageName: imported });
+    } else {
+      // A root imported by name, or exported again, reaches the page unseen.
+      gaps.push({
+        line: index + 1,
+        what: `@radix-ui/${imported} is not imported as a namespace, so its root cannot be followed`,
+      });
+    }
   });
   if (readers.length === 0) return gaps;
 
@@ -161,15 +207,21 @@ function gapsIn(source: string, reads: ReadonlySet<string>, ignores: ReadonlySet
  *
  * - An import or a re-export from `@radix-ui/react-…` of a package that is in
  *   neither list is a gap, whatever its form.
- * - For a package in `reads` imported as a namespace
- *   (`import * as Name from '…'`), a JSX `<Name.Root` with no `dir` attribute
- *   is a gap, and so is any other use of `Name.Root` as a value, such as
+ * - A package in `reads` is imported as a namespace, on one line:
+ *   `import * as Name from '…'`. Any other import of it is a gap, and so is a
+ *   re-export: `import { Root } from '…'`, `export { Root as Tabs } from '…'`,
+ *   `export * from '…'`. The scan cannot follow a root that comes in by name
+ *   or goes straight out again. A type imported by name is reported with
+ *   them: write it through the namespace, `Name.TabsProps`.
+ * - For such a namespace, a JSX `<Name.Root` with no `dir` attribute is a gap,
+ *   and so is any other use of `Name.Root` as a value, such as
  *   `export const Menu = Name.Root;`: the root then reaches the page with
  *   whatever the caller passes. A closing tag and a `typeof Name.Root` are not.
+ * - The same goes for the other name the package gives its root, its own name
+ *   in Pascal case: `Name.Tabs` from `react-tabs`, `Name.RadioGroup` from
+ *   `react-radio-group`.
  *
- * The scan follows a namespace import only, which is how the packages import
- * these primitives; a root imported by name is not followed. Comment lines,
- * one-line JSX comments and what follows `//` are not read.
+ * Comment lines, one-line JSX comments and what follows `//` are not read.
  */
 export function radixDirectionGaps(
   sources: Sources,

@@ -173,8 +173,13 @@ const colAlignClass = {
   start: 'text-start',
 } as const;
 
+/**
+ * Where the flex row of an option's icon, name and badge packs its items. The
+ * text classes above do not place them. A row starts at the start by itself,
+ * and the keyword `left` packs it to the left in either direction.
+ */
 const headerRowJustify = {
-  left: '',
+  left: '[justify-content:left]',
   center: 'justify-center',
   start: '',
 } as const;

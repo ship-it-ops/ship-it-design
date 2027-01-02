@@ -408,6 +408,8 @@ describe('ComparisonTable', () => {
         ],
         /** The block inside the header cell that stacks the tagline, name and description. */
         headerStack: optionHeader.firstElementChild!,
+        /** The flex row inside that block that holds the icon, the name and the badge. */
+        nameRow: within(optionHeader).getByText('X').parentElement!,
         rowHeader: screen.getByRole('rowheader', { name: /^SSR/ }),
         groupHeader: screen.getByRole('rowheader', { name: 'Runtime' }),
       };
@@ -417,19 +419,24 @@ describe('ComparisonTable', () => {
       ['by default', undefined],
       ['with headerAlign="start"', 'start'],
     ] as const)('starts the option columns at the start %s', (_, headerAlign) => {
-      const { optionCells, headerStack } = renderAligned(headerAlign);
+      const { optionCells, headerStack, nameRow } = renderAligned(headerAlign);
       for (const cell of [...optionCells, headerStack]) {
         expect(cell).toHaveClass('text-start');
         expect(cell).not.toHaveClass('text-left');
       }
+      // A flex row starts at the start by itself.
+      expect(nameRow).not.toHaveClass('[justify-content:left]');
     });
 
     it('keeps the option columns on the left with headerAlign="left"', () => {
-      const { optionCells, headerStack } = renderAligned('left');
+      const { optionCells, headerStack, nameRow } = renderAligned('left');
       for (const cell of [...optionCells, headerStack]) {
         expect(cell).toHaveClass('text-left');
         expect(cell).not.toHaveClass('text-start');
       }
+      // `text-left` does not place the items of a flex row, which would start at
+      // the right of a right-to-left page.
+      expect(nameRow).toHaveClass('flex', '[justify-content:left]');
     });
 
     it.each([undefined, 'start', 'left', 'center'] as const)(

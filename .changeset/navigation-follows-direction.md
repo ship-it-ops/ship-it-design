@@ -2,7 +2,7 @@
 '@ship-it-ui/ui': patch
 ---
 
-Behaviour change, right-to-left pages: `NavBar`, `Sidebar`, `NavItem`, `NavSection` and the phone drawer of `AppShell` sit on the side reading begins on. A left-to-right page is unchanged.
+Behaviour change: on a right-to-left page, `NavBar`, `Sidebar`, `NavItem`, `NavSection` and the phone drawer of `AppShell` sit on the side reading begins on. A left-to-right page is unchanged.
 
 The menu of a horizontal `NavBar` follows the page's direction. It takes it from the `DirectionProvider` around it, else from `dir` on `<html>`; a `dir` prop of `ltr` or `rtl` on the `NavBar` still wins. Inside `<html dir="rtl">` the menu used to be written left-to-right, and its arrow keys moved as on a left-to-right page. Now it is written right-to-left: the left arrow moves to the next item and the right arrow to the previous one, and a dropdown opens under the right end of the menu.
 

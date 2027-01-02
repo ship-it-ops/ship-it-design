@@ -16,6 +16,13 @@ function Reader({ dir, label = 'direction' }: { dir?: Direction; label?: string 
   return <output aria-label={label}>{direction}</output>;
 }
 
+/** A `Reader` that tells `onRender` of each of its renders. */
+function CountedReader({ dir, onRender }: { dir?: Direction; onRender: () => void }) {
+  onRender();
+  const direction = useDirection(dir);
+  return <output aria-label="direction">{direction}</output>;
+}
+
 const shown = (label = 'direction') => screen.getByRole('status', { name: label });
 
 /** The hidden elements a provider renders in development to check the direction around it. */
@@ -191,6 +198,89 @@ describe('useDirection', () => {
       html.setAttribute('dir', 'rtl');
     });
     expect(shown()).toHaveTextContent('rtl');
+  });
+
+  it('does not render a reader under a provider again when dir on html changes', async () => {
+    const onRender = vi.fn();
+    render(
+      <div dir="rtl">
+        <DirectionProvider dir="rtl">
+          <CountedReader onRender={onRender} />
+        </DirectionProvider>
+      </div>,
+    );
+    expect(onRender).toHaveBeenCalledTimes(1);
+
+    // The provider decides, so the reader has nothing to follow in the document.
+    await act(async () => {
+      html.setAttribute('dir', 'rtl');
+    });
+    await act(async () => {
+      html.removeAttribute('dir');
+    });
+    expect(shown()).toHaveTextContent('rtl');
+    expect(onRender).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not render a reader given a direction again when dir on html changes', async () => {
+    const onRender = vi.fn();
+    render(<CountedReader dir="ltr" onRender={onRender} />);
+    expect(onRender).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      html.setAttribute('dir', 'rtl');
+    });
+    expect(shown()).toHaveTextContent('ltr');
+    expect(onRender).toHaveBeenCalledTimes(1);
+  });
+
+  it('follows dir on html once its own direction is taken away', async () => {
+    const { rerender } = render(<Reader dir="ltr" />);
+    await act(async () => {
+      html.setAttribute('dir', 'rtl');
+    });
+    expect(shown()).toHaveTextContent('ltr');
+
+    rerender(<Reader />);
+    expect(shown()).toHaveTextContent('rtl');
+
+    await act(async () => {
+      html.removeAttribute('dir');
+    });
+    expect(shown()).toHaveTextContent('ltr');
+  });
+
+  it('hydrates a reader under a provider in one render', async () => {
+    // The set-up of a server-rendered right-to-left app: `dir` on `<html>`, and the provider.
+    html.setAttribute('dir', 'rtl');
+    const onRender = vi.fn();
+    const app = (
+      <DirectionProvider dir="rtl">
+        <CountedReader onRender={onRender} />
+      </DirectionProvider>
+    );
+    const container = document.createElement('div');
+    container.innerHTML = renderToString(app);
+    document.body.appendChild(container);
+    expect(container).toHaveTextContent('rtl');
+    onRender.mockClear();
+
+    const onRecoverableError = vi.fn();
+    let root: Root | undefined;
+    try {
+      await act(async () => {
+        root = hydrateRoot(container, app, { onRecoverableError });
+      });
+
+      expect(onRecoverableError).not.toHaveBeenCalled();
+      expect(within(container).getByRole('status', { name: 'direction' })).toHaveTextContent('rtl');
+      // The server's markup was right already, so nothing is rendered a second time.
+      expect(onRender).toHaveBeenCalledTimes(1);
+      expect(warn).not.toHaveBeenCalled();
+    } finally {
+      act(() => root?.unmount());
+      container.remove();
+    }
   });
 });
 

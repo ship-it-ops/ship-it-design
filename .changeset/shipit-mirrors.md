@@ -2,7 +2,7 @@
 '@ship-it-ui/shipit': patch
 ---
 
-Behaviour change, right-to-left pages: `AskBar`, `Citation`, `CopilotMessage`, `ReasoningBlock`, `ToolCallCard`, `ConnectorCard`, `EntityList`, `EntityListRow`, `GraphInspector`, `Footer`, `Testimonial` and `NotifRow` are mirrored. A left-to-right page is unchanged.
+Behaviour change: on a right-to-left page, `AskBar`, `Citation`, `CopilotMessage`, `ReasoningBlock`, `ToolCallCard`, `ConnectorCard`, `EntityList`, `EntityListRow`, `GraphInspector`, `Footer`, `Testimonial` and `NotifRow` are mirrored. A left-to-right page is unchanged.
 
 In an `AskBar`, the `⌘↵` hint and the submit button are at the left end of the row below the field.
 

@@ -45,9 +45,19 @@ function readDocument(): Direction {
   return document.documentElement.getAttribute('dir')?.toLowerCase() === 'rtl' ? 'rtl' : 'ltr';
 }
 
-/** A server cannot read the document, so it renders left-to-right. */
+/**
+ * A server cannot read the document, so it renders left-to-right. A reader
+ * whose direction is already decided is given this in the browser as well.
+ */
 function readOnServer(): Direction {
   return 'ltr';
+}
+
+function unsubscribeFromNothing() {}
+
+/** For a reader whose direction is already decided: it follows nothing in the document. */
+function subscribeToNothing(): () => void {
+  return unsubscribeFromNothing;
 }
 
 /**
@@ -122,10 +132,21 @@ export function DirectionProvider({ dir, children }: DirectionProviderProps) {
  * `<html>` is `rtl`, else `'ltr'`. It follows a later change of that attribute.
  *
  * Without a provider a server render gives `'ltr'`, and so does the first pass
- * of a hydration; the component renders again once it is mounted.
+ * of a hydration; the component renders again once it is mounted. Given
+ * `local`, or under a provider, the document is not read: the component does
+ * not render again after hydration, nor when the attribute changes.
  */
 export function useDirection(local?: Direction): Direction {
   const fromProvider = useContext(DirectionContext);
-  const fromDocument = useSyncExternalStore(subscribe, readDocument, readOnServer);
-  return local ?? fromProvider ?? fromDocument;
+  const decided = local ?? fromProvider;
+  // The hook is called either way. A reader whose direction is decided gets a
+  // store that never changes, and that holds in the browser what it held on
+  // the server, so React has no reason to render the reader a second time.
+  const readsDocument = decided === undefined;
+  const fromDocument = useSyncExternalStore(
+    readsDocument ? subscribe : subscribeToNothing,
+    readsDocument ? readDocument : readOnServer,
+    readOnServer,
+  );
+  return decided ?? fromDocument;
 }

@@ -68,8 +68,12 @@ const ORIGIN = /^origin-.*(?:left|right)/;
  */
 const NOT_A_SIDE = /^(?:left-1\/2$|left-to-right|right-to-left)/;
 
-/** An inline style key for the padding or the margin of one side. */
-const STYLE_KEY = /(?<![\w$])(?:padding|margin)(?:Left|Right)(?=['"]?:)/g;
+/**
+ * An inline style key for the padding or the margin of one side: before its
+ * colon, or in shorthand, where a `,` or a `}` follows it (`{ paddingLeft }`).
+ * The same name after a dot is a style that is read, not a key.
+ */
+const STYLE_KEY = /(?<![\w$.])(?:padding|margin)(?:Left|Right)(?=['"]?:|\s*[,}])/g;
 
 /** `run` cut at each `:` outside brackets: its variants, then the class. */
 function variantsAndClass(run: string): string[] {
@@ -130,7 +134,8 @@ function usesIn(source: string): Use[] {
  *   an `origin-` that names a side. Variants, a minus and an important mark
  *   are looked through;
  * - any class behind an `rtl:` or `ltr:` variant;
- * - `paddingLeft`, `paddingRight`, `marginLeft` or `marginRight` as a key.
+ * - `paddingLeft`, `paddingRight`, `marginLeft` or `marginRight` as a key,
+ *   with its value (`paddingLeft: 4`) or in shorthand (`{ paddingLeft }`).
  *
  * Comment lines, one-line JSX comments and what follows `//` are not read.
  * `left-1/2` is never reported, nor are the prop values `left`, `right`,

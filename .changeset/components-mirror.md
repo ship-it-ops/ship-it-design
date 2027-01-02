@@ -2,7 +2,7 @@
 '@ship-it-ui/ui': patch
 ---
 
-Behaviour change, right-to-left pages: `Avatar`, `AvatarGroup`, `SplitButton`, `Chip`, `Dialog`, `Field`, `Switch`, `BackLink` and the back button of `Topbar` are mirrored. A left-to-right page is unchanged.
+Behaviour change: on a right-to-left page, `Avatar`, `AvatarGroup`, `SplitButton`, `Chip`, `Dialog`, `Field`, `Switch`, `BackLink` and the back button of `Topbar` are mirrored. A left-to-right page is unchanged.
 
 The status dot of an `Avatar` sits at its bottom left. The avatars of an `AvatarGroup` overlap evenly: the first two used to stand apart, and the last one stuck out of the group.
 

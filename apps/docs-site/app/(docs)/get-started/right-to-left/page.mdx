@@ -87,8 +87,8 @@ for `border-l`, and `text-start` for `text-left`. The end side has the same
 set: `me-`, `pe-`, `end-`, `border-e` and `text-end`.
 
 A physical class passed in `className` still replaces the component's logical
-one. `className="pl-6"` on a component that pads its start with `ps-4` gives
-it 24px on the left, on a right-to-left page too.
+one. `className="pl-4"` on a component that pads its start with `ps-2` gives
+it 16px on the left, on a right-to-left page too.
 
 ## What does not follow
 
@@ -96,9 +96,8 @@ it 24px on the left, on a right-to-left page too.
 - In a right-to-left page, a board does not scroll sideways by itself while a
   card is dragged. The card's move menu reaches every column.
 - `dir="auto"` on `<html>` is read as left-to-right. Write `rtl` or `ltr`.
-- A date range still writes `→` between its two dates. Dates in Latin letters
-  and digits read left to right on any page, so the arrow points from the
-  first date to the second.
+- The range a `DateRangePicker` shows is always drawn left to right, first
+  date to second, with `→` between them.
 
 ## Your own components
 
@@ -139,8 +138,9 @@ or a `<select>`, because in development it renders a hidden one there. Around
 `<html>` the provider renders no `<span>` and makes no check, so nothing warns
 there when `dir` is missing.
 
-An app that sets `dir` on `<html>` from an effect sees the warning once when
-it first mounts, because the check runs before the attribute is there. Render
+An app that sets `dir` on `<html>` from an effect of a component around the
+provider sees the warning once when it first mounts: a child's effects run
+before its parent's, so the check runs before the attribute is there. Render
 `dir` on `<html>` from the start to avoid it.
 
 ## Coming from Radix's `DirectionProvider`

@@ -67,6 +67,22 @@ describe('physical direction', () => {
   });
 
   it.each([
+    ['paddingLeft', '<div style={{ paddingLeft }} />'],
+    ['marginRight', 'const style = { marginRight, color };'],
+    ['marginLeft', '<div style={{ color, marginLeft}} />'],
+    ['paddingRight', '  paddingRight ,'],
+  ])('reports the inline style key `%s` written in shorthand', (key, line) => {
+    expect(uses(line)).toEqual([`a.tsx:1 ${key}`]);
+  });
+
+  it('reports each shorthand inline style key of a line', () => {
+    expect(uses('<div style={{ paddingLeft, marginRight, gap }} />')).toEqual([
+      'a.tsx:1 paddingLeft',
+      'a.tsx:1 marginRight',
+    ]);
+  });
+
+  it.each([
     ['a logical class', '<div className="ms-2 pe-4 start-0 -end-6 border-s rounded-e-md" />'],
     ['a logical alignment', '<th className="text-start text-end" />'],
     ['a class for both sides', '<div className="mx-2 px-4 inset-x-0 border-x rounded-t-md" />'],
@@ -83,6 +99,8 @@ describe('physical direction', () => {
     ['an origin with no side', '<div className="origin-center origin-top" />'],
     ['a name with no value', "  'scroll-ms': ['scroll-ml'], ml: ['ms'], left: ['start'],"],
     ['a logical inline style key', '<div style={{ paddingInlineStart: 4, marginInlineEnd: 2 }} />'],
+    ['a logical inline style key in shorthand', '<div style={{ paddingInlineStart, gap }} />'],
+    ['a side read from a measured style', 'const inner = width - sum(box.paddingLeft, 2);'],
     ['an animation named for a side', "'animate-[ship-slide-in-left_220ms_var(--easing-out)]'"],
   ])('does not report %s', (_what, line) => {
     expect(uses(line)).toEqual([]);

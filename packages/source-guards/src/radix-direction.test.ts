@@ -201,6 +201,103 @@ describe('radix direction', () => {
     ]);
   });
 
+  it('reports an import of a direction-reading package that is not a namespace, whatever its form', () => {
+    const sample = [
+      "import { Root } from '@radix-ui/react-tabs';",
+      'import {',
+      '  Root as RadioRoot,',
+      "} from '@radix-ui/react-radio-group';",
+      "import type { TabsProps } from '@radix-ui/react-tabs';",
+      "export { Root as Menu } from '@radix-ui/react-dropdown-menu';",
+      "export * from '@radix-ui/react-tabs';",
+      "export * as Tabs from '@radix-ui/react-tabs';",
+      "const lazy = import('@radix-ui/react-tabs');",
+      "// import { Root } from '@radix-ui/react-tabs';",
+      'const tabs = <Root />;',
+    ];
+    const notFollowed = (name: string) =>
+      `@radix-ui/${name} is not imported as a namespace, so its root cannot be followed`;
+    expect(gaps(sample)).toEqual([
+      `a.tsx:1 ${notFollowed('react-tabs')}`,
+      `a.tsx:4 ${notFollowed('react-radio-group')}`,
+      `a.tsx:5 ${notFollowed('react-tabs')}`,
+      `a.tsx:6 ${notFollowed('react-dropdown-menu')}`,
+      `a.tsx:7 ${notFollowed('react-tabs')}`,
+      `a.tsx:8 ${notFollowed('react-tabs')}`,
+      `a.tsx:9 ${notFollowed('react-tabs')}`,
+    ]);
+  });
+
+  it('does not report a namespace import of a direction-reading package, of values or of types', () => {
+    const sample = [
+      TABS,
+      "import type * as RadixRadio from '@radix-ui/react-radio-group';",
+      'type Props = RadixTabs.TabsProps & ComponentProps<typeof RadixRadio.Root>;',
+    ];
+    expect(gaps(sample)).toEqual([]);
+  });
+
+  it('does not report an import by name of a package that reads no direction', () => {
+    const sample = [
+      "import { Slot } from '@radix-ui/react-slot';",
+      "export { Title as DialogTitle } from '@radix-ui/react-dialog';",
+      "export * from '@radix-ui/react-dialog';",
+    ];
+    expect(gaps(sample)).toEqual([]);
+  });
+
+  // The name each package exports for its root beside `Root`, as its `dist/index.mjs` lists it.
+  it.each([
+    ['react-accordion', 'Accordion'],
+    ['react-context-menu', 'ContextMenu'],
+    ['react-dropdown-menu', 'DropdownMenu'],
+    ['react-menubar', 'Menubar'],
+    ['react-navigation-menu', 'NavigationMenu'],
+    ['react-radio-group', 'RadioGroup'],
+    ['react-scroll-area', 'ScrollArea'],
+    ['react-select', 'Select'],
+    ['react-slider', 'Slider'],
+    ['react-tabs', 'Tabs'],
+  ])('reports a root of %s under its other name, `%s`', (name, root) => {
+    const sample = [
+      `import * as Radix from '@radix-ui/${name}';`,
+      `const one = <Radix.${root} className="x" />;`,
+      `const two = <Radix.${root} dir={direction} />;`,
+      `export const Three = Radix.${root};`,
+      'const four = <Radix.Root />;',
+    ].join('\n');
+    expect(radixDirectionGaps({ 'a.tsx': sample }, [name], [])).toEqual([
+      `a.tsx:2 <Radix.${root}> has no dir`,
+      `a.tsx:4 Radix.${root} is passed on without dir`,
+      'a.tsx:5 <Radix.Root> has no dir',
+    ]);
+  });
+
+  it('takes the other name of a root from its own package only', () => {
+    const sample = [
+      "import * as RadixMenu from '@radix-ui/react-dropdown-menu';",
+      "import * as RadixRadio from '@radix-ui/react-radio-group';",
+      // `RadioGroup` is a part of the menu, and the root of the radio group.
+      'const menu = <RadixMenu.RadioGroup value={value} />;',
+      'const group = <RadixRadio.RadioGroup value={value} />;',
+      'const tabs = <RadixRadio.Tabs />;',
+    ];
+    expect(gaps(sample)).toEqual(['a.tsx:4 <RadixRadio.RadioGroup> has no dir']);
+  });
+
+  it('does not report a longer name that starts like the other name, a type or a closing tag', () => {
+    const sample = [
+      TABS,
+      'type Props = RadixTabs.TabsProps & ComponentProps<typeof RadixTabs.Tabs>;',
+      'const tabs = (',
+      '  <RadixTabs.Tabs dir={direction}>',
+      '    <RadixTabs.TabsList />',
+      '  </RadixTabs.Tabs>',
+      ');',
+    ];
+    expect(gaps(sample)).toEqual([]);
+  });
+
   it('reports files in name order', () => {
     const sources = {
       'b/Tabs.tsx': `${TABS}\nconst tabs = <RadixTabs.Root />;`,

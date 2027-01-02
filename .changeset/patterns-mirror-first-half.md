@@ -2,7 +2,7 @@
 '@ship-it-ui/ui': patch
 ---
 
-Behaviour change, right-to-left pages: `Alert`, `Banner`, `CommandPalette`, `FilterPanel`, `OnboardingChecklist`, `PriceBreakdown`, `Progress`, `RecordCard`, `RecordRow` and `TabBar` are mirrored. A left-to-right page is unchanged.
+Behaviour change: on a right-to-left page, `Alert`, `Banner`, `CommandPalette`, `FilterPanel`, `OnboardingChecklist`, `PriceBreakdown`, `Progress`, `RecordCard`, `RecordRow` and `TabBar` are mirrored. A left-to-right page is unchanged.
 
 In an `Alert`, the coloured rule of the tone is on the right edge, where reading begins, and the gap before the `action` is on its right.
 
