@@ -551,7 +551,8 @@ describe('TabsList actions', () => {
     const { list } = parts(container);
     const { row } = actionParts(container);
     expect(row).toHaveClass('flex', 'items-center', 'justify-between');
-    expect(row).not.toHaveClass('items-end', 'border-b');
+    expect(row).not.toHaveClass('items-end');
+    expect(row).not.toHaveClass('border-b');
     expect(list).not.toHaveClass('border-b-0');
   });
 

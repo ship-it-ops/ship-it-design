@@ -154,6 +154,17 @@ describe('Slider reading direction', () => {
     expect(root()).toHaveAttribute('dir', 'rtl');
   });
 
+  it("keeps a caller's dir inside a provider of the other direction", () => {
+    render(
+      <div dir="rtl">
+        <DirectionProvider dir="rtl">
+          <Slider dir="ltr" defaultValue={[42]} aria-label="Volume" />
+        </DirectionProvider>
+      </div>,
+    );
+    expect(root()).toHaveAttribute('dir', 'ltr');
+  });
+
   it('aligns the value text to the end, whichever side that is', () => {
     render(<Slider defaultValue={[42]} showValue aria-label="Volume" />);
     expect(screen.getByText('42')).toHaveClass('text-end');

@@ -122,6 +122,17 @@ describe('SegmentedControl reading direction', () => {
     );
     expect(screen.getByRole('radiogroup')).toHaveAttribute('dir', 'rtl');
   });
+
+  it("keeps a caller's dir inside a provider of the other direction", () => {
+    render(
+      <div dir="rtl">
+        <DirectionProvider dir="rtl">
+          <SegmentedControl dir="ltr" options={[...options]} aria-label="Rate period" />
+        </DirectionProvider>
+      </div>,
+    );
+    expect(screen.getByRole('radiogroup')).toHaveAttribute('dir', 'ltr');
+  });
 });
 
 describe('SegmentedControl option icons', () => {

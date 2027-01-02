@@ -83,6 +83,58 @@ describe('radix direction', () => {
     expect(gaps(sample)).toEqual(['a.tsx:3 <RadixTabs.Root> has no dir']);
   });
 
+  // A `dir` that is commented out is not a direction: the root still reads the context.
+  it('reports a root whose only `dir` is inside a `{/* … */}` comment in the tag', () => {
+    const sample = [
+      TABS,
+      'const tabs = (',
+      '  <RadixTabs.Root',
+      '    {/* dir={direction} */}',
+      '    className="x"',
+      '  />',
+      ');',
+      'const more = <RadixTabs.Root {/* dir="rtl" */} className="x" />;',
+    ];
+    expect(gaps(sample)).toEqual([
+      'a.tsx:3 <RadixTabs.Root> has no dir',
+      'a.tsx:8 <RadixTabs.Root> has no dir',
+    ]);
+  });
+
+  it('reports a root whose only `dir` is inside a `/* … */` comment in the tag', () => {
+    const sample = [
+      TABS,
+      'const tabs = (',
+      '  <RadixTabs.Root',
+      '    /* dir={direction} */',
+      '    className="x"',
+      '  />',
+      ');',
+    ];
+    expect(gaps(sample)).toEqual(['a.tsx:3 <RadixTabs.Root> has no dir']);
+  });
+
+  it('reports a root whose only `dir` follows `//` in the tag', () => {
+    const sample = [
+      TABS,
+      'const tabs = (',
+      '  <RadixTabs.Root',
+      '    // dir={direction}',
+      '    className="x"',
+      '  />',
+      ');',
+      'const more = (',
+      '  <RadixTabs.Root // dir={direction}',
+      '    className="x"',
+      '  />',
+      ');',
+    ];
+    expect(gaps(sample)).toEqual([
+      'a.tsx:3 <RadixTabs.Root> has no dir',
+      'a.tsx:9 <RadixTabs.Root> has no dir',
+    ]);
+  });
+
   it('reports each root of a file, and reads the tag after one that is complete', () => {
     const sample = [
       TABS,

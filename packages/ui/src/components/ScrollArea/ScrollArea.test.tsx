@@ -67,4 +67,17 @@ describe('ScrollArea reading direction', () => {
     );
     expect(screen.getByRole('region', { name: 'Recent activity' })).toHaveAttribute('dir', 'rtl');
   });
+
+  it("keeps a caller's dir inside a provider of the other direction", () => {
+    render(
+      <div dir="rtl">
+        <DirectionProvider dir="rtl">
+          <ScrollArea dir="ltr" role="region" aria-label="Recent activity">
+            <div>scrollable content</div>
+          </ScrollArea>
+        </DirectionProvider>
+      </div>,
+    );
+    expect(screen.getByRole('region', { name: 'Recent activity' })).toHaveAttribute('dir', 'ltr');
+  });
 });

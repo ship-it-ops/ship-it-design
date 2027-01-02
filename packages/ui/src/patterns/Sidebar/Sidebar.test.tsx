@@ -184,7 +184,10 @@ describe('Sidebar', () => {
       expect(body?.style.paddingInlineStart).toBe('12px');
       expect(body?.style.paddingLeft).toBe('');
       expect(body).toHaveClass('ms-2', 'border-s');
-      expect(body).not.toHaveClass('ml-2', 'border-l');
+      // One class per negated call: with several, the call passes as soon as
+      // one of them is missing.
+      expect(body).not.toHaveClass('ml-2');
+      expect(body).not.toHaveClass('border-l');
     });
 
     it('does not indent or draw a rail when indent is 0', () => {
@@ -196,7 +199,8 @@ describe('Sidebar', () => {
       const home = screen.getByText('Home');
       const body = home.closest('button')?.parentElement;
       expect(body?.style.paddingInlineStart).toBe('');
-      expect(body).not.toHaveClass('ms-2', 'border-s');
+      expect(body).not.toHaveClass('ms-2');
+      expect(body).not.toHaveClass('border-s');
     });
 
     it('has no a11y violations when collapsible', async () => {
@@ -852,7 +856,8 @@ describe('NavSection in a collapsed rail', () => {
     const body = () => screen.getByRole('link', { name: 'Home' }).parentElement;
     const root = body()?.parentElement;
     expect(body()?.style.paddingInlineStart).toBe('');
-    expect(body()).not.toHaveClass('ms-2', 'border-s');
+    expect(body()).not.toHaveClass('ms-2');
+    expect(body()).not.toHaveClass('border-s');
     expect(root?.firstElementChild).toHaveAttribute('aria-hidden', 'true');
     expect(root?.firstElementChild).toHaveClass('border-t');
 

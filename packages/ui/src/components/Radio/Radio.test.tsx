@@ -80,6 +80,19 @@ describe('RadioGroup reading direction', () => {
     expect(screen.getByRole('radiogroup')).toHaveAttribute('dir', 'rtl');
   });
 
+  it("keeps a caller's dir inside a provider of the other direction", () => {
+    render(
+      <div dir="rtl">
+        <DirectionProvider dir="rtl">
+          <RadioGroup dir="ltr" aria-label="Plan">
+            {planOptions}
+          </RadioGroup>
+        </DirectionProvider>
+      </div>,
+    );
+    expect(screen.getByRole('radiogroup')).toHaveAttribute('dir', 'ltr');
+  });
+
   // Three radios: the group wraps around, so with two either arrow reaches the other one.
   it('moves focus to the next radio with ArrowLeft in a right-to-left group', async () => {
     const user = userEvent.setup();

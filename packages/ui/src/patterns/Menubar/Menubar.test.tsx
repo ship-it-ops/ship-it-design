@@ -113,6 +113,31 @@ describe('Menubar', () => {
     await waitFor(() => expect(screen.getByRole('menuitem', { name: 'Edit' })).toHaveFocus());
   });
 
+  // Three menus again: were the provider to win, ArrowRight would wrap around
+  // from the first to the third.
+  it("keeps the caller's own dir inside a provider: ArrowRight moves from the first menu to the second", async () => {
+    render(
+      <div dir="rtl">
+        <DirectionProvider dir="rtl">
+          <Menubar dir="ltr">
+            {['File', 'Edit', 'View'].map((name) => (
+              <MenubarMenu key={name}>
+                <MenubarTrigger>{name}</MenubarTrigger>
+                <MenubarContent>
+                  <MenubarItem>{name} item</MenubarItem>
+                </MenubarContent>
+              </MenubarMenu>
+            ))}
+          </Menubar>
+        </DirectionProvider>
+      </div>,
+    );
+    await userEvent.tab();
+    expect(screen.getByRole('menuitem', { name: 'File' })).toHaveFocus();
+    await userEvent.keyboard('{ArrowRight}');
+    await waitFor(() => expect(screen.getByRole('menuitem', { name: 'Edit' })).toHaveFocus());
+  });
+
   it('has no a11y violations (closed)', async () => {
     const { container } = render(<Sample />);
     expect(await axe(container)).toHaveNoViolations();

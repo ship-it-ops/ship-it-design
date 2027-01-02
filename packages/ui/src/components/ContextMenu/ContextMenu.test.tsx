@@ -97,6 +97,25 @@ describe('ContextMenu', () => {
     expect(screen.getByRole('menu')).toHaveAttribute('dir', 'rtl');
   });
 
+  it("keeps the caller's own dir inside a provider", async () => {
+    render(
+      <div dir="rtl">
+        <DirectionProvider dir="rtl">
+          <ContextMenu dir="ltr">
+            <ContextMenuTrigger>
+              <div>target</div>
+            </ContextMenuTrigger>
+            <ContextMenuContent>
+              <ContextMenuItem>Open</ContextMenuItem>
+            </ContextMenuContent>
+          </ContextMenu>
+        </DirectionProvider>
+      </div>,
+    );
+    await openMenu();
+    expect(screen.getByRole('menu')).toHaveAttribute('dir', 'ltr');
+  });
+
   it('names an item by its label alone and describes it by its shortcut', async () => {
     render(<DecoratedSample />);
     await openMenu();

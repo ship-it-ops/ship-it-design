@@ -450,6 +450,35 @@ describe('Select', () => {
       );
       expect(screen.getByRole('combobox', { name: 'Env' })).toHaveAttribute('dir', 'rtl');
     });
+
+    it("keeps the caller's own dir", () => {
+      render(
+        <div dir="rtl">
+          <DirectionProvider dir="rtl">
+            <Select dir="ltr" aria-label="Env" options={['A', 'B']} />
+          </DirectionProvider>
+        </div>,
+      );
+      expect(screen.getByRole('combobox', { name: 'Env' })).toHaveAttribute('dir', 'ltr');
+    });
+
+    it("keeps the caller's own dir when composed from SelectRoot", () => {
+      render(
+        <div dir="rtl">
+          <DirectionProvider dir="rtl">
+            <SelectRoot dir="ltr">
+              <SelectTrigger aria-label="Env">
+                <SelectValue placeholder="Choose" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="a">A</SelectItem>
+              </SelectContent>
+            </SelectRoot>
+          </DirectionProvider>
+        </div>,
+      );
+      expect(screen.getByRole('combobox', { name: 'Env' })).toHaveAttribute('dir', 'ltr');
+    });
   });
 
   describe('without an option whose value is the empty string', () => {

@@ -459,7 +459,11 @@ describe('NavBar and the reading direction', () => {
     expect(within(group).getByText('▾')).toHaveClass(FLIP_IN_RTL);
     const list = screen.getByRole('link', { name: 'Profile' }).parentElement;
     expect(list).toHaveClass('ms-[18px]', 'border-s', 'ps-3');
-    expect(list).not.toHaveClass('ml-[18px]', 'border-l', 'pl-3');
+    // One class per negated call: with several, the call passes as soon as one
+    // of them is missing.
+    expect(list).not.toHaveClass('ml-[18px]');
+    expect(list).not.toHaveClass('border-l');
+    expect(list).not.toHaveClass('pl-3');
   });
 });
 

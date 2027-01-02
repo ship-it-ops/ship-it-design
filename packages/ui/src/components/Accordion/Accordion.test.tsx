@@ -55,8 +55,8 @@ describe('Accordion', () => {
 
 describe('Accordion reading direction', () => {
   // Three items: the arrow keys wrap around, so with two either arrow reaches the other one.
-  const horizontal = (
-    <Accordion type="single" collapsible orientation="horizontal">
+  const items = (
+    <>
       <AccordionItem value="one">
         <AccordionTrigger>What is included?</AccordionTrigger>
         <AccordionContent>Unlimited mileage and basic protection.</AccordionContent>
@@ -69,6 +69,11 @@ describe('Accordion reading direction', () => {
         <AccordionTrigger>Fuel policy</AccordionTrigger>
         <AccordionContent>Return it with the tank as full as you found it.</AccordionContent>
       </AccordionItem>
+    </>
+  );
+  const horizontal = (
+    <Accordion type="single" collapsible orientation="horizontal">
+      {items}
     </Accordion>
   );
 
@@ -92,6 +97,24 @@ describe('Accordion reading direction', () => {
     await user.tab();
     expect(screen.getByRole('button', { name: 'What is included?' })).toHaveFocus();
     await user.keyboard('{ArrowLeft}');
+    expect(screen.getByRole('button', { name: 'Cancellation policy' })).toHaveFocus();
+  });
+
+  // Were the provider to win, ArrowRight would wrap around from the first trigger to the third.
+  it("keeps a caller's dir inside a provider of the other direction: ArrowRight moves to the next trigger", async () => {
+    const user = userEvent.setup();
+    render(
+      <div dir="rtl">
+        <DirectionProvider dir="rtl">
+          <Accordion type="single" collapsible orientation="horizontal" dir="ltr">
+            {items}
+          </Accordion>
+        </DirectionProvider>
+      </div>,
+    );
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'What is included?' })).toHaveFocus();
+    await user.keyboard('{ArrowRight}');
     expect(screen.getByRole('button', { name: 'Cancellation policy' })).toHaveFocus();
   });
 
