@@ -14,9 +14,21 @@ import {
 import { cn } from '../../utils/cn';
 import { labelText, MENU_ITEM_BASE } from '../../utils/menu-item';
 import { withStickyTriggerFocus } from '../../utils/sticky-focus';
+import { useDirection } from '../DirectionProvider';
 import { Anchor } from '../LinkProvider';
 
-export const DropdownMenuRoot = RadixMenu.Root;
+/**
+ * Radix's dropdown menu root, with Radix's props. It reads in the direction of
+ * the `DirectionProvider` around it, else of `dir` on `<html>`; its own `dir`
+ * wins.
+ */
+export function DropdownMenuRoot({ dir, ...props }: RadixMenu.DropdownMenuProps) {
+  const direction = useDirection(dir);
+  return <RadixMenu.Root {...props} dir={direction} />;
+}
+
+DropdownMenuRoot.displayName = 'DropdownMenuRoot';
+
 export const DropdownMenuTrigger = RadixMenu.Trigger;
 export const DropdownMenuPortal = RadixMenu.Portal;
 export const DropdownMenuGroup = RadixMenu.Group;
@@ -216,11 +228,11 @@ export const MenuCheckboxItem = forwardRef<HTMLDivElement, RadixMenu.DropdownMen
     return (
       <RadixMenu.CheckboxItem
         ref={ref}
-        className={cn(MENU_ITEM_BASE, 'text-text relative pl-[26px]', className)}
+        className={cn(MENU_ITEM_BASE, 'text-text relative ps-[26px]', className)}
         textValue={textValue ?? labelText(children)}
         {...props}
       >
-        <RadixMenu.ItemIndicator className="text-accent-text absolute top-1/2 left-2 flex -translate-y-1/2">
+        <RadixMenu.ItemIndicator className="text-accent-text absolute start-2 top-1/2 flex -translate-y-1/2">
           <Glyph icon={checkGlyph} size={12} />
         </RadixMenu.ItemIndicator>
         {children}
@@ -273,4 +285,4 @@ export const MenuSeparator = forwardRef<HTMLDivElement, RadixMenu.DropdownMenuSe
 MenuSeparator.displayName = 'MenuSeparator';
 
 /** Convenience export so consumers can `<DropdownMenu>...</DropdownMenu>`. */
-export const DropdownMenu = RadixMenu.Root;
+export const DropdownMenu = DropdownMenuRoot;

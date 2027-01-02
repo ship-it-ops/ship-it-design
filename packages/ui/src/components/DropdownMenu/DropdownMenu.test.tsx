@@ -4,6 +4,7 @@ import { createRef, forwardRef, type ReactNode, type Ref } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 
+import { DirectionProvider } from '../DirectionProvider';
 import { LinkProvider, type LinkComponentProps } from '../LinkProvider';
 
 import {
@@ -122,6 +123,44 @@ describe('DropdownMenu', () => {
   it('has no a11y violations', async () => {
     const { container } = render(<Sample />);
     expect(await axe(container)).toHaveNoViolations();
+  });
+
+  // Radix writes the direction it was given on the open menu.
+  describe('reading direction', () => {
+    it('follows the DirectionProvider around it', async () => {
+      render(
+        <div dir="rtl">
+          <DirectionProvider dir="rtl">
+            <Sample />
+          </DirectionProvider>
+        </div>,
+      );
+      await openMenu();
+      expect(screen.getByRole('menu')).toHaveAttribute('dir', 'rtl');
+    });
+
+    it("keeps the caller's own dir inside a provider", async () => {
+      render(
+        <div dir="rtl">
+          <DirectionProvider dir="rtl">
+            <DropdownMenu dir="ltr">
+              <DropdownMenuTrigger>Actions</DropdownMenuTrigger>
+              <DropdownMenuContent>
+                <MenuItem>Open</MenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </DirectionProvider>
+        </div>,
+      );
+      await openMenu();
+      expect(screen.getByRole('menu')).toHaveAttribute('dir', 'ltr');
+    });
+
+    it('is left-to-right with no provider', async () => {
+      render(<Sample />);
+      await openMenu();
+      expect(screen.getByRole('menu')).toHaveAttribute('dir', 'ltr');
+    });
   });
 
   describe('MenuItem', () => {
@@ -458,6 +497,18 @@ describe('DropdownMenu', () => {
       const item = screen.getByRole('menuitemcheckbox', { name: 'Team' });
       expect(item).toHaveAttribute('aria-checked', 'false');
       expect(item.querySelector('svg')).not.toBeInTheDocument();
+    });
+
+    // jsdom has no layout, so the classes that place the tick are asserted.
+    it('keeps room for its tick on the start side, and draws the tick there', async () => {
+      render(<DecoratedSample />);
+      await openMenu();
+      const item = screen.getByRole('menuitemcheckbox', { name: 'Owner' });
+      expect(item).toHaveClass('ps-[26px]');
+      expect(item).not.toHaveClass('pl-[26px]');
+      const tick = item.querySelector('svg')?.parentElement;
+      expect(tick).toHaveClass('absolute', 'start-2');
+      expect(tick).not.toHaveClass('left-2');
     });
 
     it('in forced colours, draws an outline inside itself when highlighted', async () => {

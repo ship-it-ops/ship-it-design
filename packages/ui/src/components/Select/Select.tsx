@@ -8,11 +8,22 @@ import { forwardRef, type AriaAttributes, type ReactNode } from 'react';
 import { useControllableState } from '../../hooks/useControllableState';
 import { cn } from '../../utils/cn';
 import { FIELD_SIZE_CLASSES, type FieldSize } from '../../utils/field-size';
+import { useDirection } from '../DirectionProvider';
 import { useFieldControl } from '../Field';
 
 /* ───── Atomic Radix wrappers (advanced API) ───── */
 
-export const SelectRoot = RadixSelect.Root;
+/**
+ * Radix's select root, with Radix's props. It reads in the direction of the
+ * `DirectionProvider` around it, else of `dir` on `<html>`; its own `dir` wins.
+ */
+export function SelectRoot({ dir, ...props }: RadixSelect.SelectProps) {
+  const direction = useDirection(dir);
+  return <RadixSelect.Root {...props} dir={direction} />;
+}
+
+SelectRoot.displayName = 'SelectRoot';
+
 export const SelectValue = RadixSelect.Value;
 export const SelectGroup = RadixSelect.Group;
 
@@ -287,6 +298,8 @@ export function Select({
   form,
   ...rootProps
 }: SelectProps) {
+  const direction = useDirection(rootProps.dir);
+
   // The real value, so that an uncontrolled Select with an empty-valued option
   // knows what to show and submit. Called on every render to keep the hook
   // order, but it drives Radix only when there is such an option.
@@ -337,7 +350,13 @@ export function Select({
 
   return (
     <>
-      <RadixSelect.Root {...rootProps} {...radixValueProps} disabled={disabled} form={form}>
+      <RadixSelect.Root
+        {...rootProps}
+        {...radixValueProps}
+        disabled={disabled}
+        form={form}
+        dir={direction}
+      >
         <SelectTrigger
           size={size}
           className={cn('min-w-0', className)}

@@ -3,6 +3,7 @@
 import * as RadixMenubar from '@radix-ui/react-menubar';
 import { forwardRef, useId, type FC, type ReactNode } from 'react';
 
+import { useDirection } from '../../components/DirectionProvider';
 import { cn } from '../../utils/cn';
 import { labelText, MENU_ITEM_STATES } from '../../utils/menu-item';
 import { withStickyTriggerFocus } from '../../utils/sticky-focus';
@@ -17,9 +18,10 @@ import { withStickyTriggerFocus } from '../../utils/sticky-focus';
  */
 
 export const Menubar = forwardRef<HTMLDivElement, RadixMenubar.MenubarProps>(function Menubar(
-  { className, ...props },
+  { className, dir, ...props },
   ref,
 ) {
+  const direction = useDirection(dir);
   return (
     <RadixMenubar.Root
       ref={ref}
@@ -31,6 +33,7 @@ export const Menubar = forwardRef<HTMLDivElement, RadixMenubar.MenubarProps>(fun
         className,
       )}
       {...props}
+      dir={direction}
     />
   );
 });
