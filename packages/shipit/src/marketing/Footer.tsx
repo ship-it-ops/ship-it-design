@@ -4,8 +4,9 @@ import { Anchor, cn } from '@ship-it-ui/ui';
 import { forwardRef, type HTMLAttributes, type ReactNode } from 'react';
 
 /**
- * Footer — site footer with brand on the left and grouped link columns on
- * the right, plus a copyright line below a divider.
+ * Footer — site footer with brand on the start side and grouped link columns
+ * on the end side (the left and the right in a left-to-right page), plus a
+ * copyright line below a divider.
  *
  * Each link column is rendered as a proper `<ul>` of `<li>` link rows so
  * search engines pick up the footer-nav hierarchy correctly. Pass

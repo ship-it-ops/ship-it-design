@@ -28,10 +28,13 @@
  * of the panes, each under `<page>#<its index on the page>`, with every key sorted, so that two
  * snapshots of one build are the same bytes.
  *
- * `--rtl` sets `dir="rtl"` on the document of each page once it has loaded. It is there to show
- * that a comparison sees a layout that changed, not to test a right-to-left page: the Tabs around
- * each pane writes `dir="ltr"`, so the examples stay as they are, and what differs is what is
- * placed against the page and not against its pane.
+ * `--rtl` sets `dir="rtl"` on the document of each page once it has loaded. The Tabs around each
+ * pane follows `dir` on `<html>`, so under `--rtl` the examples themselves mirror, and a comparison
+ * with a snapshot taken without it shows the boxes that moved.
+ *
+ * A snapshot holds rectangles and nothing more. It cannot see text that moves inside an unchanged
+ * box, which side a border or a rounded corner is on, a mirrored glyph (its box is the same), or a
+ * layer portalled out of its pane.
  *
  * `--compare` prints one line for each difference between two snapshots: an element whose
  * rectangle, or a pseudo-element whose box, differs by more than 0.5px; a pane whose elements are

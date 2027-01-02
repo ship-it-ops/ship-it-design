@@ -29,7 +29,7 @@ export interface InspectorRelation {
 
 export interface GraphInspectorProps extends Omit<HTMLAttributes<HTMLDivElement>, 'title'> {
   type: EntityType;
-  /** Right-side machine id (e.g., `ent_0x7a2f`). */
+  /** Machine id at the end of the header row (e.g., `ent_0x7a2f`). */
   entityId?: ReactNode;
   title: ReactNode;
   description?: ReactNode;

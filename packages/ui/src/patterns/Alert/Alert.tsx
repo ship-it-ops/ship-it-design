@@ -18,7 +18,8 @@ import { TAP_AREA } from '../../utils/tap-area';
 
 /**
  * Alert — inline messaging block. Five tones (accent / info / ok / warn / err) with a
- * matching glyph, a left accent rule, and an optional dismiss action.
+ * matching glyph, an accent rule on the start side (the left in a left-to-right
+ * page), and an optional dismiss action.
  *
  * For interrupting alerts (errors that need acknowledgment) use AlertDialog.
  * For transient feedback use Toast.
@@ -68,8 +69,8 @@ export interface AlertProps
   /** Icon override; defaults to a glyph matched to the tone. */
   icon?: ReactNode;
   /**
-   * Optional trailing actions (rendered to the right of the description). Takes
-   * any node, so two actions go in a fragment.
+   * Optional trailing actions (rendered after the description). Takes any
+   * node, so two actions go in a fragment.
    */
   action?: ReactNode;
   /**

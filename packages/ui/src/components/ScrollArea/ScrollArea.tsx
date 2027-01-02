@@ -33,7 +33,10 @@ export interface ScrollAreaProps extends Omit<HTMLAttributes<HTMLDivElement>, 'o
    * ref forwarded as `ref`.
    */
   viewportRef?: Ref<HTMLDivElement>;
-  /** Document direction for RTL handling. */
+  /**
+   * Reading direction of the scroll area. Defaults to the direction setting:
+   * the nearest `DirectionProvider`, else `dir` on `<html>`.
+   */
   dir?: 'ltr' | 'rtl';
   children?: ReactNode;
 }

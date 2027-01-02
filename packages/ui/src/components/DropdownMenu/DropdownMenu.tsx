@@ -62,7 +62,7 @@ export const DropdownMenuContent = forwardRef<HTMLDivElement, RadixMenu.Dropdown
 DropdownMenuContent.displayName = 'DropdownMenuContent';
 
 export interface MenuItemProps extends RadixMenu.DropdownMenuItemProps {
-  /** Icon rendered to the left of the label. */
+  /** Icon rendered before the label. */
   icon?: ReactNode;
   /** Trailing hint — typically a kbd shortcut. */
   trailing?: ReactNode;
@@ -142,7 +142,7 @@ export interface MenuLinkItemProps extends Omit<
    * `LinkProvider`, so its router follows it.
    */
   href: string;
-  /** Icon rendered to the left of the label. */
+  /** Icon rendered before the label. */
   icon?: ReactNode;
   /** Trailing hint — typically a kbd shortcut. */
   trailing?: ReactNode;

@@ -8,7 +8,8 @@ import { Heading, type HeadingLevel } from '../../utils/Heading';
 /**
  * LargeTitle — iOS-style oversized headline block. Renders an optional eyebrow
  * (small uppercase mono label) above a 30px headline, with an optional trailing
- * slot (typically an avatar or icon button) on the right.
+ * slot (typically an avatar or icon button) at the end (the right in a
+ * left-to-right page).
  *
  * Place at the top of a scrolling screen. Pair with `<Topbar density="touch" />`
  * for the scroll-revealing pattern: hide the Topbar title until the LargeTitle
@@ -25,7 +26,7 @@ export interface LargeTitleProps extends Omit<HTMLAttributes<HTMLElement>, 'titl
   titleAs?: HeadingLevel;
   /** Optional eyebrow label rendered above the title. Small, uppercase, mono. */
   eyebrow?: ReactNode;
-  /** Optional right-aligned slot (avatar, settings button, etc.). */
+  /** Optional slot at the end of the row (avatar, settings button, etc.). */
   trailing?: ReactNode;
 }
 

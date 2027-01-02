@@ -40,8 +40,9 @@ export interface SplitButtonProps extends HTMLAttributes<HTMLDivElement> {
 }
 
 /**
- * Two-segment button: a primary action on the left, a menu chevron on the right.
- * Common pattern for "Deploy ▾" or "Save and …" controls.
+ * Two-segment button: a primary action at the start, a menu chevron at the end
+ * (the left and the right in a left-to-right page). Common pattern for
+ * "Deploy ▾" or "Save and …" controls.
  */
 export const SplitButton = forwardRef<HTMLDivElement, SplitButtonProps>(function SplitButton(
   {

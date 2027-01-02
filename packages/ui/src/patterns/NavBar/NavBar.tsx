@@ -39,8 +39,8 @@ export interface NavBarItem {
   id: string;
   label: ReactNode;
   /**
-   * Optional left-of-label icon node. Use one icon size in a vertical list, so
-   * that the labels line up.
+   * Optional icon node before the label. Use one icon size in a vertical
+   * list, so that the labels line up.
    */
   icon?: ReactNode;
   /** When set, item renders as an `<a>`; otherwise as a `<button>`. */

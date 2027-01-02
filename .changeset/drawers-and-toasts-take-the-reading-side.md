@@ -6,4 +6,4 @@
 
 Behaviour change, right-to-left pages: a drawer with no `side` opens on the left, and the actions in its header stay beside the close button. Toasts sit in the bottom-left corner, slide in from the left and are swiped away to the left, with their coloured edge on the right. The swipe follows the `DirectionProvider` around the `ToastProvider`, else `dir` on `<html>`. The bar of an indeterminate `Progress` moves from right to left.
 
-`DrawerSide` has two more members, `'start'` and `'end'`, so an app that builds a `Record<DrawerSide, …>` adds those two keys.
+Behaviour change: the `DrawerSide` type has two more members, `'start'` and `'end'`. An app that builds a `Record<DrawerSide, …>` adds those two keys.

@@ -10,4 +10,4 @@ The sort mark of a header is drawn before the text when the column ends at the e
 
 In a `ComparisonTable` with no `headerAlign`, the option columns start at the right, and the feature names and group headings do whatever `headerAlign` is.
 
-The type of a column's `align` has two more members, `'start'` and `'end'`, and the type of `headerAlign` has one more, `'start'`, so an app that builds a `Record` keyed by either adds those keys.
+Behaviour change: the type of a column's `align` has two more members, `'start'` and `'end'`, and the type of `headerAlign` has one more, `'start'`. An app that builds a `Record` keyed by either type adds the new members.

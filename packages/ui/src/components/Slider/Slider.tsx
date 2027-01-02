@@ -10,7 +10,7 @@ export interface SliderProps extends Omit<
   RadixSlider.SliderProps,
   'asChild' | 'value' | 'defaultValue' | 'onValueChange'
 > {
-  /** Show the numeric value to the right of the track. */
+  /** Show the numeric value after the track (on its right in a left-to-right page). */
   showValue?: boolean;
   /** Pixel width or any CSS length. Defaults to `240`. */
   width?: number | string;

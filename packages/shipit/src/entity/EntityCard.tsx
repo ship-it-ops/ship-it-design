@@ -31,7 +31,7 @@ export interface EntityCardProps extends Omit<HTMLAttributes<HTMLDivElement>, 't
   description?: ReactNode;
   /** Stat tiles. Up to 6 fit comfortably across one row. */
   stats?: ReadonlyArray<EntityStat>;
-  /** Right-side actions (buttons). */
+  /** Actions (buttons) on the end side (the right in a left-to-right page). */
   actions?: ReactNode;
   /** Override the leading glyph. */
   glyph?: ReactNode;

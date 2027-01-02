@@ -5,9 +5,10 @@ import { forwardRef, type HTMLAttributes, type ReactNode } from 'react';
 
 /**
  * NotifRow — single row in the mobile Inbox / notification list. Shows an
- * unread dot (tone-colored), a tight title + body block, and a right-aligned
- * relative time. Pair with `isFirst` / `isLast` props from a parent list
- * wrapper to round the corners of the group like an iOS grouped list.
+ * unread dot (tone-colored), a tight title + body block, and a relative time
+ * at the end of the title row (the right in a left-to-right page). Pair with
+ * `isFirst` / `isLast` props from a parent list wrapper to round the corners
+ * of the group like an iOS grouped list.
  *
  * No desktop sibling — desktop uses the standard `Notifications` flyout
  * inside CommandPalette. This composite is mobile-only and lives under
@@ -21,7 +22,7 @@ export interface NotifRowProps extends Omit<HTMLAttributes<HTMLDivElement>, 'tit
   title: ReactNode;
   /** One-line body underneath. Truncates to a single line for now. */
   body?: ReactNode;
-  /** Right-aligned relative time string (e.g. `9:32`, `Mon`). */
+  /** Relative time string at the end of the title row (e.g. `9:32`, `Mon`). */
   time?: ReactNode;
   /**
    * Machine-readable ISO 8601 string or `Date` for the notification's

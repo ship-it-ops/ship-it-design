@@ -9,7 +9,10 @@ import { TOGGLE_TAP_AREA } from '../../utils/tap-area';
 import { useFieldControl } from '../Field';
 
 export interface SwitchProps extends Omit<RadixSwitch.SwitchProps, 'asChild' | 'children'> {
-  /** Optional inline label rendered to the right of the switch. */
+  /**
+   * Optional inline label rendered after the switch (on its right in a
+   * left-to-right page).
+   */
   label?: ReactNode;
   /** Visual size. Default `md`. */
   size?: 'sm' | 'md';

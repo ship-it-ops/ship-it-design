@@ -16,7 +16,7 @@ import { TAP_AREA } from '../../utils/tap-area';
 export interface FileChipProps extends Omit<HTMLAttributes<HTMLDivElement>, 'children'> {
   /** Filename to display. */
   name: string;
-  /** Right-of-name label (size, status). Often `2.4 MB` or `failed`. */
+  /** Label under the name (size, status). Often `2.4 MB` or `failed`. */
   size?: ReactNode;
   /** When set, renders a progress bar at the bottom (0..100). Used for upload UX. */
   progress?: number;

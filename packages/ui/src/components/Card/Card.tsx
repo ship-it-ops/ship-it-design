@@ -56,11 +56,11 @@ export interface CardProps
   /** Description shown under the title (or above children when no title). */
   description?: ReactNode;
   /**
-   * Action slot rendered to the right of the title, or below it when the card
-   * is too narrow for both. On a clickable card with no `title` and no
-   * `aria-label` or `aria-labelledby`, the card is named by all of its text,
-   * which includes the text of these actions: give such a card a `title` or an
-   * `aria-label`.
+   * Action slot rendered after the title (on its right in a left-to-right
+   * page), or below it when the card is too narrow for both. On a clickable
+   * card with no `title` and no `aria-label` or `aria-labelledby`, the card is
+   * named by all of its text, which includes the text of these actions: give
+   * such a card a `title` or an `aria-label`.
    */
   actions?: ReactNode;
   /** Footer slot rendered with a top divider beneath children. */

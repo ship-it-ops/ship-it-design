@@ -10,14 +10,15 @@ import { Heading, type HeadingLevel } from '../../utils/Heading';
  * Topbar — slim header strip across the top of an app surface.
  *
  * Default (`density="comfortable"`) renders the 52px desktop header with a
- * title on the left and `actions` on the right. Pass `density="touch"` for the
- * 56px mobile page-header variant that adds an optional `back` button and an
- * `eyebrow` line (small uppercase mono label) above the title — the same shape
- * the Mobile Library uses as its in-app nav bar.
+ * title at the start and `actions` at the end (the left and the right in a
+ * left-to-right page). Pass `density="touch"` for the 56px mobile page-header
+ * variant that adds an optional `back` button and an `eyebrow` line (small
+ * uppercase mono label) above the title — the same shape the Mobile Library
+ * uses as its in-app nav bar.
  */
 
 export interface TopbarProps extends Omit<HTMLAttributes<HTMLElement>, 'title'> {
-  /** Title rendered on the left. */
+  /** Title rendered at the start (the left in a left-to-right page). */
   title?: ReactNode;
   /**
    * Heading level for the page title. Default `'h1'` on touch density (mobile
@@ -30,7 +31,7 @@ export interface TopbarProps extends Omit<HTMLAttributes<HTMLElement>, 'title'> 
    * only — silently ignored on desktop density to avoid two header tiers stacking.
    */
   eyebrow?: ReactNode;
-  /** Left-of-title slot — typically a logo or breadcrumbs. */
+  /** Slot before the title — typically a logo or breadcrumbs. */
   leading?: ReactNode;
   /**
    * Renders the back-arrow button at the start (before `leading`). Pass
@@ -44,7 +45,10 @@ export interface TopbarProps extends Omit<HTMLAttributes<HTMLElement>, 'title'> 
    * itself a function — in that case `back` is the handler.
    */
   onBack?: MouseEventHandler<HTMLButtonElement>;
-  /** Right-side action group. Rendered with `gap-3` (desktop) or `gap-1` (touch). */
+  /**
+   * Action group on the end side (the right in a left-to-right page). Rendered
+   * with `gap-3` (desktop) or `gap-1` (touch).
+   */
   actions?: ReactNode;
   /**
    * Sets the density of this component and the controls inside it. When

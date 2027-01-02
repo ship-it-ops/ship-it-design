@@ -28,7 +28,10 @@ export interface TabBarItem {
   label: ReactNode;
   /** Glyph node — pass an SVG, IconGlyph, or string emoji. */
   icon: ReactNode;
-  /** Optional unread / count badge rendered top-right of the icon. */
+  /**
+   * Optional unread / count badge rendered at the top end corner of the icon
+   * (the top right in a left-to-right page).
+   */
   badge?: ReactNode;
   /**
    * Render this slot as an elevated pill (the center "Ask"-style action). Only

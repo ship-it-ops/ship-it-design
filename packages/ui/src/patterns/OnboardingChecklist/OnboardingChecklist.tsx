@@ -9,7 +9,8 @@ import { cn } from '../../utils/cn';
  * OnboardingChecklist — list of getting-started tasks driven by remote
  * progress. Each item has a `status` (`pending` / `in-progress` / `done`)
  * that decides its dot color and label tone, plus an optional `action` slot
- * (typically a `Button`) rendered on the right.
+ * (typically a `Button`) rendered at the end of the row (the right in a
+ * left-to-right page).
  *
  * The header shows aggregate progress as a `Progress` bar; pass
  * `progressLabel` to override the default `"{n} of {m} complete"` text.

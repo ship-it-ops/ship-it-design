@@ -23,8 +23,9 @@ import { useNavRailContext } from './rail-context';
 
 /**
  * Sidebar — primary app navigation column. A simple flex column with the
- * panel background and a right border. Compose with `<NavItem>` and
- * `<NavSection>` for the standard ShipIt sidebar shape.
+ * panel background and a border on its end side (the right in a left-to-right
+ * page). Compose with `<NavItem>` and `<NavSection>` for the standard ShipIt
+ * sidebar shape.
  */
 
 export interface SidebarProps extends HTMLAttributes<HTMLElement> {
@@ -53,10 +54,11 @@ Sidebar.displayName = 'Sidebar';
 
 type NavItemBaseProps = {
   /**
-   * Left-side glyph or icon node. A collapsed rail shows only this, so give
-   * rail items an icon: without one, a text label shows its first letter and
-   * an element label shows no mark at all. The slot is at least 14px wide and
-   * grows with its icon, so use one icon size in a list to line the labels up.
+   * Leading glyph or icon node, before the label. A collapsed rail shows only
+   * this, so give rail items an icon: without one, a text label shows its
+   * first letter and an element label shows no mark at all. The slot is at
+   * least 14px wide and grows with its icon, so use one icon size in a list to
+   * line the labels up.
    */
   icon?: ReactNode;
   /** Visible label. In a collapsed rail it stays the item's name and shows in a tooltip. */
@@ -296,8 +298,9 @@ export interface NavSectionProps extends HTMLAttributes<HTMLDivElement> {
   /**
    * Pixel indent applied to the body. Useful when this section nests other
    * sections — the indent visually anchors children to the eyebrow above.
-   * A subtle left rail is drawn alongside the indent. Default `0`. A collapsed
-   * rail drops the indent and its rail.
+   * A subtle rail is drawn on the start side of the indent (the left in a
+   * left-to-right page). Default `0`. A collapsed rail drops the indent and
+   * its rail.
    */
   indent?: number;
 }

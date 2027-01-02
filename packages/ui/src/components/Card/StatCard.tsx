@@ -15,7 +15,10 @@ export interface StatCardProps extends HTMLAttributes<HTMLDivElement> {
   delta?: ReactNode;
   /** Pairs with `delta` to color the change: up = ok, down = err, flat = neutral. */
   trend?: StatTrend;
-  /** Optional trailing icon, top-right. */
+  /**
+   * Optional trailing icon, at the top end corner (the top right in a
+   * left-to-right page).
+   */
   icon?: ReactNode;
 }
 

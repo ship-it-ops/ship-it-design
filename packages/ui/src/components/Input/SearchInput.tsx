@@ -10,9 +10,9 @@ import { focusInputOnBoxPress } from './Input';
 
 export interface SearchInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'size'> {
   /**
-   * Keyboard shortcut hint shown on the right edge. Defaults to `⌘K`, or to none
-   * with `density="touch"`; `''` hides it. It is only a hint: the field does not
-   * listen for the key.
+   * Keyboard shortcut hint shown at the end edge (the right in a left-to-right
+   * page). Defaults to `⌘K`, or to none with `density="touch"`; `''` hides it.
+   * It is only a hint: the field does not listen for the key.
    */
   shortcut?: string;
   /** Pixel width or any CSS length. Defaults to `360px`. */

@@ -8,7 +8,7 @@ Each example below is a real component instance — switch the theme from the Th
 
 ### Close button and non-dismissible dialogs
 
-Set `closeButton` to show a close button in the top right corner of the dialog, a visible way out beside Escape and a click outside, useful when the dialog has no footer to close it from. Set `dismissible={false}` when closing the dialog by accident would lose a decision or work: Escape and a click outside no longer close it and no close button is shown, so give it a `footer` with a button that closes it through `open` and `onOpenChange`. The close button is named "Close" for screen readers; set `closeLabel` to change that name, for example to translate it, on a `Dialog`, `Drawer` or `FormDrawer`.
+Set `closeButton` to show a close button in the top end corner of the dialog (the top right in a left-to-right page), a visible way out beside Escape and a click outside, useful when the dialog has no footer to close it from. Set `dismissible={false}` when closing the dialog by accident would lose a decision or work: Escape and a click outside no longer close it and no close button is shown, so give it a `footer` with a button that closes it through `open` and `onOpenChange`. The close button is named "Close" for screen readers; set `closeLabel` to change that name, for example to translate it, on a `Dialog`, `Drawer` or `FormDrawer`.
 
 <LivePreview example="dialog/modal-locked" />
 

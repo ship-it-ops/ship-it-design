@@ -53,7 +53,7 @@ const hoverVariants = cva('', {
 export type ListingCardVariant = 'default' | 'spec';
 
 export interface ListingCardFlag {
-  /** Glyph rendered to the left of the label. */
+  /** Glyph rendered before the label. */
   icon?: GlyphName;
   /** Pill label, e.g. "Flagship", "New", "Editor's pick". */
   label: ReactNode;
@@ -147,9 +147,12 @@ export interface ListingCardProps extends Omit<
 
   // ── spec-variant props ─────────────────────────────────────────────────
 
-  /** Pill rendered top-left of the photo. */
+  /**
+   * Pill rendered at the top start corner of the photo (the top left in a
+   * left-to-right page).
+   */
   flag?: ListingCardFlag;
-  /** Small category tag right-aligned in the title row. */
+  /** Small category tag at the end of the title row. */
   category?: ReactNode;
   /** Dim secondary line under the title (e.g. listing ID · year). */
   meta?: ReactNode;
@@ -203,11 +206,11 @@ export interface ListingCardProps extends Omit<
     root: string;
     /** Wrapper around the photo Carousel (includes overlays). */
     photos: string;
-    /** Top-left flag pill (spec variant). */
+    /** Flag pill at the top start corner (spec variant). */
     flag: string;
-    /** Top-right photo counter (spec variant). */
+    /** Photo counter at the top end corner (spec variant). */
     photoCounter: string;
-    /** Top-right favorite heart button (default variant). */
+    /** Favorite heart button at the top end corner (default variant). */
     favorite: string;
     /** Body content wrapper below the photos. */
     body: string;

@@ -62,20 +62,21 @@ export interface DrawerProps extends RadixDialog.DialogProps {
    */
   form?: FormHTMLAttributes<HTMLFormElement>;
   /**
-   * Controls in the header row, between the title and the close button. Left
-   * and right drawers only, and only with a `title`: a drawer without a title
-   * has no header. Ignored for `bottom`.
+   * Controls in the header row, between the title and the close button. Side
+   * drawers only (left, right, start or end), and only with a `title`: a
+   * drawer without a title has no header. Ignored for `bottom`.
    */
   actions?: ReactNode;
   /**
-   * Width preset for left and right drawers: `sm` 320px, `md` 420px, `lg`
-   * 560px, `xl` 720px. Defaults to `md`. `width` wins when both are given.
-   * Ignored for `bottom`.
+   * Width preset for a side drawer (left, right, start or end): `sm` 320px,
+   * `md` 420px, `lg` 560px, `xl` 720px. Defaults to `md`. `width` wins when
+   * both are given. Ignored for `bottom`.
    */
   size?: 'sm' | 'md' | 'lg' | 'xl';
   /**
-   * Width override for left/right sides; takes precedence over `size`.
-   * Ignored for `bottom` (a bottom sheet always spans the full viewport width).
+   * Width override for a side drawer (left, right, start or end); takes
+   * precedence over `size`. Ignored for `bottom` (a bottom sheet always spans
+   * the full viewport width).
    */
   width?: number | string;
   /**
@@ -86,9 +87,10 @@ export interface DrawerProps extends RadixDialog.DialogProps {
   height?: number | string;
   /**
    * Show the drag-handle pill at the top of the sheet. Defaults to `true` for
-   * `side="bottom"`, ignored for left/right. The handle is visual only — full
-   * gesture-driven dismissal is left to consumer code (Radix Dialog already
-   * handles ESC, overlay click, and focus trap).
+   * `side="bottom"`, ignored for a side drawer (left, right, start or end).
+   * The handle is visual only — full gesture-driven dismissal is left to
+   * consumer code (Radix Dialog already handles ESC, overlay click, and focus
+   * trap).
    */
   handle?: boolean;
   /**
@@ -260,14 +262,15 @@ export const Drawer = forwardRef<HTMLDivElement, DrawerProps>(function Drawer(
   const showHandle = isBottom && (handle ?? true);
   const dimensionStyle = isBottom ? { height } : { width: width ?? sizeWidths[size] };
 
-  // `actions` only render in a left/right drawer's header, which needs a title.
+  // `actions` only render in the header of a side drawer (left, right, start
+  // or end), which needs a title.
   const hasCloseRoute = dismissible || Boolean(footer) || (!isBottom && !!title && !!actions);
   const warnedRef = useRef(false);
   useEffect(() => {
     if (process.env.NODE_ENV === 'production' || hasCloseRoute || warnedRef.current) return;
     warnedRef.current = true;
     console.warn(
-      '[Drawer] `dismissible={false}` with no `footer` and no `actions` leaves the user no way to close the drawer. Add a `footer` (or `actions`, on a left or right drawer with a `title`) holding a button that closes it through `open` and `onOpenChange`.',
+      '[Drawer] `dismissible={false}` with no `footer` and no `actions` leaves the user no way to close the drawer. Add a `footer` (or `actions`, on a left, right, start or end drawer with a `title`) holding a button that closes it through `open` and `onOpenChange`.',
     );
   }, [hasCloseRoute]);
 
