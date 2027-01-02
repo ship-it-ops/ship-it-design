@@ -1,7 +1,10 @@
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type { ReactElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
+
+import { FLIP_IN_RTL } from '../../utils/direction';
 
 import { Carousel } from './Carousel';
 
@@ -712,6 +715,194 @@ describe('Carousel', () => {
     // The accessible slide count (via role=group + aria-label) still
     // counts only the real items.
     expect(screen.getAllByRole('group', { name: /of 3/ })).toHaveLength(3);
+  });
+
+  it('places its arrows by the reading direction and mirrors their carets in right-to-left', () => {
+    render(<Carousel items={items} renderItem={(v) => <div>{v}</div>} aria-label="Photos" />);
+    const previous = screen.getByRole('button', { name: 'Previous slide' });
+    const next = screen.getByRole('button', { name: 'Next slide' });
+    expect(previous).toHaveClass('start-2');
+    expect(previous).not.toHaveClass('left-2');
+    expect(next).toHaveClass('end-2');
+    expect(next).not.toHaveClass('right-2');
+    for (const arrow of [previous, next]) {
+      expect(arrow.querySelector('svg')).toHaveClass(FLIP_IN_RTL);
+    }
+  });
+
+  // In a right-to-left scroller `scrollLeft` is 0 at the start and negative
+  // further on, so DOM slide index `d` sits at scroll-left `-d * WIDTH`. The
+  // carousel reads the direction its viewport is drawn in, hence the wrapper.
+  describe('in a right-to-left page', () => {
+    const renderRtl = (carousel: ReactElement) => render(<div dir="rtl">{carousel}</div>);
+    const viewportOf = (container: HTMLElement) =>
+      container.querySelector('[aria-live="polite"]') as HTMLElement;
+    const five = ['A', 'B', 'C', 'D', 'E'];
+    const N = five.length;
+
+    it('scrolls to slide 1 at minus one width', async () => {
+      const scrollTo = vi.spyOn(Element.prototype, 'scrollTo').mockImplementation(() => {});
+      const { container } = renderRtl(
+        <Carousel items={items} renderItem={(v) => <div>{v}</div>} aria-label="Photos" />,
+      );
+      setWidth(viewportOf(container));
+      scrollTo.mockClear();
+      await userEvent.click(screen.getByRole('button', { name: 'Next slide' }));
+      expect(leftsBy(scrollTo, 'smooth')).toEqual([-WIDTH]);
+    });
+
+    it('reports slide 1, and never a negative index, when scrollLeft is minus one width', () => {
+      vi.spyOn(Element.prototype, 'scrollTo').mockImplementation(() => {});
+      const onChange = vi.fn();
+      const { container } = renderRtl(
+        <Carousel
+          items={items}
+          onIndexChange={onChange}
+          renderItem={(v) => <div>{v}</div>}
+          aria-label="Photos"
+        />,
+      );
+      const viewport = viewportOf(container);
+      setWidth(viewport);
+      setScrollLeft(viewport, -WIDTH);
+      act(() => {
+        viewport.dispatchEvent(new Event('scroll'));
+      });
+      expect(onChange).toHaveBeenLastCalledWith(1);
+      for (const [index] of onChange.mock.calls) expect(index).toBeGreaterThanOrEqual(0);
+    });
+
+    it('rounds a position halfway between two slides up, as it does in left-to-right', () => {
+      vi.spyOn(Element.prototype, 'scrollTo').mockImplementation(() => {});
+      const onChange = vi.fn();
+      const { container } = renderRtl(
+        <Carousel
+          items={items}
+          onIndexChange={onChange}
+          renderItem={(v) => <div>{v}</div>}
+          aria-label="Photos"
+        />,
+      );
+      const viewport = viewportOf(container);
+      setWidth(viewport);
+      // Halfway between slides 1 and 2. At `1.5 * WIDTH` a left-to-right
+      // carousel reports slide 2; rounding the negative ratio would give 1.
+      setScrollLeft(viewport, -1.5 * WIDTH);
+      act(() => {
+        viewport.dispatchEvent(new Event('scroll'));
+      });
+      expect(onChange).toHaveBeenLastCalledWith(2);
+    });
+
+    it('seeds a looping carousel past its leading clone with a negative left', () => {
+      const scrollTo = vi.spyOn(Element.prototype, 'scrollTo').mockImplementation(() => {});
+      // The mount scroll runs in a layout effect, before a test can size the
+      // viewport it has just rendered, so every element is WIDTH wide here.
+      const original = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'clientWidth');
+      Object.defineProperty(HTMLElement.prototype, 'clientWidth', {
+        configurable: true,
+        get: () => WIDTH,
+      });
+      try {
+        renderRtl(
+          <Carousel items={items} loop renderItem={(v) => <div>{v}</div>} aria-label="Photos" />,
+        );
+      } finally {
+        if (original) Object.defineProperty(HTMLElement.prototype, 'clientWidth', original);
+        else delete (HTMLElement.prototype as unknown as Record<string, unknown>).clientWidth;
+      }
+      // The real first slide is DOM index 1, after the clone of the last.
+      expect(leftsBy(scrollTo, 'instant')[0]).toBe(-WIDTH);
+    });
+
+    it('goes back to the first slide, and reports 0, when a swipe reaches the end clone', () => {
+      const scrollTo = vi.spyOn(Element.prototype, 'scrollTo').mockImplementation(() => {});
+      const onChange = vi.fn();
+      const { container } = renderRtl(
+        <Carousel
+          items={five}
+          defaultIndex={N - 1}
+          loop
+          onIndexChange={onChange}
+          renderItem={(v) => <div>{v}</div>}
+          aria-label="Photos"
+        />,
+      );
+      const viewport = viewportOf(container);
+      setWidth(viewport);
+      setScrollLeft(viewport, -(N + 1) * WIDTH);
+      scrollTo.mockClear();
+      act(() => {
+        viewport.dispatchEvent(new Event('scroll'));
+      });
+      // From the clone of the first slide (DOM index N + 1) to the real
+      // first (DOM index 1).
+      expect(leftsBy(scrollTo, 'instant')[0]).toBe(-WIDTH);
+      expect(onChange).toHaveBeenLastCalledWith(0);
+      for (const [index] of onChange.mock.calls) expect(index).toBeGreaterThanOrEqual(0);
+    });
+
+    it('waits for a next-arrow wrap to land on the end clone before going back to the first slide', async () => {
+      const scrollTo = vi.spyOn(Element.prototype, 'scrollTo').mockImplementation(() => {});
+      const { container } = renderRtl(
+        <Carousel
+          items={five}
+          defaultIndex={N - 1}
+          loop
+          renderItem={(v) => <div>{v}</div>}
+          aria-label="Photos"
+        />,
+      );
+      const viewport = viewportOf(container);
+      setWidth(viewport);
+      await userEvent.click(screen.getByRole('button', { name: 'Next slide' }));
+
+      // Midway through the wrap the position already rounds to the clone.
+      scrollTo.mockClear();
+      setScrollLeft(viewport, -(N + 0.6) * WIDTH);
+      act(() => {
+        viewport.dispatchEvent(new Event('scroll'));
+      });
+      expect(leftsBy(scrollTo, 'instant')).toHaveLength(0);
+
+      setScrollLeft(viewport, -(N + 1) * WIDTH);
+      act(() => {
+        viewport.dispatchEvent(new Event('scroll'));
+      });
+      expect(leftsBy(scrollTo, 'instant')[0]).toBe(-WIDTH);
+    });
+
+    it('waits for a previous-arrow wrap to land on the start clone before going to the last slide', async () => {
+      const scrollTo = vi.spyOn(Element.prototype, 'scrollTo').mockImplementation(() => {});
+      const { container } = renderRtl(
+        <Carousel
+          items={five}
+          defaultIndex={0}
+          loop
+          renderItem={(v) => <div>{v}</div>}
+          aria-label="Photos"
+        />,
+      );
+      const viewport = viewportOf(container);
+      setWidth(viewport);
+      await userEvent.click(screen.getByRole('button', { name: 'Previous slide' }));
+
+      // Midway through the wrap the position already rounds to the clone.
+      scrollTo.mockClear();
+      setScrollLeft(viewport, -0.4 * WIDTH);
+      act(() => {
+        viewport.dispatchEvent(new Event('scroll'));
+      });
+      expect(leftsBy(scrollTo, 'instant')).toHaveLength(0);
+
+      setScrollLeft(viewport, 0);
+      act(() => {
+        viewport.dispatchEvent(new Event('scroll'));
+      });
+      // From the clone of the last slide (DOM index 0) to the real last
+      // (DOM index N).
+      expect(leftsBy(scrollTo, 'instant')[0]).toBe(-N * WIDTH);
+    });
   });
 
   it('has no a11y violations', async () => {
