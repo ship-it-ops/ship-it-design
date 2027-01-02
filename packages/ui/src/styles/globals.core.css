@@ -267,6 +267,21 @@
     color-scheme: light;
   }
 
+  /* The reading direction as a number, `1` left-to-right and `-1`
+   * right-to-left, for what CSS cannot mirror by itself: a glyph, a keyframe.
+   * It is set by the nearest `dir` attribute, so a left-to-right island inside
+   * a right-to-left page is not flipped; Tailwind's `rtl:` variant cannot say
+   * that. The right-to-left rule comes last so that `<html dir="rtl">`, which
+   * `:root` matches too, ends at `-1`. Read it with a fallback:
+   * `var(--ship-dir,1)`. */
+  :root,
+  [dir='ltr'] {
+    --ship-dir: 1;
+  }
+  [dir='rtl'] {
+    --ship-dir: -1;
+  }
+
   /* Theme scopes: `data-theme` on any element re-themes its subtree. The
    * element inherits `color` resolved against its parent's theme, so a scope
    * restates the text colour (and the UA chrome) from its own tokens. No

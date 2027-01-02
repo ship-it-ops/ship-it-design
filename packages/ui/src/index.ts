@@ -29,6 +29,9 @@ export * from './components/ThemeScript';
 // Default words
 export * from './components/LabelsProvider';
 
+// Reading direction
+export * from './components/DirectionProvider';
+
 // Components — inputs
 export * from './components/Button';
 export * from './components/Checkbox';
