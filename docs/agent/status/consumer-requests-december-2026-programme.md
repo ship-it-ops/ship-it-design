@@ -3,7 +3,7 @@ type: status
 status: active
 created: 2026-12-29
 updated: 2027-01-01
-summary: Hand-off. A branded consumer sent 74 requests; the nine plans that answer them are merged (pull request 132) and all eleven packages were published on 2026-12-31. The notes are merged (pull request 134). Left is the right-to-left plan, which is approved and being built on the branch right-to-left.
+summary: Hand-off. A branded consumer sent 74 requests; the nine plans that answer them are merged (pull request 132) and all eleven packages were published on 2026-12-31. The notes are merged (pull request 134). The right-to-left plan is built on the branch right-to-left; left are its pull request, its merge and the release.
 branch: right-to-left
 done_when: manual
 paths:
@@ -166,12 +166,13 @@ missing you are in another clone: ask the maintainer.
 2. Done. The notes pull request (134) was merged on 2027-01-01 as `7d1f7e45`, at
    the maintainer's word and with the admin bypass of the approval rule, since
    no review runs on a pull request that changes only Markdown.
-3. The right-to-left plan is written, reviewed and approved:
-   [[right-to-left-with-one-setting]]. It is built on the branch `right-to-left`,
-   and its Status section says where it stands. The maintainer's go-ahead of
-   2027-01-01 covers the build, one pull request, and its merge once CI passes
-   and Claude's review has approved. The release that follows stays with the
-   maintainer.
+3. The right-to-left plan is built:
+   [[right-to-left-with-one-setting]], 18 of 18 tasks, on the branch
+   `right-to-left`. Its Status section has the checks, the review and the known
+   limits. The maintainer's go-ahead of 2027-01-01 covers one pull request and
+   its merge once CI passes and Claude's review has approved; look at the pull
+   requests of that branch for where that stands. The release that follows (the
+   version pull request) stays with the maintainer.
 4. Later, each its own change: text roles for purple and pink on listing tints;
    icons by name that do not bring every icon; the licences of the Vue, Jenkins,
    PHP, Ruby and Rust logos, settled before 1.0; `catchNextFocus` in

@@ -1,6 +1,6 @@
 ---
 type: plan
-status: active
+status: completed
 approval: approved
 created: 2026-12-31
 updated: 2027-01-01
@@ -60,7 +60,7 @@ The maintainer confirmed these at the checkpoint on 2026-12-31 by choosing "Whol
 - F-1: Radix resolves a direction as `localDir || contextValue || 'ltr'` and never reads the page. — ran: `cat node_modules/@radix-ui/react-direction/dist/index.mjs` → `return localDir || globalDir || Direction.LTR;`
 - F-2: Two copies of `@radix-ui/react-direction` are installed, 1.2.2 at the root and 1.1.1 under `react-radio-group`, which pins it exactly. — ran: `find node_modules -path '*node_modules/@radix-ui/react-direction/package.json'` → two paths; `react-radio-group` 1.3.8 `dependencies` has `"@radix-ui/react-direction":"1.1.1"`. A challenger agent rendered one Radix `DirectionProvider` over `Tabs` and `RadioGroup`: Tabs got `rtl`, RadioGroup stayed `ltr`; an explicit `dir` prop gave both `rtl`.
 - F-3: No source file uses `DirectionProvider` or `useDirection`. — ran: `grep -rnE "DirectionProvider|useDirection|react-direction" packages/*/src packages/*/package.json` → no output.
-- F-4: The Radix roots the library renders: `packages/ui/src/patterns/Tabs/Tabs.tsx:120`, `packages/ui/src/components/Radio/Radio.tsx:49`, `packages/ui/src/components/SegmentedControl/SegmentedControl.tsx:83` (a radio group), `packages/ui/src/components/Slider/Slider.tsx:125`, `packages/ui/src/components/Select/Select.tsx:340`, `packages/ui/src/patterns/Menubar/Menubar.tsx:24`, `packages/ui/src/components/Accordion/Accordion.tsx:28`, `packages/ui/src/components/ScrollArea/ScrollArea.tsx:62`, `packages/ui/src/patterns/NavBar/NavBar.tsx:189`. Three are bare aliases of a Radix root: `packages/ui/src/components/Select/Select.tsx:15`, `packages/ui/src/components/DropdownMenu/DropdownMenu.tsx:19` and `:276`, `packages/ui/src/components/ContextMenu/ContextMenu.tsx:9` and `:97`.
+- F-4: The Radix roots the library renders: `packages/ui/src/patterns/Tabs/Tabs.tsx:120`, `packages/ui/src/components/Radio/Radio.tsx:49`, `packages/ui/src/components/SegmentedControl/SegmentedControl.tsx:83` (a radio group), `packages/ui/src/components/Slider/Slider.tsx:125`, `packages/ui/src/components/Select/Select.tsx:340`, `packages/ui/src/patterns/Menubar/Menubar.tsx:24`, `packages/ui/src/components/Accordion/Accordion.tsx:28`, `packages/ui/src/components/ScrollArea/ScrollArea.tsx:62`, `packages/ui/src/patterns/NavBar/NavBar.tsx:189`. At the base three more were bare aliases of a Radix root: `SelectRoot`, `DropdownMenu` with `DropdownMenuRoot`, and `ContextMenu` with `ContextMenuRoot`; T4 made them components. Line numbers in these facts are those of the base commit.
 - F-5: Radix writes `dir={direction}` on the root of Tabs, RadioGroup, Slider, ScrollArea and NavigationMenu, on the Select trigger and content and on Menu content; it takes `dir` out of the Menubar and Accordion props and writes no attribute there. — ran: `sed -n '56,62p' node_modules/@radix-ui/react-tabs/dist/index.mjs` → the root `Primitive.div` is given `dir: direction`; ran: `sed -n '38,46p;80,88p' node_modules/@radix-ui/react-menubar/dist/index.mjs` → `dir` is taken out of the props and the `menubar` div gets only the rest. For the other primitives a survey agent read the installed `dist/index.mjs` files; nobody ran them in a browser (A-1).
 - F-6: The library's own Left/Right handlers: `packages/ui/src/patterns/Tree/Tree.tsx:235`, `packages/ui/src/patterns/DatePicker/Calendar.tsx:230`, `packages/ui/src/components/SwatchGroup/SwatchGroup.tsx:186`, `packages/ui/src/components/Rating/Rating.tsx:109`, `packages/ui/src/components/OTP/OTP.tsx:81`, `packages/ui/src/patterns/Lightbox/Lightbox.tsx:87`. No other handler in `ui` or `shipit` involves Left or Right (a survey agent listed every `onKeyDown`).
 - F-7: The carousel writes `scrollTo({ left: domIdx * node.clientWidth })` at `packages/ui/src/patterns/Carousel/Carousel.tsx:52` and reads `Math.round(node.scrollLeft / width)` at `:251` and `:359`, with raw `scrollLeft` tests at `:290` and `:299` and a mount scroll at `:376`. In a right-to-left scroller `scrollLeft` runs from 0 to negative values, so all six are wrong there. `goTo`, the rebase and the wrap work in slide indexes.
@@ -144,7 +144,7 @@ The maintainer confirmed these at the checkpoint on 2026-12-31 by choosing "Whol
 - AC-8 (FR-8, FR-12): the guard tests pass with allowances that name only deliberate physical tokens, and the rule's own unit test shows it firing on `ml-2`, `hover:pl-[3px]`, `rtl:ml-0`, `text-left` and `paddingLeft: 4` and staying quiet on `ms-2`, `left-1/2` and a comment — verify: `pnpm exec turbo run test --filter=@ship-it-ui/source-guards --filter=@ship-it-ui/ui --filter=@ship-it-ui/shipit --filter=@ship-it-ui/boards --filter=@ship-it-ui/markdown` → passes.
 - AC-9 (FR-9): tests: a `Drawer` with no `side` has `end-0` and no `right-0`; `side="left"` keeps `left-0`; `side="start"` has `start-0`; the phone navigation of `AppShell` and `NavBar` opens a drawer with `start-0`; the toast viewport has `end-5`; under `<DirectionProvider dir="rtl">` a toast has `data-swipe-direction="left"` and the rail tooltip is given `side="left"` — verify: `pnpm exec turbo run test --filter=@ship-it-ui/ui` → passes.
 - AC-10 (FR-10): tests: a column with no `align` has `text-start`; `align: 'end'` has `text-end`; `align: 'right'` keeps `text-right`; `headerAlign="start"` has `text-start` — verify: the same command.
-- AC-11 (FR-11): `node apps/docs-site/scripts/geometry-snapshot.mjs --compare <base.json> <head.json> --new get-started/right-to-left` prints `0 differences` for snapshots of the docs build at the base commit and at the finished branch, the two snapshots report the same number of panes apart from the new page, and the same panes are skipped in both. The snapshot covers what each example draws when its page loads at 1280px, pseudo-elements included; it does not cover layers that are closed then — verify: the Final check.
+- AC-11 (FR-11): `node apps/docs-site/scripts/geometry-snapshot.mjs --compare <base.json> <head.json> --new get-started/right-to-left` prints `0 differences` for snapshots of the docs build at the base commit and at the finished branch, the two snapshots report the same number of panes apart from the new page, and the same panes are skipped in both. The snapshot records the box of every element each example draws when its page loads at 1280px, and of its pseudo-elements. It does not see text that moves inside an unchanged box, which side a border or a rounded corner is on, a mirrored glyph, or a layer that is closed then or portalled out of its pane; for those the promise rests on the class-token tests — verify: the Final check.
 - AC-12 (FR-13): the Radix guard test passes, and its unit test shows it firing on a `<RadixTabs.Root>` without `dir` and on an import of a package in neither list — verify: `pnpm --filter @ship-it-ui/ui exec vitest run src/styles/radix-direction.test.ts` → passes.
 - AC-13 (FR-14): after a docs build, the page exists and no example is missing — verify: `pnpm exec turbo run build --filter=docs-site && test -f apps/docs-site/out/get-started/right-to-left/index.html && bash -c "! grep -rlq 'Unknown example' apps/docs-site/out --include=index.html"` → exits 0.
 - AC-14 (FR-15): `node apps/docs-site/scripts/direction-check.mjs` prints `ok` for every check, and each check either printed `FAIL` under `--ltr` or carries its own control, a second measurement in the same check that must give the opposite result (the two checks on the guide's own examples, which are right-to-left whatever the page is) — verify: the command, on a fresh docs build.
@@ -665,6 +665,45 @@ graph TD
 
 ## Status
 
+### Built, 2027-01-01
+
+Branch `right-to-left`, from `8d279997` (the plan) to `6c400e9f` (the last code commit): 18 of 18 tasks done, each with its card's check run by the executor on the branch.
+
+**Still to be shown, and by whom.** CI and Claude's review, on the pull request. By a person before a release: Safari and Firefox; a real phone; a screen reader in a right-to-left page; a Next.js app with `dir="rtl"` and the provider; and in a left-to-right page an open lightbox, the command palette and a menu with a checkbox item, beside the same three on the released docs site.
+
+**Tasks.** T1 `9f8a688f`, T2 `5fd687dd`, T3 `1766cb79`, T4 `7144c03f`, T5 `51f24a5e`, T6 `77a05083`, T7 `54925003`, T8 `526ef9dd`, T9 `861759f9`, T10 `834a1438`, T11 `6a080a8c`, T12 `e4b72faa`, T13 `ba0d2906`, T14 `ecaa8849`, T15 `a60156f8`, T16 `72159fb0`, T17 `6a7d518b`, T18 `295293ce`.
+
+**Checks on `6c400e9f`.**
+
+- `pnpm exec turbo run build test typecheck lint --force` → 53 of 53 tasks (baseline 51 of 51 for test, typecheck and lint).
+- `prettier --check` on every file the branch changed → clean. `pnpm format:check` itself still stops on one untracked private file in the maintainer's working copy, as it did before this work.
+- `pnpm exec changeset status` → patch only. `BASE_REF=origin/main node .github/scripts/check-changesets.mjs` → exit 0.
+- `direction-check.mjs` → 14 of 14 `ok`. With `--ltr` → exit 1, `FAIL` for 12 checks, `ok` for the two on the guide's own examples.
+- `overlay-check.mjs` 14, `layout-check.mjs` 17, `picker-check.mjs` 10, `tap-check.mjs` 39 → every line `ok`.
+- Geometry: two snapshots of one build → `0 differences`. The base (`7d1f7e45`) against the last commit, both built fresh in one clean checkout, with `--new get-started/right-to-left` → `0 differences`; 380 panes against 382, the two more being the new page's; the same two panes skipped in both (a canvas each).
+
+**Success criteria.** SC-1 and SC-2: met here in Chrome (AC-14) and by the unit tests (AC-3, AC-4, AC-5, AC-9). SC-3: met here (AC-6, AC-11, AC-15, AC-16), within what the snapshot can see. SC-4: met (AC-8, AC-12). SC-5: met (AC-13). Other browsers and devices are in the list above.
+
+**Review.** Two independent reviewers read the whole change, one the product code with `ship-clean-code`, one the tests and checks with `ship-tested-code`. The code review found nothing that blocks. The tests review found one thing that did: negated assertions on two classes at once, which pass when either class is missing, had replaced two real "no rail" checks. One round of fixes, each accepted like a task: `77410a90` (those assertions; a "caller's `dir` wins" test for the nine wrappers that had none; the `cn()` tables now fail when any one member of the conflict list is removed, where 32 of 47 entries went unnoticed; the Radix guard's comment cases), `9182417c` (no development probe around `<html>`, and a test that a left-to-right provider inside a right-to-left page wins), `846298e2` and `0255a5f4` (doc comments and docs pages that still said left or right; the two widened types marked "Behaviour change:"). A third reviewer then read the three fix commits and found nothing that blocks. `ec670900` and `6c400e9f` are two sentences of docs written by the executor after those reviews.
+
+**Deviations and corrections.**
+
+- T15 stopped on its first attempt and was finished by a second agent in the same checkout, after the card's correction (below).
+- The fix round changed files no card names: comments and JSDoc in 34 source files, 17 docs pages, the motion page's keyframe table.
+- The development probe is skipped when the provider's only child is `<html>`: React 19.0 writes an element put beside `<html>` into `<head>` and the page then fails to hydrate (a reviewer ran it on 19.0.0; 19.1 and later are fine). With anything between the provider and `<html>` the probe is still rendered; the guide says "directly around".
+- `ButtonGroup` is in no changeset: its divider is not drawn in either direction, before or after (the same element carries `border-none`). That is an older fault this work neither caused nor fixed.
+- The run ledger warns that T1's card changed after T1 was done. That is the changeset wording below, applied to the changeset in the same commit; nothing was rebuilt.
+
+**Known limits, for whoever works here next.**
+
+- `PriceBreakdown` on a right-to-left page: with a Latin currency code the small gap ends up on the far side of the code, so amount and code touch (T11's agent measured it in Chrome). It needs a design choice, such as a gap that does not depend on the script.
+- The carousel is not positioned again when `dir` changes while the app runs, unlike a strip. A reviewer measured that Chrome keeps the first real slide in view on such a flip; nothing else was tried.
+- `FLIP_IN_RTL` compiles to `scale: 1 1` in a left-to-right page, which makes the element a stacking context. No change in painting was found.
+- The guards do not report inline `left` or `right` style keys, arbitrary-property classes (`[margin-left:4px]`) or arbitrary variants that test `dir`; the Radix guard checks that a `dir` attribute is written, not what it holds, and follows only `Name.Root` from a namespace import.
+- A docs build made in the maintainer's main checkout draws the graph editor at 100%, not fitted, at any commit; the same commit built in a clean checkout is right. The build cache is shared between checkouts, so that build can be replayed elsewhere: see [a-docs-build-replayed-from-the-shared-cache-can-differ](../scars/a-docs-build-replayed-from-the-shared-cache-can-differ.md).
+
+### Before the build
+
 Approved on 2027-01-01. The maintainer answered the checkpoint on 2026-12-31 (whole library; `dir` on `<html>` with a provider; `left` and `right` always physical; a full review). The full review and its recheck ran on 2027-01-01 and the plan was revised for every finding (see Audit). Asked what "get it merged" covered, the maintainer chose the right-to-left work as well as the notes ("Both"), then said to merge the notes pull request and "continue with the work"; the option chosen reads: once the recheck is clean or its findings are fixed, treat the plan as approved, build it on a new branch, open one pull request, and merge it when CI passes and Claude's review has approved. The release that follows (the version pull request) stays with the maintainer.
 
 The notes pull request was merged on 2027-01-01 as `7d1f7e45`. The branch is `right-to-left`. Next: build T1, T2 and T18.
@@ -675,6 +714,8 @@ Decisions made in the revision, listed for the maintainer on 2027-01-01 before t
 
 ## Related
 
+- [direction-is-one-setting-read-from-html-and-handed-to-radix](../decisions/direction-is-one-setting-read-from-html-and-handed-to-radix.md) — the decision this plan leaves behind
+- [a-docs-build-replayed-from-the-shared-cache-can-differ](../scars/a-docs-build-replayed-from-the-shared-cache-can-differ.md) — the trap met in its final check
 - [consumer-requests-december-2026-programme](../status/consumer-requests-december-2026-programme.md) — the hand-off whose step 3 this plan is
 - [density-is-a-scope-attribute](../decisions/density-is-a-scope-attribute.md) — why a setting of this library is an attribute on `<html>` and a variable the nearest scope sets
 - [link-provider-over-aschild](../decisions/link-provider-over-aschild.md) — the other app-wide provider, and where its wrapper lives in a server-rendered app
