@@ -2,9 +2,9 @@
 type: status
 status: active
 created: 2026-12-29
-updated: 2026-12-31
-summary: Hand-off. A branded consumer sent 74 requests; the nine plans that answer them are merged (pull request 132) and all eleven packages were published on 2026-12-31. Left are the merge of the notes (pull request 134) and the right-to-left plan.
-branch: docs/release-2026-12-31-notes
+updated: 2027-01-01
+summary: Hand-off. A branded consumer sent 74 requests; the nine plans that answer them are merged (pull request 132) and all eleven packages were published on 2026-12-31. The notes are merged (pull request 134). Left is the right-to-left plan, which is approved and being built on the branch right-to-left.
+branch: right-to-left
 done_when: manual
 paths:
   [
@@ -163,17 +163,15 @@ missing you are in another clone: ask the maintainer.
    come is a report from the consumer of something that does not hold in its
    app. The maintainer says when this programme is finished, which is why
    `done_when` is not the pull request.
-2. This note, the manifest, two notes under `docs/agent/scars/` and the edit to
-   `.github/PIPELINES.md` (the two-day rule for a new trusted publisher) are in
-   a pull request from the branch `docs/release-2026-12-31-notes`, if it is still
-   open. It changes Markdown only, so CI does not run on it, the Claude review
-   does not either, and nothing approves it: its merge is the maintainer's. The
-   merge starts a Release run that publishes nothing, since every version is on
-   npm. Once it is merged the work goes on from `main`: set `branch` in this
-   note to `main` then.
-3. Then a small plan for right-to-left, with one setting for the whole library
-   (the maintainer, 2026-12-30). Radix sets `dir="ltr"` on `SegmentedControl`,
-   `Tabs`, `RadioGroup` and `Slider`.
+2. Done. The notes pull request (134) was merged on 2027-01-01 as `7d1f7e45`, at
+   the maintainer's word and with the admin bypass of the approval rule, since
+   no review runs on a pull request that changes only Markdown.
+3. The right-to-left plan is written, reviewed and approved:
+   [[right-to-left-with-one-setting]]. It is built on the branch `right-to-left`,
+   and its Status section says where it stands. The maintainer's go-ahead of
+   2027-01-01 covers the build, one pull request, and its merge once CI passes
+   and Claude's review has approved. The release that follows stays with the
+   maintainer.
 4. Later, each its own change: text roles for purple and pink on listing tints;
    icons by name that do not bring every icon; the licences of the Vue, Jenkins,
    PHP, Ruby and Rust logos, settled before 1.0; `catchNextFocus` in

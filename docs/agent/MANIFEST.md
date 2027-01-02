@@ -6,7 +6,7 @@
 ## Unfinished work
 
 - [branded-consumer-support-handoff](status/branded-consumer-support-handoff.md) — Hand-off, read its Start here first. The twelve plans were released on 2026-12-23 (#123) and all eleven packages are on npm; `next-release` is gone, work starts from `main`. Left are checks only a person can do (Firefox…
-- [consumer-requests-december-2026-programme](status/consumer-requests-december-2026-programme.md) — Hand-off. A branded consumer sent 74 requests; the nine plans that answer them are merged (pull request 132) and all eleven packages were published on 2026-12-31. Left are the merge of the notes (pull request 134) and t…
+- [consumer-requests-december-2026-programme](status/consumer-requests-december-2026-programme.md) — Hand-off. A branded consumer sent 74 requests; the nine plans that answer them are merged (pull request 132) and all eleven packages were published on 2026-12-31. The notes are merged (pull request 134). Left is the rig…
 
 ## Instructions
 
@@ -33,6 +33,7 @@
 - [overlays-that-return-focus-and-fit-the-window](plans/overlays-that-return-focus-and-fit-the-window.md) — Dialog, AlertDialog, Drawer and FormDrawer opened through `open` return focus to what opened them and take `onOpenAutoFocus`; FormDrawer opens on its first field; Dialog and AlertDialog never grow taller than the window… *(approved, completed)*
 - [packages-that-install-cleanly-and-trim](plans/packages-that-install-cleanly-and-trim.md) — Packages that install on a strict layout and that a bundler can trim. A CI check installs the packed tarballs outside the workspace and builds an app from them; ui ships one file per module behind an explicit client roo… *(approved, completed)*
 - [page-states-links-and-page-header](plans/page-states-links-and-page-header.md) — The pieces a data page is built from. A loading state, an error state with retry, and one switch that shows loading, error, empty or content and tells a screen reader which; text and back links; a description list whose… *(approved, completed)*
+- [right-to-left-with-one-setting](plans/right-to-left-with-one-setting.md) — Right-to-left support for the whole library from one setting (dir on html, plus DirectionProvider for server rendering and regions); the library passes the direction to every Radix root itself, its own arrow keys and sc… *(approved)*
 - [sandboxed-mermaid-renderer](plans/sandboxed-mermaid-renderer.md) — Draw Mermaid diagrams in a hidden sandboxed frame by default, so the browser blocks every request diagram text makes while it is drawn; the frame is two static files the package builds with Mermaid bundled from its modu… *(approved, completed)*
 - [size-tokens-and-density-scope](plans/size-tokens-and-density-scope.md) — Make sizes reachable from config and density a setting: four new type-scale steps and every component text size on the scale, control sizes as tokens with a comfortable and a touch value switched by `data-density` on an… *(approved, completed)*
 - [tabs-tables-rows-and-the-app-shell](plans/tabs-tables-rows-and-the-app-shell.md) — Tabs and tables that scroll in their own box and stay reachable by keyboard; a sort select the table places itself; rows that open something without a link; table size, flush edges and quiet sort marks; Badge truncate;… *(approved, completed)*
