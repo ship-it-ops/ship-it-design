@@ -239,3 +239,8 @@ jobs:
           # APPROVE/COMMENT → 0. Append `--strict` if COMMENT should also
           # fail the job.
           prompt: '/ship-reviewed-prs ${{ github.event.pull_request.number }}'
+          # Review with Opus. On the action's default model two runs on a
+          # 224-file pull request ended green without posting a review. `opus`
+          # is Claude Code's alias for the latest Opus model.
+          claude_args: |
+            --model opus
